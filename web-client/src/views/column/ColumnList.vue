@@ -8,7 +8,6 @@
             <h1 class="text-3xl md:text-4xl font-bold font-serif text-slate-800 mb-2">
               专栏广场
             </h1>
-<!--            <p class="text-slate-600">发现优质内容专栏，订阅你感兴趣的主题</p>-->
             <p class="text-slate-600">高高山顶立,深深海底行</p>
           </div>
           <button

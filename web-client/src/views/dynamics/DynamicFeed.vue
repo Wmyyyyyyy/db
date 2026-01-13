@@ -1,10 +1,15 @@
 <template>
   <div class="dynamic-feed-page">
-    <div class="mb-8">
+    <!-- <div class="mb-8">
       <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">问答社区</h1>
-      <!--        <p class="text-lg text-slate-600">探索问题，分享知识</p>-->
       <p class="text-lg text-slate-600">心静能通万事理,心平能愈三千疾</p>
+    </div> -->
+      <!-- 页面标题 -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">问答社区</h1>
+        <p class="text-lg text-slate-600">心静能通万事理,心平能愈三千疾</p>
     </div>
+
     <div class="container">
       <div class="main-content">
         <!-- 筛选栏 -->
