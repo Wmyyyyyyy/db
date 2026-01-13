@@ -82,12 +82,3 @@ scrape_configs:
         labels:
           service: 'system-metrics'
 
-# 数据存储配置
-storage:
-  tsdb:
-    # 数据保留时间（30天）
-    retention.time: 30d
-    # 数据保留大小（50GB）
-    retention.size: 50GB
-    # 数据压缩
-    wal_compression: true
