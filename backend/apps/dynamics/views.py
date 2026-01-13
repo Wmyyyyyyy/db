@@ -1,0 +1,261 @@
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
+from django.contrib.contenttypes.models import ContentType
+
+from .models import Dynamic, DynamicComment, DynamicLike
+from .serializers import DynamicSerializer, StatusDynamicSerializer, DynamicCommentSerializer
+from apps.users.models import User
+from apps.common.response_utils import APIResponse
+from apps.common.pagination import StandardPagination
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_dynamic_feed(request):
+    """
+    获取动态流
+    
+    查询参数:
+    - filter: 筛选类型 (following=关注的动态, all=全部动态)
+    - type: 动态类型 (status, blog, question, answer, follow)
+    - sort: 排序方式 (time=时间倒序, hot=热度)
+    """
+    user = request.user
+    filter_type = request.GET.get('filter', 'following')  # 默认显示关注的
+    dynamic_type = request.GET.get('type', '')  # 动态类型筛选
+    sort_by = request.GET.get('sort', 'time')  # 排序方式
+    
+    # 添加日志（可选，用于调试）
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"Dynamic feed request: user={user.username}, filter={filter_type}, type={dynamic_type}, sort={sort_by}")
+    
+    # 根据筛选类型构建查询
+    if filter_type == 'all':
+        # 全部公开动态
+        queryset = Dynamic.objects.filter(visibility='public')
+
+    else:
+        # 关注的人的动态（默认）
+        following_ids = list(user.following.values_list('id', flat=True))
+        following_ids.append(user.id)  # 包含自己的动态
+        
+        queryset = Dynamic.objects.filter(
+            user_id__in=following_ids,
+            visibility__in=['public', 'followers']
+        )
+    
+    # 动态类型筛选
+    if dynamic_type:
+        queryset = queryset.filter(type=dynamic_type)
+    
+    # 排序
+    if sort_by == 'hot':
+        # 按热度排序（点赞数 + 评论数）
+        queryset = queryset.order_by('-like_count', '-comment_count', '-created_at')
+    else:
+        # 按时间倒序（默认）
+        queryset = queryset.order_by('-created_at')
+    
+    queryset = queryset.select_related('user').prefetch_related('comments__user')
+    
+    paginator = StandardPagination()
+    page = paginator.paginate_queryset(queryset, request)
+    serializer = DynamicSerializer(page, many=True, context={'request': request})
+    return paginator.get_paginated_response(serializer.data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticatedOrReadOnly])
+def get_user_dynamics(request, user_id):
+    """获取用户的动态列表"""
+    target_user = get_object_or_404(User, id=user_id)
+    
+    # 权限判断
+    if request.user.is_authenticated and request.user.id == user_id:
+        # 自己可以看到所有动态
+        queryset = Dynamic.objects.filter(user=target_user)
+    elif request.user.is_authenticated and target_user.followers.filter(id=request.user.id).exists():
+        # 关注者可以看到公开和仅关注者的动态
+        queryset = Dynamic.objects.filter(
+            user=target_user,
+            visibility__in=['public', 'followers']
+        )
+    else:
+        # 其他人只能看到公开动态
+        queryset = Dynamic.objects.filter(
+            user=target_user,
+            visibility='public'
+        )
+    
+    queryset = queryset.select_related('user').prefetch_related('comments__user')
+    
+    paginator = StandardPagination()
+    page = paginator.paginate_queryset(queryset, request)
+    serializer = DynamicSerializer(page, many=True, context={'request': request})
+    return paginator.get_paginated_response(serializer.data)
+
+
+@api_view(['GET'])
+def get_dynamic_detail(request, dynamic_id):
+    """获取动态详情"""
+    dynamic = get_object_or_404(Dynamic, id=dynamic_id)
+    
+    # 权限检查
+    if dynamic.visibility == 'private' and (not request.user.is_authenticated or request.user.id != dynamic.user.id):
+        return APIResponse.forbidden(message='无权访问此动态')
+    
+    if dynamic.visibility == 'followers':
+        if not request.user.is_authenticated:
+            return APIResponse.unauthorized(message='请先登录')
+        if request.user.id != dynamic.user.id and not dynamic.user.followers.filter(id=request.user.id).exists():
+            return APIResponse.forbidden(message='仅关注者可见')
+    
+    serializer = DynamicSerializer(dynamic, context={'request': request})
+    return APIResponse.success(data=serializer.data)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def create_status_dynamic(request):
+    """发布状态动态（纯文字/图片）"""
+    serializer = StatusDynamicSerializer(data=request.data)
+    if serializer.is_valid():
+        dynamic = serializer.save(user=request.user, type='status')
+        return APIResponse.created(
+            data=DynamicSerializer(dynamic, context={'request': request}).data,
+            message='发布成功'
+        )
+    return APIResponse.error(message='数据验证失败', errors=serializer.errors)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_dynamic(request, dynamic_id):
+    """删除动态"""
+    dynamic = get_object_or_404(Dynamic, id=dynamic_id)
+    
+    # 只能删除自己的动态
+    if dynamic.user.id != request.user.id:
+        return APIResponse.forbidden(message='无权删除此动态')
+    
+    dynamic.delete()
+    return APIResponse.success(
+        data={'success': True, 'affected_id': dynamic_id},
+        message='删除成功'
+    )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def like_dynamic(request, dynamic_id):
+    """点赞/取消点赞动态"""
+    dynamic = get_object_or_404(Dynamic, id=dynamic_id)
+    
+    like, created = DynamicLike.objects.get_or_create(
+        dynamic=dynamic,
+        user=request.user
+    )
+    
+    if created:
+        dynamic.like_count += 1
+        dynamic.save()
+        return APIResponse.success(
+            data={'liked': True, 'like_count': dynamic.like_count},
+            message='点赞成功'
+        )
+    else:
+        like.delete()
+        dynamic.like_count = max(0, dynamic.like_count - 1)
+        dynamic.save()
+        return APIResponse.success(
+            data={'liked': False, 'like_count': dynamic.like_count},
+            message='取消点赞'
+        )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def comment_dynamic(request, dynamic_id):
+    """评论动态"""
+    dynamic = get_object_or_404(Dynamic, id=dynamic_id)
+    serializer = DynamicCommentSerializer(data=request.data)
+    
+    if serializer.is_valid():
+        comment = serializer.save(
+            dynamic=dynamic,
+            user=request.user
+        )
+        dynamic.comment_count += 1
+        dynamic.save()
+        
+        return APIResponse.created(
+            data=DynamicCommentSerializer(comment).data,
+            message='评论成功'
+        )
+    return APIResponse.error(message='数据验证失败', errors=serializer.errors)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_dynamic_comments(request, dynamic_id):
+    """获取动态的所有评论"""
+    dynamic = get_object_or_404(Dynamic, id=dynamic_id)
+    comments = dynamic.comments.filter(parent__isnull=True).select_related('user').prefetch_related('replies__user')
+    
+    paginator = StandardPagination()
+    page = paginator.paginate_queryset(comments, request)
+    serializer = DynamicCommentSerializer(page, many=True)
+    return paginator.get_paginated_response(serializer.data)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_dynamic_comment(request, comment_id):
+    """删除评论"""
+    comment = get_object_or_404(DynamicComment, id=comment_id)
+    
+    # 检查权限：只有评论作者或管理员可以删除
+    if comment.user.id != request.user.id and request.user.role != 'admin':
+        return APIResponse.forbidden(message='无权删除此评论')
+    
+    dynamic = comment.dynamic
+    comment.delete()
+    
+    # 更新动态的评论数
+    dynamic.comment_count = max(0, dynamic.comment_count - 1)
+    dynamic.save(update_fields=['comment_count'])
+    
+    return APIResponse.success(
+        data={'success': True},
+        message='删除成功'
+    )
+
+
+# 工具函数：创建动态
+def create_dynamic_for_action(user, action_type, content_object=None, content='', visibility='public'):
+    """
+    为用户行为创建动态
+    
+    Args:
+        user: 用户对象
+        action_type: 动态类型 (blog, question, answer, follow等)
+        content_object: 关联的对象
+        content: 动态文字内容
+        visibility: 可见性
+    """
+    dynamic_data = {
+        'user': user,
+        'type': action_type,
+        'content': content,
+        'visibility': visibility
+    }
+    
+    if content_object:
+        dynamic_data['content_type'] = ContentType.objects.get_for_model(content_object)
+        dynamic_data['object_id'] = content_object.id
+    
+    return Dynamic.objects.create(**dynamic_data)

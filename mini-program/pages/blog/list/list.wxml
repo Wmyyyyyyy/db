@@ -1,0 +1,4 @@
+<!--pages/blog/list/list.wxml-->
+<view class="container">
+  <text>博客列表</text>
+</view>

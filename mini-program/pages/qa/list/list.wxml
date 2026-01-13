@@ -1,0 +1,4 @@
+<!--pages/qa/list/list.wxml-->
+<view class="container">
+  <text>问答列表</text>
+</view>

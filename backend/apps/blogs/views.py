@@ -1,0 +1,364 @@
+"""
+博客相关视图
+"""
+
+from rest_framework import status
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated, AllowAny
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.db.models import Q, F
+
+from .models import BlogPost
+from .serializers import (
+    BlogPostListSerializer,
+    BlogPostDetailSerializer,
+    BlogPostCreateSerializer,
+    BlogPostUpdateSerializer
+)
+from apps.common.pagination import StandardPagination
+from apps.common.models import Tag, BlogPostTag
+from apps.dynamics.models import Dynamic
+from apps.common.query_optimization import optimize_blog_list, optimize_blog_detail
+from apps.common.cache_utils import HotBlogsCache, BlogDetailCache
+
+
+class BlogListCreateView(APIView):
+    """
+    博客列表和创建视图
+    GET: 获取博客列表
+    POST: 创建博客
+    """
+    
+    def get_permissions(self):
+        """根据请求方法设置权限"""
+        if self.request.method == 'POST':
+            return [IsAuthenticated()]
+        return [AllowAny()]
+    
+    def get(self, request):
+        """
+        获取博客列表
+        
+        查询参数:
+        - page: 页码（默认1）
+        - page_size: 每页数量（默认20）
+        - tag: 标签过滤
+        - sort: 排序方式（latest/popular，默认latest）
+        """
+        # 基础查询：只返回已发布的文章
+        queryset = BlogPost.objects.filter(status='published')
+        
+        # 应用查询优化
+        queryset = optimize_blog_list(queryset)
+        
+        # 标签过滤
+        tag_name = request.query_params.get('tag')
+        if tag_name:
+            # 通过标签名查找博客
+            tag_ids = Tag.objects.filter(name=tag_name).values_list('id', flat=True)
+            blog_ids = BlogPostTag.objects.filter(tag_id__in=tag_ids).values_list('blog_post_id', flat=True)
+            queryset = queryset.filter(id__in=blog_ids)
+        
+        # 排序
+        sort = request.query_params.get('sort', 'latest')
+        if sort == 'popular':
+            queryset = queryset.order_by('-view_count', '-published_at')
+        else:  # latest
+            queryset = queryset.order_by('-published_at', '-created_at')
+        
+        # 分页
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(queryset, request)
+        
+        if page is not None:
+            serializer = BlogPostListSerializer(page, many=True)
+            # 直接返回分页响应（已经是Response对象）
+            return paginator.get_paginated_response(serializer.data)
+        
+        serializer = BlogPostListSerializer(queryset, many=True)
+        return Response({
+            'code': 200,
+            'message': 'success',
+            'data': serializer.data
+        })
+    
+    def post(self, request):
+        """
+        创建博客
+        
+        请求体:
+        - title: 标题（必填）
+        - content_markdown: Markdown内容（必填）
+        - summary: 摘要（可选）
+        - cover_image: 封面图URL（可选）
+        - column: 专栏ID（可选）
+        - tags: 标签列表（可选）
+        """
+        serializer = BlogPostCreateSerializer(data=request.data, context={'request': request})
+        
+        if serializer.is_valid():
+            blog_post = serializer.save()
+            
+            # 如果博客关联了专栏且是已发布状态，更新专栏文章计数
+            if blog_post.column and blog_post.status == 'published':
+                blog_post.column.post_count = F('post_count') + 1
+                blog_post.column.save(update_fields=['post_count'])
+            
+            # 如果博客是已发布状态，自动生成动态
+            if blog_post.status == 'published':
+                from apps.dynamics.views import create_dynamic_for_action
+                try:
+                    create_dynamic_for_action(
+                        user=request.user,
+                        action_type='blog',
+                        content_object=blog_post,
+                        content=f'发布了博客《{blog_post.title}》',
+                        visibility='public'
+                    )
+                except Exception as e:
+                    # 动态创建失败不影响博客创建
+                    print(f'创建博客动态失败: {e}')
+            
+            # 返回详情
+            detail_serializer = BlogPostDetailSerializer(blog_post, context={'request': request})
+            return Response({
+                'code': 201,
+                'message': '博客创建成功',
+                'data': detail_serializer.data
+            }, status=status.HTTP_201_CREATED)
+        
+        return Response({
+            'code': 400,
+            'message': serializer.errors,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+
+class BlogDetailView(APIView):
+    """
+    博客详情视图
+    GET: 获取博客详情
+    PUT: 更新博客
+    DELETE: 删除博客
+    """
+    
+    def get_permissions(self):
+        """根据请求方法设置权限"""
+        if self.request.method in ['PUT', 'DELETE']:
+            return [IsAuthenticated()]
+        return [AllowAny()]
+    
+    def get_object(self, blog_id):
+        """获取博客对象（带优化）"""
+        queryset = BlogPost.objects.filter(id=blog_id)
+        queryset = optimize_blog_detail(queryset)
+        return queryset.first() or get_object_or_404(BlogPost, id=blog_id)
+    
+    def get(self, request, blog_id):
+        """
+        获取博客详情
+        
+        自动增加浏览计数
+        """
+        blog_post = self.get_object(blog_id)
+        
+        # 只有已发布的文章才能被访客查看
+        if blog_post.status != 'published':
+            # 如果是作者本人，可以查看
+            if not (request.user and hasattr(request.user, 'is_authenticated') and request.user.is_authenticated and blog_post.author == request.user):
+                return Response({
+                    'code': 404,
+                    'message': '博客不存在'
+                }, status=status.HTTP_404_NOT_FOUND)
+        
+        # 增加浏览计数（使用F表达式避免竞态条件）
+        BlogPost.objects.filter(id=blog_id).update(view_count=F('view_count') + 1)
+        
+        # 重新获取对象以获取更新后的view_count
+        blog_post.refresh_from_db()
+        
+        serializer = BlogPostDetailSerializer(blog_post, context={'request': request})
+        return Response({
+            'code': 200,
+            'message': 'success',
+            'data': serializer.data
+        })
+    
+    def put(self, request, blog_id):
+        """
+        更新博客
+        
+        只有作者可以更新
+        """
+        blog_post = self.get_object(blog_id)
+        
+        # 验证作者权限
+        if blog_post.author != request.user:
+            return Response({
+                'code': 403,
+                'message': '无权限修改此博客'
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        # 记录更新前的状态和专栏
+        old_status = blog_post.status
+        old_column = blog_post.column
+        
+        serializer = BlogPostUpdateSerializer(blog_post, data=request.data, partial=True, context={'request': request})
+        
+        if serializer.is_valid():
+            blog_post = serializer.save()
+            
+            # 处理专栏文章计数变化
+            new_column = blog_post.column
+            if old_column != new_column:
+                # 从旧专栏移除（如果是已发布状态）
+                if old_column and old_status == 'published':
+                    old_column.post_count = F('post_count') - 1
+                    old_column.save(update_fields=['post_count'])
+                
+                # 添加到新专栏（如果是已发布状态）
+                if new_column and blog_post.status == 'published':
+                    new_column.post_count = F('post_count') + 1
+                    new_column.save(update_fields=['post_count'])
+            
+            # 如果状态从草稿变为已发布
+            if old_status != 'published' and blog_post.status == 'published':
+                # 更新专栏计数
+                if blog_post.column:
+                    blog_post.column.post_count = F('post_count') + 1
+                    blog_post.column.save(update_fields=['post_count'])
+                
+                # 生成动态
+                from apps.dynamics.views import create_dynamic_for_action
+                try:
+                    create_dynamic_for_action(
+                        user=request.user,
+                        action_type='blog',
+                        content_object=blog_post,
+                        content=f'发布了博客《{blog_post.title}》',
+                        visibility='public'
+                    )
+                except Exception as e:
+                    print(f'创建博客动态失败: {e}')
+            
+            # 如果状态从已发布变为草稿或删除
+            elif old_status == 'published' and blog_post.status != 'published':
+                # 减少专栏计数
+                if blog_post.column:
+                    blog_post.column.post_count = F('post_count') - 1
+                    blog_post.column.save(update_fields=['post_count'])
+            
+            # 返回详情
+            detail_serializer = BlogPostDetailSerializer(blog_post, context={'request': request})
+            return Response({
+                'code': 200,
+                'message': '博客更新成功',
+                'data': detail_serializer.data
+            })
+        
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    def delete(self, request, blog_id):
+        """
+        删除博客
+        
+        只有作者可以删除（软删除）
+        """
+        blog_post = self.get_object(blog_id)
+        
+        # 验证作者权限
+        if blog_post.author != request.user:
+            return Response({
+                'code': 403,
+                'message': '无权限删除此博客'
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        # 如果博客是已发布状态且关联了专栏，减少专栏文章计数
+        if blog_post.status == 'published' and blog_post.column:
+            blog_post.column.post_count = F('post_count') - 1
+            blog_post.column.save(update_fields=['post_count'])
+        
+        # 软删除：标记为deleted状态
+        blog_post.status = 'deleted'
+        blog_post.save()
+        
+        # 使热门博客缓存和详情缓存失效
+        HotBlogsCache.invalidate()
+        BlogDetailCache.invalidate(blog_id)
+        
+        return Response({
+            'code': 200,
+            'message': '博客删除成功'
+        })
+
+
+class BlogPublishView(APIView):
+    """
+    博客发布视图
+    POST: 发布博客
+    """
+    
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request, blog_id):
+        """
+        发布博客
+        
+        只有作者可以发布
+        将草稿状态的博客发布为已发布状态
+        """
+        blog_post = get_object_or_404(BlogPost, id=blog_id)
+        
+        # 验证作者权限
+        if blog_post.author != request.user:
+            return Response({
+                'code': 403,
+                'message': '无权限发布此博客'
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        # 检查当前状态
+        if blog_post.status == 'published':
+            return Response({
+                'code': 400,
+                'message': '博客已经是发布状态'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if blog_post.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '已删除的博客无法发布'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新状态为已发布
+        blog_post.status = 'published'
+        blog_post.published_at = timezone.now()
+        blog_post.save()
+        
+        # 使热门博客缓存失效
+        HotBlogsCache.invalidate()
+        
+        # 创建动态记录
+        from django.contrib.contenttypes.models import ContentType
+        blog_content_type = ContentType.objects.get_for_model(BlogPost)
+        Dynamic.objects.create(
+            user=request.user,
+            type='blog',
+            content=f'发布了博客《{blog_post.title}》',
+            content_type=blog_content_type,
+            object_id=blog_post.id,
+            visibility='public'
+        )
+        
+        # 返回详情
+        serializer = BlogPostDetailSerializer(blog_post, context={'request': request})
+        return Response({
+            'code': 200,
+            'message': '博客发布成功',
+            'data': serializer.data
+        })

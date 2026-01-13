@@ -1,0 +1,184 @@
+<template>
+  <div class="login-container">
+    <div class="login-card">
+      <!-- Logo and Title -->
+      <div class="login-header">
+        <h1 class="font-serif text-4xl font-bold text-slate-800 mb-2">静心启慧</h1>
+        <p class="text-slate-600 text-base">心有所静，慧有所启</p>
+      </div>
+
+      <!-- Login Form -->
+      <el-form
+        ref="loginFormRef"
+        :model="loginForm"
+        :rules="loginRules"
+        class="login-form"
+        @submit.prevent="handleLogin"
+      >
+        <el-form-item prop="username">
+          <el-input
+            v-model="loginForm.username"
+            placeholder="用户名"
+            size="large"
+            :prefix-icon="User"
+            clearable
+          />
+        </el-form-item>
+
+        <el-form-item prop="password">
+          <el-input
+            v-model="loginForm.password"
+            type="password"
+            placeholder="密码"
+            size="large"
+            :prefix-icon="Lock"
+            show-password
+            @keyup.enter="handleLogin"
+          />
+        </el-form-item>
+
+        <el-form-item>
+          <el-button
+            type="primary"
+            size="large"
+            :loading="loading"
+            class="login-button"
+            @click="handleLogin"
+          >
+            {{ loading ? '登录中...' : '登录' }}
+          </el-button>
+        </el-form-item>
+      </el-form>
+
+      <!-- Register Link -->
+      <div class="register-link">
+        <span class="text-slate-600">还没有账号？</span>
+        <router-link to="/register" class="text-blue-500 hover:text-blue-600 ml-2">
+          立即注册
+        </router-link>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { User, Lock } from '@element-plus/icons-vue'
+import { authApi } from '@/api/auth'
+import { useAuthStore } from '@/stores/auth'
+
+const router = useRouter()
+const route = useRoute()
+const authStore = useAuthStore()
+
+const loginFormRef = ref(null)
+const loading = ref(false)
+
+// Login form data
+const loginForm = reactive({
+  username: '',
+  password: '',
+})
+
+// Form validation rules
+const loginRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 50, message: '用户名长度在 3 到 50 个字符', trigger: 'blur' },
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, message: '密码长度至少 6 个字符', trigger: 'blur' },
+  ],
+}
+
+// Handle login
+const handleLogin = async () => {
+  if (!loginFormRef.value) return
+
+  try {
+    // Validate form
+    await loginFormRef.value.validate()
+
+    loading.value = true
+
+    // Call login API
+    const response = await authApi.login({
+      username: loginForm.username,
+      password: loginForm.password,
+    })
+
+    // Save token to localStorage
+    authStore.setToken(response.data.token)
+    authStore.setUser(response.data.user)
+
+    ElMessage.success('登录成功')
+
+    // Redirect to the page user was trying to access or home page
+    const redirect = route.query.redirect || '/'
+    router.push(redirect)
+  } catch (error) {
+    console.error('Login error:', error)
+    if (error.response?.data?.message) {
+      ElMessage.error(error.response.data.message)
+    } else {
+      ElMessage.error('登录失败，请检查用户名和密码')
+    }
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<style scoped>
+.login-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); */
+  padding: 1rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  padding: 3rem 2.5rem;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.login-form {
+  margin-bottom: 1.5rem;
+}
+
+.login-button {
+  width: 100%;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.register-link {
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+/* Responsive design */
+@media (max-width: 640px) {
+  .login-card {
+    padding: 2rem 1.5rem;
+  }
+
+  .login-header h1 {
+    font-size: 2rem;
+  }
+}
+</style>

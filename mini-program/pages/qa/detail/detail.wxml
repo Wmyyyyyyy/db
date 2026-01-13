@@ -1,0 +1,4 @@
+<!--pages/qa/detail/detail.wxml-->
+<view class="container">
+  <text>问答详情</text>
+</view>

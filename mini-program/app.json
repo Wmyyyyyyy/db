@@ -1,0 +1,50 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/blog/list/list",
+    "pages/blog/detail/detail",
+    "pages/qa/list/list",
+    "pages/qa/detail/detail",
+    "pages/user/profile/profile"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#fff",
+    "navigationBarTitleText": "社区博客",
+    "navigationBarTextStyle": "black"
+  },
+  "tabBar": {
+    "color": "#7A7E83",
+    "selectedColor": "#3cc51f",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "iconPath": "assets/icons/home.png",
+        "selectedIconPath": "assets/icons/home-active.png",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/blog/list/list",
+        "iconPath": "assets/icons/blog.png",
+        "selectedIconPath": "assets/icons/blog-active.png",
+        "text": "博客"
+      },
+      {
+        "pagePath": "pages/qa/list/list",
+        "iconPath": "assets/icons/qa.png",
+        "selectedIconPath": "assets/icons/qa-active.png",
+        "text": "问答"
+      },
+      {
+        "pagePath": "pages/user/profile/profile",
+        "iconPath": "assets/icons/user.png",
+        "selectedIconPath": "assets/icons/user-active.png",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

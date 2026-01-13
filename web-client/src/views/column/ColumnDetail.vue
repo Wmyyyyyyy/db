@@ -1,0 +1,440 @@
+<template>
+  <div class="min-h-screen bg-slate-50 pt-20">
+    <!-- 加载状态 -->
+    <div v-if="loading" class="flex justify-center items-center py-20">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+    </div>
+
+    <!-- 专栏内容 -->
+    <div v-else-if="column" class="max-w-7xl mx-auto px-4 py-8">
+      <!-- 专栏头部 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-6">
+        <!-- 封面图 -->
+        <div class="w-full h-48 md:h-64 bg-gradient-to-br from-blue-50 to-slate-100 overflow-hidden relative">
+          <img
+            v-if="column.cover_image"
+            :src="getImageUrl(column.cover_image)"
+            :alt="column.name"
+            class="w-full h-full object-cover"
+            @error="handleCoverError"
+          />
+          <div
+            v-else
+            class="w-full h-full flex items-center justify-center text-slate-400"
+          >
+            <svg
+              class="w-20 h-20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+              />
+            </svg>
+          </div>
+          <!-- 推荐标签 -->
+          <span
+            v-if="column.is_recommended"
+            class="absolute top-4 right-4 px-3 py-1 bg-orange-500 text-white rounded-full text-xs font-medium shadow-lg"
+          >
+            推荐专栏
+          </span>
+        </div>
+
+        <!-- 专栏信息 -->
+        <div class="p-6 md:p-8">
+          <!-- 标题和描述 -->
+          <div class="mb-6">
+            <h1 class="text-3xl md:text-4xl font-bold font-serif text-slate-800 mb-3">
+              {{ column.name }}
+            </h1>
+            <p class="text-base md:text-lg text-slate-600 leading-relaxed">
+              {{ column.description || '暂无描述' }}
+            </p>
+          </div>
+
+          <!-- 作者信息和统计 -->
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 pb-6 border-b border-slate-200">
+            <!-- 作者信息 -->
+            <div class="flex items-center">
+              <img
+                :src="getUserAvatarUrl(column.author)"
+                :alt="column.author?.username"
+                class="w-12 h-12 rounded-full mr-3 border-2 border-slate-200"
+                @error="handleAvatarError"
+              />
+              <div>
+                <div class="text-sm font-medium text-slate-800">
+                  {{ column.author?.username }}
+                </div>
+                <div class="text-xs text-slate-500">专栏作者</div>
+              </div>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="flex items-center gap-6 text-sm text-slate-600">
+              <div class="flex items-center">
+                <svg
+                  class="w-5 h-5 mr-1.5 text-blue-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                <span class="font-medium">{{ blogCount }}</span>
+                <span class="ml-1">篇文章</span>
+              </div>
+              <div class="flex items-center">
+                <svg
+                  class="w-5 h-5 mr-1.5 text-orange-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                  />
+                </svg>
+                <span class="font-medium">{{ column.subscriber_count || 0 }}</span>
+                <span class="ml-1">订阅</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 订阅按钮和举报按钮 -->
+          <div class="flex items-center gap-3">
+            <button
+              v-if="isAuthenticated && !isSubscribed"
+              @click="handleSubscribe"
+              :disabled="subscribing"
+              class="flex-1 md:flex-none px-8 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:bg-blue-700 transition-colors duration-200 font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            >
+              <span v-if="subscribing">订阅中...</span>
+              <span v-else class="flex items-center justify-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                订阅专栏
+              </span>
+            </button>
+            <button
+              v-else-if="isAuthenticated && isSubscribed"
+              @click="handleUnsubscribe"
+              :disabled="subscribing"
+              class="flex-1 md:flex-none px-8 py-3 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 active:bg-slate-300 transition-colors duration-200 font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span v-if="subscribing">取消中...</span>
+              <span v-else class="flex items-center justify-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                已订阅
+              </span>
+            </button>
+            <button
+              v-else
+              @click="handleLogin"
+              class="flex-1 md:flex-none px-8 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:bg-blue-700 transition-colors duration-200 font-medium text-base shadow-sm"
+            >
+              登录后订阅
+            </button>
+            
+            <!-- 举报按钮 -->
+            <ReportButton
+              v-if="column"
+              content-type="column"
+              :content-id="column.id"
+              :author-id="column.author?.id"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 文章列表 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-xl font-semibold font-serif text-slate-800 mb-4">
+          专栏文章
+        </h2>
+
+        <!-- 加载状态 -->
+        <div v-if="loadingBlogs" class="flex justify-center py-8">
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+        </div>
+
+        <!-- 文章列表 -->
+        <div v-else-if="blogs.length > 0" class="space-y-4">
+          <div
+            v-for="blog in blogs"
+            :key="blog.id"
+            @click="handleBlogClick(blog)"
+            class="p-4 border border-slate-200 rounded-lg hover:border-blue-300 hover:shadow-sm transition-all duration-200 cursor-pointer"
+          >
+            <h3 class="text-lg font-semibold text-slate-800 mb-2 hover:text-blue-600">
+              {{ blog.title }}
+            </h3>
+            <p class="text-sm text-slate-600 mb-3 line-clamp-2">
+              {{ blog.summary }}
+            </p>
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <div class="flex items-center space-x-4">
+                <span class="flex items-center">
+                  <svg
+                    class="w-4 h-4 mr-1"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                    />
+                  </svg>
+                  {{ blog.view_count || 0 }}
+                </span>
+                <span class="flex items-center">
+                  <svg
+                    class="w-4 h-4 mr-1"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
+                    />
+                  </svg>
+                  {{ blog.comment_count || 0 }}
+                </span>
+              </div>
+              <span>{{ formatDate(blog.published_at) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div v-else class="text-center py-12">
+          <svg
+            class="w-16 h-16 mx-auto text-slate-400 mb-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
+          </svg>
+          <p class="text-slate-600">该专栏暂无文章</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 错误状态 -->
+    <div v-else class="max-w-3xl mx-auto px-4 py-20 text-center">
+      <svg
+        class="w-16 h-16 mx-auto text-slate-400 mb-4"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+        />
+      </svg>
+      <p class="text-slate-600 text-lg">专栏不存在或已被删除</p>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { columnApi } from '@/api/column'
+import { blogApi } from '@/api/blog'
+import { useAuthStore } from '@/stores/auth'
+import { isSuccess, getData, getPaginatedData } from '@/utils/response'
+import { getUserAvatarUrl, getImageUrl, getDefaultAvatar } from '@/utils/image'
+import ReportButton from '@/components/common/ReportButton.vue'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+
+// 状态
+const column = ref(null)
+const blogs = ref([])
+const loading = ref(false)
+const loadingBlogs = ref(false)
+const isSubscribed = ref(false)
+const subscribing = ref(false)
+const blogCount = ref(0) // 实际文章数量
+
+// 计算属性
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+const columnId = computed(() => parseInt(route.params.id))
+
+// 格式化日期
+const formatDate = (dateString) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return date.toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+// 获取专栏详情
+const fetchColumnDetail = async () => {
+  loading.value = true
+  try {
+    const response = await columnApi.getColumnDetail(columnId.value)
+    if (isSuccess(response)) {
+      column.value = getData(response)
+      isSubscribed.value = column.value?.is_subscribed || false
+      // 获取专栏文章
+      fetchColumnBlogs()
+    }
+  } catch (error) {
+    console.error('获取专栏详情失败:', error)
+    ElMessage.error('获取专栏详情失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 获取专栏文章
+const fetchColumnBlogs = async () => {
+  loadingBlogs.value = true
+  try {
+    const response = await columnApi.getColumnBlogs(columnId.value, {
+      page: 1,
+      page_size: 20,
+    })
+    if (isSuccess(response)) {
+      const { items, total } = getPaginatedData(response)
+      blogs.value = items
+      blogCount.value = total // 使用实际的总数
+    }
+  } catch (error) {
+    console.error('获取专栏文章失败:', error)
+  } finally {
+    loadingBlogs.value = false
+  }
+}
+
+// 处理封面图加载失败
+const handleCoverError = (event) => {
+  event.target.style.display = 'none'
+  event.target.parentElement.innerHTML = `
+    <div class="w-full h-full flex items-center justify-center text-slate-400">
+      <svg class="w-20 h-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+      </svg>
+    </div>
+  `
+}
+
+// 处理头像加载失败
+const handleAvatarError = (event) => {
+  const firstChar = column.value?.author?.username ? column.value.author.username.charAt(0).toUpperCase() : '用'
+  event.target.src = getDefaultAvatar(firstChar)
+  event.target.onerror = null
+}
+
+// 处理订阅
+const handleSubscribe = async () => {
+  subscribing.value = true
+  try {
+    const response = await columnApi.subscribeColumn(columnId.value)
+    if (isSuccess(response)) {
+      isSubscribed.value = true
+      if (column.value) {
+        column.value.subscriber_count = (column.value.subscriber_count || 0) + 1
+      }
+      ElMessage.success('订阅成功')
+    }
+  } catch (error) {
+    console.error('订阅失败:', error)
+    ElMessage.error('订阅失败')
+  } finally {
+    subscribing.value = false
+  }
+}
+
+// 处理取消订阅
+const handleUnsubscribe = async () => {
+  subscribing.value = true
+  try {
+    const response = await columnApi.unsubscribeColumn(columnId.value)
+    if (isSuccess(response)) {
+      isSubscribed.value = false
+      if (column.value) {
+        column.value.subscriber_count = Math.max(
+          0,
+          (column.value.subscriber_count || 0) - 1
+        )
+      }
+      ElMessage.success('已取消订阅')
+    }
+  } catch (error) {
+    console.error('取消订阅失败:', error)
+    ElMessage.error('取消订阅失败')
+  } finally {
+    subscribing.value = false
+  }
+}
+
+// 处理文章点击
+const handleBlogClick = (blog) => {
+  router.push(`/blog/${blog.id}`)
+}
+
+// 处理登录
+const handleLogin = () => {
+  router.push('/login')
+}
+
+// 初始化
+onMounted(() => {
+  fetchColumnDetail()
+})
+</script>
+
+<style scoped>
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+</style>

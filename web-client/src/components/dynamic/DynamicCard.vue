@@ -1,0 +1,609 @@
+<template>
+  <div class="dynamic-card">
+    <!-- 用户信息 -->
+    <div class="user-info">
+      <el-avatar :src="dynamic.user.avatar_url || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" :size="40" @click="goToUserProfile" />
+      <div class="user-details">
+        <div class="username" @click="goToUserProfile">{{ dynamic.user.nickname || dynamic.user.username }}</div>
+        <div class="time">{{ formatTime(dynamic.created_at) }}</div>
+      </div>
+      <el-dropdown v-if="isOwner" class="more-actions" trigger="click">
+        <el-icon class="more-icon"><MoreFilled /></el-icon>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="handleDelete">删除</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+      <el-dropdown v-else class="more-actions" trigger="click">
+        <el-icon class="more-icon"><MoreFilled /></el-icon>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="handleReport">举报</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+    </div>
+
+    <!-- 举报对话框 -->
+    <ReportDialog
+
+      v-model:visible="showReportDialog"
+      content-type="dynamic"
+      :content-id="dynamic.id"
+      @success="handleReportSuccess"
+    />
+
+    <!-- 动态内容 -->
+    <div class="dynamic-content" @click="goToDetail">
+      <!-- 状态动态 -->
+      <template v-if="dynamic.type === 'status'">
+        <p class="text-content">{{ dynamic.content }}</p>
+        <div v-if="dynamicImages.length > 0" class="image-grid" :class="`grid-${dynamicImages.length}`" @click.stop>
+          <el-image
+            v-for="(img, index) in dynamicImages"
+            :key="index"
+            :src="img"
+            fit="cover"
+            :preview-src-list="dynamicImages"
+            :initial-index="index"
+            class="grid-image"
+          />
+        </div>
+      </template>
+
+      <!-- 博客动态 -->
+      <template v-else-if="dynamic.type === 'blog' && dynamic.content_object_data">
+        <div class="action-text">发布了博客</div>
+        <div class="content-card" @click="goToBlog(dynamic.content_object_data.id)">
+          <div class="card-title">{{ dynamic.content_object_data.title }}</div>
+          <div class="card-summary">{{ dynamic.content_object_data.summary }}</div>
+          <el-image
+            v-if="dynamic.content_object_data.cover_image"
+            :src="dynamic.content_object_data.cover_image"
+            fit="cover"
+            class="card-cover"
+          />
+        </div>
+      </template>
+
+      <!-- 问题动态 -->
+      <template v-else-if="dynamic.type === 'question' && dynamic.content_object_data">
+        <div class="action-text">提出了问题</div>
+        <div class="content-card" @click="goToQuestion(dynamic.content_object_data.id)">
+          <div class="card-title">{{ dynamic.content_object_data.title }}</div>
+          <div class="card-summary">{{ dynamic.content_object_data.content }}</div>
+        </div>
+      </template>
+
+      <!-- 回答动态 -->
+      <template v-else-if="dynamic.type === 'answer' && dynamic.content_object_data">
+        <div class="action-text">
+          回答了问题
+          <span class="highlight-text">《{{ dynamic.content_object_data.question_title }}》</span>
+        </div>
+        <div class="content-card" @click="goToQuestion(dynamic.content_object_data.question_id)">
+          <div class="card-summary">{{ dynamic.content_object_data.content_html || dynamic.content_object_data.content_markdown }}</div>
+        </div>
+      </template>
+
+      <!-- 关注动态 -->
+      <template v-else-if="dynamic.type === 'follow' && dynamic.content_object_data">
+        <div class="action-text">
+          关注了
+          <span class="highlight-user" @click="goToUserProfile(dynamic.content_object_data.id)">
+            {{ dynamic.content_object_data.nickname || dynamic.content_object_data.username }}
+          </span>
+        </div>
+      </template>
+    </div>
+
+    <!-- 互动区域 -->
+    <div class="actions">
+      <div class="action-item" @click="handleLike">
+        <el-icon :class="{ liked: dynamic.is_liked }">
+          <StarFilled v-if="dynamic.is_liked" />
+          <Star v-else />
+        </el-icon>
+        <span>{{ dynamic.like_count || 0 }}</span>
+      </div>
+      <div class="action-item" @click="showCommentDialog = true">
+        <el-icon><ChatDotRound /></el-icon>
+        <span>{{ dynamic.comment_count || 0 }}</span>
+      </div>
+      <div class="action-item">
+        <el-icon><Share /></el-icon>
+        <span>分享</span>
+      </div>
+    </div>
+
+    <!-- 评论预览 -->
+    <div v-if="dynamic.comments && dynamic.comments.length > 0" class="comments-preview">
+      <div v-for="comment in dynamic.comments.slice(0, 3)" :key="comment.id" class="comment-item">
+        <span class="comment-user">{{ comment.user.nickname || comment.user.username }}:</span>
+        <span class="comment-content">{{ comment.content }}</span>
+      </div>
+      <div v-if="dynamic.comment_count > 3" class="view-more" @click="showCommentDialog = true">
+        查看全部{{ dynamic.comment_count }}条评论
+      </div>
+    </div>
+
+    <!-- 评论对话框 -->
+    <el-dialog v-model="showCommentDialog" title="评论" width="600px">
+      <div class="comment-input">
+        <el-input
+          v-model="commentContent"
+          type="textarea"
+          :rows="3"
+          placeholder="写下你的评论..."
+          maxlength="500"
+          show-word-limit
+        />
+        <el-button type="primary" @click="handleComment" :loading="commenting">发表</el-button>
+      </div>
+      <div class="comment-list">
+        <div v-for="comment in allComments" :key="comment.id" class="comment-item-full">
+          <el-avatar :src="comment.user.avatar_url || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" :size="32" />
+          <div class="comment-content-full">
+            <div class="comment-user-full">{{ comment.user.nickname || comment.user.username }}</div>
+            <div class="comment-text">{{ comment.content }}</div>
+            <div class="comment-time">{{ formatTime(comment.created_at) }}</div>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Star, StarFilled, ChatDotRound, Share, MoreFilled } from '@element-plus/icons-vue'
+import { likeDynamic, commentDynamic, deleteDynamic, getDynamicComments } from '@/api/dynamic'
+import { isSuccess, getData } from '@/utils/response'
+import { getImageUrl } from '@/utils/image'
+import ReportDialog from '@/components/common/ReportDialog.vue'
+
+const props = defineProps({
+  dynamic: {
+    type: Object,
+    required: true
+  }
+})
+
+const emit = defineEmits(['refresh', 'delete'])
+
+const router = useRouter()
+const authStore = useAuthStore()
+
+const showCommentDialog = ref(false)
+const showReportDialog = ref(false)
+const commentContent = ref('')
+const commenting = ref(false)
+const allComments = ref([])
+
+const isOwner = computed(() => {
+  return authStore.user && authStore.user.id === props.dynamic.user.id
+})
+
+// 处理图片URL，将相对路径转换为完整URL
+const getFullImageUrl = (imageUrl) => {
+  return getImageUrl(imageUrl)
+}
+
+// 处理动态图片列表
+const dynamicImages = computed(() => {
+  if (!props.dynamic.images || !Array.isArray(props.dynamic.images)) {
+    return []
+  }
+  return props.dynamic.images.map(img => getFullImageUrl(img))
+})
+
+const formatTime = (time) => {
+  const date = new Date(time)
+  const now = new Date()
+  const diff = now - date
+  
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
+  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
+  
+  return date.toLocaleDateString()
+}
+
+const goToUserProfile = (userId) => {
+  const id = userId || props.dynamic.user.id
+  router.push(`/user/${id}`)
+}
+
+const goToBlog = (blogId) => {
+  router.push(`/blog/${blogId}`)
+}
+
+const goToQuestion = (questionId) => {
+  router.push(`/question/${questionId}`)
+}
+
+const goToDetail = () => {
+  router.push(`/dynamics/${props.dynamic.id}`)
+}
+
+const handleLike = async () => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    return
+  }
+
+  try {
+    const response = await likeDynamic(props.dynamic.id)
+    if (isSuccess(response)) {
+      const data = getData(response)
+      props.dynamic.is_liked = data.liked
+      props.dynamic.like_count = data.like_count
+    }
+  } catch (error) {
+    console.error('点赞失败:', error)
+    ElMessage.error('操作失败')
+  }
+}
+
+const handleComment = async () => {
+  if (!commentContent.value.trim()) {
+    ElMessage.warning('请输入评论内容')
+    return
+  }
+
+  commenting.value = true
+  try {
+    const response = await commentDynamic(props.dynamic.id, {
+      content: commentContent.value
+    })
+    if (isSuccess(response)) {
+      ElMessage.success('评论成功')
+      commentContent.value = ''
+      props.dynamic.comment_count++
+      loadComments()
+    }
+  } finally {
+    commenting.value = false
+  }
+}
+
+const loadComments = async () => {
+  const response = await getDynamicComments(props.dynamic.id)
+  if (isSuccess(response)) {
+    const data = getData(response)
+    allComments.value = data.items || []
+  }
+}
+
+const handleDelete = async () => {
+  try {
+    await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+
+    const response = await deleteDynamic(props.dynamic.id)
+    if (isSuccess(response)) {
+      ElMessage.success('删除成功')
+      emit('delete', props.dynamic.id)
+    }
+  } catch (error) {
+    // 用户取消
+  }
+}
+
+// 处理举报
+const handleReport = () => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    return
+  }
+  showReportDialog.value = true
+}
+
+// 举报成功回调
+const handleReportSuccess = () => {
+  ElMessage.success('举报提交成功')
+}
+
+// 监听对话框打开，加载评论
+const handleDialogOpen = () => {
+  if (showCommentDialog.value) {
+    loadComments()
+  }
+}
+</script>
+
+<style scoped lang="scss">
+.dynamic-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+    position: relative;
+
+    .el-avatar {
+      cursor: pointer;
+    }
+
+    .user-details {
+      margin-left: 12px;
+      flex: 1;
+
+      .username {
+        font-weight: 500;
+        color: #1e293b;
+        cursor: pointer;
+        
+        &:hover {
+          color: #3b82f6;
+        }
+      }
+
+      .time {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 4px;
+      }
+    }
+
+    .more-actions {
+      cursor: pointer;
+      
+      .more-icon {
+        color: #64748b;
+        font-size: 20px;
+        
+        &:hover {
+          color: #1e293b;
+        }
+      }
+    }
+  }
+
+  .dynamic-content {
+    cursor: pointer;
+    
+    .text-content {
+      line-height: 1.8;
+      color: #1e293b;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .image-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+
+      &.grid-1 {
+        grid-template-columns: 1fr;
+        max-width: 400px;
+        
+        .grid-image {
+          width: 100%;
+          height: auto;
+          max-height: 400px;
+          aspect-ratio: auto;
+        }
+      }
+
+      &.grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 500px;
+      }
+
+      &.grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 500px;
+      }
+
+      &.grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 500px;
+      }
+
+      &.grid-5, &.grid-6 {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 500px;
+      }
+
+      &.grid-7, &.grid-8, &.grid-9 {
+        grid-template-columns: repeat(3, 1fr);
+        max-width: 500px;
+      }
+
+      .grid-image {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 8px;
+        cursor: pointer;
+        overflow: hidden;
+      }
+    }
+
+    .action-text {
+      color: #64748b;
+      margin-bottom: 12px;
+      
+      .highlight-user {
+        color: #3b82f6;
+        cursor: pointer;
+        font-weight: 500;
+        
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+
+      .highlight-text {
+        color: #1e293b;
+        font-weight: 500;
+      }
+    }
+
+    .content-card {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+
+      &:hover {
+        background: #f1f5f9;
+      }
+
+      .card-title {
+        font-size: 16px;
+        font-weight: 500;
+        color: #1e293b;
+        margin-bottom: 8px;
+      }
+
+      .card-summary {
+        font-size: 14px;
+        color: #64748b;
+        line-height: 1.6;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .card-cover {
+        width: 100%;
+        height: 200px;
+        border-radius: 8px;
+        margin-top: 12px;
+      }
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #f1f5f9;
+
+    .action-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #64748b;
+      transition: color 0.2s;
+      user-select: none;
+
+      &:hover {
+        color: #3b82f6;
+      }
+
+      .el-icon {
+        font-size: 18px;
+      }
+
+      .liked {
+        color: #f59e0b;
+      }
+
+      span {
+        font-size: 14px;
+      }
+    }
+  }
+
+  .comments-preview {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #f1f5f9;
+
+    .comment-item {
+      margin-bottom: 8px;
+      font-size: 14px;
+      line-height: 1.6;
+
+      .comment-user {
+        color: #3b82f6;
+        font-weight: 500;
+        margin-right: 4px;
+      }
+
+      .comment-content {
+        color: #475569;
+      }
+    }
+
+    .view-more {
+      color: #3b82f6;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 8px;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+.comment-input {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+
+  .el-button {
+    align-self: flex-end;
+  }
+}
+
+.comment-list {
+  max-height: 400px;
+  overflow-y: auto;
+
+  .comment-item-full {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    .comment-content-full {
+      flex: 1;
+
+      .comment-user-full {
+        font-weight: 500;
+        color: #1e293b;
+        margin-bottom: 4px;
+      }
+
+      .comment-text {
+        color: #475569;
+        line-height: 1.6;
+        margin-bottom: 4px;
+      }
+
+      .comment-time {
+        font-size: 12px;
+        color: #94a3b8;
+      }
+    }
+  }
+}
+</style>

@@ -1,0 +1,281 @@
+"""
+评论相关视图
+"""
+
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+
+from .models import Comment
+from .serializers import CommentCreateSerializer, CommentSerializer, CommentListSerializer
+from apps.users.authentication import JWTAuthentication
+from apps.blogs.models import BlogPost
+from apps.qa.models import Question, Answer
+from apps.common.query_optimization import optimize_comment
+
+
+class CommentCreateListView(APIView):
+    """创建和获取评论列表"""
+    
+    authentication_classes = [JWTAuthentication]
+    
+    def get_authenticators(self):
+        """GET请求不需要认证"""
+        if self.request.method == 'GET':
+            return []
+        return super().get_authenticators()
+    
+    def post(self, request):
+        """
+        创建评论
+        
+        支持对博客、问题、答案的评论，以及嵌套回复
+        """
+        serializer = CommentCreateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '参数验证失败',
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        validated_data = serializer.validated_data
+        content_type = validated_data['content_type']
+        content_id = validated_data['content_id']
+        parent_id = validated_data.get('parent_id')
+        content = validated_data['content']
+        
+        try:
+            with transaction.atomic():
+                # 创建评论
+                comment = Comment.objects.create(
+                    author=request.user,
+                    content_type=content_type,
+                    content_id=content_id,
+                    parent_id=parent_id,
+                    content=content,
+                    status='active'
+                )
+                
+                # 更新目标内容的评论计数
+                content_author = None
+                content_title = ''
+                
+                if content_type == 'blog':
+                    BlogPost.objects.filter(id=content_id).update(
+                        comment_count=BlogPost.objects.get(id=content_id).comment_count + 1
+                    )
+                    blog = BlogPost.objects.get(id=content_id)
+                    content_author = blog.author
+                    content_title = blog.title
+                elif content_type == 'answer':
+                    Answer.objects.filter(id=content_id).update(
+                        comment_count=Answer.objects.get(id=content_id).comment_count + 1
+                    )
+                    answer = Answer.objects.get(id=content_id)
+                    content_author = answer.author
+                    content_title = f'对问题《{answer.question.title}》的回答'
+                elif content_type == 'question':
+                    question = Question.objects.get(id=content_id)
+                    content_author = question.author
+                    content_title = question.title
+                
+                # 创建通知
+                from apps.notifications.utils import create_comment_notification, create_reply_notification
+                
+                if parent_id:
+                    # 这是回复评论
+                    try:
+                        parent_comment = Comment.objects.get(id=parent_id)
+                        if parent_comment.author.id != request.user.id:
+                            create_reply_notification(
+                                recipient=parent_comment.author,
+                                sender=request.user,
+                                comment_content=content
+                            )
+                    except Comment.DoesNotExist:
+                        pass
+                    except Exception as e:
+                        print(f'创建回复通知失败: {e}')
+                else:
+                    # 这是评论内容
+                    if content_author and content_author.id != request.user.id:
+                        try:
+                            create_comment_notification(
+                                recipient=content_author,
+                                sender=request.user,
+                                content_type=content_type,
+                                content_title=content_title,
+                                content_id=content_id
+                            )
+                        except Exception as e:
+                            print(f'创建评论通知失败: {e}')
+                
+                # 序列化返回
+                response_serializer = CommentSerializer(comment, context={'include_replies': False})
+                
+                return Response({
+                    'code': 201,
+                    'message': '评论创建成功',
+                    'data': response_serializer.data
+                }, status=status.HTTP_201_CREATED)
+        
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'创建评论失败: {str(e)}'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    def get(self, request):
+        """
+        获取评论列表
+        
+        查询参数：
+        - content_type: 内容类型（blog/question/answer）
+        - content_id: 内容ID
+        - page: 页码（默认1）
+        - page_size: 每页数量（默认20）
+        """
+        # 获取查询参数
+        content_type = request.query_params.get('content_type')
+        content_id = request.query_params.get('content_id')
+        
+        # 验证必需参数
+        if not content_type or not content_id:
+            return Response({
+                'code': 400,
+                'message': 'content_type和content_id参数不能为空'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 验证content_type
+        if content_type not in ['blog', 'question', 'answer']:
+            return Response({
+                'code': 400,
+                'message': 'content_type必须是blog、question或answer之一'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 验证content_id
+        try:
+            content_id = int(content_id)
+        except ValueError:
+            return Response({
+                'code': 400,
+                'message': 'content_id必须是整数'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 获取分页参数
+        try:
+            page = int(request.query_params.get('page', 1))
+            page_size = int(request.query_params.get('page_size', 20))
+            
+            if page < 1:
+                page = 1
+            if page_size < 1 or page_size > 100:
+                page_size = 20
+        except ValueError:
+            return Response({
+                'code': 400,
+                'message': '分页参数必须是整数'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 查询评论（只查询顶级评论，即parent_id为空的评论）
+        comments = Comment.objects.filter(
+            content_type=content_type,
+            content_id=content_id,
+            parent_id__isnull=True,
+            status='active'
+        )
+        
+        # 应用查询优化
+        comments = optimize_comment(comments).order_by('created_at')
+        
+        # 计算总数
+        total = comments.count()
+        
+        # 分页
+        start = (page - 1) * page_size
+        end = start + page_size
+        comments = comments[start:end]
+        
+        # 序列化
+        serializer = CommentSerializer(
+            comments, 
+            many=True, 
+            context={'include_replies': True}  # 包含一级回复
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取评论列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': total,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': (total + page_size - 1) // page_size
+            }
+        }, status=status.HTTP_200_OK)
+
+
+class CommentDeleteView(APIView):
+    """删除评论"""
+    
+    authentication_classes = [JWTAuthentication]
+    
+    def delete(self, request, comment_id):
+        """
+        删除评论
+        
+        只有评论作者可以删除自己的评论
+        如果评论有回复，则保持结构，只标记为已删除
+        """
+        # 获取评论
+        comment = get_object_or_404(Comment, id=comment_id)
+        
+        # 验证权限（只有作者可以删除）
+        if comment.author.id != request.user.id:
+            return Response({
+                'code': 403,
+                'message': '无权删除此评论'
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        # 检查评论是否已删除
+        if comment.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '评论已被删除'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            with transaction.atomic():
+                # 标记为已删除
+                comment.status = 'deleted'
+                comment.save()
+                
+                # 更新目标内容的评论计数
+                content_type = comment.content_type
+                content_id = comment.content_id
+                
+                if content_type == 'blog':
+                    blog = BlogPost.objects.get(id=content_id)
+                    if blog.comment_count > 0:
+                        blog.comment_count -= 1
+                        blog.save()
+                elif content_type == 'answer':
+                    answer = Answer.objects.get(id=content_id)
+                    if answer.comment_count > 0:
+                        answer.comment_count -= 1
+                        answer.save()
+                
+                return Response({
+                    'code': 200,
+                    'message': '评论删除成功'
+                }, status=status.HTTP_200_OK)
+        
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'删除评论失败: {str(e)}'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

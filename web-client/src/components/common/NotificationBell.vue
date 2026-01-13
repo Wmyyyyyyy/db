@@ -1,0 +1,264 @@
+<template>
+  <el-popover
+    placement="bottom"
+    :width="400"
+    trigger="click"
+    @show="handleShow"
+  >
+    <template #reference>
+      <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="notification-badge">
+        <el-button :icon="Bell" circle />
+      </el-badge>
+    </template>
+
+    <div class="notification-popover">
+      <!-- 头部 -->
+      <div class="notification-header">
+        <span class="title">通知</span>
+        <el-button
+          v-if="notifications.length > 0"
+          type="text"
+          size="small"
+          @click="handleMarkAllRead"
+        >
+          全部已读
+        </el-button>
+      </div>
+
+      <!-- 通知列表 -->
+      <div class="notification-list">
+        <div
+          v-for="notification in notifications"
+          :key="notification.id"
+          class="notification-item"
+          :class="{ unread: notification.status === 'unread' }"
+          @click="handleNotificationClick(notification)"
+        >
+          <div class="notification-content">
+            <div class="notification-title">{{ notification.title }}</div>
+            <div class="notification-text">{{ notification.content }}</div>
+            <div class="notification-time">{{ formatTime(notification.created_at) }}</div>
+          </div>
+          <el-button
+            type="text"
+            size="small"
+            :icon="Delete"
+            @click.stop="handleDelete(notification.id)"
+          />
+        </div>
+
+        <div v-if="notifications.length === 0" class="empty-state">
+          <el-empty description="暂无通知" />
+        </div>
+      </div>
+
+      <!-- 底部 -->
+      <div class="notification-footer">
+        <el-button text @click="goToNotificationCenter">
+          查看全部通知
+        </el-button>
+      </div>
+    </div>
+  </el-popover>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { Bell, Delete } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { getNotifications, getUnreadCount, markAsRead, markAllAsRead, deleteNotification } from '@/api/notification'
+import { isSuccess, getData, getErrorMessage } from '@/utils/response'
+import { formatDistanceToNow } from 'date-fns'
+import { zhCN } from 'date-fns/locale'
+
+const router = useRouter()
+
+const notifications = ref([])
+const unreadCount = ref(0)
+
+// 加载未读数量
+const loadUnreadCount = async () => {
+  try {
+    const response = await getUnreadCount()
+    if (isSuccess(response)) {
+      const data = getData(response)
+      unreadCount.value = data.count
+    }
+  } catch (error) {
+    console.error('加载未读数量失败:', error)
+  }
+}
+
+// 加载通知列表
+const loadNotifications = async () => {
+  try {
+    const response = await getNotifications({ page: 1, page_size: 10 })
+    if (isSuccess(response)) {
+      const data = getData(response)
+      notifications.value = data.items
+      unreadCount.value = data.unread_count
+    }
+  } catch (error) {
+    console.error('加载通知失败:', error)
+  }
+}
+
+// 弹窗显示时加载
+const handleShow = () => {
+  loadNotifications()
+}
+
+// 点击通知
+const handleNotificationClick = async (notification) => {
+  // 标记为已读
+  if (notification.status === 'unread') {
+    await markAsRead(notification.id)
+    notification.status = 'read'
+    unreadCount.value = Math.max(0, unreadCount.value - 1)
+  }
+
+  // 跳转到对应页面
+  if (notification.link) {
+    router.push(notification.link)
+  }
+}
+
+// 全部标记为已读
+const handleMarkAllRead = async () => {
+  try {
+    const response = await markAllAsRead()
+    if (isSuccess(response)) {
+      notifications.value.forEach(n => {
+        n.status = 'read'
+      })
+      unreadCount.value = 0
+      ElMessage.success('已全部标记为已读')
+    } else {
+      ElMessage.error(getErrorMessage(response))
+    }
+  } catch (error) {
+    ElMessage.error('操作失败')
+  }
+}
+
+// 删除通知
+const handleDelete = async (notificationId) => {
+  try {
+    const response = await deleteNotification(notificationId)
+    if (isSuccess(response)) {
+      notifications.value = notifications.value.filter(n => n.id !== notificationId)
+      ElMessage.success('删除成功')
+    } else {
+      ElMessage.error(getErrorMessage(response))
+    }
+  } catch (error) {
+    ElMessage.error('删除失败')
+  }
+}
+
+// 跳转到通知中心
+const goToNotificationCenter = () => {
+  router.push('/notifications')
+}
+
+// 格式化时间
+const formatTime = (time) => {
+  return formatDistanceToNow(new Date(time), { addSuffix: true, locale: zhCN })
+}
+
+// 初始化
+onMounted(() => {
+  loadUnreadCount()
+  
+  // 定期刷新未读数量（每30秒）
+  setInterval(loadUnreadCount, 30000)
+})
+
+// 暴露方法供外部调用
+defineExpose({
+  refresh: loadUnreadCount
+})
+</script>
+
+<style scoped>
+.notification-badge {
+  cursor: pointer;
+}
+
+.notification-popover {
+  padding: 0;
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.notification-header .title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.notification-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.notification-item:hover {
+  background-color: #f8fafc;
+}
+
+.notification-item.unread {
+  background-color: #eff6ff;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+  margin-bottom: 4px;
+}
+
+.notification-text {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-time {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.empty-state {
+  padding: 40px 0;
+}
+
+.notification-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #e2e8f0;
+  text-align: center;
+}
+</style>

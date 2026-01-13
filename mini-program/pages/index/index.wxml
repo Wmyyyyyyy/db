@@ -1,0 +1,8 @@
+<!--pages/index/index.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">社区博客系统</text>
+    <text class="subtitle">欢迎使用</text>
+  </view>
+  <!-- 首页内容将在任务50中实现 -->
+</view>

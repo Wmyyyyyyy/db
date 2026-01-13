@@ -1,0 +1,4 @@
+<!--pages/blog/detail/detail.wxml-->
+<view class="container">
+  <text>博客详情</text>
+</view>

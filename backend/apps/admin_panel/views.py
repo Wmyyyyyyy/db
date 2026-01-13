@@ -1,0 +1,3950 @@
+"""
+后台管理视图
+"""
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, BasePermission
+from rest_framework.response import Response
+from django.contrib.auth import authenticate
+from django.db.models import Q
+from django.core.paginator import Paginator
+from django.utils import timezone
+import secrets
+import string
+
+from apps.users.models import User
+from apps.blogs.models import BlogPost
+from apps.qa.models import Question, Answer
+from apps.comments.models import Comment
+from apps.columns.models import Column
+from apps.common.models import Tag, BlogPostTag, QuestionTag
+from apps.users.password_utils import PasswordUtils
+from apps.users.jwt_utils import JWTUtils
+from .models import OperationLog, SystemConfig, Announcement, Report
+from .notifications import notify_reporter_about_result
+from .serializers import (
+    AdminLoginSerializer, AdminUserListSerializer, AdminUserDetailSerializer,
+    AdminBlogListSerializer, AdminQuestionListSerializer, AdminCommentListSerializer,
+    AdminColumnListSerializer, AdminTagListSerializer, AdminTagDetailSerializer,
+    AdminTagCreateSerializer, AdminTagUpdateSerializer, AdminTagMergeSerializer,
+    AdminSystemConfigSerializer, AdminSystemConfigUpdateSerializer,
+    AdminAnnouncementListSerializer, AdminAnnouncementDetailSerializer,
+    AdminAnnouncementCreateSerializer, AdminAnnouncementUpdateSerializer,
+    PublicAnnouncementSerializer, ReportCreateSerializer, AdminReportListSerializer,
+    AdminReportDetailSerializer, ReportHandleSerializer
+)
+
+
+def generate_random_password(length=12):
+    """
+    生成随机密码
+    
+    Args:
+        length: 密码长度，默认12位
+        
+    Returns:
+        str: 随机密码
+    """
+    # 包含大小写字母、数字和特殊字符
+    characters = string.ascii_letters + string.digits + "!@#$%^&*"
+    password = ''.join(secrets.choice(characters) for _ in range(length))
+    return password
+
+
+def log_admin_operation(operator, action_type, target_type=None, target_id=None, description=None, ip_address=None):
+    """
+    记录管理员操作日志
+    
+    Args:
+        operator: 操作者用户对象
+        action_type: 操作类型
+        target_type: 目标类型
+        target_id: 目标ID
+        description: 操作描述
+        ip_address: IP地址
+    """
+    try:
+        OperationLog.objects.create(
+            operator=operator,
+            action_type=action_type,
+            target_type=target_type,
+            target_id=target_id,
+            description=description,
+            ip_address=ip_address
+        )
+    except Exception as e:
+        # 记录日志失败不应该影响主要操作
+        print(f"Failed to log admin operation: {e}")
+
+
+def get_client_ip(request):
+    """
+    获取客户端IP地址
+    
+    Args:
+        request: HTTP请求对象
+        
+    Returns:
+        str: IP地址
+    """
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        ip = x_forwarded_for.split(',')[0]
+    else:
+        ip = request.META.get('REMOTE_ADDR')
+    return ip
+
+
+class IsAdminUser(BasePermission):
+    """
+    管理员权限类
+    只有角色为admin的用户才能访问
+    """
+    
+    def has_permission(self, request, view):
+        """
+        检查用户是否有管理员权限
+        
+        Args:
+            request: HTTP请求对象
+            view: 视图对象
+            
+        Returns:
+            bool: 是否有权限
+        """
+        # 检查用户是否已认证
+        if not request.user or not request.user.is_authenticated:
+            return False
+        
+        # 检查用户角色是否为admin
+        return request.user.role == 'admin'
+    
+    def has_object_permission(self, request, view, obj):
+        """
+        检查对象级权限
+        
+        Args:
+            request: HTTP请求对象
+            view: 视图对象
+            obj: 对象实例
+            
+        Returns:
+            bool: 是否有权限
+        """
+        return self.has_permission(request, view)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def admin_login(request):
+    """
+    管理员登录接口
+    
+    POST /api/v1/admin/auth/login
+    
+    参数：
+    - username: 用户名
+    - password: 密码
+    
+    返回：
+    - 管理员用户信息和JWT令牌
+    """
+    serializer = AdminLoginSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response({
+            'code': 400,
+            'message': serializer.errors,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    username = serializer.validated_data['username']
+    password = serializer.validated_data['password']
+    
+    try:
+        # 查找用户
+        user = User.objects.get(username=username, status='active')
+        
+        # 验证密码
+        if not PasswordUtils.verify_password(password, user.password_hash):
+            return Response({
+                'code': 401,
+                'message': '用户名或密码错误',
+                'data': None
+            }, status=status.HTTP_401_UNAUTHORIZED)
+        
+        # 验证用户角色是否为管理员
+        if user.role != 'admin':
+            return Response({
+                'code': 403,
+                'message': '无管理员权限',
+                'data': None
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        # 生成JWT令牌
+        token = JWTUtils.generate_token(user.id, user.username, user.role)
+        
+        return Response({
+            'code': 200,
+            'message': '登录成功',
+            'data': {
+                'user': {
+                    'id': user.id,
+                    'username': user.username,
+                    'email': user.email,
+                    'nickname': user.nickname,
+                    'role': user.role,
+                    'avatar_url': user.avatar_url,
+                    'created_at': user.created_at.isoformat()
+                },
+                'token': token
+            }
+        })
+        
+    except User.DoesNotExist:
+        return Response({
+            'code': 401,
+            'message': '用户名或密码错误',
+            'data': None
+        }, status=status.HTTP_401_UNAUTHORIZED)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'登录失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# 示例：使用IsAdminUser权限类的管理接口
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_dashboard(request):
+    """
+    管理员仪表盘接口（示例）
+    
+    GET /api/v1/admin/dashboard
+    
+    需要管理员权限
+    """
+    return Response({
+        'code': 200,
+        'message': '获取仪表盘数据成功',
+        'data': {
+            'message': f'欢迎，管理员 {request.user.username}！',
+            'user_count': User.objects.count(),
+            'admin_count': User.objects.filter(role='admin').count()
+        }
+    })
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_user_list(request):
+    """
+    获取用户列表接口（管理）
+    
+    GET /api/v1/admin/users
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - search: 搜索关键词（用户名或邮箱）
+    - status: 状态过滤（active/disabled/deleted）
+    - role: 角色过滤（user/admin）
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        search = request.GET.get('search', '').strip()
+        status_filter = request.GET.get('status', '').strip()
+        role_filter = request.GET.get('role', '').strip()
+        
+        # 限制每页数量
+        if page_size > 100:
+            page_size = 100
+        if page_size < 1:
+            page_size = 20
+        
+        # 构建查询条件
+        queryset = User.objects.all()
+        
+        # 搜索过滤
+        if search:
+            queryset = queryset.filter(
+                Q(username__icontains=search) | Q(email__icontains=search)
+            )
+        
+        # 状态过滤
+        if status_filter and status_filter in ['active', 'disabled', 'deleted']:
+            queryset = queryset.filter(status=status_filter)
+        
+        # 角色过滤
+        if role_filter and role_filter in ['user', 'admin']:
+            queryset = queryset.filter(role=role_filter)
+        
+        # 排序
+        queryset = queryset.order_by('-created_at')
+        
+        # 分页
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        
+        # 序列化数据
+        serializer = AdminUserListSerializer(page_obj.object_list, many=True)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_user_list',
+            description=f'查看用户列表，页码：{page}，搜索：{search}，状态：{status_filter}，角色：{role_filter}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取用户列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取用户列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_user_detail(request, user_id):
+    """
+    获取用户详情接口（管理）
+    
+    GET /api/v1/admin/users/{user_id}
+    
+    返回用户的完整信息和活动统计
+    
+    需要管理员权限
+    """
+    try:
+        # 查找用户
+        user = User.objects.get(id=user_id)
+        
+        # 序列化数据
+        serializer = AdminUserDetailSerializer(user)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_user_detail',
+            target_type='user',
+            target_id=user_id,
+            description=f'查看用户详情：{user.username}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取用户详情成功',
+            'data': serializer.data
+        })
+        
+    except User.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '用户不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取用户详情失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_disable_user(request, user_id):
+    """
+    禁用用户接口
+    
+    POST /api/v1/admin/users/{user_id}/disable
+    
+    将用户状态设置为禁用，禁用后用户无法登录
+    
+    需要管理员权限
+    """
+    try:
+        # 查找用户
+        user = User.objects.get(id=user_id)
+        
+        # 检查是否是管理员自己
+        if user.id == request.user.id:
+            return Response({
+                'code': 400,
+                'message': '不能禁用自己的账户',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 检查用户当前状态
+        if user.status == 'disabled':
+            return Response({
+                'code': 400,
+                'message': '用户已经被禁用',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if user.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '无法禁用已删除的用户',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新用户状态
+        old_status = user.status
+        user.status = 'disabled'
+        user.updated_at = timezone.now()
+        user.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='disable_user',
+            target_type='user',
+            target_id=user_id,
+            description=f'禁用用户：{user.username}，原状态：{old_status}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '用户禁用成功',
+            'data': {
+                'user_id': user.id,
+                'username': user.username,
+                'status': user.status
+            }
+        })
+        
+    except User.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '用户不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'禁用用户失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_enable_user(request, user_id):
+    """
+    启用用户接口
+    
+    POST /api/v1/admin/users/{user_id}/enable
+    
+    将用户状态设置为正常，启用后用户可以正常登录
+    
+    需要管理员权限
+    """
+    try:
+        # 查找用户
+        user = User.objects.get(id=user_id)
+        
+        # 检查用户当前状态
+        if user.status == 'active':
+            return Response({
+                'code': 400,
+                'message': '用户已经是正常状态',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if user.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '无法启用已删除的用户',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新用户状态
+        old_status = user.status
+        user.status = 'active'
+        user.updated_at = timezone.now()
+        user.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='enable_user',
+            target_type='user',
+            target_id=user_id,
+            description=f'启用用户：{user.username}，原状态：{old_status}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '用户启用成功',
+            'data': {
+                'user_id': user.id,
+                'username': user.username,
+                'status': user.status
+            }
+        })
+        
+    except User.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '用户不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'启用用户失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAdminUser])
+def admin_delete_user(request, user_id):
+    """
+    删除用户接口
+    
+    DELETE /api/v1/admin/users/{user_id}/delete
+    
+    将用户标记为已删除，并隐藏用户的所有内容
+    
+    需要管理员权限
+    """
+    try:
+        # 查找用户
+        user = User.objects.get(id=user_id)
+        
+        # 检查是否是管理员自己
+        if user.id == request.user.id:
+            return Response({
+                'code': 400,
+                'message': '不能删除自己的账户',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 检查用户当前状态
+        if user.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '用户已经被删除',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新用户状态
+        old_status = user.status
+        user.status = 'deleted'
+        user.updated_at = timezone.now()
+        user.save()
+        
+        # 隐藏用户的所有内容
+        from apps.blogs.models import BlogPost
+        from apps.qa.models import Question, Answer
+        from apps.comments.models import Comment
+        
+        # 隐藏博客文章
+        BlogPost.objects.filter(author=user).update(status='deleted')
+        
+        # 隐藏问题和答案
+        Question.objects.filter(author=user).update(status='deleted')
+        Answer.objects.filter(author=user).update(status='deleted')
+        
+        # 隐藏评论
+        Comment.objects.filter(author=user).update(status='deleted')
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='delete_user',
+            target_type='user',
+            target_id=user_id,
+            description=f'删除用户：{user.username}，原状态：{old_status}，已隐藏用户所有内容',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '用户删除成功',
+            'data': {
+                'user_id': user.id,
+                'username': user.username,
+                'status': user.status
+            }
+        })
+        
+    except User.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '用户不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'删除用户失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_reset_password(request, user_id):
+    """
+    重置用户密码接口
+    
+    POST /api/v1/admin/users/{user_id}/reset-password
+    
+    生成新的随机密码并更新用户密码
+    注意：在实际生产环境中，应该通过邮件发送新密码给用户
+    
+    需要管理员权限
+    """
+    try:
+        # 查找用户
+        user = User.objects.get(id=user_id)
+        
+        # 检查是否是管理员自己
+        if user.id == request.user.id:
+            return Response({
+                'code': 400,
+                'message': '不能重置自己的密码',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 检查用户状态
+        if user.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '无法重置已删除用户的密码',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 生成新密码
+        new_password = generate_random_password(12)
+        
+        # 更新用户密码
+        user.password_hash = PasswordUtils.hash_password(new_password)
+        user.updated_at = timezone.now()
+        user.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='reset_password',
+            target_type='user',
+            target_id=user_id,
+            description=f'重置用户密码：{user.username}',
+            ip_address=get_client_ip(request)
+        )
+        
+        # 在实际生产环境中，这里应该发送邮件给用户
+        # 现在为了演示，直接返回新密码（生产环境中不应该这样做）
+        return Response({
+            'code': 200,
+            'message': '密码重置成功',
+            'data': {
+                'user_id': user.id,
+                'username': user.username,
+                'new_password': new_password,  # 生产环境中应该移除这行
+                'notice': '新密码已生成，在生产环境中应通过邮件发送给用户'
+            }
+        })
+        
+    except User.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '用户不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'重置密码失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ==================== 内容管理接口 ====================
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_blog_list(request):
+    """
+    获取博客列表接口（管理）
+    
+    GET /api/v1/admin/blogs
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - search: 搜索关键词（标题或作者）
+    - status: 状态过滤（draft/published/deleted）
+    - author_id: 作者ID过滤
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        search = request.GET.get('search', '').strip()
+        status_filter = request.GET.get('status', '').strip()
+        author_id = request.GET.get('author_id', '').strip()
+        
+        # 限制每页数量
+        if page_size > 100:
+            page_size = 100
+        if page_size < 1:
+            page_size = 20
+        
+        # 构建查询条件
+        queryset = BlogPost.objects.select_related('author', 'column').all()
+        
+        # 搜索过滤
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search) | Q(author__username__icontains=search)
+            )
+        
+        # 状态过滤
+        if status_filter and status_filter in ['draft', 'published', 'deleted']:
+            queryset = queryset.filter(status=status_filter)
+        
+        # 作者过滤
+        if author_id and author_id.isdigit():
+            queryset = queryset.filter(author_id=int(author_id))
+        
+        # 排序
+        queryset = queryset.order_by('-created_at')
+        
+        # 分页
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        
+        # 序列化数据
+        serializer = AdminBlogListSerializer(page_obj.object_list, many=True)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_blog_list',
+            description=f'查看博客列表，页码：{page}，搜索：{search}，状态：{status_filter}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取博客列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取博客列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAdminUser])
+def admin_delete_blog(request, blog_id):
+    """
+    删除博客接口（管理）
+    
+    DELETE /api/v1/admin/blogs/{blog_id}
+    
+    将博客标记为已删除并从公开列表中移除
+    
+    需要管理员权限
+    """
+    try:
+        # 查找博客
+        blog = BlogPost.objects.get(id=blog_id)
+        
+        # 检查博客当前状态
+        if blog.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '博客已经被删除',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新博客状态
+        old_status = blog.status
+        blog.status = 'deleted'
+        blog.updated_at = timezone.now()
+        blog.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='delete_blog',
+            target_type='blog',
+            target_id=blog_id,
+            description=f'删除博客：{blog.title}，作者：{blog.author.username}，原状态：{old_status}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '博客删除成功',
+            'data': {
+                'blog_id': blog.id,
+                'title': blog.title,
+                'status': blog.status
+            }
+        })
+        
+    except BlogPost.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '博客不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'删除博客失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_restore_blog(request, blog_id):
+    """
+    恢复博客接口（管理）
+    
+    POST /api/v1/admin/blogs/{blog_id}/restore
+    
+    将已删除的博客恢复为已发布状态
+    
+    需要管理员权限
+    """
+    try:
+        # 查找博客
+        blog = BlogPost.objects.get(id=blog_id)
+        
+        # 检查博客当前状态
+        if blog.status != 'deleted':
+            return Response({
+                'code': 400,
+                'message': '只能恢复已删除的博客',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新博客状态
+        old_status = blog.status
+        blog.status = 'published'
+        blog.updated_at = timezone.now()
+        # 如果之前没有发布时间，设置为当前时间
+        if not blog.published_at:
+            blog.published_at = timezone.now()
+        blog.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='restore_blog',
+            target_type='blog',
+            target_id=blog_id,
+            description=f'恢复博客：{blog.title}，作者：{blog.author.username}，原状态：{old_status}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '博客恢复成功',
+            'data': {
+                'blog_id': blog.id,
+                'title': blog.title,
+                'status': blog.status
+            }
+        })
+        
+    except BlogPost.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '博客不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'恢复博客失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_question_list(request):
+    """
+    获取问题列表接口（管理）
+    
+    GET /api/v1/admin/questions
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - search: 搜索关键词（标题或作者）
+    - status: 状态过滤（active/deleted）
+    - author_id: 作者ID过滤
+    - has_accepted_answer: 是否有已采纳答案（true/false）
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        search = request.GET.get('search', '').strip()
+        status_filter = request.GET.get('status', '').strip()
+        author_id = request.GET.get('author_id', '').strip()
+        has_accepted_answer = request.GET.get('has_accepted_answer', '').strip()
+        
+        # 限制每页数量
+        if page_size > 100:
+            page_size = 100
+        if page_size < 1:
+            page_size = 20
+        
+        # 构建查询条件
+        queryset = Question.objects.select_related('author').all()
+        
+        # 搜索过滤
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search) | Q(author__username__icontains=search)
+            )
+        
+        # 状态过滤
+        if status_filter and status_filter in ['active', 'deleted']:
+            queryset = queryset.filter(status=status_filter)
+        
+        # 作者过滤
+        if author_id and author_id.isdigit():
+            queryset = queryset.filter(author_id=int(author_id))
+        
+        # 是否有已采纳答案过滤
+        if has_accepted_answer and has_accepted_answer.lower() in ['true', 'false']:
+            queryset = queryset.filter(has_accepted_answer=(has_accepted_answer.lower() == 'true'))
+        
+        # 排序
+        queryset = queryset.order_by('-created_at')
+        
+        # 分页
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        
+        # 序列化数据
+        serializer = AdminQuestionListSerializer(page_obj.object_list, many=True)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_question_list',
+            description=f'查看问题列表，页码：{page}，搜索：{search}，状态：{status_filter}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取问题列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取问题列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAdminUser])
+def admin_delete_question(request, question_id):
+    """
+    删除问题接口（管理）
+    
+    DELETE /api/v1/admin/questions/{question_id}
+    
+    将问题及其所有答案标记为已删除
+    
+    需要管理员权限
+    """
+    try:
+        # 查找问题
+        question = Question.objects.get(id=question_id)
+        
+        # 检查问题当前状态
+        if question.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '问题已经被删除',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新问题状态
+        old_status = question.status
+        question.status = 'deleted'
+        question.updated_at = timezone.now()
+        question.save()
+        
+        # 删除问题的所有答案
+        deleted_answers_count = Answer.objects.filter(
+            question=question,
+            status='active'
+        ).update(status='deleted', updated_at=timezone.now())
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='delete_question',
+            target_type='question',
+            target_id=question_id,
+            description=f'删除问题：{question.title}，作者：{question.author.username}，原状态：{old_status}，同时删除{deleted_answers_count}个答案',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '问题删除成功',
+            'data': {
+                'question_id': question.id,
+                'title': question.title,
+                'status': question.status,
+                'deleted_answers_count': deleted_answers_count
+            }
+        })
+        
+    except Question.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '问题不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'删除问题失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_comment_list(request):
+    """
+    获取评论列表接口（管理）
+    
+    GET /api/v1/admin/comments
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - search: 搜索关键词（内容或作者）
+    - status: 状态过滤（active/deleted）
+    - content_type: 内容类型过滤（blog/question/answer）
+    - author_id: 作者ID过滤
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        search = request.GET.get('search', '').strip()
+        status_filter = request.GET.get('status', '').strip()
+        content_type_filter = request.GET.get('content_type', '').strip()
+        author_id = request.GET.get('author_id', '').strip()
+        
+        # 限制每页数量
+        if page_size > 100:
+            page_size = 100
+        if page_size < 1:
+            page_size = 20
+        
+        # 构建查询条件
+        queryset = Comment.objects.select_related('author').all()
+        
+        # 搜索过滤
+        if search:
+            queryset = queryset.filter(
+                Q(content__icontains=search) | Q(author__username__icontains=search)
+            )
+        
+        # 状态过滤
+        if status_filter and status_filter in ['active', 'deleted']:
+            queryset = queryset.filter(status=status_filter)
+        
+        # 内容类型过滤
+        if content_type_filter and content_type_filter in ['blog', 'question', 'answer']:
+            queryset = queryset.filter(content_type=content_type_filter)
+        
+        # 作者过滤
+        if author_id and author_id.isdigit():
+            queryset = queryset.filter(author_id=int(author_id))
+        
+        # 排序
+        queryset = queryset.order_by('-created_at')
+        
+        # 分页
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        
+        # 序列化数据
+        serializer = AdminCommentListSerializer(page_obj.object_list, many=True)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_comment_list',
+            description=f'查看评论列表，页码：{page}，搜索：{search}，状态：{status_filter}，类型：{content_type_filter}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取评论列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取评论列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAdminUser])
+def admin_delete_comment(request, comment_id):
+    """
+    删除评论接口（管理）
+    
+    DELETE /api/v1/admin/comments/{comment_id}
+    
+    将评论标记为已删除并从显示中移除
+    
+    需要管理员权限
+    """
+    try:
+        # 查找评论
+        comment = Comment.objects.get(id=comment_id)
+        
+        # 检查评论当前状态
+        if comment.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '评论已经被删除',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新评论状态
+        old_status = comment.status
+        comment.status = 'deleted'
+        comment.updated_at = timezone.now()
+        comment.save()
+        
+        # 更新目标内容的评论计数
+        try:
+            if comment.content_type == 'blog':
+                blog = BlogPost.objects.get(id=comment.content_id)
+                if blog.comment_count > 0:
+                    blog.comment_count -= 1
+                    blog.save()
+            elif comment.content_type == 'answer':
+                answer = Answer.objects.get(id=comment.content_id)
+                if answer.comment_count > 0:
+                    answer.comment_count -= 1
+                    answer.save()
+        except (BlogPost.DoesNotExist, Answer.DoesNotExist):
+            # 如果目标内容不存在，忽略计数更新
+            pass
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='delete_comment',
+            target_type='comment',
+            target_id=comment_id,
+            description=f'删除评论：作者{comment.author.username}，类型{comment.content_type}，原状态：{old_status}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '评论删除成功',
+            'data': {
+                'comment_id': comment.id,
+                'author': comment.author.username,
+                'content_type': comment.content_type,
+                'status': comment.status
+            }
+        })
+        
+    except Comment.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '评论不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'删除评论失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_column_list(request):
+    """
+    获取专栏列表接口（管理）
+    
+    GET /api/v1/admin/columns
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - search: 搜索关键词（专栏名称或作者）
+    - status: 状态过滤（active/deleted）
+    - is_recommended: 是否推荐过滤（true/false）
+    - author_id: 作者ID过滤
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        search = request.GET.get('search', '').strip()
+        status_filter = request.GET.get('status', '').strip()
+        is_recommended = request.GET.get('is_recommended', '').strip()
+        author_id = request.GET.get('author_id', '').strip()
+        
+        # 限制每页数量
+        if page_size > 100:
+            page_size = 100
+        if page_size < 1:
+            page_size = 20
+        
+        # 构建查询条件
+        queryset = Column.objects.select_related('author').all()
+        
+        # 搜索过滤
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search) | Q(author__username__icontains=search)
+            )
+        
+        # 状态过滤
+        if status_filter and status_filter in ['active', 'deleted']:
+            queryset = queryset.filter(status=status_filter)
+        
+        # 推荐状态过滤
+        if is_recommended and is_recommended.lower() in ['true', 'false']:
+            queryset = queryset.filter(is_recommended=(is_recommended.lower() == 'true'))
+        
+        # 作者过滤
+        if author_id and author_id.isdigit():
+            queryset = queryset.filter(author_id=int(author_id))
+        
+        # 排序
+        queryset = queryset.order_by('-subscriber_count', '-created_at')
+        
+        # 分页
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        
+        # 序列化数据
+        serializer = AdminColumnListSerializer(page_obj.object_list, many=True)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_column_list',
+            description=f'查看专栏列表，页码：{page}，搜索：{search}，状态：{status_filter}，推荐：{is_recommended}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取专栏列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取专栏列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_recommend_column(request, column_id):
+    """
+    推荐专栏接口（管理）
+    
+    POST /api/v1/admin/columns/{column_id}/recommend
+    
+    将专栏设置为推荐并在首页展示
+    
+    需要管理员权限
+    """
+    try:
+        # 查找专栏
+        column = Column.objects.get(id=column_id)
+        
+        # 检查专栏状态
+        if column.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '无法推荐已删除的专栏',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 检查是否已经推荐
+        if column.is_recommended:
+            return Response({
+                'code': 400,
+                'message': '专栏已经是推荐状态',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新推荐状态
+        column.is_recommended = True
+        column.updated_at = timezone.now()
+        column.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='recommend_column',
+            target_type='column',
+            target_id=column_id,
+            description=f'推荐专栏：{column.name}，作者：{column.author.username}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '专栏推荐成功',
+            'data': {
+                'column_id': column.id,
+                'name': column.name,
+                'is_recommended': column.is_recommended
+            }
+        })
+        
+    except Column.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '专栏不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'推荐专栏失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_unrecommend_column(request, column_id):
+    """
+    取消推荐专栏接口（管理）
+    
+    POST /api/v1/admin/columns/{column_id}/unrecommend
+    
+    移除专栏的推荐标记
+    
+    需要管理员权限
+    """
+    try:
+        # 查找专栏
+        column = Column.objects.get(id=column_id)
+        
+        # 检查是否已经不是推荐状态
+        if not column.is_recommended:
+            return Response({
+                'code': 400,
+                'message': '专栏已经不是推荐状态',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新推荐状态
+        column.is_recommended = False
+        column.updated_at = timezone.now()
+        column.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='unrecommend_column',
+            target_type='column',
+            target_id=column_id,
+            description=f'取消推荐专栏：{column.name}，作者：{column.author.username}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '取消推荐成功',
+            'data': {
+                'column_id': column.id,
+                'name': column.name,
+                'is_recommended': column.is_recommended
+            }
+        })
+        
+    except Column.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '专栏不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'取消推荐失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ==================== 统计功能接口 ====================
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_statistics_overview(request):
+    """
+    系统概览统计接口
+    
+    GET /api/v1/admin/statistics/overview
+    
+    返回系统的基本统计数据：
+    - 总用户数、今日新增用户数
+    - 总文章数、今日新增文章数
+    - 总问题数、今日新增问题数
+    - 总专栏数、推荐专栏数
+    
+    需要管理员权限
+    """
+    try:
+        from datetime import datetime, timedelta
+        
+        # 获取今天的开始时间
+        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        
+        # 用户统计
+        total_users = User.objects.count()
+        today_new_users = User.objects.filter(created_at__gte=today_start).count()
+        active_users = User.objects.filter(status='active').count()
+        admin_users = User.objects.filter(role='admin').count()
+        
+        # 博客文章统计
+        total_blogs = BlogPost.objects.count()
+        today_new_blogs = BlogPost.objects.filter(created_at__gte=today_start).count()
+        published_blogs = BlogPost.objects.filter(status='published').count()
+        draft_blogs = BlogPost.objects.filter(status='draft').count()
+        
+        # 问题统计
+        total_questions = Question.objects.count()
+        today_new_questions = Question.objects.filter(created_at__gte=today_start).count()
+        active_questions = Question.objects.filter(status='active').count()
+        answered_questions = Question.objects.filter(has_accepted_answer=True).count()
+        
+        # 专栏统计
+        total_columns = Column.objects.count()
+        active_columns = Column.objects.filter(status='active').count()
+        recommended_columns = Column.objects.filter(is_recommended=True, status='active').count()
+        
+        # 评论统计
+        from apps.comments.models import Comment
+        total_comments = Comment.objects.count()
+        today_new_comments = Comment.objects.filter(created_at__gte=today_start).count()
+        active_comments = Comment.objects.filter(status='active').count()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_statistics_overview',
+            description='查看系统概览统计',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取系统概览成功',
+            'data': {
+                'users': {
+                    'total': total_users,
+                    'today_new': today_new_users,
+                    'active': active_users,
+                    'admin': admin_users
+                },
+                'blogs': {
+                    'total': total_blogs,
+                    'today_new': today_new_blogs,
+                    'published': published_blogs,
+                    'draft': draft_blogs
+                },
+                'questions': {
+                    'total': total_questions,
+                    'today_new': today_new_questions,
+                    'active': active_questions,
+                    'answered': answered_questions
+                },
+                'columns': {
+                    'total': total_columns,
+                    'active': active_columns,
+                    'recommended': recommended_columns
+                },
+                'comments': {
+                    'total': total_comments,
+                    'today_new': today_new_comments,
+                    'active': active_comments
+                },
+                'generated_at': timezone.now().isoformat()
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取系统概览失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_statistics_user_growth(request):
+    """
+    用户增长趋势统计接口
+    
+    GET /api/v1/admin/statistics/user-growth
+    
+    返回最近30天的用户增长数据
+    
+    需要管理员权限
+    """
+    try:
+        from datetime import datetime, timedelta
+        from django.db.models import Count
+        from django.db.models.functions import TruncDate
+        
+        # 获取30天前的日期
+        thirty_days_ago = timezone.now() - timedelta(days=30)
+        
+        # 按日期分组统计用户注册数
+        user_growth_data = User.objects.filter(
+            created_at__gte=thirty_days_ago
+        ).extra(
+            select={'date': 'DATE(created_at)'}
+        ).values('date').annotate(
+            count=Count('id')
+        ).order_by('date')
+        
+        # 生成完整的30天数据（包括没有注册用户的日期）
+        growth_data = []
+        current_date = thirty_days_ago.date()
+        end_date = timezone.now().date()
+        
+        # 将查询结果转换为字典，便于查找
+        data_dict = {item['date']: item['count'] for item in user_growth_data}
+        
+        while current_date <= end_date:
+            date_str = current_date.strftime('%Y-%m-%d')
+            count = data_dict.get(current_date, 0)
+            growth_data.append({
+                'date': date_str,
+                'count': count
+            })
+            current_date += timedelta(days=1)
+        
+        # 计算总增长数和平均日增长
+        total_growth = sum(item['count'] for item in growth_data)
+        avg_daily_growth = total_growth / 30 if total_growth > 0 else 0
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_user_growth_statistics',
+            description='查看用户增长趋势统计',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取用户增长趋势成功',
+            'data': {
+                'growth_data': growth_data,
+                'summary': {
+                    'total_growth': total_growth,
+                    'avg_daily_growth': round(avg_daily_growth, 2),
+                    'period_days': 30
+                },
+                'generated_at': timezone.now().isoformat()
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取用户增长趋势失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_statistics_content_growth(request):
+    """
+    内容增长趋势统计接口
+    
+    GET /api/v1/admin/statistics/content-growth
+    
+    返回最近30天的内容（博客文章和问题）增长数据
+    
+    需要管理员权限
+    """
+    try:
+        from datetime import datetime, timedelta
+        from django.db.models import Count
+        
+        # 获取30天前的日期
+        thirty_days_ago = timezone.now() - timedelta(days=30)
+        
+        # 按日期分组统计博客文章创建数
+        blog_growth_data = BlogPost.objects.filter(
+            created_at__gte=thirty_days_ago
+        ).extra(
+            select={'date': 'DATE(created_at)'}
+        ).values('date').annotate(
+            count=Count('id')
+        ).order_by('date')
+        
+        # 按日期分组统计问题创建数
+        question_growth_data = Question.objects.filter(
+            created_at__gte=thirty_days_ago
+        ).extra(
+            select={'date': 'DATE(created_at)'}
+        ).values('date').annotate(
+            count=Count('id')
+        ).order_by('date')
+        
+        # 生成完整的30天数据
+        blog_data = []
+        question_data = []
+        current_date = thirty_days_ago.date()
+        end_date = timezone.now().date()
+        
+        # 将查询结果转换为字典
+        blog_dict = {item['date']: item['count'] for item in blog_growth_data}
+        question_dict = {item['date']: item['count'] for item in question_growth_data}
+        
+        while current_date <= end_date:
+            date_str = current_date.strftime('%Y-%m-%d')
+            blog_count = blog_dict.get(current_date, 0)
+            question_count = question_dict.get(current_date, 0)
+            
+            blog_data.append({
+                'date': date_str,
+                'count': blog_count
+            })
+            question_data.append({
+                'date': date_str,
+                'count': question_count
+            })
+            
+            current_date += timedelta(days=1)
+        
+        # 计算统计数据
+        total_blog_growth = sum(item['count'] for item in blog_data)
+        total_question_growth = sum(item['count'] for item in question_data)
+        avg_daily_blog_growth = total_blog_growth / 30 if total_blog_growth > 0 else 0
+        avg_daily_question_growth = total_question_growth / 30 if total_question_growth > 0 else 0
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_content_growth_statistics',
+            description='查看内容增长趋势统计',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取内容增长趋势成功',
+            'data': {
+                'blog_growth': blog_data,
+                'question_growth': question_data,
+                'summary': {
+                    'total_blog_growth': total_blog_growth,
+                    'total_question_growth': total_question_growth,
+                    'total_content_growth': total_blog_growth + total_question_growth,
+                    'avg_daily_blog_growth': round(avg_daily_blog_growth, 2),
+                    'avg_daily_question_growth': round(avg_daily_question_growth, 2),
+                    'period_days': 30
+                },
+                'generated_at': timezone.now().isoformat()
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取内容增长趋势失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_statistics_active_users(request):
+    """
+    活跃用户排行榜统计接口
+    
+    GET /api/v1/admin/statistics/active-users
+    
+    查询参数：
+    - limit: 返回数量限制（默认20，最大100）
+    - sort_by: 排序方式（post_count/follower_count，默认post_count）
+    
+    返回按发帖数或粉丝数排序的用户列表
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        limit = int(request.GET.get('limit', 20))
+        sort_by = request.GET.get('sort_by', 'post_count').strip()
+        
+        # 限制返回数量
+        if limit > 100:
+            limit = 100
+        if limit < 1:
+            limit = 20
+        
+        # 验证排序方式
+        if sort_by not in ['post_count', 'follower_count']:
+            sort_by = 'post_count'
+        
+        # 获取活跃用户
+        users = User.objects.filter(status='active')
+        
+        # 构建返回数据
+        user_data = []
+        for user in users:
+            # 获取用户统计数据
+            blog_count = BlogPost.objects.filter(author=user, status='published').count()
+            question_count = Question.objects.filter(author=user, status='active').count()
+            total_post_count = blog_count + question_count
+            
+            # 获取粉丝数
+            from apps.interactions.models import Follow
+            follower_count = Follow.objects.filter(following=user).count()
+            
+            # 获取总浏览量
+            total_views = 0
+            for blog in BlogPost.objects.filter(author=user, status='published'):
+                total_views += blog.view_count
+            
+            user_data.append({
+                'id': user.id,
+                'username': user.username,
+                'nickname': user.nickname,
+                'avatar_url': user.avatar_url,
+                'blog_count': blog_count,
+                'question_count': question_count,
+                'total_post_count': total_post_count,
+                'follower_count': follower_count,
+                'total_views': total_views,
+                'created_at': user.created_at.isoformat()
+            })
+        
+        # 排序
+        if sort_by == 'post_count':
+            user_data.sort(key=lambda x: x['total_post_count'], reverse=True)
+        else:
+            user_data.sort(key=lambda x: x['follower_count'], reverse=True)
+        
+        # 限制数量
+        user_data = user_data[:limit]
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_active_users_statistics',
+            description=f'查看活跃用户排行榜，排序：{sort_by}，数量：{limit}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取活跃用户排行榜成功',
+            'data': {
+                'users': user_data,
+                'sort_by': sort_by,
+                'limit': limit,
+                'total_count': len(user_data),
+                'generated_at': timezone.now().isoformat()
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取活跃用户排行榜失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_statistics_hot_content(request):
+    """
+    热门内容排行榜统计接口
+    
+    GET /api/v1/admin/statistics/hot-content
+    
+    查询参数：
+    - limit: 返回数量限制（默认20，最大100）
+    - content_type: 内容类型（blog/question，默认blog）
+    - sort_by: 排序方式（view_count/collection_count，默认view_count）
+    - days: 时间范围（7/30/90，默认30天内的内容）
+    
+    返回按浏览量或收藏数排序的内容列表
+    
+    需要管理员权限
+    """
+    try:
+        from datetime import timedelta
+        
+        # 获取查询参数
+        limit = int(request.GET.get('limit', 20))
+        content_type = request.GET.get('content_type', 'blog').strip()
+        sort_by = request.GET.get('sort_by', 'view_count').strip()
+        days = int(request.GET.get('days', 30))
+        
+        # 参数验证
+        if limit > 100:
+            limit = 100
+        if limit < 1:
+            limit = 20
+        
+        if content_type not in ['blog', 'question']:
+            content_type = 'blog'
+        
+        if sort_by not in ['view_count', 'collection_count']:
+            sort_by = 'view_count'
+        
+        if days not in [7, 30, 90]:
+            days = 30
+        
+        # 计算时间范围
+        time_threshold = timezone.now() - timedelta(days=days)
+        
+        # 构建查询
+        if content_type == 'blog':
+            queryset = BlogPost.objects.filter(
+                status='published',
+                published_at__gte=time_threshold
+            ).select_related('author', 'column')
+            
+            if sort_by == 'view_count':
+                queryset = queryset.order_by('-view_count', '-published_at')
+            else:
+                queryset = queryset.order_by('-collection_count', '-published_at')
+            
+            # 限制数量
+            content_list = queryset[:limit]
+            
+            # 构建返回数据
+            content_data = []
+            for item in content_list:
+                content_data.append({
+                    'id': item.id,
+                    'title': item.title,
+                    'summary': item.summary,
+                    'author': {
+                        'id': item.author.id,
+                        'username': item.author.username,
+                        'nickname': item.author.nickname
+                    },
+                    'column': {
+                        'id': item.column.id,
+                        'name': item.column.name
+                    } if item.column else None,
+                    'view_count': item.view_count,
+                    'comment_count': item.comment_count,
+                    'collection_count': item.collection_count,
+                    'published_at': item.published_at.isoformat() if item.published_at else None,
+                    'created_at': item.created_at.isoformat()
+                })
+        
+        else:  # question
+            queryset = Question.objects.filter(
+                status='active',
+                created_at__gte=time_threshold
+            ).select_related('author')
+            
+            if sort_by == 'view_count':
+                queryset = queryset.order_by('-view_count', '-created_at')
+            else:
+                queryset = queryset.order_by('-collection_count', '-created_at')
+            
+            # 限制数量
+            content_list = queryset[:limit]
+            
+            # 构建返回数据
+            content_data = []
+            for item in content_list:
+                content_data.append({
+                    'id': item.id,
+                    'title': item.title,
+                    'author': {
+                        'id': item.author.id,
+                        'username': item.author.username,
+                        'nickname': item.author.nickname
+                    },
+                    'view_count': item.view_count,
+                    'answer_count': item.answer_count,
+                    'collection_count': item.collection_count,
+                    'has_accepted_answer': item.has_accepted_answer,
+                    'created_at': item.created_at.isoformat()
+                })
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_hot_content_statistics',
+            description=f'查看热门内容排行榜，类型：{content_type}，排序：{sort_by}，天数：{days}，数量：{limit}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取热门内容排行榜成功',
+            'data': {
+                'content': content_data,
+                'content_type': content_type,
+                'sort_by': sort_by,
+                'days': days,
+                'limit': limit,
+                'total_count': len(content_data),
+                'generated_at': timezone.now().isoformat()
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取热门内容排行榜失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ==================== 标签管理接口 ====================
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAdminUser])
+def admin_tag_list_create(request):
+    """
+    标签列表和创建接口（管理）
+    
+    GET /api/v1/admin/tags/ - 获取标签列表
+    POST /api/v1/admin/tags/ - 创建新标签
+    
+    需要管理员权限
+    """
+    if request.method == 'GET':
+        # 获取标签列表逻辑
+        try:
+            # 获取查询参数
+            page = int(request.GET.get('page', 1))
+            page_size = int(request.GET.get('page_size', 20))
+            search = request.GET.get('search', '').strip()
+            sort = request.GET.get('sort', 'usage_count').strip()
+            order = request.GET.get('order', 'desc').strip()
+            
+            # 限制每页数量
+            if page_size > 100:
+                page_size = 100
+            if page_size < 1:
+                page_size = 20
+            
+            # 验证排序参数
+            if sort not in ['usage_count', 'name', 'created_at']:
+                sort = 'usage_count'
+            
+            if order not in ['asc', 'desc']:
+                order = 'desc'
+            
+            # 构建查询条件
+            queryset = Tag.objects.all()
+            
+            # 搜索过滤
+            if search:
+                queryset = queryset.filter(name__icontains=search)
+            
+            # 排序
+            order_prefix = '-' if order == 'desc' else ''
+            queryset = queryset.order_by(f'{order_prefix}{sort}')
+            
+            # 分页
+            from django.core.paginator import Paginator
+            paginator = Paginator(queryset, page_size)
+            
+            if page > paginator.num_pages:
+                page = paginator.num_pages if paginator.num_pages > 0 else 1
+            
+            page_obj = paginator.get_page(page)
+            
+            # 序列化数据
+            serializer = AdminTagListSerializer(page_obj.object_list, many=True)
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='view_tag_list',
+                description=f'查看标签列表，页码：{page}，搜索：{search}，排序：{sort}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '获取标签列表成功',
+                'data': {
+                    'items': serializer.data,
+                    'total': paginator.count,
+                    'page': page,
+                    'page_size': page_size,
+                    'total_pages': paginator.num_pages
+                }
+            })
+            
+        except ValueError as e:
+            return Response({
+                'code': 400,
+                'message': '请求参数错误',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取标签列表失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'POST':
+        # 创建标签逻辑
+        try:
+            # 验证请求数据
+            serializer = AdminTagCreateSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response({
+                    'code': 400,
+                    'message': serializer.errors,
+                    'errors': serializer.errors
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            # 创建标签
+            tag = serializer.save()
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='create_tag',
+                target_type='tag',
+                target_id=tag.id,
+                description=f'创建标签：{tag.name}',
+                ip_address=get_client_ip(request)
+            )
+            
+            # 返回创建的标签信息
+            response_serializer = AdminTagDetailSerializer(tag)
+            
+            return Response({
+                'code': 201,
+                'message': '标签创建成功',
+                'data': response_serializer.data
+            }, status=status.HTTP_201_CREATED)
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'创建标签失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAdminUser])
+def admin_tag_detail_update_delete(request, tag_id):
+    """
+    标签详情、更新和删除接口（管理）
+    
+    GET /api/v1/admin/tags/{tag_id}/ - 获取标签详情
+    PUT /api/v1/admin/tags/{tag_id}/ - 更新标签
+    DELETE /api/v1/admin/tags/{tag_id}/ - 删除标签
+    
+    需要管理员权限
+    """
+    if request.method == 'GET':
+        # 获取标签详情逻辑
+        try:
+            # 查找标签
+            tag = Tag.objects.get(id=tag_id)
+            
+            # 序列化数据
+            serializer = AdminTagDetailSerializer(tag)
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='view_tag_detail',
+                target_type='tag',
+                target_id=tag_id,
+                description=f'查看标签详情：{tag.name}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '获取标签详情成功',
+                'data': serializer.data
+            })
+            
+        except Tag.DoesNotExist:
+            return Response({
+                'code': 404,
+                'message': '标签不存在',
+                'data': None
+            }, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取标签详情失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'PUT':
+        # 更新标签逻辑
+        try:
+            # 查找标签
+            tag = Tag.objects.get(id=tag_id)
+            
+            # 保存原始名称
+            old_name = tag.name
+            
+            # 验证请求数据
+            serializer = AdminTagUpdateSerializer(tag, data=request.data)
+            if not serializer.is_valid():
+                return Response({
+                    'code': 400,
+                    'message': serializer.errors,
+                    'errors': serializer.errors
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            # 更新标签
+            updated_tag = serializer.save()
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='update_tag',
+                target_type='tag',
+                target_id=tag_id,
+                description=f'更新标签：{old_name} -> {updated_tag.name}',
+                ip_address=get_client_ip(request)
+            )
+            
+            # 返回更新后的标签信息
+            response_serializer = AdminTagDetailSerializer(updated_tag)
+            
+            return Response({
+                'code': 200,
+                'message': '标签更新成功',
+                'data': response_serializer.data
+            })
+            
+        except Tag.DoesNotExist:
+            return Response({
+                'code': 404,
+                'message': '标签不存在',
+                'data': None
+            }, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'更新标签失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'DELETE':
+        # 删除标签逻辑
+        try:
+            # 查找标签
+            tag = Tag.objects.get(id=tag_id)
+            
+            # 保存标签信息用于日志
+            tag_name = tag.name
+            blog_count = BlogPostTag.objects.filter(tag=tag).count()
+            question_count = QuestionTag.objects.filter(tag=tag).count()
+            
+            # 删除所有关联关系
+            BlogPostTag.objects.filter(tag=tag).delete()
+            QuestionTag.objects.filter(tag=tag).delete()
+            
+            # 删除标签
+            tag.delete()
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='delete_tag',
+                target_type='tag',
+                target_id=tag_id,
+                description=f'删除标签：{tag_name}，移除了{blog_count}个博客和{question_count}个问题的关联',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '标签删除成功',
+                'data': {
+                    'tag_id': tag_id,
+                    'tag_name': tag_name,
+                    'removed_blog_associations': blog_count,
+                    'removed_question_associations': question_count
+                }
+            })
+            
+        except Tag.DoesNotExist:
+            return Response({
+                'code': 404,
+                'message': '标签不存在',
+                'data': None
+            }, status=status.HTTP_404_NOT_FOUND)
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'删除标签失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_tag_list(request):
+    """
+    获取标签列表接口（管理）
+    
+    GET /api/v1/admin/tags
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - search: 搜索关键词（标签名称）
+    - sort: 排序方式（usage_count/name/created_at，默认usage_count）
+    - order: 排序顺序（asc/desc，默认desc）
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        search = request.GET.get('search', '').strip()
+        sort = request.GET.get('sort', 'usage_count').strip()
+        order = request.GET.get('order', 'desc').strip()
+        
+        # 限制每页数量
+        if page_size > 100:
+            page_size = 100
+        if page_size < 1:
+            page_size = 20
+        
+        # 验证排序参数
+        if sort not in ['usage_count', 'name', 'created_at']:
+            sort = 'usage_count'
+        
+        if order not in ['asc', 'desc']:
+            order = 'desc'
+        
+        # 构建查询条件
+        queryset = Tag.objects.all()
+        
+        # 搜索过滤
+        if search:
+            queryset = queryset.filter(name__icontains=search)
+        
+        # 排序
+        order_prefix = '-' if order == 'desc' else ''
+        queryset = queryset.order_by(f'{order_prefix}{sort}')
+        
+        # 分页
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        
+        # 序列化数据
+        serializer = AdminTagListSerializer(page_obj.object_list, many=True)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_tag_list',
+            description=f'查看标签列表，页码：{page}，搜索：{search}，排序：{sort}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取标签列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取标签列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_tag_detail(request, tag_id):
+    """
+    获取标签详情接口（管理）
+    
+    GET /api/v1/admin/tags/{tag_id}
+    
+    返回标签的详细信息和使用情况
+    
+    需要管理员权限
+    """
+    try:
+        # 查找标签
+        tag = Tag.objects.get(id=tag_id)
+        
+        # 序列化数据
+        serializer = AdminTagDetailSerializer(tag)
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_tag_detail',
+            target_type='tag',
+            target_id=tag_id,
+            description=f'查看标签详情：{tag.name}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取标签详情成功',
+            'data': serializer.data
+        })
+        
+    except Tag.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '标签不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取标签详情失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_create_tag(request):
+    """
+    创建标签接口（管理）
+    
+    POST /api/v1/admin/tags
+    
+    请求体：
+    - name: 标签名称
+    
+    需要管理员权限
+    """
+    try:
+        # 验证请求数据
+        serializer = AdminTagCreateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '请求参数错误',
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 创建标签
+        tag = serializer.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='create_tag',
+            target_type='tag',
+            target_id=tag.id,
+            description=f'创建标签：{tag.name}',
+            ip_address=get_client_ip(request)
+        )
+        
+        # 返回创建的标签信息
+        response_serializer = AdminTagDetailSerializer(tag)
+        
+        return Response({
+            'code': 201,
+            'message': '标签创建成功',
+            'data': response_serializer.data
+        }, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'创建标签失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAdminUser])
+def admin_update_tag(request, tag_id):
+    """
+    更新标签接口（管理）
+    
+    PUT /api/v1/admin/tags/{tag_id}
+    
+    请求体：
+    - name: 标签名称
+    
+    需要管理员权限
+    """
+    try:
+        # 查找标签
+        tag = Tag.objects.get(id=tag_id)
+        
+        # 保存原始名称
+        old_name = tag.name
+        
+        # 验证请求数据
+        serializer = AdminTagUpdateSerializer(tag, data=request.data)
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '请求参数错误',
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 更新标签
+        updated_tag = serializer.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='update_tag',
+            target_type='tag',
+            target_id=tag_id,
+            description=f'更新标签：{old_name} -> {updated_tag.name}',
+            ip_address=get_client_ip(request)
+        )
+        
+        # 返回更新后的标签信息
+        response_serializer = AdminTagDetailSerializer(updated_tag)
+        
+        return Response({
+            'code': 200,
+            'message': '标签更新成功',
+            'data': response_serializer.data
+        })
+        
+    except Tag.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '标签不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'更新标签失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAdminUser])
+def admin_delete_tag(request, tag_id):
+    """
+    删除标签接口（管理）
+    
+    DELETE /api/v1/admin/tags/{tag_id}
+    
+    删除标签并移除所有关联内容的该标签
+    
+    需要管理员权限
+    """
+    try:
+        # 查找标签
+        tag = Tag.objects.get(id=tag_id)
+        
+        # 保存标签信息用于日志
+        tag_name = tag.name
+        blog_count = BlogPostTag.objects.filter(tag=tag).count()
+        question_count = QuestionTag.objects.filter(tag=tag).count()
+        
+        # 删除所有关联关系
+        BlogPostTag.objects.filter(tag=tag).delete()
+        QuestionTag.objects.filter(tag=tag).delete()
+        
+        # 删除标签
+        tag.delete()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='delete_tag',
+            target_type='tag',
+            target_id=tag_id,
+            description=f'删除标签：{tag_name}，移除了{blog_count}个博客和{question_count}个问题的关联',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '标签删除成功',
+            'data': {
+                'tag_id': tag_id,
+                'tag_name': tag_name,
+                'removed_blog_associations': blog_count,
+                'removed_question_associations': question_count
+            }
+        })
+        
+    except Tag.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '标签不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'删除标签失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_merge_tag(request, source_tag_id):
+    """
+    合并标签接口（管理）
+    
+    POST /api/v1/admin/tags/{source_tag_id}/merge/
+    
+    请求体：
+    - target_tag_id: 目标标签ID
+    
+    将源标签的所有关联内容转移到目标标签，然后删除源标签
+    
+    需要管理员权限
+    """
+    try:
+        # 查找源标签
+        source_tag = Tag.objects.get(id=source_tag_id)
+        
+        # 验证请求数据
+        serializer = AdminTagMergeSerializer(
+            data=request.data,
+            context={'source_tag_id': source_tag_id}
+        )
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '请求参数错误',
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        target_tag_id = serializer.validated_data['target_tag_id']
+        
+        # 查找目标标签
+        target_tag = Tag.objects.get(id=target_tag_id)
+        
+        # 保存信息用于日志和响应
+        source_tag_name = source_tag.name
+        target_tag_name = target_tag.name
+        
+        # 统计要转移的关联数量
+        blog_associations = BlogPostTag.objects.filter(tag=source_tag)
+        question_associations = QuestionTag.objects.filter(tag=source_tag)
+        
+        blog_count = blog_associations.count()
+        question_count = question_associations.count()
+        
+        # 使用数据库事务确保数据一致性
+        from django.db import transaction
+        
+        with transaction.atomic():
+            # 转移博客标签关联
+            for blog_tag in blog_associations:
+                # 检查目标标签是否已经关联到该博客
+                if not BlogPostTag.objects.filter(
+                    blog_post=blog_tag.blog_post,
+                    tag=target_tag
+                ).exists():
+                    # 更新关联到目标标签
+                    blog_tag.tag = target_tag
+                    blog_tag.save()
+                else:
+                    # 如果已经存在关联，直接删除源关联
+                    blog_tag.delete()
+            
+            # 转移问题标签关联
+            for question_tag in question_associations:
+                # 检查目标标签是否已经关联到该问题
+                if not QuestionTag.objects.filter(
+                    question=question_tag.question,
+                    tag=target_tag
+                ).exists():
+                    # 更新关联到目标标签
+                    question_tag.tag = target_tag
+                    question_tag.save()
+                else:
+                    # 如果已经存在关联，直接删除源关联
+                    question_tag.delete()
+            
+            # 更新目标标签的使用计数
+            target_tag.usage_count = (
+                BlogPostTag.objects.filter(tag=target_tag).count() +
+                QuestionTag.objects.filter(tag=target_tag).count()
+            )
+            target_tag.save()
+            
+            # 删除源标签
+            source_tag.delete()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='merge_tag',
+            target_type='tag',
+            target_id=target_tag_id,
+            description=f'合并标签：{source_tag_name} -> {target_tag_name}，转移了{blog_count}个博客和{question_count}个问题的关联',
+            ip_address=get_client_ip(request)
+        )
+        
+        # 返回合并后的目标标签信息
+        response_serializer = AdminTagDetailSerializer(target_tag)
+        
+        return Response({
+            'code': 200,
+            'message': '标签合并成功',
+            'data': {
+                'merged_tag': response_serializer.data,
+                'merge_info': {
+                    'source_tag_name': source_tag_name,
+                    'target_tag_name': target_tag_name,
+                    'transferred_blog_associations': blog_count,
+                    'transferred_question_associations': question_count
+                }
+            }
+        })
+        
+    except Tag.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '标签不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'合并标签失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'PUT'])
+@permission_classes([IsAdminUser])
+def admin_system_configs(request):
+    """
+    系统配置管理接口（管理）
+    
+    GET /api/v1/admin/configs - 获取所有系统配置
+    PUT /api/v1/admin/configs - 更新系统配置
+    
+    支持配置：
+    - site_name: 网站名称
+    - site_description: 网站描述
+    - contact_email: 联系邮箱
+    - allow_registration: 是否允许用户注册 (true/false)
+    - content_review_mode: 内容审核模式 (auto/manual)
+    - max_upload_size: 最大上传文件大小（字节）
+    - allowed_file_types: 允许的文件类型（逗号分隔）
+    
+    需要管理员权限
+    """
+    if request.method == 'GET':
+        try:
+            # 获取所有系统配置
+            configs = SystemConfig.objects.all()
+            
+            # 如果没有配置，创建默认配置
+            if not configs.exists():
+                default_configs = [
+                    {'key': 'site_name', 'value': '社区博客系统', 'description': '网站名称'},
+                    {'key': 'site_description', 'value': '一个基于Django和Vue3的社区博客系统', 'description': '网站描述'},
+                    {'key': 'contact_email', 'value': 'admin@example.com', 'description': '联系邮箱'},
+                    {'key': 'allow_registration', 'value': 'true', 'description': '是否允许用户注册'},
+                    {'key': 'content_review_mode', 'value': 'auto', 'description': '内容审核模式'},
+                    {'key': 'max_upload_size', 'value': '5242880', 'description': '最大上传文件大小（字节）'},
+                    {'key': 'allowed_file_types', 'value': 'jpg,jpeg,png,gif,webp', 'description': '允许的文件类型（逗号分隔）'},
+                ]
+                
+                for config_data in default_configs:
+                    SystemConfig.objects.create(**config_data)
+                
+                configs = SystemConfig.objects.all()
+            
+            # 序列化配置数据
+            serializer = AdminSystemConfigSerializer(configs, many=True)
+            
+            # 转换为字典格式便于前端使用
+            config_dict = {}
+            for config in serializer.data:
+                config_dict[config['key']] = {
+                    'value': config['value'],
+                    'description': config['description'],
+                    'updated_at': config['updated_at']
+                }
+            
+            return Response({
+                'code': 200,
+                'message': '获取系统配置成功',
+                'data': {
+                    'configs': config_dict,
+                    'total': len(config_dict)
+                }
+            })
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取系统配置失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'PUT':
+        try:
+            # 验证请求数据
+            serializer = AdminSystemConfigUpdateSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response({
+                    'code': 400,
+                    'message': '请求参数错误',
+                    'errors': serializer.errors
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            validated_configs = serializer.validated_data['configs']
+            
+            # 使用数据库事务确保数据一致性
+            from django.db import transaction
+            
+            updated_configs = []
+            
+            with transaction.atomic():
+                for key, value in validated_configs.items():
+                    # 获取配置描述
+                    config_descriptions = {
+                        'site_name': '网站名称',
+                        'site_description': '网站描述',
+                        'contact_email': '联系邮箱',
+                        'allow_registration': '是否允许用户注册',
+                        'content_review_mode': '内容审核模式',
+                        'max_upload_size': '最大上传文件大小（字节）',
+                        'allowed_file_types': '允许的文件类型（逗号分隔）',
+                    }
+                    
+                    # 更新或创建配置
+                    config, created = SystemConfig.objects.update_or_create(
+                        key=key,
+                        defaults={
+                            'value': value,
+                            'description': config_descriptions.get(key, '')
+                        }
+                    )
+                    
+                    updated_configs.append({
+                        'key': config.key,
+                        'value': config.value,
+                        'description': config.description,
+                        'updated_at': config.updated_at.isoformat(),
+                        'action': 'created' if created else 'updated'
+                    })
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='update_system_config',
+                target_type='system_config',
+                target_id=None,
+                description=f'更新了{len(updated_configs)}个系统配置项: {", ".join(validated_configs.keys())}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '更新系统配置成功',
+                'data': {
+                    'updated_configs': updated_configs,
+                    'total_updated': len(updated_configs)
+                }
+            })
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'更新系统配置失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_operation_logs(request):
+    """
+    获取操作日志列表接口（管理）
+    
+    查询参数:
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20，最大100）
+    - operator_id: 操作者ID过滤
+    - action_type: 操作类型过滤
+    - target_type: 目标类型过滤
+    - date_from: 开始日期过滤（YYYY-MM-DD格式）
+    - date_to: 结束日期过滤（YYYY-MM-DD格式）
+    - search: 搜索关键词（搜索操作者用户名和描述）
+    
+    需要管理员权限
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = min(int(request.GET.get('page_size', 20)), 100)
+        operator_id = request.GET.get('operator_id')
+        action_type = request.GET.get('action_type')
+        target_type = request.GET.get('target_type')
+        date_from = request.GET.get('date_from')
+        date_to = request.GET.get('date_to')
+        search = request.GET.get('search', '').strip()
+        
+        # 构建查询
+        queryset = OperationLog.objects.select_related('operator').all()
+        
+        # 操作者过滤
+        if operator_id:
+            queryset = queryset.filter(operator_id=operator_id)
+        
+        # 操作类型过滤
+        if action_type:
+            queryset = queryset.filter(action_type=action_type)
+        
+        # 目标类型过滤
+        if target_type:
+            queryset = queryset.filter(target_type=target_type)
+        
+        # 日期范围过滤
+        if date_from:
+            try:
+                from datetime import datetime
+                date_from_obj = datetime.strptime(date_from, '%Y-%m-%d').date()
+                queryset = queryset.filter(created_at__date__gte=date_from_obj)
+            except ValueError:
+                pass
+        
+        if date_to:
+            try:
+                from datetime import datetime
+                date_to_obj = datetime.strptime(date_to, '%Y-%m-%d').date()
+                queryset = queryset.filter(created_at__date__lte=date_to_obj)
+            except ValueError:
+                pass
+        
+        # 搜索过滤
+        if search:
+            from django.db.models import Q
+            queryset = queryset.filter(
+                Q(operator__username__icontains=search) |
+                Q(description__icontains=search)
+            )
+        
+        # 排序
+        queryset = queryset.order_by('-created_at')
+        
+        # 分页
+        from django.core.paginator import Paginator
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        
+        # 序列化数据
+        logs_data = []
+        for log in page_obj:
+            log_data = {
+                'id': log.id,
+                'operator': {
+                    'id': log.operator.id,
+                    'username': log.operator.username,
+                    'nickname': log.operator.nickname or log.operator.username
+                },
+                'action_type': log.action_type,
+                'target_type': log.target_type,
+                'target_id': log.target_id,
+                'description': log.description,
+                'ip_address': log.ip_address,
+                'created_at': log.created_at.strftime('%Y-%m-%d %H:%M:%S')
+            }
+            logs_data.append(log_data)
+        
+        return Response({
+            'code': 200,
+            'message': '获取操作日志成功',
+            'data': {
+                'items': logs_data,
+                'pagination': {
+                    'current_page': page,
+                    'page_size': page_size,
+                    'total_pages': paginator.num_pages,
+                    'total_count': paginator.count,
+                    'has_next': page_obj.has_next(),
+                    'has_previous': page_obj.has_previous()
+                }
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取操作日志失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_operation_log_statistics(request):
+    """
+    获取操作日志统计信息接口（管理）
+    
+    返回操作类型统计、操作者统计等信息
+    
+    需要管理员权限
+    """
+    try:
+        from django.db.models import Count
+        from datetime import datetime, timedelta
+        
+        # 获取最近30天的日志
+        thirty_days_ago = datetime.now() - timedelta(days=30)
+        recent_logs = OperationLog.objects.filter(created_at__gte=thirty_days_ago)
+        
+        # 操作类型统计
+        action_type_stats = list(
+            recent_logs.values('action_type')
+            .annotate(count=Count('id'))
+            .order_by('-count')[:10]
+        )
+        
+        # 操作者统计
+        operator_stats = list(
+            recent_logs.select_related('operator')
+            .values('operator__id', 'operator__username', 'operator__nickname')
+            .annotate(count=Count('id'))
+            .order_by('-count')[:10]
+        )
+        
+        # 格式化操作者统计数据
+        formatted_operator_stats = []
+        for stat in operator_stats:
+            formatted_operator_stats.append({
+                'operator_id': stat['operator__id'],
+                'username': stat['operator__username'],
+                'nickname': stat['operator__nickname'] or stat['operator__username'],
+                'count': stat['count']
+            })
+        
+        # 每日操作统计（最近7天）
+        daily_stats = []
+        for i in range(7):
+            date = datetime.now().date() - timedelta(days=i)
+            count = OperationLog.objects.filter(created_at__date=date).count()
+            daily_stats.append({
+                'date': date.strftime('%Y-%m-%d'),
+                'count': count
+            })
+        daily_stats.reverse()  # 按时间正序
+        
+        return Response({
+            'code': 200,
+            'message': '获取操作日志统计成功',
+            'data': {
+                'action_type_stats': action_type_stats,
+                'operator_stats': formatted_operator_stats,
+                'daily_stats': daily_stats,
+                'total_logs_30_days': recent_logs.count()
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取操作日志统计失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ==================== 公告管理接口 ====================
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAdminUser])
+def admin_announcements(request):
+    """
+    公告管理接口（管理）
+    
+    GET /api/v1/admin/announcements - 获取公告列表
+    POST /api/v1/admin/announcements - 创建公告
+    
+    GET 查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - status: 状态过滤（draft/published/deleted）
+    - type: 类型过滤（notice/warning/important）
+    - search: 搜索关键词（标题）
+    
+    POST 参数：
+    - title: 标题
+    - content: 内容
+    - type: 类型（notice/warning/important）
+    - start_time: 开始时间（可选）
+    - end_time: 结束时间（可选）
+    
+    返回：
+    - 公告列表或创建的公告信息
+    """
+    if request.method == 'GET':
+        try:
+            # 获取查询参数
+            page = int(request.GET.get('page', 1))
+            page_size = int(request.GET.get('page_size', 20))
+            status_filter = request.GET.get('status', '')
+            type_filter = request.GET.get('type', '')
+            search = request.GET.get('search', '').strip()
+            
+            # 验证参数
+            if page < 1:
+                page = 1
+            if page_size < 1 or page_size > 100:
+                page_size = 20
+            
+            # 构建查询
+            queryset = Announcement.objects.select_related('creator').all()
+            
+            # 状态过滤
+            if status_filter and status_filter in ['draft', 'published', 'deleted']:
+                queryset = queryset.filter(status=status_filter)
+            
+            # 类型过滤
+            if type_filter and type_filter in ['notice', 'warning', 'important']:
+                queryset = queryset.filter(type=type_filter)
+            
+            # 搜索过滤
+            if search:
+                queryset = queryset.filter(title__icontains=search)
+            
+            # 排序
+            queryset = queryset.order_by('-created_at')
+            
+            # 分页
+            paginator = Paginator(queryset, page_size)
+            page_obj = paginator.get_page(page)
+            
+            # 序列化数据
+            serializer = AdminAnnouncementListSerializer(page_obj.object_list, many=True)
+            
+            return Response({
+                'code': 200,
+                'message': '获取公告列表成功',
+                'data': {
+                    'items': serializer.data,
+                    'pagination': {
+                        'current_page': page,
+                        'page_size': page_size,
+                        'total_pages': paginator.num_pages,
+                        'total_count': paginator.count,
+                        'has_next': page_obj.has_next(),
+                        'has_previous': page_obj.has_previous()
+                    }
+                }
+            })
+            
+        except ValueError as e:
+            return Response({
+                'code': 400,
+                'message': '请求参数错误',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取公告列表失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'POST':
+        try:
+            # 验证数据
+            serializer = AdminAnnouncementCreateSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response({
+                    'code': 400,
+                    'message': '请求参数错误',
+                    'errors': serializer.errors
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            # 创建公告
+            announcement = serializer.save(creator=request.user)
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='create_announcement',
+                target_type='announcement',
+                target_id=announcement.id,
+                description=f'创建公告: {announcement.title}',
+                ip_address=get_client_ip(request)
+            )
+            
+            # 返回创建的公告信息
+            response_serializer = AdminAnnouncementDetailSerializer(announcement)
+            
+            return Response({
+                'code': 201,
+                'message': '创建公告成功',
+                'data': response_serializer.data
+            }, status=status.HTTP_201_CREATED)
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'创建公告失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAdminUser])
+def admin_announcement_detail(request, announcement_id):
+    """
+    公告详情管理接口（管理）
+    
+    GET /api/v1/admin/announcements/{announcement_id} - 获取公告详情
+    PUT /api/v1/admin/announcements/{announcement_id} - 更新公告
+    DELETE /api/v1/admin/announcements/{announcement_id} - 删除公告
+    
+    PUT 参数：
+    - title: 标题
+    - content: 内容
+    - type: 类型（notice/warning/important）
+    - start_time: 开始时间（可选）
+    - end_time: 结束时间（可选）
+    
+    返回：
+    - 公告详情信息
+    """
+    try:
+        # 获取公告
+        announcement = Announcement.objects.select_related('creator').get(id=announcement_id)
+    except Announcement.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '公告不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == 'GET':
+        try:
+            serializer = AdminAnnouncementDetailSerializer(announcement)
+            return Response({
+                'code': 200,
+                'message': '获取公告详情成功',
+                'data': serializer.data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取公告详情失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'PUT':
+        try:
+            # 验证数据
+            serializer = AdminAnnouncementUpdateSerializer(announcement, data=request.data)
+            if not serializer.is_valid():
+                return Response({
+                    'code': 400,
+                    'message': '请求参数错误',
+                    'errors': serializer.errors
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            # 更新公告
+            updated_announcement = serializer.save()
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='update_announcement',
+                target_type='announcement',
+                target_id=updated_announcement.id,
+                description=f'更新公告: {updated_announcement.title}',
+                ip_address=get_client_ip(request)
+            )
+            
+            # 返回更新后的公告信息
+            response_serializer = AdminAnnouncementDetailSerializer(updated_announcement)
+            
+            return Response({
+                'code': 200,
+                'message': '更新公告成功',
+                'data': response_serializer.data
+            })
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'更新公告失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'DELETE':
+        try:
+            # 软删除公告
+            announcement.status = 'deleted'
+            announcement.save()
+            
+            # 记录操作日志
+            log_admin_operation(
+                operator=request.user,
+                action_type='delete_announcement',
+                target_type='announcement',
+                target_id=announcement.id,
+                description=f'删除公告: {announcement.title}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '删除公告成功',
+                'data': None
+            })
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'删除公告失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_announcement_publish(request, announcement_id):
+    """
+    发布公告接口（管理）
+    
+    POST /api/v1/admin/announcements/{announcement_id}/publish - 发布公告
+    
+    返回：
+    - 发布结果
+    """
+    try:
+        # 获取公告
+        announcement = Announcement.objects.get(id=announcement_id)
+    except Announcement.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '公告不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    
+    try:
+        # 检查公告状态
+        if announcement.status == 'deleted':
+            return Response({
+                'code': 400,
+                'message': '已删除的公告无法发布',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if announcement.status == 'published':
+            return Response({
+                'code': 400,
+                'message': '公告已经是发布状态',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 发布公告
+        announcement.status = 'published'
+        announcement.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='publish_announcement',
+            target_type='announcement',
+            target_id=announcement.id,
+            description=f'发布公告: {announcement.title}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '发布公告成功',
+            'data': None
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'发布公告失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+# ==================== 举报管理接口 ====================
+
+@api_view(['POST'])
+def submit_report(request):
+    """
+    提交举报接口（用户）
+    
+    POST /api/v1/reports/ - 提交举报
+    
+    请求体：
+    {
+        "content_type": "blog",  # blog/question/answer/comment/user
+        "content_id": 1,
+        "reason": "spam",  # spam/inappropriate/plagiarism/harassment/false_info/other
+        "description": "详细说明"  # 可选
+    }
+    
+    返回：
+    - 举报记录信息
+    """
+    # 检查用户是否已登录
+    if not request.user or not request.user.is_authenticated:
+        return Response({
+            'code': 401,
+            'message': '请先登录',
+            'data': None
+        }, status=status.HTTP_401_UNAUTHORIZED)
+    
+    serializer = ReportCreateSerializer(data=request.data, context={'request': request})
+    
+    if not serializer.is_valid():
+        # 检查是否是重复举报错误
+        errors = serializer.errors
+        error_messages = []
+        
+        # 提取所有错误信息
+        for field, messages in errors.items():
+            if isinstance(messages, list):
+                error_messages.extend(messages)
+            else:
+                error_messages.append(str(messages))
+        
+        # 检查是否包含"已经举报过"的错误
+        is_duplicate = any('已经举报过' in str(msg) for msg in error_messages)
+        
+        if is_duplicate:
+            return Response({
+                'code': 409,  # 使用409 Conflict状态码表示重复
+                'message': '您已经举报过该内容，我们会尽快处理',
+                'data': None,
+                'error_type': 'duplicate_report'
+            }, status=status.HTTP_409_CONFLICT)
+        
+        # 其他验证错误
+        return Response({
+            'code': 400,
+            'message': '参数验证失败',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    try:
+        # 创建举报记录（序列化器中已处理重复检查）
+        report = serializer.save()
+        
+        return Response({
+            'code': 201,
+            'message': '举报提交成功，我们会尽快处理',
+            'data': {
+                'report_id': report.id,
+                'status': report.status
+            }
+        }, status=status.HTTP_201_CREATED)
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'提交举报失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_report_list(request):
+    """
+    获取举报列表接口（管理）
+    
+    GET /api/v1/admin/reports - 获取举报列表
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - status: 状态筛选（pending/processed/ignored）
+    - content_type: 内容类型筛选（blog/question/answer/comment）
+    
+    返回：
+    - 举报列表（分页）
+    """
+    try:
+        # 获取查询参数
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        status_filter = request.GET.get('status', '')
+        content_type_filter = request.GET.get('content_type', '')
+        
+        # 构建查询
+        reports = Report.objects.select_related('reporter', 'handler').all()
+        
+        # 状态筛选
+        if status_filter:
+            reports = reports.filter(status=status_filter)
+        
+        # 内容类型筛选
+        if content_type_filter:
+            reports = reports.filter(content_type=content_type_filter)
+        
+        # 分页
+        paginator = Paginator(reports, page_size)
+        page_obj = paginator.get_page(page)
+        
+        # 序列化
+        serializer = AdminReportListSerializer(page_obj.object_list, many=True)
+        
+        return Response({
+            'code': 200,
+            'message': '获取举报列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取举报列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_report_detail(request, report_id):
+    """
+    获取举报详情接口（管理）
+    
+    GET /api/v1/admin/reports/{report_id} - 获取举报详情
+    
+    返回：
+    - 举报详细信息
+    """
+    try:
+        # 获取举报记录
+        report = Report.objects.select_related('reporter', 'handler').get(id=report_id)
+    except Report.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '举报记录不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    
+    try:
+        # 序列化
+        serializer = AdminReportDetailSerializer(report)
+        
+        return Response({
+            'code': 200,
+            'message': '获取举报详情成功',
+            'data': serializer.data
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取举报详情失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_handle_report(request, report_id):
+    """
+    处理举报接口（管理）
+    
+    POST /api/v1/admin/reports/{report_id}/handle - 处理举报
+    
+    请求体：
+    {
+        "handle_result": "approved",  # approved/rejected/deleted
+        "handle_note": "处理说明"
+    }
+    
+    返回：
+    - 处理结果
+    """
+    try:
+        # 获取举报记录
+        report = Report.objects.select_related('reporter', 'content_author').get(id=report_id)
+    except Report.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '举报记录不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    
+    # 检查举报状态
+    if report.status != 'pending':
+        return Response({
+            'code': 400,
+            'message': '该举报已经被处理',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    serializer = ReportHandleSerializer(data=request.data)
+    
+    if not serializer.is_valid():
+        return Response({
+            'code': 400,
+            'message': serializer.errors,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    try:
+        handle_result = serializer.validated_data['handle_result']
+        handle_note = serializer.validated_data.get('handle_note', '')
+        
+        # 根据处理结果执行相应操作
+        if handle_result == 'approved':
+            # 举报成立，删除被举报的内容
+            if report.content_type == 'blog':
+                try:
+                    blog = BlogPost.objects.get(id=report.content_id)
+                    blog.status = 'deleted'
+                    blog.save()
+                    handle_note = handle_note or f'举报成立，已删除博客: {blog.title}'
+                except BlogPost.DoesNotExist:
+                    handle_note = '被举报的博客已不存在'
+            
+            elif report.content_type == 'question':
+                try:
+                    question = Question.objects.get(id=report.content_id)
+                    question.status = 'deleted'
+                    question.save()
+                    handle_note = handle_note or f'举报成立，已删除问题: {question.title}'
+                except Question.DoesNotExist:
+                    handle_note = '被举报的问题已不存在'
+            
+            elif report.content_type == 'answer':
+                try:
+                    answer = Answer.objects.get(id=report.content_id)
+                    answer.status = 'deleted'
+                    answer.save()
+                    handle_note = handle_note or '举报成立，已删除答案'
+                except Answer.DoesNotExist:
+                    handle_note = '被举报的答案已不存在'
+            
+            elif report.content_type == 'comment':
+                try:
+                    comment = Comment.objects.get(id=report.content_id)
+                    comment.status = 'deleted'
+                    comment.save()
+                    handle_note = handle_note or '举报成立，已删除评论'
+                except Comment.DoesNotExist:
+                    handle_note = '被举报的评论已不存在'
+            
+            report.status = 'processed'
+        
+        elif handle_result == 'rejected':
+            # 举报不成立
+            handle_note = handle_note or '举报不成立，内容未违规'
+            report.status = 'rejected'
+        
+        elif handle_result == 'deleted':
+            # 内容已被删除
+            handle_note = handle_note or '内容已被删除'
+            report.status = 'processed'
+        
+        # 更新举报记录
+        report.handler = request.user
+        report.handle_result = handle_result
+        report.handle_note = handle_note
+        report.handled_at = timezone.now()
+        report.save()
+        
+        # 记录操作日志
+        log_admin_operation(
+            operator=request.user,
+            action_type='handle_report',
+            target_type='report',
+            target_id=report.id,
+            description=f'处理举报: {handle_result} - {handle_note}',
+            ip_address=get_client_ip(request)
+        )
+        
+        # 通知举报者处理结果
+        notify_reporter_about_result(report)
+        
+        return Response({
+            'code': 200,
+            'message': '处理举报成功',
+            'data': {
+                'id': report.id,
+                'status': report.status,
+                'handle_result': report.handle_result,
+                'handle_note': report.handle_note,
+                'handled_at': report.handled_at.isoformat()
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'处理举报失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+@api_view(['GET'])
+def my_reports(request):
+    """
+    获取我的举报记录接口（用户）
+    
+    GET /api/v1/reports/my-reports/ - 获取我的举报记录
+    
+    返回：
+    - 我的举报列表
+    """
+    # 检查用户是否已登录
+    if not request.user or not request.user.is_authenticated:
+        return Response({
+            'code': 401,
+            'message': '请先登录',
+            'data': None
+        }, status=status.HTTP_401_UNAUTHORIZED)
+    
+    try:
+        # 获取用户的举报记录
+        reports = Report.objects.filter(reporter=request.user).order_by('-created_at')
+        
+        # 序列化
+        serializer = AdminReportListSerializer(reports, many=True)
+        
+        return Response({
+            'code': 200,
+            'message': 'success',
+            'data': {
+                'items': serializer.data,
+                'total': reports.count()
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取举报记录失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+def check_report(request):
+    """
+    检查是否已举报接口（用户）
+    
+    GET /api/v1/reports/check/?content_type=blog&content_id=1 - 检查是否已举报
+    
+    返回：
+    - 是否已举报
+    """
+    # 检查用户是否已登录
+    if not request.user or not request.user.is_authenticated:
+        return Response({
+            'code': 401,
+            'message': '请先登录',
+            'data': None
+        }, status=status.HTTP_401_UNAUTHORIZED)
+    
+    content_type = request.GET.get('content_type')
+    content_id = request.GET.get('content_id')
+    
+    if not content_type or not content_id:
+        return Response({
+            'code': 400,
+            'message': '缺少必要参数',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    try:
+        # 检查是否已举报
+        exists = Report.objects.filter(
+            reporter=request.user,
+            content_type=content_type,
+            content_id=content_id
+        ).exists()
+        
+        return Response({
+            'code': 200,
+            'message': 'success',
+            'data': {
+                'reported': exists
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'检查失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_report_stats(request):
+    """
+    获取举报统计接口（管理）
+    
+    GET /api/v1/admin/reports/stats/ - 获取举报统计
+    
+    返回：
+    - 举报统计数据
+    """
+    try:
+        # 统计各状态的举报数量
+        total = Report.objects.count()
+        pending = Report.objects.filter(status='pending').count()
+        processed = Report.objects.filter(status='processed').count()
+        rejected = Report.objects.filter(status='rejected').count()
+        
+        # 统计各类型的举报数量
+        blog_reports = Report.objects.filter(content_type='blog').count()
+        question_reports = Report.objects.filter(content_type='question').count()
+        answer_reports = Report.objects.filter(content_type='answer').count()
+        comment_reports = Report.objects.filter(content_type='comment').count()
+        
+        # 统计各原因的举报数量
+        reason_stats = {}
+        for reason_code, reason_name in Report.REASON_CHOICES:
+            count = Report.objects.filter(reason=reason_code).count()
+            reason_stats[reason_code] = {
+                'name': reason_name,
+                'count': count
+            }
+        
+        return Response({
+            'code': 200,
+            'message': 'success',
+            'data': {
+                'total': total,
+                'by_status': {
+                    'pending': pending,
+                    'processed': processed,
+                    'rejected': rejected
+                },
+                'by_type': {
+                    'blog': blog_reports,
+                    'question': question_reports,
+                    'answer': answer_reports,
+                    'comment': comment_reports
+                },
+                'by_reason': reason_stats
+            }
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取统计失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
