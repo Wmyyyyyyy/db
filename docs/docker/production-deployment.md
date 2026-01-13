@@ -130,7 +130,7 @@ sudo apt install -y chrony
 # 启动并启用NTP服务
 sudo systemctl start chrony
 sudo systemctl enable chrony
-
+timedatectl status
 # 验证时间同步
 timedatectl status
 ```
