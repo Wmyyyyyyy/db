@@ -291,17 +291,20 @@ class AvatarUploadView(APIView):
             for chunk in processed_file.chunks():
                 destination.write(chunk)
         
-        # 更新用户头像URL
+        # 更新用户头像URL（只保存相对路径，不包含 /media/ 前缀）
         user = request.user
-        avatar_url = f'/media/avatars/{unique_filename}'
+        avatar_url = f'avatars/{unique_filename}'
         user.avatar_url = avatar_url
         user.save()
+        
+        # 返回完整URL
+        full_avatar_url = f'{settings.MEDIA_URL}{avatar_url}'
         
         return Response({
             'code': 200,
             'message': '上传成功',
             'data': {
-                'avatar_url': avatar_url
+                'avatar_url': full_avatar_url
             }
         }, status=status.HTTP_200_OK)
 

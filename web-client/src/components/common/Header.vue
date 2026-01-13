@@ -76,6 +76,7 @@
                 <el-dropdown-menu>
                   <el-dropdown-item command="blog">写博客</el-dropdown-item>
                   <el-dropdown-item command="question">提问题</el-dropdown-item>
+                  <el-dropdown-item command="dynamics">发动态</el-dropdown-item>
                   <el-dropdown-item command="column">创建专栏</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
@@ -85,9 +86,9 @@
             <el-dropdown trigger="click" @command="handleUserMenu">
               <div class="flex items-center cursor-pointer">
                 <UserAvatar 
-                  :user="user" 
+                  :user="user"
                   size="md"
-                  custom-class="border-2 border-slate-200"
+                  custom-class="border-2 border-slate-200 hover:border-blue-400 transition-colors duration-200"
                 />
               </div>
               <template #dropdown>
@@ -375,6 +376,10 @@ const handleCreate = (command) => {
     case 'column':
       router.push('/columns/create')
       break
+    case 'dynamics':
+      router.push('/dynamics')
+      break
+
   }
 }
 

@@ -214,27 +214,30 @@ const customUpload = async (options) => {
     uploading.value = true
     
     // 创建 FormData
-    const formData = new FormData()
-    formData.append('file', file)
+    const uploadFormData = new FormData()
+    uploadFormData.append('file', file)
     
     // 调用头像上传 API
-    const response = await userApi.uploadAvatar(formData)
+    const response = await userApi.uploadAvatar(uploadFormData)
     
     if (isSuccess(response)) {
       const data = getData(response)
       
-      // 更新头像 URL
+      // 更新本地表单数据
       formData.avatar_url = data.avatar_url
       
-      // 更新 store
+      // 更新 userStore
       userStore.setProfile({
         ...userStore.profile,
         avatar_url: data.avatar_url,
       })
       
-      // 更新 authStore 中的用户信息
+      // 更新 authStore 中的用户信息（使用 setUser 方法确保响应式更新）
       if (authStore.user) {
-        authStore.user.avatar_url = data.avatar_url
+        authStore.setUser({
+          ...authStore.user,
+          avatar_url: data.avatar_url
+        })
       }
       
       ElMessage.success('头像上传成功')
