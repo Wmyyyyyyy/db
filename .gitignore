@@ -51,6 +51,7 @@ docs/
 .kiro/
 web-client/.kiro/
 web-client/.shared/
+web-client/docs/
 FIX*.md
 DYN*.md
 FORMAT*.md
