@@ -20,8 +20,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements/production.txt requirements/production.txt
 COPY requirements/base.txt requirements/base.txt
 
-# 安装Python依赖到用户目录
-RUN pip install --user --no-cache-dir -r requirements/production.txt
+# 安装Python依赖（安装到 /opt/venv）
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+RUN pip install --no-cache-dir -r requirements/production.txt
 
 # 运行阶段
 FROM python:3.10-slim
@@ -31,7 +33,7 @@ WORKDIR /app
 # 设置环境变量
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PATH=/root/.local/bin:$PATH
+    PATH="/opt/venv/bin:$PATH"
 
 # 只安装运行时依赖
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -39,17 +41,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# 从构建阶段复制Python包
-COPY --from=builder /root/.local /root/.local
+# 从构建阶段复制虚拟环境
+COPY --from=builder /opt/venv /opt/venv
 
 # 复制应用代码
 COPY . .
 
-# 创建非root用户
+# 创建非root用户和必要的目录
 RUN useradd -m -u 1000 appuser && \
-    chown -R appuser:appuser /app && \
     mkdir -p /app/logs /app/media /app/static && \
-    chown -R appuser:appuser /app/logs /app/media /app/static
+    chown -R appuser:appuser /app
 
 # 切换到非root用户
 USER appuser

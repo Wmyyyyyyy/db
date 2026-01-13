@@ -2,12 +2,26 @@
 Development settings
 """
 
+import os
 from .base import *
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0']
+
+# 开发环境数据库配置
+# 如果设置了 USE_SQLITE 环境变量，使用 SQLite，否则使用 PostgreSQL
+if os.environ.get('USE_SQLITE', 'True') == 'True':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    # 使用 PostgreSQL（从 base.py 继承）
+    pass
 
 # 开发环境使用内存缓存代替Redis
 CACHES = {

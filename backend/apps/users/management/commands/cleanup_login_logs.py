@@ -14,7 +14,7 @@ class Command(BaseCommand):
         parser.add_argument(
             '--days',
             type=int,
-            default=90,
+            default=50,
             help='保留最近N天的日志（默认90天）'
         )
         parser.add_argument(

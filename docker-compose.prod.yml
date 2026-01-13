@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # PostgreSQL数据库服务
   db:
@@ -91,9 +89,9 @@ services:
       - JWT_EXPIRATION_HOURS=24
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:-benevolence.com.cn,www.benevolence.com.cn}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-https://benevolence.com.cn,https://www.benevolence.com.cn}
-      - SECURE_SSL_REDIRECT=True
-      - SESSION_COOKIE_SECURE=True
-      - CSRF_COOKIE_SECURE=True
+      - SECURE_SSL_REDIRECT=False
+      - SESSION_COOKIE_SECURE=False
+      - CSRF_COOKIE_SECURE=False
       - PROMETHEUS_ENABLED=True
     depends_on:
       db:
@@ -104,7 +102,7 @@ services:
       - frontend
       - backend
     healthcheck:
-      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/api/v1/health/', timeout=5)"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/", "-H", "X-Forwarded-Proto: https"]
       interval: 30s
       timeout: 10s
       retries: 3

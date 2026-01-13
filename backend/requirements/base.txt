@@ -24,6 +24,9 @@ markdown==3.5.1
 # Image processing
 Pillow==10.1.0
 
+# QR Code generation
+qrcode==7.4.2
+
 # CORS handling
 django-cors-headers==4.3.1
 
