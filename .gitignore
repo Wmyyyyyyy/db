@@ -46,7 +46,7 @@ execute-*.md
 open-*.ps1
 quick-*.md
 .env.production
-
+*/.env.production
 # 临时总结文档（排除）
 docs/
 .kiro/
