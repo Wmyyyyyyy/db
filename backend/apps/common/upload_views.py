@@ -58,7 +58,7 @@ class ImageUploadView(APIView):
         
         if single_file:
             # 单张图片上传
-            result = self._upload_single_image(single_file)
+            result = self._upload_single_image(single_file, request)
             if result['success']:
                 return Response({
                     'code': 200,
@@ -85,7 +85,7 @@ class ImageUploadView(APIView):
             errors = []
             
             for file in files:
-                result = self._upload_single_image(file)
+                result = self._upload_single_image(file, request)
                 if result['success']:
                     urls.append(result['url'])
                 else:
@@ -115,7 +115,7 @@ class ImageUploadView(APIView):
                 'message': '请选择要上传的图片'
             }, status=status.HTTP_400_BAD_REQUEST)
     
-    def _upload_single_image(self, file):
+    def _upload_single_image(self, file, request=None):
         """
         上传单张图片
         
@@ -180,8 +180,15 @@ class ImageUploadView(APIView):
             with open(file_path, 'wb') as f:
                 f.write(output.read())
             
-            # 生成URL
-            url = f'{settings.MEDIA_URL}uploads/images/{filename}'
+            # 生成完整URL（包含域名）
+            if request:
+                # 使用请求的域名
+                scheme = 'https' if request.is_secure() else 'http'
+                host = request.get_host()
+                url = f'{scheme}://{host}{settings.MEDIA_URL}uploads/images/{filename}'
+            else:
+                # 降级方案：返回相对路径
+                url = f'{settings.MEDIA_URL}uploads/images/{filename}'
             
             return {
                 'success': True,
@@ -269,8 +276,10 @@ class AvatarUploadView(APIView):
             with open(file_path, 'wb') as f:
                 f.write(output.read())
             
-            # 生成URL
-            url = f'{settings.MEDIA_URL}uploads/avatars/{filename}'
+            # 生成完整URL（包含域名）
+            scheme = 'https' if request.is_secure() else 'http'
+            host = request.get_host()
+            url = f'{scheme}://{host}{settings.MEDIA_URL}uploads/avatars/{filename}'
             
             # 更新用户头像
             request.user.avatar_url = url

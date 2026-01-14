@@ -1,33 +1,29 @@
 <template>
   <div class="blog-list-page min-h-screen bg-slate-50 pt-16">
-    <!-- 页面头部 -->
-    <div class="bg-white border-b border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 py-6 md:py-8">
-        <h1 class="text-3xl font-bold font-serif text-slate-800">博客文章</h1>
-<!--        <p class="text-slate-600 mt-2">探索精彩内容，分享知识智慧</p>-->
-        <p class="text-slate-600 mt-2">刀刀文殊剑,先向自身砍</p>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+      <!-- 页面标题 -->
+      <div class="mb-8">
+        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">博客文章</h1>
+        <p class="text-lg text-slate-600">刀刀文殊剑，先向自身砍</p>
       </div>
-    </div>
 
-    <!-- 主要内容 -->
-    <div class="max-w-7xl mx-auto px-4 py-8">
+      <!-- 主要内容 -->
       <div class="flex gap-8">
         <!-- 左侧内容区 -->
         <div class="flex-1">
           <!-- 筛选和排序 -->
-          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
-            <div class="flex flex-wrap items-center gap-4">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+            <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
               <!-- 排序选择 -->
               <div class="flex items-center gap-2">
-                <span class="text-sm text-slate-600">排序：</span>
-                <el-radio-group v-model="sortType" size="small" @change="handleSortChange">
+                <el-radio-group v-model="sortType" @change="handleSortChange">
                   <el-radio-button value="latest">最新</el-radio-button>
                   <el-radio-button value="popular">热门</el-radio-button>
                 </el-radio-group>
               </div>
 
               <!-- 标签筛选 -->
-              <div v-if="selectedTag" class="flex items-center gap-2 ml-auto">
+              <div v-if="selectedTag" class="flex items-center gap-2">
                 <span class="text-sm text-slate-600">当前标签：</span>
                 <el-tag closable @close="clearTag">{{ selectedTag }}</el-tag>
               </div>

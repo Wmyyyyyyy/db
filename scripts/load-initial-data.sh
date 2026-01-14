@@ -105,6 +105,43 @@ EOF
     cd ..
 }
 
+# 初始化系统专栏
+init_system_columns() {
+    log_info "=========================================="
+    log_info "初始化系统专栏"
+    log_info "=========================================="
+    
+    cd backend
+    
+    # 检查系统专栏是否已存在
+    log_info "检查系统专栏是否已存在..."
+    
+    if python manage.py shell -c "
+from apps.columns.models import Column
+system_columns_exist = Column.objects.filter(is_system=True).exists()
+print('EXISTS' if system_columns_exist else 'NOT_EXISTS')
+" | grep -q "EXISTS"; then
+        log_warn "系统专栏已存在，跳过创建"
+        cd ..
+        return 0
+    fi
+    
+    log_info "系统专栏不存在，开始创建..."
+    
+    # 执行初始化命令
+    python manage.py init_system_columns
+    
+    if [ $? -eq 0 ]; then
+        log_info "系统专栏初始化成功"
+    else
+        log_error "系统专栏初始化失败"
+        cd ..
+        exit 1
+    fi
+    
+    cd ..
+}
+
 # 加载测试数据（仅开发环境）
 load_test_data() {
     if [ "$ENVIRONMENT" != "development" ]; then
@@ -286,6 +323,9 @@ main() {
     
     # 创建管理员账户
     create_admin_user
+    
+    # 初始化系统专栏
+    init_system_columns
     
     # 加载测试数据（仅开发环境）
     load_test_data

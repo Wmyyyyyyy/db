@@ -63,7 +63,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bell, Delete } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -168,11 +168,48 @@ const formatTime = (time) => {
 }
 
 // 初始化
+let pollingTimer = null
+
+// 开始轮询
+const startPolling = () => {
+  if (pollingTimer) return
+  
+  // 定期刷新未读数量（每60秒）
+  pollingTimer = setInterval(loadUnreadCount, 60000)
+}
+
+// 停止轮询
+const stopPolling = () => {
+  if (pollingTimer) {
+    clearInterval(pollingTimer)
+    pollingTimer = null
+  }
+}
+
+// 处理页面可见性变化
+const handleVisibilityChange = () => {
+  if (document.hidden) {
+    // 页面隐藏时停止轮询
+    stopPolling()
+  } else {
+    // 页面显示时立即加载一次，然后开始轮询
+    loadUnreadCount()
+    startPolling()
+  }
+}
+
 onMounted(() => {
   loadUnreadCount()
+  startPolling()
   
-  // 定期刷新未读数量（每30秒）
-  setInterval(loadUnreadCount, 30000)
+  // 监听页面可见性变化
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+})
+
+// 组件卸载时清除定时器和事件监听
+onUnmounted(() => {
+  stopPolling()
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 
 // 暴露方法供外部调用

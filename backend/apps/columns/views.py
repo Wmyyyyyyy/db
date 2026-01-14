@@ -26,6 +26,8 @@ from apps.common.query_optimization import optimize_column_list, optimize_column
 class ColumnListView(APIView):
     """专栏列表视图"""
     
+    authentication_classes = [JWTAuthentication]
+    
     def get(self, request):
         """
         获取专栏列表
@@ -57,6 +59,41 @@ class ColumnListView(APIView):
         # 序列化并返回
         serializer = ColumnListSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
+    
+    def post(self, request):
+        """
+        创建专栏
+        
+        请求体:
+            - name: 专栏名称（必填）
+            - description: 专栏描述（可选）
+            - cover_image: 封面图URL（可选）
+        """
+        serializer = ColumnCreateSerializer(
+            data=request.data,
+            context={'request': request}
+        )
+        
+        if serializer.is_valid():
+            column = serializer.save()
+            
+            # 返回详情
+            detail_serializer = ColumnDetailSerializer(
+                column,
+                context={'request': request}
+            )
+            
+            return Response({
+                'code': 201,
+                'message': '专栏创建成功',
+                'data': detail_serializer.data
+            }, status=status.HTTP_201_CREATED)
+        
+        return Response({
+            'code': 400,
+            'message': '数据验证失败',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ColumnCreateView(APIView):

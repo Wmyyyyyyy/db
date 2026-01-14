@@ -2,10 +2,12 @@ import request from '@/utils/request'
 
 /**
  * 上传单张图片
+ * @param {File} file - 文件对象
+ * @returns {Promise} - 返回上传结果
  */
 export function uploadImage(file) {
   const formData = new FormData()
-  formData.append('file', file)
+  formData.append('file', file)  // 后端接收的字段名是 'file'
   
   return request({
     url: '/upload/image/',

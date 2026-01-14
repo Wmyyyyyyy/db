@@ -1,55 +1,45 @@
 <template>
   <div class="min-h-screen bg-slate-50 pt-16">
-    <!-- 页面头部 -->
-    <div class="bg-white border-b border-slate-200 shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div class="mb-8">
-            <h1 class="text-3xl md:text-4xl font-bold font-serif text-slate-800 mb-2">
-              专栏广场
-            </h1>
-            <p class="text-slate-600">高高山顶立,深深海底行</p>
-          </div>
-          <button
-            v-if="isAuthenticated"
-            @click="handleCreateColumn"
-            class="w-full md:w-auto px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:bg-blue-700 transition-colors duration-200 font-medium text-base shadow-sm flex items-center justify-center"
-          >
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            创建专栏
-          </button>
-        </div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+      <!-- 页面标题 -->
+      <div class="mb-8">
+        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">专栏广场</h1>
+        <p class="text-lg text-slate-600">高高山顶立，深深海底行</p>
       </div>
-    </div>
 
-    <!-- 筛选和排序 -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div class="flex items-center justify-between mb-6">
-        <div class="flex items-center gap-3">
-          <button
-            v-for="sortOption in sortOptions"
-            :key="sortOption.value"
-            @click="handleSortChange(sortOption.value)"
-            :class="[
-              'px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200',
-              currentSort === sortOption.value
-                ? 'bg-blue-500 text-white shadow-sm'
-                : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200',
-            ]"
+      <!-- 筛选和排序 -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+        <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+          <!-- 排序选项 -->
+          <div class="flex gap-2">
+            <el-radio-group v-model="currentSort" @change="handleSortChange">
+              <el-radio-button
+                v-for="sortOption in sortOptions"
+                :key="sortOption.value"
+                :value="sortOption.value"
+              >
+                {{ sortOption.label }}
+              </el-radio-button>
+            </el-radio-group>
+          </div>
+
+          <!-- 创建专栏按钮 -->
+          <el-button
+            v-if="isAuthenticated"
+            type="primary"
+            :icon="Plus"
+            @click="handleCreateColumn"
           >
-            {{ sortOption.label }}
-          </button>
-        </div>
-        <div class="text-sm text-slate-500">
-          共 {{ total }} 个专栏
+            创建专栏
+          </el-button>
         </div>
       </div>
 
       <!-- 加载状态 -->
-      <div v-if="loading" class="flex justify-center py-12">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      <div v-if="loading" class="flex justify-center py-20">
+        <el-icon class="is-loading text-4xl text-blue-500">
+          <Loading />
+        </el-icon>
       </div>
 
       <!-- 专栏列表 -->
@@ -154,6 +144,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Plus, Loading } from '@element-plus/icons-vue'
 import { columnApi } from '@/api/column'
 import { useAuthStore } from '@/stores/auth'
 import ColumnCard from '@/components/column/ColumnCard.vue'

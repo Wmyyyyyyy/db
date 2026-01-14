@@ -26,8 +26,8 @@
             />
           </el-form-item>
 
-          <!-- 摘要 -->
-          <el-form-item label="文章摘要" prop="summary">
+          <!-- 摘要 - 已注释 -->
+          <!-- <el-form-item label="文章摘要" prop="summary">
             <el-input
               v-model="form.summary"
               type="textarea"
@@ -36,10 +36,10 @@
               maxlength="500"
               show-word-limit
             />
-          </el-form-item>
+          </el-form-item> -->
 
-          <!-- 封面图 -->
-          <el-form-item label="封面图片">
+          <!-- 封面图 - 已注释 -->
+          <!-- <el-form-item label="封面图片">
             <div class="flex items-start gap-4">
               <div
                 v-if="form.cover_image"
@@ -74,24 +74,29 @@
             <div class="text-xs text-slate-500 mt-2">
               建议尺寸：1200x630px，支持JPG、PNG格式，大小不超过5MB
             </div>
-          </el-form-item>
+          </el-form-item> -->
 
           <!-- 专栏选择 -->
           <el-form-item label="所属专栏">
-            <el-select
-              v-model="form.column_id"
-              placeholder="请选择专栏（可选）"
-              clearable
-              filterable
-              class="w-full"
-            >
-              <el-option
-                v-for="column in columns"
-                :key="column.id"
-                :label="column.name"
-                :value="column.id"
-              />
-            </el-select>
+            <div class="flex gap-2">
+              <el-select
+                v-model="form.column_id"
+                placeholder="请选择专栏（可选）"
+                clearable
+                filterable
+                class="flex-1"
+              >
+                <el-option
+                  v-for="column in columns"
+                  :key="column.id"
+                  :label="column.name"
+                  :value="column.id"
+                />
+              </el-select>
+              <el-button type="primary" :icon="Plus" @click="showCreateColumnDialog">
+                新建专栏
+              </el-button>
+            </div>
           </el-form-item>
 
           <!-- 标签选择 -->
@@ -153,6 +158,50 @@
         </el-form>
       </div>
     </div>
+    
+    <!-- 创建专栏对话框 -->
+    <el-dialog
+      v-model="createColumnDialogVisible"
+      title="创建专栏"
+      width="500px"
+      :close-on-click-modal="false"
+    >
+      <el-form
+        ref="columnFormRef"
+        :model="columnForm"
+        :rules="columnRules"
+        label-position="top"
+      >
+        <el-form-item label="专栏名称" prop="name">
+          <el-input
+            v-model="columnForm.name"
+            placeholder="请输入专栏名称"
+            maxlength="50"
+            show-word-limit
+          />
+        </el-form-item>
+        
+        <el-form-item label="专栏描述" prop="description">
+          <el-input
+            v-model="columnForm.description"
+            type="textarea"
+            :rows="4"
+            placeholder="请输入专栏描述"
+            maxlength="500"
+            show-word-limit
+          />
+        </el-form-item>
+      </el-form>
+      
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <el-button @click="createColumnDialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="creatingColumn" @click="handleCreateColumn">
+            创建
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -173,6 +222,7 @@ const router = useRouter()
 // 表单引用
 const formRef = ref(null)
 const editorRef = ref(null)
+const columnFormRef = ref(null)
 
 // 表单数据
 const form = ref({
@@ -182,6 +232,12 @@ const form = ref({
   cover_image: '',
   column_id: null,
   tags: [],
+})
+
+// 专栏表单数据
+const columnForm = ref({
+  name: '',
+  description: '',
 })
 
 // 验证规则
@@ -196,11 +252,25 @@ const rules = {
   ],
 }
 
+// 专栏验证规则
+const columnRules = {
+  name: [
+    { required: true, message: '请输入专栏名称', trigger: 'blur' },
+    { min: 2, max: 50, message: '专栏名称长度在2到50个字符之间', trigger: 'blur' },
+  ],
+  description: [
+    { required: true, message: '请输入专栏描述', trigger: 'blur' },
+    { min: 2, max: 500, message: '专栏描述长度在2到500个字符之间', trigger: 'blur' },
+  ],
+}
+
 // 状态
 const publishing = ref(false)
 const saving = ref(false)
 const columns = ref([])
 const tags = ref([])
+const createColumnDialogVisible = ref(false)
+const creatingColumn = ref(false)
 
 // 加载专栏列表
 const loadColumns = async () => {
@@ -230,43 +300,92 @@ const loadTags = async () => {
   }
 }
 
-// 封面图上传前验证
-const beforeCoverUpload = (file) => {
-  const isImage = file.type.startsWith('image/')
-  const isLt5M = file.size / 1024 / 1024 < 5
+// 封面图上传前验证 - 已注释
+// const beforeCoverUpload = (file) => {
+//   const isImage = file.type.startsWith('image/')
+//   const isLt5M = file.size / 1024 / 1024 < 5
 
-  if (!isImage) {
-    ElMessage.error('只能上传图片文件!')
-    return false
+//   if (!isImage) {
+//     ElMessage.error('只能上传图片文件!')
+//     return false
+//   }
+//   if (!isLt5M) {
+//     ElMessage.error('图片大小不能超过5MB!')
+//     return false
+//   }
+//   return true
+// }
+
+// 处理封面图上传 - 已注释
+// const handleCoverUpload = async ({ file }) => {
+//   try {
+//     // 直接传递文件，uploadApi.uploadImage会创建FormData
+//     const response = await uploadApi.uploadImage(file)
+//     if (isSuccess(response)) {
+//       const data = getData(response)
+//       form.value.cover_image = data?.url || ''
+//       ElMessage.success('封面图上传成功')
+//     } else {
+//       ElMessage.error('封面图上传失败')
+//     }
+//   } catch (error) {
+//     console.error('封面图上传失败:', error)
+//     ElMessage.error(error.response?.data?.message || '封面图上传失败')
+//   }
+// }
+
+// 移除封面图 - 已注释
+// const removeCoverImage = () => {
+//   form.value.cover_image = ''
+// }
+
+// 显示创建专栏对话框
+const showCreateColumnDialog = () => {
+  // 重置表单
+  columnForm.value = {
+    name: '',
+    description: '',
   }
-  if (!isLt5M) {
-    ElMessage.error('图片大小不能超过5MB!')
-    return false
-  }
-  return true
+  createColumnDialogVisible.value = true
 }
 
-// 处理封面图上传
-const handleCoverUpload = async ({ file }) => {
+// 创建专栏
+const handleCreateColumn = async () => {
   try {
-    const formData = new FormData()
-    formData.append('image', file)  // 后端接收的字段名是 'image'
-
-    const response = await uploadApi.uploadImage(formData)
+    // 验证表单
+    await columnFormRef.value.validate()
+    
+    creatingColumn.value = true
+    
+    // 调用API创建专栏
+    const response = await columnApi.createColumn(columnForm.value)
+    
     if (isSuccess(response)) {
-      const data = getData(response)
-      form.value.cover_image = data?.url || ''
-      ElMessage.success('封面图上传成功')
+      const newColumn = getData(response)
+      
+      ElMessage.success('专栏创建成功')
+      
+      // 关闭对话框
+      createColumnDialogVisible.value = false
+      
+      // 重新加载专栏列表
+      await loadColumns()
+      
+      // 自动选中新创建的专栏
+      form.value.column_id = newColumn.id
+    } else {
+      ElMessage.error('创建专栏失败')
     }
   } catch (error) {
-    console.error('封面图上传失败:', error)
-    ElMessage.error('封面图上传失败')
+    if (error.errors) {
+      // 表单验证错误
+      return
+    }
+    console.error('创建专栏失败:', error)
+    ElMessage.error(error.response?.data?.message || '创建专栏失败')
+  } finally {
+    creatingColumn.value = false
   }
-}
-
-// 移除封面图
-const removeCoverImage = () => {
-  form.value.cover_image = ''
 }
 
 // 发布文章
@@ -362,7 +481,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.cover-uploader :deep(.el-upload) {
+/* 封面图上传样式 - 已注释 */
+/* .cover-uploader :deep(.el-upload) {
   border: 1px dashed #e2e8f0;
   border-radius: 8px;
   cursor: pointer;
@@ -383,5 +503,5 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   background-color: #f8fafc;
-}
+} */
 </style>
