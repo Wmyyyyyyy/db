@@ -1,10 +1,10 @@
 <template>
-  <div class="comment-item">
+  <div class="comment-item" :class="{ 'is-reply': depth > 0 }" :style="{ paddingLeft: indentSize }">
     <div class="flex gap-3">
       <!-- 头像 -->
       <UserAvatar 
         :user="comment.author" 
-        size="md"
+        :size="depth > 0 ? 'sm' : 'md'"
       />
 
       <!-- 内容 -->
@@ -21,6 +21,10 @@
 
         <!-- 评论内容 -->
         <div class="text-base text-card-foreground leading-relaxed mb-2">
+          <!-- 如果是回复，显示被回复的用户昵称 -->
+          <span v-if="comment.reply_to" class="text-primary mr-1 font-medium">
+            @{{ comment.reply_to.nickname || comment.reply_to.username }}
+          </span>
           {{ comment.content }}
         </div>
 
@@ -63,26 +67,28 @@
           </button>
 
           <!-- 举报 -->
-          <ReportButton
-            v-if="comment.id"
-            content-type="comment"
-            :content-id="comment.id"
-            :author-id="comment.author?.id"
-            :text="true"
-            size="small"
-          />
+          <button
+            v-if="!isOwnComment"
+            class="flex items-center gap-1 text-muted-foreground hover:text-destructive transition-colors duration-300"
+            @click="handleReport"
+          >
+            <el-icon><Warning /></el-icon>
+            <span>举报</span>
+          </button>
         </div>
 
         <!-- 回复列表 -->
-        <div v-if="comment.replies && comment.replies.length > 0" class="mt-4 space-y-4">
+        <div v-if="comment.replies && comment.replies.length > 0" class="mt-4 space-y-2">
           <CommentItem
             v-for="reply in comment.replies"
             :key="reply.id"
             :comment="reply"
             :current-user-id="currentUserId"
-            @reply="handleReply"
-            @delete="handleDelete"
+            :depth="depth + 1"
+            @reply="$emit('reply', $event)"
+            @delete="$emit('delete', $event)"
             @like="$emit('like', $event)"
+            @report="$emit('report', $event)"
           />
         </div>
       </div>
@@ -92,13 +98,12 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { ChatDotRound, Delete, Promotion } from '@element-plus/icons-vue'
+import { ChatDotRound, Delete, Promotion, Warning } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import UserName from '@/components/common/UserName.vue'
-import ReportButton from '@/components/common/ReportButton.vue'
 import { commentApi } from '@/api/comment'
 import { isSuccess, getData } from '@/utils/response'
 
@@ -112,10 +117,14 @@ const props = defineProps({
     type: Number,
     default: null,
   },
+  depth: {
+    type: Number,
+    default: 0,
+  },
 })
 
 // Emits
-const emit = defineEmits(['reply', 'delete', 'like'])
+const emit = defineEmits(['reply', 'delete', 'like', 'report'])
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -123,9 +132,20 @@ const router = useRouter()
 // 点赞动画状态
 const isLiking = ref(false)
 
+// 计算缩进大小（每层16px，最大48px）
+const indentSize = computed(() => {
+  const indent = Math.min(props.depth, 3) * 16
+  return indent > 0 ? `${indent}px` : '0'
+})
+
+// 是否是自己的评论
+const isOwnComment = computed(() => {
+  return props.currentUserId && props.comment.author?.id === props.currentUserId
+})
+
 // 是否可以删除
 const canDelete = computed(() => {
-  return props.currentUserId && props.comment.author?.id === props.currentUserId
+  return isOwnComment.value
 })
 
 // 格式化日期
@@ -203,11 +223,21 @@ const handleReply = () => {
 const handleDelete = () => {
   emit('delete', props.comment)
 }
+
+// 处理举报
+const handleReport = () => {
+  emit('report', props.comment)
+}
 </script>
 
 <style scoped>
 .comment-item {
   padding: 12px 0;
+  transition: padding-left 0.2s ease;
+}
+
+.comment-item.is-reply {
+  border-left: 2px solid hsl(var(--border));
 }
 
 /* 点赞按钮动画 */

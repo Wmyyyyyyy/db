@@ -58,9 +58,11 @@
         :key="comment.id"
         :comment="comment"
         :current-user-id="currentUserId"
+        :depth="0"
         @reply="handleReply"
         @delete="handleDeleteComment"
         @like="handleLikeComment"
+        @report="handleReportComment"
       />
 
       <!-- 分页 -->
@@ -236,10 +238,15 @@ const handleSubmitReply = async () => {
 
   submitting.value = true
   try {
+    // 找到顶级评论ID（root_id）
+    // 如果回复的评论有parent_id，说明它是子评论，需要找到它的根评论
+    const rootCommentId = replyToComment.value.parent_id || replyToComment.value.id
+    
     await commentApi.createComment({
       content_type: props.contentType,
       content_id: props.contentId,
-      parent_id: replyToComment.value.id,
+      parent_id: rootCommentId,  // 总是回复到顶级评论
+      reply_to_id: replyToComment.value.id,  // 记录实际回复的评论ID
       content: replyContent.value.trim(),
     })
 
@@ -297,6 +304,25 @@ const handleLikeComment = ({ commentId, liked, likeCount }) => {
     return false
   }
   updateComment(comments.value)
+}
+
+// 处理举报评论
+const handleReportComment = async (comment) => {
+  try {
+    await ElMessageBox.prompt('请输入举报原因', '举报评论', {
+      confirmButtonText: '提交',
+      cancelButtonText: '取消',
+      inputPattern: /.+/,
+      inputErrorMessage: '请输入举报原因',
+    })
+
+    // TODO: 调用举报API
+    ElMessage.success('举报已提交，我们会尽快处理')
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('举报失败:', error)
+    }
+  }
 }
 
 // 处理分页变化

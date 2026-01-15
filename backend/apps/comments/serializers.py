@@ -36,6 +36,14 @@ class CommentCreateSerializer(serializers.Serializer):
             'min_value': '父评论ID必须大于0'
         }
     )
+    reply_to_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        error_messages={
+            'min_value': '回复目标ID必须大于0'
+        }
+    )
     content = serializers.CharField(
         required=True,
         max_length=1000,
@@ -86,6 +94,17 @@ class CommentCreateSerializer(serializers.Serializer):
             except Comment.DoesNotExist:
                 raise serializers.ValidationError({'parent_id': '父评论不存在'})
         
+        # 验证回复目标是否存在（如果提供了reply_to_id）
+        reply_to_id = attrs.get('reply_to_id')
+        if reply_to_id:
+            try:
+                reply_to_comment = Comment.objects.get(id=reply_to_id, status='active')
+                # 验证回复目标是否属于同一个内容
+                if reply_to_comment.content_type != content_type or reply_to_comment.content_id != content_id:
+                    raise serializers.ValidationError({'reply_to_id': '回复目标不属于当前内容'})
+            except Comment.DoesNotExist:
+                raise serializers.ValidationError({'reply_to_id': '回复目标不存在'})
+        
         return attrs
 
 
@@ -93,14 +112,25 @@ class CommentSerializer(serializers.ModelSerializer):
     """评论序列化器"""
     
     author = UserPublicSerializer(read_only=True)
+    reply_to = serializers.SerializerMethodField()
     replies = serializers.SerializerMethodField()
     like_count = serializers.IntegerField(read_only=True)
     is_liked = serializers.SerializerMethodField()
     
     class Meta:
         model = Comment
-        fields = ['id', 'author', 'content_type', 'content_id', 'parent_id', 'content', 'like_count', 'is_liked', 'status', 'created_at', 'replies']
+        fields = ['id', 'author', 'content_type', 'content_id', 'parent_id', 'reply_to', 'content', 'like_count', 'is_liked', 'status', 'created_at', 'replies']
         read_only_fields = ['id', 'author', 'like_count', 'status', 'created_at']
+    
+    def get_reply_to(self, obj):
+        """获取回复目标用户信息"""
+        if obj.reply_to and obj.reply_to.status == 'active':
+            return {
+                'id': obj.reply_to.author.id,
+                'username': obj.reply_to.author.username,
+                'nickname': obj.reply_to.author.nickname
+            }
+        return None
     
     def get_is_liked(self, obj):
         """获取当前用户是否已点赞"""
@@ -132,12 +162,12 @@ class CommentSerializer(serializers.ModelSerializer):
             return False
     
     def get_replies(self, obj):
-        """获取回复列表（只返回一级回复）"""
-        # 只在列表视图中返回回复，避免递归过深
+        """获取回复列表（返回所有子回复）"""
+        # 只在列表视图中返回回复
         if self.context.get('include_replies', False):
             replies = obj.replies.filter(status='active').order_by('created_at')
-            # 不包含嵌套回复，避免递归
-            return CommentSerializer(replies, many=True, context={'include_replies': False, 'request': self.context.get('request')}).data
+            # 递归包含所有嵌套回复
+            return CommentSerializer(replies, many=True, context={'include_replies': True, 'request': self.context.get('request')}).data
         return []
 
 

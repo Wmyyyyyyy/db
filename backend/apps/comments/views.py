@@ -45,6 +45,7 @@ class CommentCreateListView(APIView):
         content_type = validated_data['content_type']
         content_id = validated_data['content_id']
         parent_id = validated_data.get('parent_id')
+        reply_to_id = validated_data.get('reply_to_id')
         content = validated_data['content']
         
         try:
@@ -55,6 +56,7 @@ class CommentCreateListView(APIView):
                     content_type=content_type,
                     content_id=content_id,
                     parent_id=parent_id,
+                    reply_to_id=reply_to_id,
                     content=content,
                     status='active'
                 )
