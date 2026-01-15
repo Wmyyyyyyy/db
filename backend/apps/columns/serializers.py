@@ -3,6 +3,7 @@
 """
 
 from rest_framework import serializers
+from django.conf import settings
 from .models import Column
 from apps.users.serializers import UserPublicSerializer
 from apps.common.default_images import DefaultImageManager
@@ -25,9 +26,20 @@ class ColumnListSerializer(serializers.ModelSerializer):
     
     def get_cover_image(self, obj):
         """获取封面图，如果没有则返回默认图片"""
+        request = self.context.get('request')
         if obj.cover_image:
-            return DefaultImageManager.get_column_image_url(obj.cover_image)
-        return DefaultImageManager.get_column_image_url()
+            # 如果是完整URL，直接返回
+            if str(obj.cover_image).startswith('http'):
+                return str(obj.cover_image)
+            # 否则构建完整URL
+            if request:
+                return request.build_absolute_uri(f"{settings.MEDIA_URL}{obj.cover_image}")
+            return f"{settings.MEDIA_URL}{obj.cover_image}"
+        # 返回默认图片
+        default_image = DefaultImageManager.get_random_column_image()
+        if request:
+            return request.build_absolute_uri(f"{settings.MEDIA_URL}{default_image}")
+        return f"{settings.MEDIA_URL}{default_image}"
 
 
 class ColumnDetailSerializer(serializers.ModelSerializer):
@@ -51,9 +63,20 @@ class ColumnDetailSerializer(serializers.ModelSerializer):
     
     def get_cover_image(self, obj):
         """获取封面图，如果没有则返回默认图片"""
+        request = self.context.get('request')
         if obj.cover_image:
-            return DefaultImageManager.get_column_image_url(obj.cover_image)
-        return DefaultImageManager.get_column_image_url()
+            # 如果是完整URL，直接返回
+            if str(obj.cover_image).startswith('http'):
+                return str(obj.cover_image)
+            # 否则构建完整URL
+            if request:
+                return request.build_absolute_uri(f"{settings.MEDIA_URL}{obj.cover_image}")
+            return f"{settings.MEDIA_URL}{obj.cover_image}"
+        # 返回默认图片
+        default_image = DefaultImageManager.get_random_column_image()
+        if request:
+            return request.build_absolute_uri(f"{settings.MEDIA_URL}{default_image}")
+        return f"{settings.MEDIA_URL}{default_image}"
     
     def get_is_subscribed(self, obj):
         """获取是否已订阅"""

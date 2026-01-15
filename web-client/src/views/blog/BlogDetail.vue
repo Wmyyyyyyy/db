@@ -59,14 +59,14 @@
 
           <!-- 标签 -->
           <div v-if="blog.tags && blog.tags.length > 0" class="flex flex-wrap gap-2 mb-8">
-            <span
+            <router-link
               v-for="tag in blog.tags"
               :key="tag.id || tag.name || tag"
-              class="inline-flex items-center px-3 py-1.5 bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground transition-all duration-300 ease-in-out cursor-pointer transform hover:scale-105"
-              @click="goToTagBlogs(tag.name || tag)"
+              :to="{ name: 'SearchResult', query: { q: tag.name || tag } }"
+              class="inline-flex items-center px-3 py-1.5 bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground transition-all duration-300 ease-in-out cursor-pointer transform hover:scale-105 no-underline"
             >
               {{ tag.name || tag }}
-            </span>
+            </router-link>
           </div>
 
           <!-- 操作按钮区域 -->
@@ -287,11 +287,6 @@ const goToUserProfile = (userId) => {
   }
 }
 
-// 跳转到标签博客列表
-const goToTagBlogs = (tag) => {
-  router.push(`/blog?tag=${encodeURIComponent(tag)}`)
-}
-
 // 跳转到专栏
 const goToColumn = (columnId) => {
   router.push(`/columns/${columnId}`)
@@ -434,5 +429,14 @@ onMounted(() => {
   border: none;
   border-top: 2px solid var(--border);
   margin: 3em 0;
+}
+
+/* 移除标签链接下划线 */
+.no-underline {
+  text-decoration: none;
+}
+
+.no-underline:hover {
+  text-decoration: none;
 }
 </style>

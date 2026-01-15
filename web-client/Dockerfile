@@ -1,35 +1,33 @@
-# 构建阶段
+# Stage 1: Build the application
 FROM node:18-alpine as builder
 
 WORKDIR /app
 
-# 复制package文件
+# Copy package files
 COPY package*.json ./
 
-# 安装依赖
-RUN npm ci --only=production=false
+# Install dependencies
+RUN npm install
 
-# 复制源代码
+# Copy project files
 COPY . .
 
-# 构建生产版本
+# Build the application
+ARG VITE_API_BASE_URL
+ARG VITE_SITE_DOMAIN
 RUN npm run build
 
-# 运行阶段
-FROM nginx:1.25-alpine
+# Stage 2: Serve the application with Nginx
+FROM nginx:alpine
 
-# 复制构建产物
+# Copy built files from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# 复制Nginx配置
+# Copy Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# 暴露端口
+# Expose port 80
 EXPOSE 80
 
-# 健康检查
-HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://localhost/ || exit 1
-
-# 启动Nginx
+# Start Nginx
 CMD ["nginx", "-g", "daemon off;"]

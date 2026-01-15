@@ -27,14 +27,15 @@
 
       <!-- 标签 -->
       <div v-if="blog.tags && blog.tags.length > 0" class="flex flex-wrap gap-2 mb-3 md:mb-4">
-        <span
+        <router-link
           v-for="tag in blog.tags.slice(0, 3)"
           :key="tag.id || tag.name || tag"
-          class="inline-flex items-center px-2 md:px-3 py-1 bg-secondary text-primary rounded-full text-xs font-medium hover:bg-accent transition-all duration-300 ease-in-out transform hover:scale-105 touch-target"
-          @click.stop="handleTagClick(tag.name || tag)"
+          :to="{ name: 'SearchResult', query: { q: tag.name || tag } }"
+          class="inline-flex items-center px-2 md:px-3 py-1 bg-secondary text-primary rounded-full text-xs font-medium hover:bg-accent transition-all duration-300 ease-in-out transform hover:scale-105 touch-target no-underline"
+          @click.stop
         >
           {{ tag.name || tag }}
-        </span>
+        </router-link>
       </div>
 
       <!-- 底部信息 -->
@@ -96,7 +97,7 @@ const props = defineProps({
 })
 
 // Emits
-const emit = defineEmits(['click', 'tag-click'])
+const emit = defineEmits(['click'])
 
 // 格式化日期
 const formatDate = (dateString) => {
@@ -131,11 +132,6 @@ const formatCount = (count) => {
 // 处理点击
 const handleClick = () => {
   emit('click', props.blog)
-}
-
-// 处理标签点击
-const handleTagClick = (tag) => {
-  emit('tag-click', tag)
 }
 </script>
 
@@ -179,5 +175,15 @@ const handleTagClick = (tag) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* 移除链接下划线 */
+.no-underline {
+  text-decoration: none;
+}
+
+/* 标签链接悬停效果 */
+.no-underline:hover {
+  text-decoration: none;
 }
 </style>

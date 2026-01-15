@@ -14,13 +14,15 @@
 
       <!-- 标签 -->
       <div v-if="question.tags && question.tags.length > 0" class="flex flex-wrap gap-2 mb-4">
-        <span
+        <router-link
           v-for="tag in question.tags.slice(0, 5)"
           :key="tag.id || tag.name || tag"
-          class="inline-flex items-center px-3 py-1 bg-secondary text-primary rounded-full text-xs font-medium hover:bg-accent transition-all duration-300 ease-in-out transform hover:scale-105"
+          :to="{ name: 'SearchResult', query: { q: tag.name || tag } }"
+          class="inline-flex items-center px-3 py-1 bg-secondary text-primary rounded-full text-xs font-medium hover:bg-accent transition-all duration-300 ease-in-out transform hover:scale-105 no-underline"
+          @click.stop
         >
           {{ tag.name || tag }}
-        </span>
+        </router-link>
       </div>
 
       <!-- 底部信息 -->
@@ -123,5 +125,15 @@ const handleClick = () => {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* 移除链接下划线 */
+.no-underline {
+  text-decoration: none;
+}
+
+/* 标签链接悬停效果 */
+.no-underline:hover {
+  text-decoration: none;
 }
 </style>

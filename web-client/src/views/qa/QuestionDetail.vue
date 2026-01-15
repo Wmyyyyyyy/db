@@ -56,7 +56,7 @@
               v-if="isAuthor"
               type="primary"
               plain
-              size="small"
+              size="large"
               @click="handleEdit"
             >
               编辑
@@ -65,19 +65,21 @@
               v-if="isAuthor"
               type="danger"
               plain
-              size="small"
+              size="large"
               @click="handleDelete"
             >
               删除
             </el-button>
             <el-button
-              :type="question.is_collected ? 'warning' : 'default'"
-              plain
-              size="small"
-              :icon="Star"
+              :type="question.is_collected ? 'primary' : 'default'"
+              :icon="question.is_collected ? StarFilled : Star"
+              size="large"
               @click="handleCollect"
             >
               {{ question.is_collected ? '已收藏' : '收藏' }}
+              <span v-if="question.collection_count > 0" class="ml-1 text-xs opacity-75">
+                ({{ question.collection_count }})
+              </span>
             </el-button>
             
             <!-- 举报按钮 -->
@@ -113,7 +115,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { View, ChatDotRound, Star } from '@element-plus/icons-vue'
+import { View, ChatDotRound, Star, StarFilled } from '@element-plus/icons-vue'
 import CommentList from '@/components/comment/CommentList.vue'
 import UserInfo from '@/components/common/UserInfo.vue'
 import ShareButton from '@/components/common/ShareButton.vue'

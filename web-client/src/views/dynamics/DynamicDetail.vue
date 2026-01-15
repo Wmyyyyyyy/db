@@ -58,19 +58,21 @@
           <div class="flex items-center gap-4">
             <el-button
               :type="dynamic.is_liked ? 'primary' : 'default'"
-              plain
-              size="small"
               :icon="dynamic.is_liked ? StarFilled : Star"
+              size="large"
               @click="handleLike"
             >
-              {{ dynamic.is_liked ? '已点赞' : '点赞' }} ({{ dynamic.like_count || 0 }})
+              {{ dynamic.is_liked ? '已点赞' : '点赞' }}
+              <span v-if="dynamic.like_count > 0" class="ml-1 text-xs opacity-75">
+                ({{ dynamic.like_count }})
+              </span>
             </el-button>
             
             <el-button
               v-if="isAuthor"
               type="danger"
               plain
-              size="small"
+              size="large"
               @click="handleDeleteDynamic"
             >
               删除
@@ -78,8 +80,8 @@
             
             <!-- 举报按钮 -->
             <ReportButton
-                v-if="dynamic"
-                :content-type="'dynamic'"
+              v-if="dynamic"
+              :content-type="'dynamic'"
               :content-id="dynamic.id"
               :author-id="dynamic.user?.id"
             />
