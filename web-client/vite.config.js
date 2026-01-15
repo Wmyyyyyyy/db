@@ -19,7 +19,9 @@ export default defineConfig({
       },
     },
   },
+  // 开发环境配置
   build: {
+    sourcemap: false, // 生产环境禁用 source map
     // 设置 chunk 大小警告限制为 1000 kB
     chunkSizeWarningLimit: 1000,
     

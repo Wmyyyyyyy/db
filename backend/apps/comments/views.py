@@ -14,6 +14,7 @@ from apps.users.authentication import JWTAuthentication
 from apps.blogs.models import BlogPost
 from apps.qa.models import Question, Answer
 from apps.common.query_optimization import optimize_comment
+from apps.interactions.models import Like
 
 
 class CommentCreateListView(APIView):
@@ -30,7 +31,6 @@ class CommentCreateListView(APIView):
     def post(self, request):
         """
         创建评论
-        
         支持对博客、问题、答案的评论，以及嵌套回复
         """
         serializer = CommentCreateSerializer(data=request.data)
@@ -114,7 +114,7 @@ class CommentCreateListView(APIView):
                             print(f'创建评论通知失败: {e}')
                 
                 # 序列化返回
-                response_serializer = CommentSerializer(comment, context={'include_replies': False})
+                response_serializer = CommentSerializer(comment, context={'include_replies': False, 'request': request})
                 
                 return Response({
                     'code': 201,
@@ -203,7 +203,7 @@ class CommentCreateListView(APIView):
         serializer = CommentSerializer(
             comments, 
             many=True, 
-            context={'include_replies': True}  # 包含一级回复
+            context={'include_replies': True, 'request': request}  # 包含一级回复
         )
         
         return Response({
@@ -278,4 +278,86 @@ class CommentDeleteView(APIView):
             return Response({
                 'code': 500,
                 'message': f'删除评论失败: {str(e)}'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+class CommentLikeView(APIView):
+    """评论点赞/取消点赞"""
+    
+    authentication_classes = [JWTAuthentication]
+    
+    def post(self, request, comment_id):
+        """
+        点赞或取消点赞评论
+        
+        如果已点赞则取消，如果未点赞则点赞
+        """
+        # 获取评论
+        comment = get_object_or_404(Comment, id=comment_id, status='active')
+        
+        try:
+            with transaction.atomic():
+                # 检查是否已点赞
+                like = Like.objects.filter(
+                    user=request.user,
+                    content_type='comment',
+                    content_id=comment_id
+                ).first()
+                
+                if like:
+                    # 已点赞，取消点赞
+                    like.delete()
+                    
+                    # 更新点赞计数
+                    if comment.like_count > 0:
+                        comment.like_count -= 1
+                        comment.save()
+                    
+                    return Response({
+                        'code': 200,
+                        'message': '取消点赞成功',
+                        'data': {
+                            'is_liked': False,
+                            'like_count': comment.like_count
+                        }
+                    }, status=status.HTTP_200_OK)
+                else:
+                    # 未点赞，添加点赞
+                    Like.objects.create(
+                        user=request.user,
+                        content_type='comment',
+                        content_id=comment_id
+                    )
+                    
+                    # 更新点赞计数
+                    comment.like_count += 1
+                    comment.save()
+                    
+                    # 创建通知（如果不是给自己的评论点赞）
+                    if comment.author.id != request.user.id:
+                        try:
+                            from apps.notifications.utils import create_like_notification
+                            create_like_notification(
+                                recipient=comment.author,
+                                sender=request.user,
+                                content_type='comment',
+                                content_id=comment_id
+                            )
+                        except Exception as e:
+                            print(f'创建点赞通知失败: {e}')
+                    
+                    return Response({
+                        'code': 200,
+                        'message': '点赞成功',
+                        'data': {
+                            'is_liked': True,
+                            'like_count': comment.like_count
+                        }
+                    }, status=status.HTTP_200_OK)
+        
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'操作失败: {str(e)}'
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

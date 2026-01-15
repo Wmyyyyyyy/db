@@ -21,6 +21,7 @@ class Comment(models.Model):
     content_id = models.BigIntegerField(verbose_name='内容ID')
     parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies', db_index=True, verbose_name='父评论')
     content = models.TextField(verbose_name='评论内容')
+    like_count = models.IntegerField(default=0, verbose_name='点赞数')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', verbose_name='状态')
     created_at = models.DateTimeField(default=timezone.now, db_index=True, verbose_name='创建时间')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')

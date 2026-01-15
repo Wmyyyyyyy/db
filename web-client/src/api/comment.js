@@ -44,4 +44,15 @@ export const commentApi = {
       method: 'delete',
     })
   },
+
+  /**
+   * 点赞/取消点赞评论
+   * @param {number} commentId - 评论ID
+   */
+  likeComment(commentId) {
+    return request({
+      url: `/comments/${commentId}/like/`,
+      method: 'post',
+    })
+  },
 }

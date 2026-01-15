@@ -1,17 +1,17 @@
 <template>
-  <div class="dynamic-feed-page min-h-screen bg-slate-50 pt-16">
+  <div class="dynamic-feed-page min-h-screen bg-background pt-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <!-- 页面标题 -->
       <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">动态广场</h1>
-        <p class="text-lg text-slate-600">观心自在，随缘自适</p>
+        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">动态广场</h1>
+        <p class="text-lg text-muted-foreground">观心自在，随缘自适</p>
       </div>
 
       <div class="flex gap-8">
         <!-- 左侧内容区 -->
         <div class="flex-1">
           <!-- 筛选和排序 -->
-          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+          <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6">
             <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
               <!-- 筛选标签 -->
               <div class="flex gap-2">
@@ -51,7 +51,7 @@
           </div>
 
         <!-- 发布动态 -->
-        <div v-if="authStore.isAuthenticated" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+        <div v-if="authStore.isAuthenticated" class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6">
           <div class="flex gap-4 mb-4">
             <UserAvatar 
               :user="authStore.user"
@@ -103,7 +103,7 @@
             @refresh="loadDynamics"
           />
           
-          <div v-if="!loading && dynamics.length === 0" class="bg-white rounded-xl shadow-sm border border-slate-200 p-16 text-center">
+          <div v-if="!loading && dynamics.length === 0" class="bg-card rounded-xl shadow-sm border border-border p-16 text-center">
             <el-empty description="暂无动态">
               <template v-if="filterType === 'following' && !authStore.isAuthenticated">
                 <p class="text-slate-500 mb-4">登录后可以查看关注用户的动态</p>
@@ -128,8 +128,8 @@
 
       <!-- 侧边栏 -->
       <div class="hidden lg:block w-80">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sticky top-24">
-          <h3 class="text-lg font-semibold text-slate-800 mb-4">动态统计</h3>
+        <div class="bg-card rounded-xl shadow-sm border border-border p-6 sticky top-24">
+          <h3 class="text-lg font-semibold text-foreground mb-4">动态统计</h3>
           <div class="space-y-4">
             <div class="text-center">
               <div class="text-3xl font-bold text-blue-500">{{ totalDynamics }}</div>

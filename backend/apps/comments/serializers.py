@@ -94,11 +94,42 @@ class CommentSerializer(serializers.ModelSerializer):
     
     author = UserPublicSerializer(read_only=True)
     replies = serializers.SerializerMethodField()
+    like_count = serializers.IntegerField(read_only=True)
+    is_liked = serializers.SerializerMethodField()
     
     class Meta:
         model = Comment
-        fields = ['id', 'author', 'content_type', 'content_id', 'parent_id', 'content', 'status', 'created_at', 'replies']
-        read_only_fields = ['id', 'author', 'status', 'created_at']
+        fields = ['id', 'author', 'content_type', 'content_id', 'parent_id', 'content', 'like_count', 'is_liked', 'status', 'created_at', 'replies']
+        read_only_fields = ['id', 'author', 'like_count', 'status', 'created_at']
+    
+    def get_is_liked(self, obj):
+        """获取当前用户是否已点赞"""
+        try:
+            request = self.context.get('request')
+            if not request:
+                return False
+            
+            user = getattr(request, 'user', None)
+            if not user:
+                return False
+            
+            # 检查是否是匿名用户或未认证用户
+            if not hasattr(user, 'is_authenticated'):
+                return False
+            
+            if not user.is_authenticated:
+                return False
+            
+            from apps.interactions.models import Like
+            return Like.objects.filter(
+                user=user,
+                content_type='comment',
+                content_id=obj.id
+            ).exists()
+        except Exception as e:
+            # 记录错误但不中断序列化
+            print(f'Error in get_is_liked: {e}')
+            return False
     
     def get_replies(self, obj):
         """获取回复列表（只返回一级回复）"""
@@ -106,7 +137,7 @@ class CommentSerializer(serializers.ModelSerializer):
         if self.context.get('include_replies', False):
             replies = obj.replies.filter(status='active').order_by('created_at')
             # 不包含嵌套回复，避免递归
-            return CommentSerializer(replies, many=True, context={'include_replies': False}).data
+            return CommentSerializer(replies, many=True, context={'include_replies': False, 'request': self.context.get('request')}).data
         return []
 
 

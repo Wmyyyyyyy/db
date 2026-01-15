@@ -189,12 +189,10 @@ const handleLogin = async () => {
 @media (max-width: 640px) {
   .login-card {
     padding: 2rem 1.5rem;
+    transition: box-shadow 0.3s ease-in-out;
   }
 }
-</style>
-  padding: 3rem 2.5rem;
-  transition: box-shadow 0.3s ease-in-out;
-}
+
 
 .login-card:hover {
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);

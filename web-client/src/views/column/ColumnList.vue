@@ -1,14 +1,14 @@
 <template>
-  <div class="min-h-screen bg-slate-50 pt-16">
+  <div class="min-h-screen bg-background pt-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <!-- 页面标题 -->
       <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">专栏广场</h1>
-        <p class="text-lg text-slate-600">高高山顶立，深深海底行</p>
+        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">专栏广场</h1>
+        <p class="text-lg text-muted-foreground">高高山顶立，深深海底行</p>
       </div>
 
       <!-- 筛选和排序 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+      <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6">
         <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
           <!-- 排序选项 -->
           <div class="flex gap-2">
@@ -58,7 +58,7 @@
       <!-- 空状态 -->
       <div
         v-else
-        class="bg-white rounded-xl shadow-sm border border-slate-200 p-16 text-center"
+        class="bg-card rounded-xl shadow-sm border border-border p-16 text-center"
       >
         <svg
           class="w-20 h-20 mx-auto text-slate-300 mb-4"
@@ -95,8 +95,8 @@
             :class="[
               'px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center',
               currentPage === 1
-                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 shadow-sm',
+                ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                : 'bg-card text-card-foreground hover:bg-muted border border-border shadow-sm',
             ]"
           >
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,8 +112,8 @@
             :class="[
               'px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 min-w-[40px]',
               currentPage === page
-                ? 'bg-blue-500 text-white shadow-sm'
-                : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200',
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'bg-card text-card-foreground hover:bg-muted border border-border',
             ]"
           >
             {{ page }}
@@ -125,8 +125,8 @@
             :class="[
               'px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center',
               currentPage === totalPages
-                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 shadow-sm',
+                ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                : 'bg-card text-card-foreground hover:bg-muted border border-border shadow-sm',
             ]"
           >
             下一页

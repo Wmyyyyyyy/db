@@ -29,15 +29,18 @@
           <!-- 点赞 -->
           <button
             :class="[
-              'flex items-center gap-1 transition-colors duration-300',
-              comment.is_liked ? 'text-destructive' : 'text-muted-foreground hover:text-destructive'
+              'like-button flex items-center gap-1 transition-all duration-300',
+              comment.is_liked 
+                ? 'text-primary font-bold' 
+                : 'text-muted-foreground hover:text-primary',
+              { 'liked': isLiking }
             ]"
             @click="handleLike"
           >
-            <el-icon>
-              <Star :class="{ 'is-filled': comment.is_liked }" />
+            <el-icon :size="18">
+              <Promotion />
             </el-icon>
-            <span>{{ comment.like_count || 0 }}</span>
+            <span class="transition-all duration-200">{{ comment.like_count || 0 }}</span>
           </button>
 
           <!-- 回复 -->
@@ -61,12 +64,12 @@
 
           <!-- 举报 -->
           <ReportButton
-            v-if="!canDelete"
+            v-if="comment.id"
             content-type="comment"
             :content-id="comment.id"
             :author-id="comment.author?.id"
+            :text="true"
             size="small"
-            text-only
           />
         </div>
 
@@ -79,6 +82,7 @@
             :current-user-id="currentUserId"
             @reply="handleReply"
             @delete="handleDelete"
+            @like="$emit('like', $event)"
           />
         </div>
       </div>
@@ -87,15 +91,15 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { ChatDotRound, Delete, Star } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
+import { ChatDotRound, Delete, Promotion } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import UserName from '@/components/common/UserName.vue'
 import ReportButton from '@/components/common/ReportButton.vue'
-import { interactionApi } from '@/api/interaction'
+import { commentApi } from '@/api/comment'
 import { isSuccess, getData } from '@/utils/response'
 
 // Props
@@ -115,6 +119,9 @@ const emit = defineEmits(['reply', 'delete', 'like'])
 
 const authStore = useAuthStore()
 const router = useRouter()
+
+// 点赞动画状态
+const isLiking = ref(false)
 
 // 是否可以删除
 const canDelete = computed(() => {
@@ -161,15 +168,25 @@ const handleLike = async () => {
     return
   }
 
+  // 触发动画
+  isLiking.value = true
+  setTimeout(() => {
+    isLiking.value = false
+  }, 300)
+
   try {
-    const response = await interactionApi.likeComment(props.comment.id)
+    const response = await commentApi.likeComment(props.comment.id)
     if (isSuccess(response)) {
       const data = getData(response)
+      
+      // 更新评论的点赞状态
       emit('like', {
         commentId: props.comment.id,
-        liked: data.liked,
+        liked: data.is_liked,
         likeCount: data.like_count
       })
+      
+      ElMessage.success(data.is_liked ? '点赞成功' : '取消点赞')
     }
   } catch (error) {
     console.error('点赞失败:', error)
@@ -193,8 +210,38 @@ const handleDelete = () => {
   padding: 12px 0;
 }
 
-/* 点赞图标填充效果 */
-.el-icon .is-filled {
-  fill: currentColor;
+/* 点赞按钮动画 */
+.like-button {
+  position: relative;
+}
+
+.like-button.liked {
+  animation: likeScale 0.3s ease-in-out;
+}
+
+@keyframes likeScale {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 点赞按钮悬停效果 */
+.like-button:hover {
+  transform: translateY(-1px);
+}
+
+.like-button:active {
+  transform: translateY(0) scale(0.95);
+}
+
+/* 数字淡入淡出效果 */
+button span {
+  transition: opacity 0.2s ease;
 }
 </style>
