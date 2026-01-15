@@ -120,7 +120,11 @@ const handleNotificationClick = async (notification) => {
 
   // 跳转到对应页面
   if (notification.link) {
+    console.log('跳转到:', notification.link)
     router.push(notification.link)
+  } else {
+    console.warn('通知没有链接:', notification)
+    ElMessage.warning('该通知暂无跳转链接')
   }
 }
 

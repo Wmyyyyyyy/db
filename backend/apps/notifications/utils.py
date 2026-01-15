@@ -94,10 +94,20 @@ def create_comment_notification(recipient, sender, content_type, content_title, 
     )
 
 
-def create_reply_notification(recipient, sender, comment_content):
+def create_reply_notification(recipient, sender, comment_content, content_type, content_id):
     """创建回复通知"""
     title = f'{sender.username} 回复了你的评论'
     content = comment_content[:100]  # 截取前100个字符
+    
+    # 链接映射（与前端路由匹配）
+    link_map = {
+        'blog': f'/blog/{content_id}',
+        'question': f'/qa/{content_id}',
+        'answer': f'/qa/{content_id}',
+        'dynamic': f'/dynamics/{content_id}'
+    }
+    
+    link = link_map.get(content_type, '')
     
     return create_notification(
         recipient=recipient,
@@ -105,6 +115,7 @@ def create_reply_notification(recipient, sender, comment_content):
         notification_type='reply',
         title=title,
         content=content,
+        link=link,
         priority='normal'
     )
 

@@ -95,7 +95,9 @@ class CommentCreateListView(APIView):
                             create_reply_notification(
                                 recipient=parent_comment.author,
                                 sender=request.user,
-                                comment_content=content
+                                comment_content=content,
+                                content_type=content_type,
+                                content_id=content_id
                             )
                     except Comment.DoesNotExist:
                         pass
