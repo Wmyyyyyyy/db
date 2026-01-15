@@ -94,6 +94,12 @@ const routes = [
     name: 'ColumnDetail',
     component: () => import('@/views/column/ColumnDetail.vue'),
   },
+  {
+    path: '/columns/:id/edit',
+    name: 'ColumnEdit',
+    component: () => import('@/views/column/ColumnEdit.vue'),
+    meta: { requiresAuth: true },
+  },
   // 问答相关路由
   {
     path: '/questions',

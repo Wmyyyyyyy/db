@@ -116,8 +116,22 @@
 
           <!-- 订阅按钮和举报按钮 -->
           <div class="flex items-center gap-3">
+            <!-- 编辑按钮（只有作者可见） -->
             <button
-              v-if="isAuthenticated && !isSubscribed"
+              v-if="isAuthor"
+              @click="handleEdit"
+              class="px-6 py-3 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 active:bg-slate-300 transition-colors duration-200 font-medium text-base"
+            >
+              <span class="flex items-center justify-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                编辑专栏
+              </span>
+            </button>
+            
+            <button
+              v-if="isAuthenticated && !isSubscribed && !isAuthor"
               @click="handleSubscribe"
               :disabled="subscribing"
               class="flex-1 md:flex-none px-8 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:bg-blue-700 transition-colors duration-200 font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
@@ -131,7 +145,7 @@
               </span>
             </button>
             <button
-              v-else-if="isAuthenticated && isSubscribed"
+              v-else-if="isAuthenticated && isSubscribed && !isAuthor"
               @click="handleUnsubscribe"
               :disabled="subscribing"
               class="flex-1 md:flex-none px-8 py-3 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 active:bg-slate-300 transition-colors duration-200 font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed"
@@ -145,7 +159,7 @@
               </span>
             </button>
             <button
-              v-else
+              v-else-if="!isAuthenticated"
               @click="handleLogin"
               class="flex-1 md:flex-none px-8 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:bg-blue-700 transition-colors duration-200 font-medium text-base shadow-sm"
             >
@@ -154,7 +168,7 @@
             
             <!-- 举报按钮 -->
             <ReportButton
-              v-if="column"
+              v-if="column && !isAuthor"
               content-type="column"
               :content-id="column.id"
               :author-id="column.author?.id"
@@ -301,6 +315,12 @@ const blogCount = ref(0) // 实际文章数量
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const columnId = computed(() => parseInt(route.params.id))
+const isAuthor = computed(() => {
+  return authStore.isAuthenticated && 
+         column.value && 
+         authStore.user && 
+         column.value.author?.id === authStore.user.id
+})
 
 // 格式化日期
 const formatDate = (dateString) => {
@@ -422,6 +442,11 @@ const handleBlogClick = (blog) => {
 // 处理登录
 const handleLogin = () => {
   router.push('/login')
+}
+
+// 处理编辑
+const handleEdit = () => {
+  router.push(`/columns/${columnId.value}/edit`)
 }
 
 // 初始化
