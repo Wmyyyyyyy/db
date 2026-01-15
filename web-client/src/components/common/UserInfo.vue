@@ -1,5 +1,5 @@
 <template>
-  <div :class="containerClass" @click="handleClick">
+  <div v-if="user" :class="containerClass" @click="handleClick">
     <!-- 头像 -->
     <UserAvatar
       :user="user"
@@ -45,7 +45,8 @@ const props = defineProps({
   // 用户对象
   user: {
     type: Object,
-    required: true
+    required: false,
+    default: null
   },
   // 布局方向：horizontal, vertical
   layout: {

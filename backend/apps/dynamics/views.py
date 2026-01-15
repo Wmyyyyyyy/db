@@ -13,7 +13,7 @@ from apps.common.pagination import StandardPagination
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticatedOrReadOnly])
 def get_dynamic_feed(request):
     """
     获取动态流
@@ -23,30 +23,35 @@ def get_dynamic_feed(request):
     - type: 动态类型 (status, blog, question, answer, follow)
     - sort: 排序方式 (time=时间倒序, hot=热度)
     """
-    user = request.user
-    filter_type = request.GET.get('filter', 'following')  # 默认显示关注的
+    filter_type = request.GET.get('filter', 'all')  # 默认显示全部
     dynamic_type = request.GET.get('type', '')  # 动态类型筛选
     sort_by = request.GET.get('sort', 'time')  # 排序方式
     
     # 添加日志（可选，用于调试）
     import logging
     logger = logging.getLogger(__name__)
-    logger.info(f"Dynamic feed request: user={user.username}, filter={filter_type}, type={dynamic_type}, sort={sort_by}")
+    logger.info(f"Dynamic feed request: authenticated={request.user.is_authenticated}, filter={filter_type}, type={dynamic_type}, sort={sort_by}")
     
     # 根据筛选类型构建查询
-    if filter_type == 'all':
-        # 全部公开动态
-        queryset = Dynamic.objects.filter(visibility='public')
-
-    else:
-        # 关注的人的动态（默认）
-        following_ids = list(user.following.values_list('id', flat=True))
-        following_ids.append(user.id)  # 包含自己的动态
+    if filter_type == 'following':
+        # 关注的人的动态（需要登录）
+        if not request.user.is_authenticated:
+            return APIResponse.error(
+                message='请先登录后查看关注的动态',
+                code=401,
+                http_status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        following_ids = list(request.user.following.values_list('id', flat=True))
+        following_ids.append(request.user.id)  # 包含自己的动态
         
         queryset = Dynamic.objects.filter(
             user_id__in=following_ids,
             visibility__in=['public', 'followers']
         )
+    else:
+        # 全部公开动态（默认，无需登录）
+        queryset = Dynamic.objects.filter(visibility='public')
     
     # 动态类型筛选
     if dynamic_type:

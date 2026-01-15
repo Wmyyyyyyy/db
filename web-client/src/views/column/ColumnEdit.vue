@@ -156,7 +156,7 @@ const rules = {
   ],
   description: [
     { required: true, message: '请输入专栏描述', trigger: 'blur' },
-    { min: 10, max: 500, message: '专栏描述长度在10到500个字符之间', trigger: 'blur' },
+    { min: 2, max: 500, message: '专栏描述长度在2到500个字符之间', trigger: 'blur' },
   ],
 }
 

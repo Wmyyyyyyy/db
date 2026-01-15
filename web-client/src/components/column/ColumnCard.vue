@@ -55,7 +55,7 @@
       </p>
 
       <!-- 作者信息 -->
-      <div class="mb-4 pb-4 border-b border-slate-100">
+      <div v-if="column.author" class="mb-4 pb-4 border-b border-slate-100">
         <UserInfo 
           :user="column.author" 
           avatar-size="xs"

@@ -26,13 +26,15 @@
       <!-- 底部信息 -->
       <div class="flex items-center justify-between text-sm text-slate-500">
         <!-- 作者信息 -->
-        <UserInfo 
-          :user="question.author" 
-          avatar-size="sm"
-          name-size="sm"
-          name-class="text-slate-700"
-          gap="2"
-        />
+        <div v-if="question.author" class="flex items-center gap-2">
+          <UserInfo 
+            :user="question.author" 
+            avatar-size="sm"
+            name-size="sm"
+            name-class="text-slate-700"
+            gap="2"
+          />
+        </div>
 
         <!-- 统计信息 -->
         <div class="flex items-center gap-4">

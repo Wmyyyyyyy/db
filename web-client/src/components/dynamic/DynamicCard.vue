@@ -2,9 +2,14 @@
   <div class="dynamic-card">
     <!-- 用户信息 -->
     <div class="user-info">
-      <el-avatar :src="dynamic.user.avatar_url || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" :size="40" @click="goToUserProfile" />
+      <UserAvatar 
+        :user="dynamic.user"
+        :size="'md'"
+        :clickable="true"
+        @click="goToUserProfile()"
+      />
       <div class="user-details">
-        <div class="username" @click="goToUserProfile">{{ dynamic.user.nickname || dynamic.user.username }}</div>
+        <div class="username" @click="goToUserProfile()">{{ dynamic.user.nickname || dynamic.user.username }}</div>
         <div class="time">{{ formatTime(dynamic.created_at) }}</div>
       </div>
       <el-dropdown v-if="isOwner" class="more-actions" trigger="click">
@@ -91,7 +96,7 @@
       <template v-else-if="dynamic.type === 'follow' && dynamic.content_object_data">
         <div class="action-text">
           关注了
-          <span class="highlight-user" @click="goToUserProfile(dynamic.content_object_data.id)">
+          <span class="highlight-user" @click.stop="goToUserProfile(dynamic.content_object_data.id)">
             {{ dynamic.content_object_data.nickname || dynamic.content_object_data.username }}
           </span>
         </div>
@@ -143,7 +148,12 @@
       </div>
       <div class="comment-list">
         <div v-for="comment in allComments" :key="comment.id" class="comment-item-full">
-          <el-avatar :src="comment.user.avatar_url || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'" :size="32" />
+          <UserAvatar 
+            :user="comment.user"
+            :size="'sm'"
+            :clickable="true"
+            @click="goToUserProfile(comment.user?.id)"
+          />
           <div class="comment-content-full">
             <div class="comment-user-full">{{ comment.user.nickname || comment.user.username }}</div>
             <div class="comment-text">{{ comment.content }}</div>
@@ -165,6 +175,7 @@ import { likeDynamic, commentDynamic, deleteDynamic, getDynamicComments } from '
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
 import ReportDialog from '@/components/common/ReportDialog.vue'
+import UserAvatar from '@/components/common/UserAvatar.vue'
 
 const props = defineProps({
   dynamic: {
@@ -215,7 +226,16 @@ const formatTime = (time) => {
 }
 
 const goToUserProfile = (userId) => {
-  const id = userId || props.dynamic.user.id
+  // 如果传入了userId，使用传入的；否则使用dynamic.user.id
+  const id = userId || props.dynamic.user?.id
+  
+  // 确保ID存在且有效
+  if (!id || isNaN(id)) {
+    console.error('Invalid user ID:', id)
+    ElMessage.error('用户信息无效')
+    return
+  }
+  
   router.push(`/user/${id}`)
 }
 
@@ -338,10 +358,6 @@ const handleDialogOpen = () => {
     align-items: center;
     margin-bottom: 16px;
     position: relative;
-
-    .el-avatar {
-      cursor: pointer;
-    }
 
     .user-details {
       margin-left: 12px;

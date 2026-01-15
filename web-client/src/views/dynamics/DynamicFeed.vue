@@ -16,8 +16,8 @@
               <!-- 筛选标签 -->
               <div class="flex gap-2">
                 <el-radio-group v-model="filterType" @change="handleFilterChange">
-                  <el-radio-button value="following">关注</el-radio-button>
                   <el-radio-button value="all">全部</el-radio-button>
+                  <el-radio-button value="following">关注</el-radio-button>
                 </el-radio-group>
               </div>
               
@@ -105,12 +105,17 @@
           
           <div v-if="!loading && dynamics.length === 0" class="bg-white rounded-xl shadow-sm border border-slate-200 p-16 text-center">
             <el-empty description="暂无动态">
-              <template v-if="!authStore.isAuthenticated">
-                <el-button type="primary" @click="$router.push('/login')">登录查看动态</el-button>
+              <template v-if="filterType === 'following' && !authStore.isAuthenticated">
+                <p class="text-slate-500 mb-4">登录后可以查看关注用户的动态</p>
+                <el-button type="primary" @click="$router.push('/login')">立即登录</el-button>
               </template>
-              <template v-else>
+              <template v-else-if="filterType === 'following' && authStore.isAuthenticated">
                 <p class="text-slate-500 mb-4">关注一些用户，查看他们的动态吧</p>
                 <el-button type="primary" @click="$router.push('/users')">发现用户</el-button>
+              </template>
+              <template v-else>
+                <p class="text-slate-500 mb-4">还没有人发布动态</p>
+                <el-button v-if="authStore.isAuthenticated" type="primary" @click="statusContent = ''">发布第一条动态</el-button>
               </template>
             </el-empty>
           </div>
@@ -165,19 +170,16 @@ const visibility = ref('public')
 const publishing = ref(false)
 
 // 筛选和排序
-const filterType = ref('following') // following=关注的, all=全部
+const filterType = ref('all') // following=关注的, all=全部（默认显示全部）
 const dynamicType = ref('') // 动态类型筛选
 const sortBy = ref('time') // time=时间, hot=热度
 
 onMounted(() => {
-  if (authStore.isAuthenticated) {
-    loadDynamics()
-  }
+  // 默认加载全部动态，无需登录
+  loadDynamics()
 })
 
 const loadDynamics = async (isLoadMore = false) => {
-  if (!authStore.isAuthenticated) return
-
   if (isLoadMore) {
     loadingMore.value = true
   } else {
@@ -217,6 +219,13 @@ const loadDynamics = async (isLoadMore = false) => {
 
 // 切换筛选类型
 const handleFilterChange = (value) => {
+  // 如果切换到"关注"但未登录，提示登录
+  if (value === 'following' && !authStore.isAuthenticated) {
+    ElMessage.warning('请先登录后查看关注的动态')
+    filterType.value = 'all' // 保持在"全部"
+    return
+  }
+  
   filterType.value = value
   page.value = 1
   loadDynamics()

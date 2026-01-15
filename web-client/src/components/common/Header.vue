@@ -40,7 +40,6 @@
             问答
           </router-link>
           <router-link
-            v-if="isAuthenticated"
             to="/dynamics"
             class="text-base text-slate-700 hover:text-blue-500 transition-colors duration-200"
             active-class="text-blue-500 font-medium"
@@ -251,7 +250,6 @@
               问答
             </router-link>
             <router-link
-              v-if="isAuthenticated"
               to="/dynamics"
               class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
               @click="mobileMenuOpen = false"
