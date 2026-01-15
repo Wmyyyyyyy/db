@@ -25,30 +25,52 @@ export default defineConfig({
     // 设置 chunk 大小警告限制为 1000 kB
     chunkSizeWarningLimit: 1000,
     
-    // 生产环境移除 console 和 debugger
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true,
-      },
+    // 生产环境代码压缩（使用 esbuild 更快）
+    minify: 'esbuild',
+    // 如果需要移除 console，使用 esbuild 的 drop 选项
+    esbuild: {
+      drop: ['console', 'debugger'],
     },
     
     rollupOptions: {
       output: {
         // 手动分包策略
-        manualChunks: {
+        manualChunks: (id) => {
           // Vue 核心库
-          'vue-vendor': ['vue', 'vue-router', 'pinia'],
+          if (id.includes('node_modules/vue') || 
+              id.includes('node_modules/vue-router') || 
+              id.includes('node_modules/pinia')) {
+            return 'vue-vendor'
+          }
           
-          // Element Plus UI 库
-          'element-plus': ['element-plus'],
+          // Element Plus 核心
+          if (id.includes('node_modules/element-plus')) {
+            // Element Plus 图标单独分包
+            if (id.includes('@element-plus/icons-vue')) {
+              return 'element-icons'
+            }
+            // Element Plus 主题
+            if (id.includes('element-plus/theme')) {
+              return 'element-theme'
+            }
+            // Element Plus 核心组件
+            return 'element-plus'
+          }
           
-          // Element Plus 图标
-          'element-icons': ['@element-plus/icons-vue'],
+          // Axios 工具库
+          if (id.includes('node_modules/axios')) {
+            return 'axios'
+          }
           
-          // 工具库
-          'utils': ['axios'],
+          // ECharts（如果使用）
+          if (id.includes('node_modules/echarts')) {
+            return 'echarts'
+          }
+          
+          // 其他第三方库
+          if (id.includes('node_modules')) {
+            return 'vendor'
+          }
         },
         
         // 为每个 chunk 生成独立的文件名
