@@ -110,8 +110,13 @@ const handleLogin = async () => {
       password: loginForm.password,
     })
 
-    // Save token to localStorage
-    authStore.setToken(response.data.token)
+    // 保存 token 和用户信息
+    // 如果后端返回了过期时间，使用后端的值；否则使用默认的 24 小时
+    const expiresIn = response.data.expires_in 
+      ? response.data.expires_in * 1000  // 后端返回秒，转换为毫秒
+      : 24 * 60 * 60 * 1000              // 默认 24 小时
+
+    authStore.setToken(response.data.token, expiresIn)
     authStore.setUser(response.data.user)
 
     ElMessage.success('登录成功')
@@ -121,11 +126,8 @@ const handleLogin = async () => {
     router.push(redirect)
   } catch (error) {
     console.error('Login error:', error)
-    if (error.response?.data?.message) {
-      ElMessage.error(error.response.data.message)
-    } else {
-      ElMessage.error('登录失败，请检查用户名和密码')
-    }
+    // 错误已在 request.js 拦截器中统一处理
+    // 这里只需要记录日志即可
   } finally {
     loading.value = false
   }

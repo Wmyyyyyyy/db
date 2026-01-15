@@ -156,11 +156,23 @@ router.beforeEach((to, from, next) => {
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresGuest = to.matched.some(record => record.meta.requiresGuest)
   
+  // 检查 token 是否过期
+  if (authStore.token && !authStore.checkTokenExpiry()) {
+    // Token 已过期，自动登出
+    authStore.logout()
+    
+    // 如果目标页面需要认证，重定向到登录页
+    if (requiresAuth) {
+      next({ name: 'Login', query: { redirect: to.fullPath } })
+      return
+    }
+  }
+  
   if (requiresAuth && !authStore.isAuthenticated) {
-    // Redirect to login if authentication is required
+    // 需要认证但未登录，重定向到登录页
     next({ name: 'Login', query: { redirect: to.fullPath } })
   } else if (requiresGuest && authStore.isAuthenticated) {
-    // Redirect to home if already authenticated and trying to access guest-only pages
+    // 已登录用户访问游客页面，重定向到首页
     next({ name: 'Home' })
   } else {
     next()
