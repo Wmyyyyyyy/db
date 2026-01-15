@@ -91,7 +91,10 @@
           <div class="bg-gradient-to-br from-primary to-primary rounded-xl shadow-sm p-6 text-primary-foreground transition-shadow duration-300 ease-in-out hover:shadow-lg">
             <h3 class="text-lg font-semibold mb-2">开始创作</h3>
             <p class="text-primary-foreground/80 text-sm mb-4">分享你的知识和见解</p>
-            <el-button type="primary" plain class="w-full" @click="goToCreate">
+            <el-button 
+              class="w-full !bg-card !text-primary !border-card hover:!bg-card/90 hover:!text-primary/90 transition-all duration-300 ease-in-out transform hover:scale-105" 
+              @click="goToCreate"
+            >
               写文章
             </el-button>
           </div>

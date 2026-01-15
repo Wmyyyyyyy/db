@@ -39,10 +39,18 @@ def create_like_notification(recipient, sender, content_type, content_title, con
         'comment': '评论'
     }
     
+    # 链接映射（与前端路由匹配）
+    link_map = {
+        'blog': f'/blog/{content_id}',
+        'question': f'/qa/{content_id}',
+        'answer': f'/qa/{content_id}',  # 回答跳转到问题详情
+        'comment': f'/blog/{content_id}'  # 评论跳转到对应内容
+    }
+    
     content_type_name = type_map.get(content_type, '内容')
     title = f'{sender.username} 点赞了你的{content_type_name}'
     content = f'《{content_title}》'
-    link = f'/{content_type}s/{content_id}'
+    link = link_map.get(content_type, '')
     
     return create_notification(
         recipient=recipient,
@@ -63,10 +71,17 @@ def create_comment_notification(recipient, sender, content_type, content_title, 
         'answer': '回答'
     }
     
+    # 链接映射（与前端路由匹配）
+    link_map = {
+        'blog': f'/blog/{content_id}',
+        'question': f'/qa/{content_id}',
+        'answer': f'/qa/{content_id}'
+    }
+    
     content_type_name = type_map.get(content_type, '内容')
     title = f'{sender.username} 评论了你的{content_type_name}'
     content = f'《{content_title}》'
-    link = f'/{content_type}s/{content_id}'
+    link = link_map.get(content_type, '')
     
     return create_notification(
         recipient=recipient,
@@ -98,7 +113,7 @@ def create_answer_notification(recipient, sender, question_title, question_id):
     """创建回答通知"""
     title = f'{sender.username} 回答了你的问题'
     content = f'《{question_title}》'
-    link = f'/questions/{question_id}'
+    link = f'/qa/{question_id}'  # 修正为前端路由格式
     
     return create_notification(
         recipient=recipient,
@@ -115,7 +130,7 @@ def create_follow_notification(recipient, sender):
     """创建关注通知"""
     title = f'{sender.username} 关注了你'
     content = ''
-    link = f'/users/{sender.id}'
+    link = f'/user/{sender.id}'  # 修正为前端路由格式
     
     return create_notification(
         recipient=recipient,
@@ -132,7 +147,7 @@ def create_subscribe_notification(recipient, column_name, blog_title, blog_id):
     """创建订阅更新通知"""
     title = f'你订阅的专栏《{column_name}》有新内容'
     content = f'《{blog_title}》'
-    link = f'/blogs/{blog_id}'
+    link = f'/blog/{blog_id}'  # 修正为前端路由格式
     
     return create_notification(
         recipient=recipient,

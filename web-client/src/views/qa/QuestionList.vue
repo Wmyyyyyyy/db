@@ -34,7 +34,7 @@
             <el-radio-group v-model="sortType" @change="handleSortChange">
               <el-radio-button value="latest">最新</el-radio-button>
               <el-radio-button value="hot">热门</el-radio-button>
-              <el-radio-button value="unanswered">未回答</el-radio-button>
+<!--              <el-radio-button value="unanswered">未回答</el-radio-button>-->
             </el-radio-group>
           </div>
 

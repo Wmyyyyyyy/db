@@ -1,9 +1,13 @@
 <template>
-  <div class="notification-center">
-    <div class="container">
-      <div class="page-header">
-        <h1 class="page-title">通知中心</h1>
-        <div class="header-actions">
+  <div class="notification-center min-h-screen bg-background pt-16">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+      <!-- 页面标题 -->
+      <div class="flex justify-between items-center mb-8">
+        <div>
+          <h1 class="text-4xl font-bold font-serif text-foreground mb-2">通知中心</h1>
+          <p class="text-lg text-muted-foreground">及时了解最新动态</p>
+        </div>
+        <div class="flex gap-3">
           <el-button
             v-if="notifications.length > 0"
             @click="handleMarkAllRead"
@@ -12,6 +16,8 @@
           </el-button>
           <el-button
             v-if="notifications.length > 0"
+            type="danger"
+            plain
             @click="handleClearAll"
           >
             清空通知
@@ -20,84 +26,108 @@
       </div>
 
       <!-- 筛选标签 -->
-      <el-tabs v-model="activeTab" @tab-change="handleTabChange">
-        <el-tab-pane label="全部" name="all" />
-        <el-tab-pane label="未读" name="unread" />
-        <el-tab-pane label="点赞" name="like" />
-        <el-tab-pane label="评论" name="comment" />
-        <el-tab-pane label="关注" name="follow" />
-        <el-tab-pane label="系统" name="system" />
-      </el-tabs>
+      <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+        <el-tabs v-model="activeTab" @tab-change="handleTabChange">
+          <el-tab-pane label="全部" name="all" />
+          <el-tab-pane label="未读" name="unread" />
+          <el-tab-pane label="点赞" name="like" />
+          <el-tab-pane label="评论" name="comment" />
+          <el-tab-pane label="关注" name="follow" />
+          <el-tab-pane label="系统" name="system" />
+        </el-tabs>
+      </div>
 
       <!-- 通知列表 -->
-      <div class="notification-list">
+      <div class="notification-list space-y-3">
         <div
           v-for="notification in notifications"
           :key="notification.id"
-          class="notification-card"
-          :class="{ unread: notification.status === 'unread' }"
+          class="notification-card bg-card rounded-xl shadow-sm border transition-all duration-300 ease-in-out cursor-pointer hover:shadow-lg"
+          :class="{
+            'border-primary bg-primary/5': notification.status === 'unread',
+            'border-border hover:border-primary/30': notification.status === 'read'
+          }"
           @click="handleNotificationClick(notification)"
         >
-          <div class="notification-avatar">
-            <el-avatar
-              v-if="notification.sender"
-              :src="notification.sender.avatar"
-              :size="48"
-            >
-              {{ notification.sender.username[0] }}
-            </el-avatar>
-            <el-avatar v-else :size="48" :icon="Bell" />
-          </div>
-
-          <div class="notification-content">
-            <div class="notification-title">{{ notification.title }}</div>
-            <div class="notification-text">{{ notification.content }}</div>
-            <div class="notification-time">
-              {{ formatTime(notification.created_at) }}
+          <div class="flex items-start gap-4 p-5">
+            <!-- 头像 -->
+            <div class="flex-shrink-0">
+              <el-avatar
+                v-if="notification.sender"
+                :src="notification.sender.avatar"
+                :size="48"
+                class="ring-2 ring-border"
+              >
+                {{ notification.sender.username[0] }}
+              </el-avatar>
+              <el-avatar v-else :size="48" :icon="Bell" class="ring-2 ring-border" />
             </div>
-          </div>
 
-          <div class="notification-actions">
-            <el-button
-              v-if="notification.status === 'unread'"
-              type="primary"
-              size="small"
-              @click.stop="handleMarkRead(notification)"
-            >
-              标记已读
-            </el-button>
-            <el-button
-              type="danger"
-              size="small"
-              :icon="Delete"
-              @click.stop="handleDelete(notification.id)"
-            >
-              删除
-            </el-button>
+            <!-- 内容 -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex-1">
+                  <h3 class="text-base font-medium text-foreground mb-1">
+                    {{ notification.title }}
+                  </h3>
+                  <p v-if="notification.content" class="text-sm text-muted-foreground mb-2 line-clamp-2">
+                    {{ notification.content }}
+                  </p>
+                  <div class="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span>{{ formatTime(notification.created_at) }}</span>
+                    <span v-if="notification.status === 'unread'" class="inline-flex items-center px-2 py-0.5 bg-primary text-primary-foreground rounded-full font-medium">
+                      未读
+                    </span>
+                  </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="flex gap-2 flex-shrink-0">
+                  <el-button
+                    v-if="notification.status === 'unread'"
+                    type="primary"
+                    size="small"
+                    plain
+                    @click.stop="handleMarkRead(notification)"
+                  >
+                    标记已读
+                  </el-button>
+                  <el-button
+                    type="danger"
+                    size="small"
+                    plain
+                    :icon="Delete"
+                    @click.stop="handleDelete(notification.id)"
+                  >
+                    删除
+                  </el-button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- 空状态 -->
-        <el-empty
-          v-if="notifications.length === 0 && !loading"
-          description="暂无通知"
-        />
+        <div v-if="notifications.length === 0 && !loading" class="bg-card rounded-xl shadow-sm border border-border p-12">
+          <el-empty description="暂无通知" />
+        </div>
 
         <!-- 加载中 -->
-        <div v-if="loading" class="loading-state">
+        <div v-if="loading" class="bg-card rounded-xl shadow-sm border border-border p-8">
           <el-skeleton :rows="5" animated />
         </div>
       </div>
 
       <!-- 分页 -->
-      <el-pagination
-        v-if="total > 0"
-        v-model:current-page="currentPage"
-        :page-size="pageSize"
-        :total="total"
-        layout="prev, pager, next"
-        @current-change="handlePageChange"
-      />
+      <div v-if="total > pageSize" class="flex justify-center mt-8">
+        <el-pagination
+          v-model:current-page="currentPage"
+          :page-size="pageSize"
+          :total="total"
+          layout="prev, pager, next, jumper"
+          @current-change="handlePageChange"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -114,7 +144,7 @@ import {
   deleteNotification,
   clearAllNotifications
 } from '@/api/notification'
-import { isSuccess, getData, getErrorMessage } from '@/utils/response'
+import { isSuccess, getData, getErrorMessage, getPaginatedData } from '@/utils/response'
 import { formatDistanceToNow } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 
@@ -146,14 +176,14 @@ const loadNotifications = async () => {
     
     const response = await getNotifications(params)
     if (isSuccess(response)) {
-      const data = getData(response)
+      const data = getPaginatedData(response)
       notifications.value = data.items
       total.value = data.total
     } else {
       ElMessage.error(getErrorMessage(response))
     }
   } catch (error) {
-    ElMessage.error('加载失败')
+    console.error('加载通知失败:', error)
   } finally {
     loading.value = false
   }
@@ -168,6 +198,7 @@ const handleTabChange = () => {
 // 翻页
 const handlePageChange = () => {
   loadNotifications()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 // 点击通知
@@ -179,7 +210,10 @@ const handleNotificationClick = async (notification) => {
 
   // 跳转到对应页面
   if (notification.link) {
+    console.log('跳转到:', notification.link)
     router.push(notification.link)
+  } else {
+    console.warn('通知没有链接:', notification)
   }
 }
 
@@ -208,7 +242,7 @@ const handleMarkAllRead = async () => {
       ElMessage.error(getErrorMessage(response))
     }
   } catch (error) {
-    ElMessage.error('操作失败')
+    console.error('操作失败:', error)
   }
 }
 
@@ -231,7 +265,7 @@ const handleDelete = async (notificationId) => {
     }
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('删除失败')
+      console.error('删除失败:', error)
     }
   }
 }
@@ -255,14 +289,18 @@ const handleClearAll = async () => {
     }
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('操作失败')
+      console.error('操作失败:', error)
     }
   }
 }
 
 // 格式化时间
 const formatTime = (time) => {
-  return formatDistanceToNow(new Date(time), { addSuffix: true, locale: zhCN })
+  try {
+    return formatDistanceToNow(new Date(time), { addSuffix: true, locale: zhCN })
+  } catch (error) {
+    return time
+  }
 }
 
 onMounted(() => {
@@ -271,107 +309,15 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.notification-center {
-  min-height: 100vh;
-  background-color: #f8fafc;
-  padding: 24px 0;
-}
-
-.container {
-  max-width: 1024px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.page-title {
-  font-size: 28px;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 0;
-}
-
-.header-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.notification-list {
-  margin-top: 24px;
-}
-
-.notification-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 20px;
-  background-color: white;
-  border-radius: 12px;
-  margin-bottom: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 1px solid #e2e8f0;
-}
-
-.notification-card:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  transform: translateY(-2px);
-}
-
-.notification-card.unread {
-  background-color: #eff6ff;
-  border-color: #3b82f6;
-}
-
-.notification-avatar {
-  flex-shrink: 0;
-}
-
-.notification-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.notification-title {
-  font-size: 16px;
-  font-weight: 500;
-  color: #1e293b;
-  margin-bottom: 8px;
-}
-
-.notification-text {
-  font-size: 14px;
-  color: #64748b;
-  margin-bottom: 8px;
-  line-height: 1.6;
-}
-
-.notification-time {
-  font-size: 12px;
-  color: #94a3b8;
-}
-
-.notification-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.loading-state {
-  padding: 20px;
-  background-color: white;
-  border-radius: 12px;
-}
-
-.el-pagination {
-  margin-top: 24px;
-  display: flex;
-  justify-content: center;
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .notification-card .flex {
+    flex-direction: column;
+  }
+  
+  .notification-card .notification-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 </style>

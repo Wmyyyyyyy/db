@@ -125,12 +125,12 @@ const submitting = ref(false)
 const rules = {
   title: [
     { required: true, message: '请输入问题标题', trigger: 'blur' },
-    { min: 5, message: '标题至少需要5个字符', trigger: 'blur' },
+    { min: 1, message: '标题至少需要1个字符', trigger: 'blur' },
     { max: 200, message: '标题不能超过200个字符', trigger: 'blur' },
   ],
   content_markdown: [
     { required: true, message: '请输入问题描述', trigger: 'blur' },
-    { min: 10, message: '问题描述至少需要10个字符', trigger: 'blur' },
+    { min: 2, message: '问题描述至少需要2个字符', trigger: 'blur' },
   ],
 }
 
