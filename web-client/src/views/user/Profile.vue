@@ -195,6 +195,7 @@ import { getUserAvatarUrl, handleImageError } from '@/utils/image'
 import DynamicCard from '@/components/dynamic/DynamicCard.vue'
 import { getUserDynamics } from '@/api/dynamic'
 import { isSuccess, getData } from '@/utils/response'
+import request from '@/utils/request'
 
 const route = useRoute()
 const router = useRouter()
@@ -248,7 +249,10 @@ const loadUserProfile = async () => {
     console.log('[Profile] 用户信息响应:', response)
     
     userProfile.value = response.data
+    // 从后端响应中获取关注状态
+    isFollowing.value = response.data.is_following || false
     console.log('[Profile] 用户信息加载成功:', userProfile.value)
+    console.log('[Profile] 关注状态:', isFollowing.value)
   } catch (error) {
     console.error('[Profile] 加载用户信息失败:', error)
     console.error('[Profile] 错误详情:', error.response?.data)
@@ -294,7 +298,7 @@ const handleFollow = async () => {
 
   try {
     followLoading.value = true
-    await interactionApi.followUser({ following_id: userId.value })
+    const response = await interactionApi.followUser({ following_id: userId.value })
     isFollowing.value = true
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count++
@@ -312,12 +316,28 @@ const handleFollow = async () => {
 const handleUnfollow = async () => {
   try {
     followLoading.value = true
-    // 注意：这里需要获取follow_id，实际实现中可能需要调整
-    // 暂时使用简化的实现
-    ElMessage.info('取消关注功能开发中')
+    // 需要先获取follow_id，然后调用取消关注接口
+    // 由于后端返回的关注数据中包含follow_id，我们需要在关注时保存它
+    // 或者使用users应用的关注接口，它会自动处理关注/取消关注
+    
+    // 使用users应用的关注接口（POST同一个接口会自动切换关注/取消关注）
+    const response = await request({
+      url: `/users/${userId.value}/follow/`,
+      method: 'post',
+    })
+    
+    isFollowing.value = false
+    if (userProfile.value.stats) {
+      userProfile.value.stats.follower_count--
+    }
+    ElMessage.success('取消关注成功')
   } catch (error) {
     console.error('取消关注失败:', error)
     ElMessage.error('取消关注失败')
+  } finally {
+    followLoading.value = false
+  }
+}
   } finally {
     followLoading.value = false
   }

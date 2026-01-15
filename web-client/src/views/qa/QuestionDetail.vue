@@ -11,13 +11,15 @@
         <!-- 元信息 -->
         <div class="flex items-center gap-6 text-sm text-slate-500 mb-6 pb-6 border-b border-slate-200">
           <!-- 作者 -->
-          <UserInfo 
-            :user="question.author" 
-            avatar-size="sm"
-            name-size="sm"
-            name-class="text-slate-700"
-            gap="2"
-          />
+          <div v-if="question.author">
+            <UserInfo 
+              :user="question.author" 
+              avatar-size="sm"
+              name-size="sm"
+              name-class="text-slate-700"
+              gap="2"
+            />
+          </div>
 
           <!-- 发布时间 -->
           <span>{{ formatDate(question.created_at) }}</span>
@@ -115,17 +117,19 @@
 
           <!-- 回答元信息 -->
           <div class="flex items-center justify-between text-sm text-slate-500 pt-4 border-t border-slate-200 mb-4">
-            <UserInfo 
-              :user="answer.author" 
-              avatar-size="sm"
-              name-size="sm"
-              name-class="text-slate-700"
-              gap="2"
-            >
-              <template #extra>
-                <span>{{ formatDate(answer.created_at) }}</span>
-              </template>
-            </UserInfo>
+            <div v-if="answer.author">
+              <UserInfo 
+                :user="answer.author" 
+                avatar-size="sm"
+                name-size="sm"
+                name-class="text-slate-700"
+                gap="2"
+              >
+                <template #extra>
+                  <span>{{ formatDate(answer.created_at) }}</span>
+                </template>
+              </UserInfo>
+            </div>
 
             <!-- 操作按钮 -->
             <div class="flex items-center gap-2">

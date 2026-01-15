@@ -10,7 +10,7 @@ from apps.common.default_images import DefaultImageManager
 
 class UserRegisterSerializer(serializers.Serializer):
     """用户注册序列化器"""
-    
+
     username = serializers.CharField(
         max_length=50,
         required=True,
@@ -205,10 +205,11 @@ class UserPublicSerializer(serializers.ModelSerializer):
     stats = serializers.SerializerMethodField()
     blog_count = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
+    is_following = serializers.SerializerMethodField()
     
     class Meta:
         model = User
-        fields = ['id', 'username', 'nickname', 'bio', 'avatar_url', 'created_at', 'stats', 'blog_count']
+        fields = ['id', 'username', 'nickname', 'bio', 'avatar_url', 'created_at', 'stats', 'blog_count', 'is_following']
         read_only_fields = fields
     
     def get_avatar_url(self, obj):
@@ -221,6 +222,17 @@ class UserPublicSerializer(serializers.ModelSerializer):
         """获取用户博客数量"""
         from apps.blogs.models import BlogPost
         return BlogPost.objects.filter(author_id=obj.id, status='published').count()
+    
+    def get_is_following(self, obj):
+        """获取当前用户是否关注了该用户"""
+        request = self.context.get('request')
+        if request and hasattr(request, 'user') and request.user and request.user.is_authenticated:
+            from apps.interactions.models import Follow
+            return Follow.objects.filter(
+                follower=request.user,
+                following=obj
+            ).exists()
+        return False
     
     def get_stats(self, obj):
         """获取用户统计数据"""

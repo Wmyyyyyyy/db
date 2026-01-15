@@ -12,9 +12,18 @@ from apps.common.utils import render_markdown
 class AuthorSerializer(serializers.ModelSerializer):
     """作者信息序列化器"""
     
+    avatar_url = serializers.SerializerMethodField()
+    
     class Meta:
         model = User
         fields = ['id', 'username', 'nickname', 'avatar_url']
+    
+    def get_avatar_url(self, obj):
+        """获取头像URL，如果没有则返回默认头像"""
+        from apps.common.default_images import DefaultImageManager
+        if obj.avatar_url:
+            return DefaultImageManager.get_avatar_url(obj.avatar_url)
+        return DefaultImageManager.get_avatar_url()
 
 
 class QuestionListSerializer(serializers.ModelSerializer):

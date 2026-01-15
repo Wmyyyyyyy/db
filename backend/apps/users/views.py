@@ -389,8 +389,8 @@ class UserPublicInfoView(APIView):
                 'message': '用户不存在'
             }, status=status.HTTP_404_NOT_FOUND)
         
-        # 返回公开信息
-        serializer = UserPublicSerializer(user)
+        # 返回公开信息（传递request上下文以获取is_following状态）
+        serializer = UserPublicSerializer(user, context={'request': request})
         
         return Response({
             'code': 200,
