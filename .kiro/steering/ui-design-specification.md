@@ -83,12 +83,12 @@ description: 静心启慧 UI 设计规范 - 前端开发必须遵循的设计标
 #### 字体颜色
 | 用途 | 颜色值 | Tailwind类 |
 |------|--------|-----------|
-| 主要文字 | #1E293B | text-slate-800 |
-| 次要文字 | #475569 | text-slate-600 |
-| 辅助文字 | #64748B | text-slate-500 |
-| 禁用文字 | #94A3B8 | text-slate-400 |
-| 链接文字 | #3B82F6 | text-blue-500 |
-| 链接悬停 | #2563EB | hover:text-blue-600 |
+| 主要文字 | #2a2a1a | text-[#2a2a1a] |
+| 次要文字 | #4a4a3a | text-[#4a4a3a] |
+| 辅助文字 | #6a6a5a | text-[#6a6a5a] |
+| 禁用文字 | #9a9a8a | text-[#9a9a8a] |
+| 链接文字 | #5a7d6e | text-[#5a7d6e] |
+| 链接悬停 | #3a5d4e | hover:text-[#3a5d4e] |
 
 ---
 
@@ -96,96 +96,102 @@ description: 静心启慧 UI 设计规范 - 前端开发必须遵循的设计标
 
 ### 主色调
 
-#### Primary（主色 - 智慧蓝）
+#### Primary（主色 - 禅意绿）
 ```
-主色: #3B82F6 (Blue 500)
-浅色: #60A5FA (Blue 400)
-深色: #2563EB (Blue 600)
-极浅: #DBEAFE (Blue 100)
+主色: #5a7d6e (柔和绿)
+浅色: #7a9d8e (浅绿)
+深色: #3a5d4e (深绿)
+极浅: #e8f0ed (极浅绿)
 ```
 - 用途: 主要按钮、链接、重要信息标识
-- 寓意: 智慧、启发、深度
+- 寓意: 宁静、自然、禅意、生机
 
-#### Secondary（辅助色 - 宁静灰）
+#### Secondary（辅助色 - 温润灰）
 ```
-主色: #64748B (Slate 500)
-浅色: #94A3B8 (Slate 400)
-深色: #475569 (Slate 600)
+主色: #8a8a7a (温润灰)
+浅色: #aaa99a (浅灰)
+深色: #6a6a5a (深灰)
 ```
 - 用途: 次要按钮、边框、分隔线
-- 寓意: 平静、内敛、稳重
+- 寓意: 平和、内敛、稳重
 
-#### CTA（行动召唤色 - 点睛橙）
+#### CTA（行动召唤色 - 雅致金）
 ```
-主色: #F97316 (Orange 500)
-浅色: #FB923C (Orange 400)
-深色: #EA580C (Orange 600)
+主色: #c9a961 (雅致金)
+浅色: #d9b981 (浅金)
+深色: #a98941 (深金)
 ```
 - 用途: 重要操作按钮、特别提示
-- 寓意: 启发、行动、突破
+- 寓意: 启发、智慧、点睛
 
 ### 功能色
 
-#### Success（成功 - 绿）
+#### Success（成功 - 翠绿）
 ```
-主色: #10B981 (Emerald 500)
-背景: #D1FAE5 (Emerald 100)
-```
-
-#### Warning（警告 - 黄）
-```
-主色: #F59E0B (Amber 500)
-背景: #FEF3C7 (Amber 100)
+主色: #5a9d7a (翠绿)
+背景: #e8f5ed (浅翠绿)
 ```
 
-#### Error（错误 - 红）
+#### Warning（警告 - 琥珀）
 ```
-主色: #EF4444 (Red 500)
-背景: #FEE2E2 (Red 100)
+主色: #d9a961 (琥珀)
+背景: #faf3e7 (浅琥珀)
 ```
 
-#### Info（信息 - 蓝）
+#### Error（错误 - 朱红）
 ```
-主色: #3B82F6 (Blue 500)
-背景: #DBEAFE (Blue 100)
+主色: #d97a6a (朱红)
+背景: #fae8e5 (浅朱红)
+```
+
+#### Info（信息 - 青蓝）
+```
+主色: #6a8d9d (青蓝)
+背景: #e8f0f3 (浅青蓝)
 ```
 
 ### 中性色
 
 #### 背景色
 ```
-纸白色: #F8FAFC (Slate 50)
+米白色: #fdfcf9 (温暖米白)
 纯白色: #FFFFFF
-浅灰背景: #F1F5F9 (Slate 100)
-深灰背景: #E2E8F0 (Slate 200)
+浅米背景: #f9f6f0 (浅米)
+深米背景: #f0ede5 (深米)
 ```
 
 #### 文字色
 ```
-墨色（主要文字）: #1E293B (Slate 800)
-深灰（次要文字）: #475569 (Slate 600)
-中灰（辅助文字）: #64748B (Slate 500)
-浅灰（禁用文字）: #94A3B8 (Slate 400)
+墨色（主要文字）: #2a2a1a (深墨)
+深灰（次要文字）: #4a4a3a (深灰)
+中灰（辅助文字）: #6a6a5a (中灰)
+浅灰（禁用文字）: #9a9a8a (浅灰)
 ```
 
 #### 边框色
 ```
-主边框: #E2E8F0 (Slate 200)
-次边框: #F1F5F9 (Slate 100)
-深边框: #CBD5E1 (Slate 300)
+主边框: #e8e5dd (米色边框)
+次边框: #f0ede5 (浅米边框)
+深边框: #d8d5cd (深米边框)
 ```
 
 ### 色彩使用原则
 
 1. **60-30-10 原则**
-   - 60%: 背景色（纸白色、纯白）
-   - 30%: 主色调（智慧蓝）
-   - 10%: 强调色（点睛橙）
+   - 60%: 背景色（米白色、纯白）
+   - 30%: 主色调（禅意绿）
+   - 10%: 强调色（雅致金）
 
 2. **对比度要求**
    - 正文文字与背景对比度 ≥ 4.5:1 (WCAG AA)
    - 大号文字与背景对比度 ≥ 3:1
    - 交互元素对比度 ≥ 3:1
+
+3. **禅意氛围营造**
+   - 使用柔和的绿色系营造宁静感
+   - 米白色背景提供温暖舒适的阅读体验
+   - 避免使用高饱和度颜色，保持整体和谐
+   - 通过色彩层次引导用户视线
 
 ---
 
@@ -248,19 +254,22 @@ xl:  32px (space-8)   - 区块之间
 
 #### 主要按钮 (Primary)
 ```html
-<button class="px-6 py-2.5 bg-blue-500 text-white rounded-lg 
-               hover:bg-blue-600 active:bg-blue-700
-               transition-colors duration-200
-               font-medium text-base">
+<button class="px-6 py-2.5 bg-[#5a7d6e] text-white rounded-lg 
+               hover:bg-[#3a5d4e] active:bg-[#2a4d3e]
+               transition-all duration-300 ease-in-out
+               transform hover:scale-105
+               font-medium text-base shadow-sm hover:shadow-md">
   确认
 </button>
 ```
 
 #### 次要按钮 (Secondary)
 ```html
-<button class="px-6 py-2.5 bg-slate-100 text-slate-700 rounded-lg
-               hover:bg-slate-200 active:bg-slate-300
-               transition-colors duration-200
+<button class="px-6 py-2.5 bg-[#f9f6f0] text-[#4a4a3a] rounded-lg
+               border border-[#e8e5dd]
+               hover:bg-[#f0ede5] hover:border-[#d8d5cd]
+               active:bg-[#e8e5dd]
+               transition-all duration-300 ease-in-out
                font-medium text-base">
   取消
 </button>
@@ -277,8 +286,10 @@ xl:  32px (space-8)   - 区块之间
 
 #### 基础卡片
 ```html
-<div class="bg-white rounded-xl shadow-sm border border-slate-200
-            hover:shadow-md transition-shadow duration-200
+<div class="bg-white rounded-xl shadow-sm border border-[#e8e5dd]
+            hover:shadow-lg hover:border-[#d8d5cd]
+            transition-all duration-300 ease-in-out
+            transform hover:-translate-y-1
             overflow-hidden">
   <!-- 卡片内容 -->
 </div>
@@ -290,17 +301,17 @@ xl:  32px (space-8)   - 区块之间
 ```html
 <input type="text" 
        class="w-full px-4 py-2.5 
-              border border-slate-300 rounded-lg
-              focus:border-blue-500 focus:ring-2 focus:ring-blue-100
-              transition-all duration-200
-              text-base text-slate-800
-              placeholder:text-slate-400"
+              bg-[#fdfcf9] border border-[#e8e5dd] rounded-lg
+              focus:border-[#5a7d6e] focus:ring-2 focus:ring-[#e8f0ed]
+              transition-all duration-300 ease-in-out
+              text-base text-[#2a2a1a]
+              placeholder:text-[#9a9a8a]"
        placeholder="请输入...">
 ```
 
 #### 标签 (Label)
 ```html
-<label class="block text-sm font-medium text-slate-700 mb-2">
+<label class="block text-sm font-medium text-[#4a4a3a] mb-2">
   用户名
 </label>
 ```
@@ -310,9 +321,10 @@ xl:  32px (space-8)   - 区块之间
 #### 分类标签
 ```html
 <span class="inline-flex items-center px-3 py-1
-             bg-blue-50 text-blue-600 rounded-full
+             bg-[#e8f0ed] text-[#5a7d6e] rounded-full
              text-xs font-medium
-             hover:bg-blue-100 transition-colors duration-200
+             hover:bg-[#d8e5dd] transition-all duration-300 ease-in-out
+             transform hover:scale-105
              cursor-pointer">
   传统文化
 </span>
@@ -321,17 +333,17 @@ xl:  32px (space-8)   - 区块之间
 #### 状态标签
 ```html
 <!-- 成功 -->
-<span class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs">
+<span class="px-2 py-1 bg-[#e8f5ed] text-[#5a9d7a] rounded text-xs">
   已发布
 </span>
 
 <!-- 警告 -->
-<span class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">
+<span class="px-2 py-1 bg-[#faf3e7] text-[#d9a961] rounded text-xs">
   草稿
 </span>
 
 <!-- 错误 -->
-<span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">
+<span class="px-2 py-1 bg-[#fae8e5] text-[#d97a6a] rounded text-xs">
   已删除
 </span>
 ```
@@ -351,9 +363,9 @@ xl:  32px (space-8)   - 区块之间
 
 | 动画类型 | 时长 | 用途 |
 |---------|------|------|
-| 微交互 | 100-150ms | 按钮点击、开关切换 |
-| 过渡 | 200-300ms | 颜色变化、透明度 |
-| 移动 | 300-400ms | 元素位移、展开收起 |
+| 微交互 | 150-200ms | 按钮点击、开关切换 |
+| 过渡 | 300ms | 颜色变化、透明度 |
+| 移动 | 300-400ms | 元素位移、展开收起、悬停效果 |
 | 页面切换 | 400-500ms | 路由切换、模态框 |
 
 ### 缓动函数
@@ -365,8 +377,49 @@ transition-timing-function: ease-out;
 /* 退出动画 - 从快到慢 */
 transition-timing-function: ease-in;
 
-/* 双向动画 - 两端慢中间快 */
+/* 双向动画 - 两端慢中间快（推荐用于悬停效果）*/
 transition-timing-function: ease-in-out;
+```
+
+### 常用动画效果
+
+```css
+/* 卡片悬停效果 */
+.card {
+  transition: all 0.3s ease-in-out;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(90, 125, 110, 0.15);
+}
+
+/* 按钮悬停效果 */
+.button {
+  transition: all 0.3s ease-in-out;
+}
+.button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(90, 125, 110, 0.2);
+}
+
+/* 链接悬停效果 */
+.link {
+  transition: color 0.3s ease-in-out;
+  position: relative;
+}
+.link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: #5a7d6e;
+  transition: width 0.3s ease-in-out;
+}
+.link:hover::after {
+  width: 100%;
+}
 ```
 
 ---
@@ -429,7 +482,7 @@ transition-timing-function: ease-in-out;
 #### 键盘导航
 ```html
 <!-- 可聚焦元素 -->
-<button class="focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+<button class="focus:outline-none focus:ring-2 focus:ring-[#5a7d6e] focus:ring-offset-2">
   按钮
 </button>
 ```
@@ -538,5 +591,35 @@ transition-timing-function: ease-in-out;
 ---
 
 **文档维护**: 前端开发团队  
-**最后更新**: 2024-01-05  
-**版本**: 1.0.0
+**最后更新**: 2026-01-15  
+**版本**: 2.0.0
+
+---
+
+## 🎨 设计更新说明 (v2.0.0)
+
+### 主要变更
+
+1. **色彩系统全面升级**
+   - 主色调从智慧蓝改为禅意绿 (#5a7d6e)
+   - 背景色从纸白色改为温暖米白色 (#fdfcf9)
+   - 辅助色采用温润灰系，更加柔和
+   - 强调色使用雅致金，提升品质感
+
+2. **动画效果增强**
+   - 统一使用 300ms 过渡时长
+   - 添加 ease-in-out 缓动函数
+   - 卡片悬停时上移 4px 并增加阴影
+   - 按钮悬停时放大 1.05 倍
+   - 链接悬停时显示下划线动画
+
+3. **视觉体验优化**
+   - 营造宁静禅意的氛围
+   - 提供温暖舒适的阅读体验
+   - 增强交互反馈的流畅性
+   - 保持整体和谐统一
+
+4. **响应式设计**
+   - 完全支持桌面和移动端
+   - 流畅的过渡动画
+   - 卡片式布局清晰美观
