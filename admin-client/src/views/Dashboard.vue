@@ -118,7 +118,7 @@
           >
             <el-table-column type="index" label="排名" width="60" />
             <el-table-column prop="username" label="用户名" />
-            <el-table-column prop="post_count" label="发帖数" width="100" align="right" />
+            <el-table-column prop="total_post_count" label="发帖数" width="100" align="right" />
           </el-table>
         </el-card>
       </el-col>
@@ -229,10 +229,12 @@ const loadActiveUsers = async () => {
   try {
     const response = await statisticsAPI.getActiveUsers({ limit: 10 })
     if (response.code === 200) {
-      activeUsers.value = response.data
+      // 后端返回的数据在 data.users 中
+      activeUsers.value = response.data?.users || []
     }
   } catch (error) {
     console.error('Failed to load active users:', error)
+    activeUsers.value = []
   } finally {
     loadingActiveUsers.value = false
   }
@@ -246,10 +248,12 @@ const loadHotContent = async () => {
   try {
     const response = await statisticsAPI.getHotContent({ limit: 10, type: 'blog' })
     if (response.code === 200) {
-      hotContent.value = response.data
+      // 后端返回的数据在 data.content 中
+      hotContent.value = response.data?.content || []
     }
   } catch (error) {
     console.error('Failed to load hot content:', error)
+    hotContent.value = []
   } finally {
     loadingHotContent.value = false
   }

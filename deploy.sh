@@ -53,7 +53,7 @@ check_env() {
 # Start containers
 start_containers() {
     echo "Starting containers..."
-    docker-compose up -d
+    docker-compose up -d --build
     echo "✓ All containers started successfully"
     echo ""    
     echo "Application URLs:"

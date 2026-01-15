@@ -8,26 +8,43 @@ from .base import *
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
+INSTALLED_APPS = [
+    # 保留 base.py 中的已有应用（如 'django.contrib.admin' 等）
+    *INSTALLED_APPS,  # 继承 base.py 的 INSTALLED_APPS（推荐，避免重复配置）
+    'corsheaders',  # 新增：注册 corsheaders 应用
+    # 你的其他自定义应用（如 'blog'、'api' 等）
+]
+MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',  # 新增：优先执行跨域中间件
+    *MIDDLEWARE,  # 继承 base.py 的 MIDDLEWARE（保留原有中间件顺序）
+]
 # Allowed hosts
 ALLOWED_HOSTS = [
-    host.strip() for host in os.environ.get('ALLOWED_HOSTS', '').split(',') 
+    host.strip() for host in os.environ.get('ALLOWED_HOSTS', 'benevolence.com.cn,www.benevolence.com.cn,localhost,127.0.0.1').split(',') 
     if host.strip()  # 过滤掉空字符串
 ]
 
 # CORS settings for production
 CORS_ALLOWED_ORIGINS = [
-    origin.strip() for origin in os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') 
+    origin.strip() for origin in os.environ.get('CORS_ALLOWED_ORIGINS', 'http://benevolence.com.cn,http://www.benevolence.com.cn').split(',') 
     if origin.strip()  # 过滤掉空字符串
 ]
 CORS_ALLOW_CREDENTIALS = True
 
 # Security settings
-SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True') == 'True'
-SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'True') == 'True'
-CSRF_COOKIE_SECURE = os.environ.get('CSRF_COOKIE_SECURE', 'True') == 'True'
-SECURE_HSTS_SECONDS = 31536000  # 1 year
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
+# SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True') == 'True'
+# SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'True') == 'True'
+# CSRF_COOKIE_SECURE = os.environ.get('CSRF_COOKIE_SECURE', 'True') == 'True'
+# SECURE_HSTS_SECONDS = 31536000  # 1 year
+# SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+# SECURE_HSTS_PRELOAD = True
+
+SECURE_SSL_REDIRECT = False
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False
+SECURE_HSTS_SECONDS = 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
 
 # Database - use environment variables
 DATABASES = {
