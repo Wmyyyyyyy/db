@@ -2,10 +2,10 @@
   <div v-if="contentId" class="report-button">
     <el-button
       v-if="!isOwnContent"
-      text
-      size="small"
+      :text="text"
+      :size="size"
       @click="showReportDialog"
-      class="text-slate-500 hover:text-red-500"
+      class="text-muted-foreground hover:text-destructive transition-colors duration-300"
     >
       <el-icon><Warning /></el-icon>
       <span class="ml-1">举报</span>
@@ -44,6 +44,15 @@ const props = defineProps({
   authorId: {
     type: Number,
     default: null,
+  },
+  text: {
+    type: Boolean,
+    default: true,
+  },
+  size: {
+    type: String,
+    default: 'small',
+    validator: (value) => ['large', 'default', 'small'].includes(value),
   },
 })
 

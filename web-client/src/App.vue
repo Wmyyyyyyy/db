@@ -17,7 +17,7 @@ import Header from '@/components/common/Header.vue'
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
-  background-color: #f8fafc;
+  background-color: var(--color-background);
 }
 
 /* 全局字体设置 */

@@ -83,16 +83,51 @@ description: 静心启慧 UI 设计规范 - 前端开发必须遵循的设计标
 #### 字体颜色
 | 用途 | 颜色值 | Tailwind类 |
 |------|--------|-----------|
-| 主要文字 | #2a2a1a | text-[#2a2a1a] |
-| 次要文字 | #4a4a3a | text-[#4a4a3a] |
-| 辅助文字 | #6a6a5a | text-[#6a6a5a] |
-| 禁用文字 | #9a9a8a | text-[#9a9a8a] |
-| 链接文字 | #5a7d6e | text-[#5a7d6e] |
-| 链接悬停 | #3a5d4e | hover:text-[#3a5d4e] |
+| 主要文字 | #2c2c2c | text-foreground |
+| 次要文字 | #4a4a3a | text-card-foreground |
+| 辅助文字 | #6a6a5a | text-muted-foreground |
+| 禁用文字 | #9a9a8a | text-muted-foreground/70 |
+| 链接文字 | #5a7d6e | text-primary |
+| 链接悬停 | #3a5d4e | hover:text-primary/80 |
 
 ---
 
 ## 🎨 色彩系统
+
+### CSS变量架构
+
+采用现代化的CSS变量系统，实现统一的颜色管理和主题支持：
+
+```css
+:root {
+  --background: #fdfcf9;        /* 温暖米白背景 */
+  --foreground: #2c2c2c;        /* 主要文字色 */
+  --primary: #5a7d6e;           /* 禅意绿主色 */
+  --secondary: #e8f1ed;         /* 次要色 */
+  --muted: #f5f3ef;             /* 柔和色 */
+  --accent: #d4e4da;            /* 强调色 */
+  --border: rgba(90, 125, 110, 0.15); /* 边框色 */
+  --radius: 0.625rem;           /* 圆角 */
+}
+```
+
+### Tailwind类名映射
+
+#### 颜色类
+```
+bg-background    → 页面背景色 (#fdfcf9)
+bg-card          → 卡片背景色 (#ffffff)
+bg-primary       → 主色背景 (#5a7d6e)
+bg-secondary     → 次要背景 (#e8f1ed)
+bg-muted         → 柔和背景 (#f5f3ef)
+bg-accent        → 强调背景 (#d4e4da)
+
+text-foreground  → 主要文字 (#2c2c2c)
+text-primary     → 主色文字 (#5a7d6e)
+text-muted-foreground → 次要文字 (#6b6b6b)
+
+border-border    → 边框色 (rgba(90, 125, 110, 0.15))
+```
 
 ### 主色调
 
@@ -193,6 +228,12 @@ description: 静心启慧 UI 设计规范 - 前端开发必须遵循的设计标
    - 避免使用高饱和度颜色，保持整体和谐
    - 通过色彩层次引导用户视线
 
+4. **主题一致性**
+   - 优先使用语义化类名（如 `bg-card`, `text-foreground`）
+   - 避免硬编码颜色值
+   - 使用CSS变量自动适配深色模式
+   - 所有组件保持统一的色彩风格
+
 ---
 
 ## 📐 布局系统
@@ -240,7 +281,7 @@ xl:  32px (space-8)   - 区块之间
 
 #### 桌面端
 - 高度: 64px
-- 背景: 半透明白色 (bg-white/90) + 毛玻璃效果 (backdrop-blur-md)
+- 背景: 半透明卡片背景 (bg-card/90) + 毛玻璃效果 (backdrop-blur-md)
 - 位置: 固定顶部 (fixed top-0)
 - 阴影: 轻微阴影 (shadow-sm)
 - 内容: Logo + 导航菜单 + 搜索 + 用户菜单
@@ -254,8 +295,8 @@ xl:  32px (space-8)   - 区块之间
 
 #### 主要按钮 (Primary)
 ```html
-<button class="px-6 py-2.5 bg-[#5a7d6e] text-white rounded-lg 
-               hover:bg-[#3a5d4e] active:bg-[#2a4d3e]
+<button class="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg 
+               hover:bg-primary/90 active:bg-primary/80
                transition-all duration-300 ease-in-out
                transform hover:scale-105
                font-medium text-base shadow-sm hover:shadow-md">
@@ -265,10 +306,10 @@ xl:  32px (space-8)   - 区块之间
 
 #### 次要按钮 (Secondary)
 ```html
-<button class="px-6 py-2.5 bg-[#f9f6f0] text-[#4a4a3a] rounded-lg
-               border border-[#e8e5dd]
-               hover:bg-[#f0ede5] hover:border-[#d8d5cd]
-               active:bg-[#e8e5dd]
+<button class="px-6 py-2.5 bg-card text-card-foreground rounded-lg
+               border border-border
+               hover:bg-muted hover:border-primary/30
+               active:bg-muted/80
                transition-all duration-300 ease-in-out
                font-medium text-base">
   取消
@@ -286,8 +327,8 @@ xl:  32px (space-8)   - 区块之间
 
 #### 基础卡片
 ```html
-<div class="bg-white rounded-xl shadow-sm border border-[#e8e5dd]
-            hover:shadow-lg hover:border-[#d8d5cd]
+<div class="bg-card rounded-xl shadow-sm border border-border
+            hover:shadow-lg hover:border-primary/30
             transition-all duration-300 ease-in-out
             transform hover:-translate-y-1
             overflow-hidden">
@@ -301,17 +342,17 @@ xl:  32px (space-8)   - 区块之间
 ```html
 <input type="text" 
        class="w-full px-4 py-2.5 
-              bg-[#fdfcf9] border border-[#e8e5dd] rounded-lg
-              focus:border-[#5a7d6e] focus:ring-2 focus:ring-[#e8f0ed]
+              bg-background border border-border rounded-lg
+              focus:border-primary focus:ring-2 focus:ring-primary/10
               transition-all duration-300 ease-in-out
-              text-base text-[#2a2a1a]
-              placeholder:text-[#9a9a8a]"
+              text-base text-foreground
+              placeholder:text-muted-foreground"
        placeholder="请输入...">
 ```
 
 #### 标签 (Label)
 ```html
-<label class="block text-sm font-medium text-[#4a4a3a] mb-2">
+<label class="block text-sm font-medium text-card-foreground mb-2">
   用户名
 </label>
 ```
@@ -321,9 +362,9 @@ xl:  32px (space-8)   - 区块之间
 #### 分类标签
 ```html
 <span class="inline-flex items-center px-3 py-1
-             bg-[#e8f0ed] text-[#5a7d6e] rounded-full
+             bg-secondary text-primary rounded-full
              text-xs font-medium
-             hover:bg-[#d8e5dd] transition-all duration-300 ease-in-out
+             hover:bg-accent transition-all duration-300 ease-in-out
              transform hover:scale-105
              cursor-pointer">
   传统文化
@@ -333,17 +374,17 @@ xl:  32px (space-8)   - 区块之间
 #### 状态标签
 ```html
 <!-- 成功 -->
-<span class="px-2 py-1 bg-[#e8f5ed] text-[#5a9d7a] rounded text-xs">
+<span class="px-2 py-1 bg-success text-success-foreground rounded text-xs">
   已发布
 </span>
 
 <!-- 警告 -->
-<span class="px-2 py-1 bg-[#faf3e7] text-[#d9a961] rounded text-xs">
+<span class="px-2 py-1 bg-warning text-warning-foreground rounded text-xs">
   草稿
 </span>
 
 <!-- 错误 -->
-<span class="px-2 py-1 bg-[#fae8e5] text-[#d97a6a] rounded text-xs">
+<span class="px-2 py-1 bg-destructive text-destructive-foreground rounded text-xs">
   已删除
 </span>
 ```
@@ -482,7 +523,7 @@ transition-timing-function: ease-in-out;
 #### 键盘导航
 ```html
 <!-- 可聚焦元素 -->
-<button class="focus:outline-none focus:ring-2 focus:ring-[#5a7d6e] focus:ring-offset-2">
+<button class="focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
   按钮
 </button>
 ```
@@ -600,26 +641,45 @@ transition-timing-function: ease-in-out;
 
 ### 主要变更
 
-1. **色彩系统全面升级**
+1. **CSS变量系统实现**
+   - 引入现代化CSS变量架构，支持主题切换
+   - 实现语义化颜色命名，便于维护和扩展
+   - 统一的圆角和间距系统
+   - 支持深色模式自动适配
+
+2. **色彩系统全面升级**
    - 主色调从智慧蓝改为禅意绿 (#5a7d6e)
    - 背景色从纸白色改为温暖米白色 (#fdfcf9)
    - 辅助色采用温润灰系，更加柔和
    - 强调色使用雅致金，提升品质感
 
-2. **动画效果增强**
+3. **语义化类名体系**
+   - 背景：`bg-card`, `bg-background`, `bg-primary`
+   - 文字：`text-foreground`, `text-primary`, `text-muted-foreground`
+   - 边框：`border-border`
+   - 所有组件统一使用语义化类名
+
+4. **动画效果增强**
    - 统一使用 300ms 过渡时长
    - 添加 ease-in-out 缓动函数
    - 卡片悬停时上移 4px 并增加阴影
    - 按钮悬停时放大 1.05 倍
    - 链接悬停时显示下划线动画
 
-3. **视觉体验优化**
+5. **组件设计规范更新**
+   - 导航栏使用半透明卡片背景
+   - 按钮添加悬停缩放效果
+   - 输入框聚焦状态优化
+   - 标签组件统一设计语言
+
+6. **视觉体验优化**
    - 营造宁静禅意的氛围
    - 提供温暖舒适的阅读体验
    - 增强交互反馈的流畅性
    - 保持整体和谐统一
 
-4. **响应式设计**
+7. **响应式设计**
    - 完全支持桌面和移动端
    - 流畅的过渡动画
    - 卡片式布局清晰美观
+   - 统一的组件交互体验

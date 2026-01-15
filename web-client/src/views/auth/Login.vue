@@ -3,8 +3,8 @@
     <div class="login-card">
       <!-- Logo and Title -->
       <div class="login-header">
-        <h1 class="font-serif text-4xl font-bold text-slate-800 mb-2">静心启慧</h1>
-        <p class="text-slate-600 text-base">心有所静，慧有所启</p>
+        <h1 class="font-serif text-4xl font-bold text-foreground mb-2">静心启慧</h1>
+        <p class="text-muted-foreground text-base">心有所静，慧有所启</p>
       </div>
 
       <!-- Login Form -->
@@ -52,8 +52,8 @@
 
       <!-- Register Link -->
       <div class="register-link">
-        <span class="text-slate-600">还没有账号？</span>
-        <router-link to="/register" class="text-blue-500 hover:text-blue-600 ml-2">
+        <span class="text-muted-foreground">还没有账号？</span>
+        <router-link to="/register" class="text-primary hover:text-primary/90 ml-2">
           立即注册
         </router-link>
       </div>
@@ -138,17 +138,66 @@ const handleLogin = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); */
+  background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
   padding: 1rem;
 }
 
 .login-card {
   width: 100%;
   max-width: 420px;
-  background: white;
-  border-radius: 1rem;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  background: var(--card);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--border);
+  padding: 2.5rem;
+  transition: all 0.3s ease-in-out;
+}
+
+.login-card:hover {
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.login-form {
+  margin-bottom: 1.5rem;
+}
+
+.login-button {
+  width: 100%;
+  height: 48px;
+  font-size: 1rem;
+  font-weight: 500;
+  transition: all 0.3s ease-in-out;
+}
+
+.login-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(90, 125, 110, 0.3);
+}
+
+.register-link {
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+/* 响应式 */
+@media (max-width: 640px) {
+  .login-card {
+    padding: 2rem 1.5rem;
+  }
+}
+</style>
   padding: 3rem 2.5rem;
+  transition: box-shadow 0.3s ease-in-out;
+}
+
+.login-card:hover {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
 }
 
 .login-header {
@@ -163,12 +212,27 @@ const handleLogin = async () => {
 .login-button {
   width: 100%;
   font-weight: 500;
-  transition: all 0.2s;
+  transition: all 0.3s ease-in-out;
+}
+
+.login-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(90, 125, 110, 0.3);
 }
 
 .register-link {
   text-align: center;
   font-size: 0.875rem;
+}
+
+.register-link a {
+  color: var(--color-primary);
+  transition: color 0.3s ease-in-out;
+}
+
+.register-link a:hover {
+  color: var(--color-primary);
+  opacity: 0.9;
 }
 
 /* Responsive design */

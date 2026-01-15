@@ -1,8 +1,8 @@
 <template>
-  <div class="blog-edit-page min-h-screen bg-slate-50">
+  <div class="blog-edit-page min-h-screen bg-background">
     <!-- 加载状态 -->
     <div v-if="loading" class="flex justify-center items-center min-h-screen">
-      <el-icon class="is-loading text-4xl text-blue-500">
+      <el-icon class="is-loading text-4xl text-primary">
         <Loading />
       </el-icon>
     </div>
@@ -11,12 +11,12 @@
     <div v-else-if="blog" class="max-w-5xl mx-auto px-4 py-8">
       <!-- 页面标题 -->
       <div class="mb-6">
-        <h1 class="text-3xl font-bold font-serif text-slate-800">编辑文章</h1>
-        <p class="text-slate-600 mt-2">修改你的文章内容</p>
+        <h1 class="text-3xl font-bold font-serif text-foreground">编辑文章</h1>
+        <p class="text-muted-foreground mt-2">修改你的文章内容</p>
       </div>
 
       <!-- 表单 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+      <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <el-form
           ref="formRef"
           :model="form"
@@ -415,16 +415,16 @@ onMounted(async () => {
 
 <style scoped>
 .cover-uploader :deep(.el-upload) {
-  border: 1px dashed #e2e8f0;
+  border: 1px dashed var(--color-border);
   border-radius: 8px;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: all 0.2s;
+  transition: all 0.3s ease-in-out;
 }
 
 .cover-uploader :deep(.el-upload:hover) {
-  border-color: #3b82f6;
+  border-color: var(--color-primary);
 }
 
 .upload-trigger {
@@ -434,6 +434,6 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: #f8fafc;
+  background-color: var(--color-muted);
 }
 </style>

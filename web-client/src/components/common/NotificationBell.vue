@@ -232,13 +232,13 @@ defineExpose({
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .notification-header .title {
   font-size: 16px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--color-foreground);
 }
 
 .notification-list {
@@ -250,17 +250,17 @@ defineExpose({
   display: flex;
   align-items: flex-start;
   padding: 12px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-border);
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.3s;
 }
 
 .notification-item:hover {
-  background-color: #f8fafc;
+  background-color: var(--color-muted);
 }
 
 .notification-item.unread {
-  background-color: #eff6ff;
+  background-color: var(--color-accent);
 }
 
 .notification-content {
@@ -271,13 +271,13 @@ defineExpose({
 .notification-title {
   font-size: 14px;
   font-weight: 500;
-  color: #1e293b;
+  color: var(--color-foreground);
   margin-bottom: 4px;
 }
 
 .notification-text {
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-muted-foreground);
   margin-bottom: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -286,7 +286,7 @@ defineExpose({
 
 .notification-time {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--color-muted-foreground);
 }
 
 .empty-state {
@@ -295,7 +295,7 @@ defineExpose({
 
 .notification-footer {
   padding: 12px 16px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-border);
   text-align: center;
 }
 </style>

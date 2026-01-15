@@ -3,15 +3,15 @@
     <div class="relative" :style="{ width: sizeValue, height: sizeValue }">
       <!-- Spinner -->
       <div
-        class="absolute inset-0 border-4 border-slate-200 rounded-full"
+        class="absolute inset-0 border-4 border-border rounded-full"
         :class="spinnerClass"
       ></div>
       <div
-        class="absolute inset-0 border-4 border-transparent border-t-blue-500 rounded-full animate-spin"
+        class="absolute inset-0 border-4 border-transparent border-t-primary rounded-full animate-spin"
         :class="spinnerClass"
       ></div>
     </div>
-    <p v-if="text" class="ml-3 text-slate-600" :class="textClass">{{ text }}</p>
+    <p v-if="text" class="ml-3 text-muted-foreground" :class="textClass">{{ text }}</p>
   </div>
 </template>
 
@@ -66,7 +66,7 @@ const textClass = computed(() => {
 
 const containerClass = computed(() => {
   return props.fullscreen
-    ? 'fixed inset-0 bg-white/80 backdrop-blur-sm z-50'
+    ? 'fixed inset-0 bg-card/80 backdrop-blur-sm z-50'
     : 'py-8'
 })
 </script>

@@ -1,16 +1,16 @@
 <template>
-  <div class="min-h-screen bg-slate-50 pt-20">
+  <div class="min-h-screen bg-background pt-20">
     <!-- 加载状态 -->
     <div v-if="loading" class="flex justify-center items-center py-20">
-      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
     </div>
 
     <!-- 专栏内容 -->
     <div v-else-if="column" class="max-w-7xl mx-auto px-4 py-8">
       <!-- 专栏头部 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-6">
+      <div class="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <!-- 封面图 -->
-        <div class="w-full h-48 md:h-64 bg-gradient-to-br from-blue-50 to-slate-100 overflow-hidden relative">
+        <div class="w-full h-48 md:h-64 bg-gradient-to-br from-secondary to-muted overflow-hidden relative">
           <img
             v-if="column.cover_image"
             :src="getImageUrl(column.cover_image)"
@@ -20,7 +20,7 @@
           />
           <div
             v-else
-            class="w-full h-full flex items-center justify-center text-slate-400"
+            class="w-full h-full flex items-center justify-center text-muted-foreground"
           >
             <svg
               class="w-20 h-20"
@@ -49,37 +49,37 @@
         <div class="p-6 md:p-8">
           <!-- 标题和描述 -->
           <div class="mb-6">
-            <h1 class="text-3xl md:text-4xl font-bold font-serif text-slate-800 mb-3">
+            <h1 class="text-3xl md:text-4xl font-bold font-serif text-foreground mb-3">
               {{ column.name }}
             </h1>
-            <p class="text-base md:text-lg text-slate-600 leading-relaxed">
+            <p class="text-base md:text-lg text-muted-foreground leading-relaxed">
               {{ column.description || '暂无描述' }}
             </p>
           </div>
 
           <!-- 作者信息和统计 -->
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 pb-6 border-b border-slate-200">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 pb-6 border-b border-border">
             <!-- 作者信息 -->
             <div class="flex items-center">
               <img
                 :src="getUserAvatarUrl(column.author)"
                 :alt="column.author?.username"
-                class="w-12 h-12 rounded-full mr-3 border-2 border-slate-200"
+                class="w-12 h-12 rounded-full mr-3 border-2 border-border"
                 @error="handleAvatarError"
               />
               <div>
-                <div class="text-sm font-medium text-slate-800">
+                <div class="text-sm font-medium text-foreground">
                   {{ column.author?.username }}
                 </div>
-                <div class="text-xs text-slate-500">专栏作者</div>
+                <div class="text-xs text-muted-foreground">专栏作者</div>
               </div>
             </div>
 
             <!-- 统计信息 -->
-            <div class="flex items-center gap-6 text-sm text-slate-600">
+            <div class="flex items-center gap-6 text-sm text-muted-foreground">
               <div class="flex items-center">
                 <svg
-                  class="w-5 h-5 mr-1.5 text-blue-500"
+                  class="w-5 h-5 mr-1.5 text-primary"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -96,7 +96,7 @@
               </div>
               <div class="flex items-center">
                 <svg
-                  class="w-5 h-5 mr-1.5 text-orange-500"
+                  class="w-5 h-5 mr-1.5 text-destructive"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -120,7 +120,7 @@
             <button
               v-if="isAuthor"
               @click="handleEdit"
-              class="px-6 py-3 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 active:bg-slate-300 transition-colors duration-200 font-medium text-base"
+              class="px-6 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base"
             >
               <span class="flex items-center justify-center">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -134,7 +134,7 @@
               v-if="isAuthenticated && !isSubscribed && !isAuthor"
               @click="handleSubscribe"
               :disabled="subscribing"
-              class="flex-1 md:flex-none px-8 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:bg-blue-700 transition-colors duration-200 font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              class="flex-1 md:flex-none px-8 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 active:bg-primary/80 transition-all duration-300 ease-in-out font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
               <span v-if="subscribing">订阅中...</span>
               <span v-else class="flex items-center justify-center">
@@ -148,7 +148,7 @@
               v-else-if="isAuthenticated && isSubscribed && !isAuthor"
               @click="handleUnsubscribe"
               :disabled="subscribing"
-              class="flex-1 md:flex-none px-8 py-3 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 active:bg-slate-300 transition-colors duration-200 font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed"
+              class="flex-1 md:flex-none px-8 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span v-if="subscribing">取消中...</span>
               <span v-else class="flex items-center justify-center">
@@ -161,7 +161,7 @@
             <button
               v-else-if="!isAuthenticated"
               @click="handleLogin"
-              class="flex-1 md:flex-none px-8 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 active:bg-blue-700 transition-colors duration-200 font-medium text-base shadow-sm"
+              class="flex-1 md:flex-none px-8 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 active:bg-primary/80 transition-all duration-300 ease-in-out font-medium text-base shadow-sm"
             >
               登录后订阅
             </button>
@@ -178,14 +178,14 @@
       </div>
 
       <!-- 文章列表 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-        <h2 class="text-xl font-semibold font-serif text-slate-800 mb-4">
+      <div class="bg-card rounded-xl shadow-sm border border-border p-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+        <h2 class="text-xl font-semibold font-serif text-foreground mb-4">
           专栏文章
         </h2>
 
         <!-- 加载状态 -->
         <div v-if="loadingBlogs" class="flex justify-center py-8">
-          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
 
         <!-- 文章列表 -->
@@ -194,15 +194,15 @@
             v-for="blog in blogs"
             :key="blog.id"
             @click="handleBlogClick(blog)"
-            class="p-4 border border-slate-200 rounded-lg hover:border-blue-300 hover:shadow-sm transition-all duration-200 cursor-pointer"
+            class="p-4 border border-border rounded-lg hover:border-primary hover:shadow-sm transition-all duration-300 ease-in-out cursor-pointer"
           >
-            <h3 class="text-lg font-semibold text-slate-800 mb-2 hover:text-blue-600">
+            <h3 class="text-lg font-semibold text-foreground mb-2 hover:text-primary transition-colors duration-300 ease-in-out">
               {{ blog.title }}
             </h3>
-            <p class="text-sm text-slate-600 mb-3 line-clamp-2">
+            <p class="text-sm text-muted-foreground mb-3 line-clamp-2">
               {{ blog.summary }}
             </p>
-            <div class="flex items-center justify-between text-xs text-slate-500">
+            <div class="flex items-center justify-between text-xs text-muted-foreground">
               <div class="flex items-center space-x-4">
                 <span class="flex items-center">
                   <svg

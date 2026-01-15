@@ -14,34 +14,60 @@
           <UserName 
             :user="comment.author" 
             weight="medium"
-            custom-class="text-slate-800"
+            custom-class="text-foreground"
           />
-          <span class="text-xs text-slate-400">{{ formatDate(comment.created_at) }}</span>
+          <span class="text-xs text-muted-foreground/70">{{ formatDate(comment.created_at) }}</span>
         </div>
 
         <!-- 评论内容 -->
-        <div class="text-base text-slate-700 leading-relaxed mb-2">
+        <div class="text-base text-card-foreground leading-relaxed mb-2">
           {{ comment.content }}
         </div>
 
         <!-- 操作按钮 -->
         <div class="flex items-center gap-4 text-sm">
+          <!-- 点赞 -->
           <button
-            class="text-slate-500 hover:text-blue-500 transition-colors"
-            @click="handleReply"
+            :class="[
+              'flex items-center gap-1 transition-colors duration-300',
+              comment.is_liked ? 'text-destructive' : 'text-muted-foreground hover:text-destructive'
+            ]"
+            @click="handleLike"
           >
-            <el-icon class="mr-1"><ChatDotRound /></el-icon>
-            回复
+            <el-icon>
+              <Star :class="{ 'is-filled': comment.is_liked }" />
+            </el-icon>
+            <span>{{ comment.like_count || 0 }}</span>
           </button>
 
+          <!-- 回复 -->
+          <button
+            class="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors duration-300"
+            @click="handleReply"
+          >
+            <el-icon><ChatDotRound /></el-icon>
+            <span>回复</span>
+          </button>
+
+          <!-- 删除 -->
           <button
             v-if="canDelete"
-            class="text-slate-500 hover:text-red-500 transition-colors"
+            class="flex items-center gap-1 text-muted-foreground hover:text-destructive transition-colors duration-300"
             @click="handleDelete"
           >
-            <el-icon class="mr-1"><Delete /></el-icon>
-            删除
+            <el-icon><Delete /></el-icon>
+            <span>删除</span>
           </button>
+
+          <!-- 举报 -->
+          <ReportButton
+            v-if="!canDelete"
+            content-type="comment"
+            :content-id="comment.id"
+            :author-id="comment.author?.id"
+            size="small"
+            text-only
+          />
         </div>
 
         <!-- 回复列表 -->
@@ -62,9 +88,15 @@
 
 <script setup>
 import { computed } from 'vue'
-import { ChatDotRound, Delete } from '@element-plus/icons-vue'
+import { ChatDotRound, Delete, Star } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
+import { useRouter } from 'vue-router'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import UserName from '@/components/common/UserName.vue'
+import ReportButton from '@/components/common/ReportButton.vue'
+import { interactionApi } from '@/api/interaction'
+import { isSuccess, getData } from '@/utils/response'
 
 // Props
 const props = defineProps({
@@ -79,7 +111,10 @@ const props = defineProps({
 })
 
 // Emits
-const emit = defineEmits(['reply', 'delete'])
+const emit = defineEmits(['reply', 'delete', 'like'])
+
+const authStore = useAuthStore()
+const router = useRouter()
 
 // 是否可以删除
 const canDelete = computed(() => {
@@ -118,6 +153,30 @@ const formatDate = (dateString) => {
   })
 }
 
+// 处理点赞
+const handleLike = async () => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+
+  try {
+    const response = await interactionApi.likeComment(props.comment.id)
+    if (isSuccess(response)) {
+      const data = getData(response)
+      emit('like', {
+        commentId: props.comment.id,
+        liked: data.liked,
+        likeCount: data.like_count
+      })
+    }
+  } catch (error) {
+    console.error('点赞失败:', error)
+    ElMessage.error('操作失败')
+  }
+}
+
 // 处理回复
 const handleReply = () => {
   emit('reply', props.comment)
@@ -132,5 +191,10 @@ const handleDelete = () => {
 <style scoped>
 .comment-item {
   padding: 12px 0;
+}
+
+/* 点赞图标填充效果 */
+.el-icon .is-filled {
+  fill: currentColor;
 }
 </style>

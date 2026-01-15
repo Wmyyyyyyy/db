@@ -428,7 +428,7 @@ onMounted(() => {
 
 /* 英雄区域 */
 .hero-section {
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
   padding: 80px 0 60px;
   position: relative;
   overflow: hidden;
@@ -472,7 +472,7 @@ onMounted(() => {
 .hero-title {
   font-size: 3.5rem;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--foreground);
   margin: 0 0 16px 0;
   line-height: 1.2;
   letter-spacing: 0.02em;
@@ -480,7 +480,7 @@ onMounted(() => {
 
 .hero-subtitle {
   font-size: 1.5rem;
-  color: #64748b;
+  color: var(--muted-foreground);
   margin: 0 0 24px 0;
   font-weight: 400;
   letter-spacing: 0.05em;
@@ -488,7 +488,7 @@ onMounted(() => {
 
 .hero-description {
   font-size: 1.125rem;
-  color: #475569;
+  color: var(--card-foreground);
   margin: 0 0 32px 0;
   line-height: 1.8;
 }
@@ -503,20 +503,21 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   padding: 14px 36px;
-  background: #3b82f6;
-  color: white;
+  background: var(--primary);
+  color: var(--primary-foreground);
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   font-weight: 500;
   font-size: 1rem;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.2);
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 2px 8px rgba(90, 125, 110, 0.2);
 }
 
 .btn-primary:hover {
-  background: #2563eb;
+  background: var(--primary);
+  opacity: 0.9;
   transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 16px rgba(90, 125, 110, 0.3);
 }
 
 .btn-primary:active {
@@ -527,19 +528,19 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   padding: 14px 36px;
-  background: white;
-  color: #475569;
+  background: var(--card);
+  color: var(--foreground);
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   font-weight: 500;
   font-size: 1rem;
-  border: 2px solid #e2e8f0;
-  transition: all 0.2s ease;
+  border: 2px solid var(--border);
+  transition: all 0.3s ease-in-out;
 }
 
 .btn-secondary:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--muted);
+  border-color: var(--primary);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
@@ -552,11 +553,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  background: white;
+  background: var(--card);
   padding: 40px 32px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  border: 1px solid var(--border);
 }
 
 .stat-item {
@@ -567,7 +568,7 @@ onMounted(() => {
 .stat-number {
   font-size: 2.75rem;
   font-weight: 700;
-  color: #3b82f6;
+  color: var(--primary);
   margin-bottom: 8px;
   font-family: 'Noto Sans TC', sans-serif;
   line-height: 1;
@@ -575,7 +576,7 @@ onMounted(() => {
 
 .stat-label {
   font-size: 0.875rem;
-  color: #64748b;
+  color: var(--muted-foreground);
   font-weight: 500;
   letter-spacing: 0.05em;
 }
@@ -602,12 +603,12 @@ onMounted(() => {
 }
 
 .section {
-  background: white;
-  border-radius: 12px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
   padding: 28px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  border: 1px solid #f1f5f9;
-  transition: box-shadow 0.2s ease;
+  border: 1px solid var(--border);
+  transition: box-shadow 0.3s ease;
 }
 
 .section:hover {
@@ -620,13 +621,13 @@ onMounted(() => {
   align-items: center;
   margin-bottom: 24px;
   padding-bottom: 16px;
-  border-bottom: 2px solid #f1f5f9;
+  border-bottom: 2px solid var(--border);
 }
 
 .section-title {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--foreground);
   margin: 0;
   letter-spacing: 0.02em;
 }
@@ -635,15 +636,15 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #3b82f6;
+  color: var(--primary);
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
 }
 
 .more-link:hover {
-  color: #2563eb;
+  opacity: 0.8;
   gap: 6px;
 }
 
@@ -673,21 +674,21 @@ onMounted(() => {
 }
 
 .sidebar::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
+  background: var(--muted);
   border-radius: 2px;
 }
 
 .sidebar::-webkit-scrollbar-thumb:hover {
-  background: #cbd5e1;
+  background: var(--accent);
 }
 
 .sidebar-section {
-  background: white;
-  border-radius: 12px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
   padding: 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  border: 1px solid #f1f5f9;
-  transition: box-shadow 0.2s ease;
+  border: 1px solid var(--border);
+  transition: box-shadow 0.3s ease-in-out;
 }
 
 .sidebar-section:hover {
@@ -697,10 +698,10 @@ onMounted(() => {
 .sidebar-title {
   font-size: 1.125rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--foreground);
   margin: 0 0 20px 0;
   padding-bottom: 12px;
-  border-bottom: 2px solid #f1f5f9;
+  border-bottom: 2px solid var(--border);
   letter-spacing: 0.02em;
 }
 
@@ -715,26 +716,26 @@ onMounted(() => {
   display: flex;
   gap: 12px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease-in-out;
   border: 1px solid transparent;
 }
 
 .column-item:hover {
-  background-color: #f8fafc;
+  background-color: var(--muted);
   transform: translateX(4px);
-  border-color: #e2e8f0;
+  border-color: var(--border);
 }
 
 .column-cover {
   width: 64px;
   height: 64px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   flex-shrink: 0;
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background-color: var(--muted);
+  border: 1px solid var(--border);
 }
 
 .column-cover img {
@@ -749,7 +750,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   font-size: 28px;
 }
 
@@ -764,7 +765,7 @@ onMounted(() => {
 .column-name {
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--foreground);
   margin: 0 0 6px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -773,7 +774,7 @@ onMounted(() => {
 
 .column-stats {
   font-size: 12px;
-  color: #64748b;
+  color: var(--muted-foreground);
   margin: 0;
 }
 
@@ -786,21 +787,21 @@ onMounted(() => {
 
 .tag-item {
   cursor: pointer;
-  transition: all 0.2s ease;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #475569;
+  transition: all 0.3s ease-in-out;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
   font-size: 13px;
   padding: 6px 14px;
   border-radius: 16px;
 }
 
 .tag-item:hover {
-  background: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
   transform: translateY(-2px);
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 2px 8px rgba(90, 125, 110, 0.3);
 }
 
 /* 用户列表 */
@@ -815,16 +816,16 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s ease-in-out;
   border: 1px solid transparent;
 }
 
 .user-item:hover {
-  background-color: #f8fafc;
+  background-color: var(--muted);
   transform: translateX(4px);
-  border-color: #e2e8f0;
+  border-color: var(--border);
 }
 
 .user-avatar {
@@ -832,12 +833,12 @@ onMounted(() => {
   height: 48px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #f1f5f9;
-  transition: border-color 0.2s ease;
+  border: 2px solid var(--border);
+  transition: border-color 0.3s ease-in-out;
 }
 
 .user-item:hover .user-avatar {
-  border-color: #3b82f6;
+  border-color: var(--primary);
 }
 
 .user-info {
@@ -848,7 +849,7 @@ onMounted(() => {
 .user-name {
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--foreground);
   margin: 0 0 4px 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -857,7 +858,7 @@ onMounted(() => {
 
 .user-stats {
   font-size: 12px;
-  color: #64748b;
+  color: var(--muted-foreground);
   margin: 0;
 }
 

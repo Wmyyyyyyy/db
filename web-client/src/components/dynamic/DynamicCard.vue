@@ -342,15 +342,15 @@ const handleDialogOpen = () => {
 
 <style scoped lang="scss">
 .dynamic-card {
-  background: white;
-  border-radius: 12px;
+  background: var(--color-card);
+  border-radius: var(--radius-xl);
   padding: 20px;
   margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: box-shadow 0.2s;
+  box-shadow: 0 1px 3px rgba(90, 125, 110, 0.1);
+  transition: box-shadow 0.3s ease-in-out;
 
   &:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 12px rgba(90, 125, 110, 0.15);
   }
 
   .user-info {
@@ -365,17 +365,17 @@ const handleDialogOpen = () => {
 
       .username {
         font-weight: 500;
-        color: #1e293b;
+        color: var(--color-foreground);
         cursor: pointer;
         
         &:hover {
-          color: #3b82f6;
+          color: var(--color-primary);
         }
       }
 
       .time {
         font-size: 12px;
-        color: #64748b;
+        color: var(--color-muted-foreground);
         margin-top: 4px;
       }
     }
@@ -384,11 +384,11 @@ const handleDialogOpen = () => {
       cursor: pointer;
       
       .more-icon {
-        color: #64748b;
+        color: var(--color-muted-foreground);
         font-size: 20px;
         
         &:hover {
-          color: #1e293b;
+          color: var(--color-foreground);
         }
       }
     }
@@ -399,7 +399,7 @@ const handleDialogOpen = () => {
     
     .text-content {
       line-height: 1.8;
-      color: #1e293b;
+      color: var(--color-foreground);
       margin-bottom: 12px;
       white-space: pre-wrap;
       word-break: break-word;
@@ -450,18 +450,18 @@ const handleDialogOpen = () => {
       .grid-image {
         width: 100%;
         aspect-ratio: 1;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         cursor: pointer;
         overflow: hidden;
       }
     }
 
     .action-text {
-      color: #64748b;
+      color: var(--color-muted-foreground);
       margin-bottom: 12px;
       
       .highlight-user {
-        color: #3b82f6;
+        color: var(--color-primary);
         cursor: pointer;
         font-weight: 500;
         
@@ -471,32 +471,32 @@ const handleDialogOpen = () => {
       }
 
       .highlight-text {
-        color: #1e293b;
+        color: var(--color-foreground);
         font-weight: 500;
       }
     }
 
     .content-card {
-      background: #f8fafc;
-      border-radius: 8px;
+      background: var(--color-muted);
+      border-radius: var(--radius-md);
       padding: 16px;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.3s ease-in-out;
 
       &:hover {
-        background: #f1f5f9;
+        background: var(--color-accent);
       }
 
       .card-title {
         font-size: 16px;
         font-weight: 500;
-        color: #1e293b;
+        color: var(--color-foreground);
         margin-bottom: 8px;
       }
 
       .card-summary {
         font-size: 14px;
-        color: #64748b;
+        color: var(--color-muted-foreground);
         line-height: 1.6;
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -507,7 +507,7 @@ const handleDialogOpen = () => {
       .card-cover {
         width: 100%;
         height: 200px;
-        border-radius: 8px;
+        border-radius: var(--radius-md);
         margin-top: 12px;
       }
     }
@@ -517,19 +517,19 @@ const handleDialogOpen = () => {
     display: flex;
     gap: 24px;
     padding-top: 16px;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--color-border);
 
     .action-item {
       display: flex;
       align-items: center;
       gap: 6px;
       cursor: pointer;
-      color: #64748b;
-      transition: color 0.2s;
+      color: var(--color-muted-foreground);
+      transition: color 0.3s ease-in-out;
       user-select: none;
 
       &:hover {
-        color: #3b82f6;
+        color: var(--color-primary);
       }
 
       .el-icon {
@@ -537,7 +537,7 @@ const handleDialogOpen = () => {
       }
 
       .liked {
-        color: #f59e0b;
+        color: var(--color-destructive);
       }
 
       span {
@@ -549,7 +549,7 @@ const handleDialogOpen = () => {
   .comments-preview {
     margin-top: 16px;
     padding-top: 16px;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--color-border);
 
     .comment-item {
       margin-bottom: 8px;
@@ -557,18 +557,18 @@ const handleDialogOpen = () => {
       line-height: 1.6;
 
       .comment-user {
-        color: #3b82f6;
+        color: var(--color-primary);
         font-weight: 500;
         margin-right: 4px;
       }
 
       .comment-content {
-        color: #475569;
+        color: var(--color-muted-foreground);
       }
     }
 
     .view-more {
-      color: #3b82f6;
+      color: var(--color-primary);
       font-size: 14px;
       cursor: pointer;
       margin-top: 8px;
@@ -605,19 +605,19 @@ const handleDialogOpen = () => {
 
       .comment-user-full {
         font-weight: 500;
-        color: #1e293b;
+        color: var(--color-foreground);
         margin-bottom: 4px;
       }
 
       .comment-text {
-        color: #475569;
+        color: var(--color-muted-foreground);
         line-height: 1.6;
         margin-bottom: 4px;
       }
 
       .comment-time {
         font-size: 12px;
-        color: #94a3b8;
+        color: var(--color-muted-foreground);
       }
     }
   }

@@ -1,11 +1,11 @@
 <template>
-  <header class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md shadow-sm">
+  <header class="fixed top-0 left-0 right-0 z-50 bg-card/90 backdrop-blur-md shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
         <!-- Logo -->
         <div class="flex items-center">
           <router-link to="/" class="flex items-center space-x-2">
-            <span class="text-2xl font-bold font-serif text-slate-800">静心启慧</span>
+            <span class="text-2xl font-bold font-serif text-foreground">静心启慧</span>
           </router-link>
         </div>
 
@@ -13,36 +13,36 @@
         <nav class="hidden md:flex items-center space-x-6">
           <router-link
             to="/"
-            class="text-base text-slate-700 hover:text-blue-500 transition-colors duration-200"
-            active-class="text-blue-500 font-medium"
+            class="text-base text-card-foreground hover:text-primary transition-colors duration-300"
+            active-class="text-primary font-medium"
           >
             首页
           </router-link>
           <router-link
             to="/blogs"
-            class="text-base text-slate-700 hover:text-blue-500 transition-colors duration-200"
-            active-class="text-blue-500 font-medium"
+            class="text-base text-card-foreground hover:text-primary transition-colors duration-300"
+            active-class="text-primary font-medium"
           >
             博客
           </router-link>
           <router-link
             to="/columns"
-            class="text-base text-slate-700 hover:text-blue-500 transition-colors duration-200"
-            active-class="text-blue-500 font-medium"
+            class="text-base text-card-foreground hover:text-primary transition-colors duration-300"
+            active-class="text-primary font-medium"
           >
             专栏
           </router-link>
           <router-link
             to="/questions"
-            class="text-base text-slate-700 hover:text-blue-500 transition-colors duration-200"
-            active-class="text-blue-500 font-medium"
+            class="text-base text-card-foreground hover:text-primary transition-colors duration-300"
+            active-class="text-primary font-medium"
           >
             问答
           </router-link>
           <router-link
             to="/dynamics"
-            class="text-base text-slate-700 hover:text-blue-500 transition-colors duration-200"
-            active-class="text-blue-500 font-medium"
+            class="text-base text-card-foreground hover:text-primary transition-colors duration-300"
+            active-class="text-primary font-medium"
           >
             动态
           </router-link>
@@ -62,9 +62,10 @@
             <!-- Create Button -->
             <el-dropdown trigger="click" @command="handleCreate">
               <button
-                class="px-4 py-2 bg-blue-500 text-white rounded-lg
-                       hover:bg-blue-600 active:bg-blue-700
-                       transition-colors duration-200 font-medium text-base"
+                class="px-4 py-2 bg-primary text-primary-foreground rounded-lg
+                       hover:bg-primary/90 active:bg-primary/80
+                       transition-all duration-300 ease-in-out font-medium text-base
+                       transform hover:scale-105 shadow-sm hover:shadow-md"
               >
                 创作
                 <svg class="inline-block w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -87,7 +88,7 @@
                 <UserAvatar 
                   :user="user"
                   size="md"
-                  custom-class="border-2 border-slate-200 hover:border-blue-400 transition-colors duration-200"
+                  custom-class="border-2 border-border hover:border-primary transition-colors duration-300"
                 />
               </div>
               <template #dropdown>
@@ -142,7 +143,7 @@
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item divided command="logout">
-                    <div class="flex items-center space-x-2 text-red-500">
+                    <div class="flex items-center space-x-2 text-destructive">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                       </svg>
@@ -157,18 +158,18 @@
           <template v-else>
             <router-link
               to="/login"
-              class="px-6 py-2 text-slate-700 hover:text-blue-500
-                     transition-colors duration-200 font-medium text-base
-                     border border-slate-300 rounded-lg hover:border-blue-500"
+              class="px-6 py-2 text-card-foreground hover:text-primary
+                     transition-all duration-300 ease-in-out font-medium text-base
+                     border border-border rounded-lg hover:border-primary"
             >
               登录
             </router-link>
             <router-link
               to="/register"
-              class="px-6 py-2 bg-blue-500 text-white rounded-lg
-                     hover:bg-blue-600 active:bg-blue-700
-                     transition-all duration-200 font-medium text-base
-                     shadow-sm hover:shadow-md"
+              class="px-6 py-2 bg-primary text-primary-foreground rounded-lg
+                     hover:bg-primary/90 active:bg-primary/80
+                     transition-all duration-300 ease-in-out font-medium text-base
+                     shadow-sm hover:shadow-md transform hover:scale-105"
             >
               注册
             </router-link>
@@ -177,10 +178,10 @@
 
         <!-- Mobile Menu Button -->
         <button
-          class="md:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors duration-200"
+          class="md:hidden p-2 rounded-lg hover:bg-muted transition-colors duration-300"
           @click="mobileMenuOpen = !mobileMenuOpen"
         >
-          <svg class="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-6 h-6 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               v-if="!mobileMenuOpen"
               stroke-linecap="round"
@@ -209,13 +210,13 @@
       leave-from-class="opacity-100 translate-y-0"
       leave-to-class="opacity-0 -translate-y-1"
     >
-      <div v-if="mobileMenuOpen" class="md:hidden border-t border-slate-200 bg-white">
+      <div v-if="mobileMenuOpen" class="md:hidden border-t border-border bg-card">
         <div class="px-4 py-4 space-y-3">
           <!-- Mobile Search -->
           <div class="relative">
             <SearchBox
               placeholder="搜索..."
-              input-class="w-full px-4 py-2 pl-10 pr-10 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200 text-base"
+              input-class="w-full px-4 py-2 pl-10 pr-10 border border-border rounded-lg focus:border-primary focus:ring-2 focus:ring-ring transition-all duration-300 text-base"
             />
           </div>
 
@@ -223,35 +224,35 @@
           <nav class="space-y-2">
             <router-link
               to="/"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               首页
             </router-link>
             <router-link
               to="/blogs"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               博客
             </router-link>
             <router-link
               to="/columns"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               专栏
             </router-link>
             <router-link
               to="/questions"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               问答
             </router-link>
             <router-link
               to="/dynamics"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               动态
@@ -259,82 +260,82 @@
           </nav>
 
           <!-- Mobile User Menu -->
-          <div v-if="isAuthenticated" class="pt-3 border-t border-slate-200 space-y-2">
+          <div v-if="isAuthenticated" class="pt-3 border-t border-border space-y-2">
             <router-link
               to="/notifications"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               通知中心
             </router-link>
             <router-link
               to="/blog/create"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               写博客
             </router-link>
             <router-link
               to="/qa/create"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               提问题
             </router-link>
             <router-link
               :to="`/user/${user?.id}`"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               个人主页
             </router-link>
             <router-link
               to="/my-blogs"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               我的博客
             </router-link>
             <router-link
               to="/my-collections"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               我的收藏
             </router-link>
             <router-link
               to="/my-following"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               我的关注
             </router-link>
             <router-link
               to="/settings"
-              class="block px-4 py-2 text-slate-700 hover:bg-slate-50 rounded-lg transition-colors duration-200"
+              class="block px-4 py-2 text-foreground hover:bg-muted rounded-lg transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               设置
             </router-link>
             <button
-              class="w-full text-left px-4 py-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors duration-200"
+              class="w-full text-left px-4 py-2 text-destructive hover:bg-destructive/10 rounded-lg transition-colors duration-300"
               @click="handleLogout"
             >
               退出登录
             </button>
           </div>
 
-          <div v-else class="pt-3 border-t border-slate-200 space-y-2">
+          <div v-else class="pt-3 border-t border-border space-y-2">
             <router-link
               to="/login"
-              class="block px-4 py-2 text-center text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors duration-200"
+              class="block px-4 py-2 text-center text-foreground border border-border rounded-lg hover:bg-muted transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               登录
             </router-link>
             <router-link
               to="/register"
-              class="block px-4 py-2 text-center bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200"
+              class="block px-4 py-2 text-center bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors duration-300"
               @click="mobileMenuOpen = false"
             >
               注册

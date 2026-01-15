@@ -15,7 +15,7 @@
         @keydown.up.prevent="navigateUp"
       />
       <svg
-        class="search-icon absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400"
+        class="search-icon absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-muted-foreground"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -31,7 +31,7 @@
       <!-- 清除按钮 -->
       <button
         v-if="keyword"
-        class="clear-btn absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600"
+        class="clear-btn absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors duration-300"
         @click="clearKeyword"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,7 +126,7 @@ const props = defineProps({
   },
   inputClass: {
     type: String,
-    default: 'w-full px-4 py-2 pl-10 pr-10 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200 text-base text-slate-800 placeholder:text-slate-400'
+    default: 'w-full px-4 py-2 pl-10 pr-10 border border-border rounded-lg focus:border-primary focus:ring-2 focus:ring-ring transition-all duration-300 text-base text-foreground placeholder:text-muted-foreground'
   },
   autoFocus: {
     type: Boolean,
@@ -354,10 +354,10 @@ onMounted(() => {
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  background: white;
-  border-radius: 12px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   max-height: 500px;
   overflow-y: auto;
   z-index: 1000;
@@ -365,7 +365,7 @@ onMounted(() => {
 
 .dropdown-section {
   padding: 12px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border);
 }
 
 .dropdown-section:last-child {
@@ -379,22 +379,22 @@ onMounted(() => {
   padding: 0 16px 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--muted-foreground);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .clear-history-btn {
   font-size: 12px;
-  color: #3b82f6;
+  color: var(--primary);
   font-weight: 500;
   text-transform: none;
   letter-spacing: normal;
-  transition: color 0.2s;
+  transition: opacity 0.3s;
 }
 
 .clear-history-btn:hover {
-  color: #2563eb;
+  opacity: 0.8;
 }
 
 .dropdown-item {
@@ -403,38 +403,39 @@ onMounted(() => {
   gap: 12px;
   padding: 10px 16px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.3s;
 }
 
 .dropdown-item:hover,
 .dropdown-item.active {
-  background-color: #f8fafc;
+  background-color: var(--muted);
 }
 
 .item-icon {
   flex-shrink: 0;
+  color: var(--muted-foreground);
 }
 
 .item-text {
   flex: 1;
   font-size: 14px;
-  color: #1e293b;
+  color: var(--foreground);
 }
 
 .item-count {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--muted-foreground);
 }
 
 .delete-btn {
   flex-shrink: 0;
   padding: 4px;
-  color: #94a3b8;
-  transition: color 0.2s;
+  color: var(--muted-foreground);
+  transition: color 0.3s;
 }
 
 .delete-btn:hover {
-  color: #ef4444;
+  color: var(--destructive);
 }
 
 .hot-keywords-grid {
@@ -449,17 +450,16 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  background: #f1f5f9;
+  background: var(--secondary);
   border-radius: 16px;
   font-size: 13px;
-  color: #475569;
+  color: var(--secondary-foreground);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.3s ease-in-out;
 }
 
 .hot-keyword-tag:hover {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--accent);
   transform: translateY(-1px);
 }
 
@@ -475,7 +475,7 @@ onMounted(() => {
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  background: white;
+  background: var(--card);
   border-radius: 50%;
   font-size: 11px;
   font-weight: 600;
@@ -488,14 +488,14 @@ onMounted(() => {
 
 /* 高亮样式 */
 :deep(.suggestion-highlight) {
-  color: #3b82f6;
+  color: var(--primary);
   font-weight: 600;
 }
 
 /* 过渡动画 */
 .dropdown-enter-active,
 .dropdown-leave-active {
-  transition: all 0.2s ease;
+  transition: all 0.3s ease;
 }
 
 .dropdown-enter-from,
@@ -510,16 +510,16 @@ onMounted(() => {
 }
 
 .search-dropdown::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--muted);
   border-radius: 3px;
 }
 
 .search-dropdown::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border);
   border-radius: 3px;
 }
 
 .search-dropdown::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--muted-foreground);
 }
 </style>

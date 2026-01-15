@@ -1,10 +1,10 @@
 <template>
-  <div class="blog-list-page min-h-screen bg-slate-50 pt-16">
+  <div class="blog-list-page min-h-screen bg-background pt-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <!-- 页面标题 -->
       <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">博客文章</h1>
-        <p class="text-lg text-slate-600">刀刀文殊剑，先向自身砍</p>
+        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">博客文章</h1>
+        <p class="text-lg text-muted-foreground">刀刀文殊剑，先向自身砍</p>
       </div>
 
       <!-- 主要内容 -->
@@ -12,7 +12,7 @@
         <!-- 左侧内容区 -->
         <div class="flex-1">
           <!-- 筛选和排序 -->
-          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+          <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
             <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
               <!-- 排序选择 -->
               <div class="flex items-center gap-2">
@@ -24,7 +24,7 @@
 
               <!-- 标签筛选 -->
               <div v-if="selectedTag" class="flex items-center gap-2">
-                <span class="text-sm text-slate-600">当前标签：</span>
+                <span class="text-sm text-muted-foreground">当前标签：</span>
                 <el-tag closable @close="clearTag">{{ selectedTag }}</el-tag>
               </div>
             </div>
@@ -32,7 +32,7 @@
 
           <!-- 加载状态 -->
           <div v-if="loading" class="flex justify-center py-20">
-            <el-icon class="is-loading text-4xl text-blue-500">
+            <el-icon class="is-loading text-4xl text-primary">
               <Loading />
             </el-icon>
           </div>
@@ -48,7 +48,7 @@
           </div>
 
           <!-- 空状态 -->
-          <div v-else class="bg-white rounded-xl shadow-sm border border-slate-200 p-12">
+          <div v-else class="bg-card rounded-xl shadow-sm border border-border p-12">
             <el-empty description="暂无文章" />
           </div>
 
@@ -67,10 +67,10 @@
         <!-- 右侧边栏 -->
         <div class="hidden lg:block w-80">
           <!-- 热门标签 -->
-          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
-            <h3 class="text-lg font-semibold font-serif text-slate-800 mb-4">热门标签</h3>
+          <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+            <h3 class="text-lg font-semibold font-serif text-foreground mb-4">热门标签</h3>
             <div v-if="loadingTags" class="flex justify-center py-4">
-              <el-icon class="is-loading text-xl text-blue-500">
+              <el-icon class="is-loading text-xl text-primary">
                 <Loading />
               </el-icon>
             </div>
@@ -78,7 +78,7 @@
               <span
                 v-for="tag in tags"
                 :key="tag.id"
-                class="inline-flex items-center px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-medium hover:bg-blue-100 transition-colors cursor-pointer"
+                class="inline-flex items-center px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground transition-all duration-300 ease-in-out cursor-pointer transform hover:scale-105"
                 @click="selectTag(tag.name)"
               >
                 {{ tag.name }}
@@ -88,9 +88,9 @@
           </div>
 
           <!-- 创作入口 -->
-          <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-sm p-6 text-white">
+          <div class="bg-gradient-to-br from-primary to-primary rounded-xl shadow-sm p-6 text-primary-foreground transition-shadow duration-300 ease-in-out hover:shadow-lg">
             <h3 class="text-lg font-semibold mb-2">开始创作</h3>
-            <p class="text-blue-100 text-sm mb-4">分享你的知识和见解</p>
+            <p class="text-primary-foreground/80 text-sm mb-4">分享你的知识和见解</p>
             <el-button type="primary" plain class="w-full" @click="goToCreate">
               写文章
             </el-button>

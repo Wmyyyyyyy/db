@@ -1,10 +1,10 @@
 <template>
   <div
-    class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer group"
+    class="bg-card rounded-xl shadow-sm border border-border hover:shadow-lg transition-all duration-300 ease-in-out overflow-hidden cursor-pointer group"
     @click="handleClick"
   >
     <!-- 封面图 -->
-    <div class="relative h-48 bg-gradient-to-br from-blue-50 to-slate-100 overflow-hidden">
+    <div class="relative h-48 bg-gradient-to-br from-secondary to-muted overflow-hidden">
       <img
         v-if="column.cover_image"
         :src="getImageUrl(column.cover_image)"
@@ -15,7 +15,7 @@
       />
       <div
         v-else
-        class="w-full h-full flex items-center justify-center text-slate-400"
+        class="w-full h-full flex items-center justify-center text-muted-foreground"
       >
         <svg
           class="w-16 h-16"
@@ -34,7 +34,7 @@
       <!-- 推荐标签 -->
       <div
         v-if="column.is_recommended"
-        class="absolute top-3 right-3 px-3 py-1 bg-orange-500 text-white rounded-full text-xs font-medium shadow-lg"
+        class="absolute top-3 right-3 px-3 py-1 bg-destructive text-destructive-foreground rounded-full text-xs font-medium shadow-lg"
       >
         推荐
       </div>
@@ -44,34 +44,34 @@
     <div class="p-5">
       <!-- 专栏名称 -->
       <h3
-        class="text-xl font-semibold font-serif text-slate-800 mb-2 line-clamp-1 group-hover:text-blue-600 transition-colors"
+        class="text-xl font-semibold font-serif text-foreground mb-2 line-clamp-1 group-hover:text-primary transition-colors duration-300"
       >
         {{ column.name }}
       </h3>
 
       <!-- 专栏描述 -->
-      <p class="text-sm text-slate-600 leading-relaxed mb-4 line-clamp-2 min-h-[2.5rem]">
+      <p class="text-sm text-muted-foreground leading-relaxed mb-4 line-clamp-2 min-h-[2.5rem]">
         {{ column.description || '暂无描述' }}
       </p>
 
       <!-- 作者信息 -->
-      <div v-if="column.author" class="mb-4 pb-4 border-b border-slate-100">
+      <div v-if="column.author" class="mb-4 pb-4 border-b border-border">
         <UserInfo 
           :user="column.author" 
           avatar-size="xs"
           avatar-bordered
-          border-color="slate-200"
+          border-color="border"
           name-size="sm"
-          name-class="text-slate-600"
+          name-class="text-card-foreground"
           gap="2"
         />
       </div>
 
       <!-- 统计信息 -->
       <div class="flex items-center justify-between text-sm">
-        <div class="flex items-center text-slate-600">
+        <div class="flex items-center text-muted-foreground">
           <svg
-            class="w-4 h-4 mr-1 text-blue-500"
+            class="w-4 h-4 mr-1 text-primary"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -86,9 +86,9 @@
           <span class="font-medium">{{ column.post_count || 0 }}</span>
           <span class="ml-1">篇</span>
         </div>
-        <div class="flex items-center text-slate-600">
+        <div class="flex items-center text-muted-foreground">
           <svg
-            class="w-4 h-4 mr-1 text-orange-500"
+            class="w-4 h-4 mr-1 text-destructive"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"

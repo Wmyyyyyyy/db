@@ -1,14 +1,14 @@
 <template>
-  <div class="question-list-page min-h-screen bg-slate-50 pt-16">
+  <div class="question-list-page min-h-screen bg-background pt-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
       <!-- 页面标题 -->
       <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">问答社区</h1>
-        <p class="text-lg text-slate-600">心静能通万事理,心平能愈三千疾</p>
+        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">问答社区</h1>
+        <p class="text-lg text-muted-foreground">心静能通万事理,心平能愈三千疾</p>
       </div>
 
       <!-- 筛选和排序 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+      <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <div class="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
           <!-- 标签筛选 -->
           <div class="flex-1 w-full md:w-auto">

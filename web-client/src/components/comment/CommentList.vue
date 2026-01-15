@@ -2,14 +2,14 @@
   <div class="comment-list">
     <!-- 评论标题 -->
     <div v-if="showTitle" class="flex items-center justify-between mb-6">
-      <h3 class="text-xl font-semibold font-serif text-slate-800">
-        评论 <span class="text-slate-500 text-base">({{ total }})</span>
+      <h3 class="text-xl font-semibold font-serif text-foreground">
+        评论 <span class="text-muted-foreground text-base">({{ total }})</span>
       </h3>
     </div>
     
     <!-- 紧凑模式标题 -->
     <div v-else-if="!showTitle && !compact" class="flex items-center justify-between mb-4">
-      <h4 class="text-base font-medium text-slate-700">
+      <h4 class="text-base font-medium text-card-foreground">
         评论 ({{ total }})
       </h4>
     </div>
@@ -39,14 +39,14 @@
     </div>
 
     <!-- 未登录提示 -->
-    <div v-else :class="['bg-slate-50 rounded-lg text-center', compact ? 'p-4 mb-4' : 'p-6 mb-8']">
-      <p class="text-slate-600 mb-3">登录后即可发表评论</p>
+    <div v-else :class="['bg-muted rounded-lg text-center', compact ? 'p-4 mb-4' : 'p-6 mb-8']">
+      <p class="text-muted-foreground mb-3">登录后即可发表评论</p>
       <el-button type="primary" :size="compact ? 'small' : 'default'" @click="goToLogin">登录</el-button>
     </div>
 
     <!-- 加载状态 -->
     <div v-if="loading" class="flex justify-center py-10">
-      <el-icon class="is-loading text-2xl text-blue-500">
+      <el-icon class="is-loading text-2xl text-primary">
         <Loading />
       </el-icon>
     </div>
@@ -60,6 +60,7 @@
         :current-user-id="currentUserId"
         @reply="handleReply"
         @delete="handleDeleteComment"
+        @like="handleLikeComment"
       />
 
       <!-- 分页 -->
@@ -85,9 +86,9 @@
       title="回复评论"
       width="500px"
     >
-      <div v-if="replyToComment" class="mb-4 p-3 bg-slate-50 rounded">
-        <div class="text-sm text-slate-600 mb-1">回复 @{{ replyToComment.author?.username }}</div>
-        <div class="text-slate-700">{{ replyToComment.content }}</div>
+      <div v-if="replyToComment" class="mb-4 p-3 bg-muted rounded">
+        <div class="text-sm text-muted-foreground mb-1">回复 @{{ replyToComment.author?.username }}</div>
+        <div class="text-card-foreground">{{ replyToComment.content }}</div>
       </div>
       <el-input
         v-model="replyContent"
@@ -275,6 +276,27 @@ const handleDeleteComment = async (comment) => {
       ElMessage.error('删除评论失败')
     }
   }
+}
+
+// 处理点赞评论
+const handleLikeComment = ({ commentId, liked, likeCount }) => {
+  // 更新评论列表中的点赞状态
+  const updateComment = (commentsList) => {
+    for (const comment of commentsList) {
+      if (comment.id === commentId) {
+        comment.is_liked = liked
+        comment.like_count = likeCount
+        return true
+      }
+      if (comment.replies && comment.replies.length > 0) {
+        if (updateComment(comment.replies)) {
+          return true
+        }
+      }
+    }
+    return false
+  }
+  updateComment(comments.value)
 }
 
 // 处理分页变化

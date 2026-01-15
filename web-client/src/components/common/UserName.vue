@@ -133,7 +133,7 @@ const nameClass = computed(() => {
   
   // 可点击样式
   if (props.clickable) {
-    classes.push('cursor-pointer hover:text-blue-600 transition-colors')
+    classes.push('cursor-pointer hover:text-primary transition-colors duration-300')
   }
   
   // 截断样式

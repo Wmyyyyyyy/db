@@ -1,6 +1,6 @@
 <template>
   <div
-    class="blog-card bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer tap-highlight-transparent"
+    class="blog-card bg-card rounded-xl shadow-sm border border-border hover:shadow-lg transition-all duration-300 ease-in-out overflow-hidden cursor-pointer tap-highlight-transparent"
     @click="handleClick"
   >
     <!-- 封面图 -->
@@ -16,12 +16,12 @@
     <!-- 内容 -->
     <div class="p-4 md:p-6">
       <!-- 标题 -->
-      <h3 class="text-lg md:text-xl font-semibold font-serif text-slate-800 mb-2 hover:text-blue-500 transition-colors line-clamp-2">
+      <h3 class="text-lg md:text-xl font-semibold font-serif text-foreground mb-2 hover:text-primary transition-colors duration-300 line-clamp-2">
         {{ blog.title }}
       </h3>
 
       <!-- 摘要 -->
-      <p v-if="blog.summary" class="text-sm md:text-base text-slate-600 leading-relaxed mb-3 md:mb-4 line-clamp-2 md:line-clamp-3">
+      <p v-if="blog.summary" class="text-sm md:text-base text-muted-foreground leading-relaxed mb-3 md:mb-4 line-clamp-2 md:line-clamp-3">
         {{ blog.summary }}
       </p>
 
@@ -30,7 +30,7 @@
         <span
           v-for="tag in blog.tags.slice(0, 3)"
           :key="tag.id || tag.name || tag"
-          class="inline-flex items-center px-2 md:px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium hover:bg-blue-100 transition-colors touch-target"
+          class="inline-flex items-center px-2 md:px-3 py-1 bg-secondary text-primary rounded-full text-xs font-medium hover:bg-accent transition-all duration-300 ease-in-out transform hover:scale-105 touch-target"
           @click.stop="handleTagClick(tag.name || tag)"
         >
           {{ tag.name || tag }}
@@ -38,7 +38,7 @@
       </div>
 
       <!-- 底部信息 -->
-      <div class="flex flex-col gap-2 text-sm text-slate-500">
+      <div class="flex flex-col gap-2 text-sm text-muted-foreground">
         <!-- 作者信息 -->
         <div class="flex items-center">
           <UserInfo 
@@ -46,7 +46,7 @@
             avatar-size="sm"
             name-size="sm"
             name-weight="medium"
-            name-class="text-slate-700"
+            name-class="text-card-foreground"
             gap="2"
             custom-class="min-w-0"
           />
@@ -74,7 +74,7 @@
           </div>
 
           <!-- 发布时间 - 靠右 -->
-          <div class="text-xs text-slate-400 flex-shrink-0">
+          <div class="text-xs text-muted-foreground/70 flex-shrink-0">
             {{ formatDate(blog.published_at || blog.created_at) }}
           </div>
         </div>
@@ -141,13 +141,14 @@ const handleTagClick = (tag) => {
 
 <style scoped>
 .blog-card {
-  transition: all 0.2s ease;
+  transition: all 0.3s ease-in-out;
 }
 
 /* 桌面端悬停效果 */
 @media (min-width: 768px) {
   .blog-card:hover {
     transform: translateY(-4px);
+    box-shadow: 0 10px 25px rgba(90, 125, 110, 0.15);
   }
 }
 

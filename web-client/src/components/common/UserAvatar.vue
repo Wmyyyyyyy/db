@@ -46,7 +46,7 @@ const props = defineProps({
   // 边框颜色
   borderColor: {
     type: String,
-    default: 'slate-100'
+    default: 'border'
   }
 })
 
@@ -99,7 +99,7 @@ const avatarClass = computed(() => {
   }
   
   if (props.clickable) {
-    classes.push('cursor-pointer hover:ring-blue-200 transition-all')
+    classes.push('cursor-pointer hover:ring-primary/50 transition-all duration-300')
   }
   
   if (props.customClass) {

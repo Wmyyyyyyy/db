@@ -1,11 +1,11 @@
 <template>
   <div class="settings-page max-w-3xl mx-auto px-4 py-8">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-      <h1 class="text-3xl font-semibold font-serif text-slate-800 mb-8">个人设置</h1>
+    <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+      <h1 class="text-3xl font-semibold font-serif text-foreground mb-8">个人设置</h1>
 
       <!-- 加载状态 -->
       <div v-if="loading" class="flex justify-center py-10">
-        <el-icon class="is-loading text-2xl text-blue-500">
+        <el-icon class="is-loading text-2xl text-primary">
           <Loading />
         </el-icon>
       </div>
@@ -60,13 +60,13 @@
         <!-- 用户名（只读） -->
         <el-form-item label="用户名">
           <el-input v-model="formData.username" disabled />
-          <div class="text-xs text-slate-500 mt-1">用户名不可修改</div>
+          <div class="text-xs text-muted-foreground mt-1">用户名不可修改</div>
         </el-form-item>
 
         <!-- 邮箱（只读） -->
         <el-form-item label="邮箱">
           <el-input v-model="formData.email" disabled />
-          <div class="text-xs text-slate-500 mt-1">邮箱不可修改</div>
+          <div class="text-xs text-muted-foreground mt-1">邮箱不可修改</div>
         </el-form-item>
 
         <!-- 昵称 -->
@@ -93,7 +93,7 @@
 
         <!-- 注册时间 -->
         <el-form-item label="注册时间">
-          <div class="text-slate-600">{{ formatDate(formData.created_at) }}</div>
+          <div class="text-muted-foreground">{{ formatDate(formData.created_at) }}</div>
         </el-form-item>
 
         <!-- 操作按钮 -->
@@ -365,21 +365,22 @@ onMounted(async () => {
 <style scoped>
 .settings-form :deep(.el-form-item__label) {
   font-weight: 500;
-  color: #475569;
+  color: var(--color-muted-foreground);
 }
 
 .settings-form :deep(.el-input__inner),
 .settings-form :deep(.el-textarea__inner) {
-  border-color: #e2e8f0;
+  border-color: var(--color-border);
+  transition: border-color 0.3s ease-in-out;
 }
 
 .settings-form :deep(.el-input__inner:focus),
 .settings-form :deep(.el-textarea__inner:focus) {
-  border-color: #3b82f6;
+  border-color: var(--color-primary);
 }
 
 .settings-form :deep(.el-input.is-disabled .el-input__inner) {
-  background-color: #f8fafc;
-  color: #94a3b8;
+  background-color: var(--color-muted);
+  color: var(--color-muted-foreground);
 }
 </style>

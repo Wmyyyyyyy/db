@@ -506,7 +506,7 @@ defineExpose({
 
 <style lang="scss" scoped>
 // 导入排版样式
-@import '@/styles/vditor-format.scss';
+@use '@/styles/vditor-format.scss';
 
 // 屏幕阅读器专用样式（视觉上隐藏，但屏幕阅读器可读）
 .sr-only {

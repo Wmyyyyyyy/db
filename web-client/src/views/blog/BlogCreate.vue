@@ -1,14 +1,14 @@
 <template>
-  <div class="blog-create-page min-h-screen bg-slate-50">
+  <div class="blog-create-page min-h-screen bg-background">
     <div class="max-w-5xl mx-auto px-4 py-8">
       <!-- 页面标题 -->
       <div class="mb-6">
-        <h1 class="text-3xl font-bold font-serif text-slate-800">创建文章</h1>
-        <p class="text-slate-600 mt-2">分享你的知识和见解</p>
+        <h1 class="text-3xl font-bold font-serif text-foreground">创建文章</h1>
+        <p class="text-muted-foreground mt-2">分享你的知识和见解</p>
       </div>
 
       <!-- 表单 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+      <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <el-form
           ref="formRef"
           :model="form"

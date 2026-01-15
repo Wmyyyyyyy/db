@@ -1,12 +1,18 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
-import 'element-plus/dist/index.css'
-import router from './router'
-import App from './App.vue'
 
 // 引入Tailwind CSS
 import './assets/styles/tailwind.css'
+
+// 引入主题样式（必须在 Element Plus 之前）
+import './styles/theme.css'
+
+// 引入 Element Plus 样式
+import 'element-plus/dist/index.css'
+
+// 引入 Element Plus 主题覆盖（必须在 Element Plus 样式之后）
+import './styles/element-overrides.css'
 
 // 引入懒加载指令
 import { lazyLoadDirective, lazyBgDirective } from './composables/useLazyLoad'
@@ -17,12 +23,22 @@ import { clickOutside } from './directives/clickOutside'
 // 引入认证插件
 import authPlugin from './plugins/auth'
 
+import router from './router'
+import App from './App.vue'
+
 const app = createApp(App)
 const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
-app.use(ElementPlus)
+
+// 配置 Element Plus 主题
+app.use(ElementPlus, {
+  // 使用禅意绿主题
+  size: 'default',
+  zIndex: 3000,
+})
+
 app.use(authPlugin)
 
 // 注册全局指令

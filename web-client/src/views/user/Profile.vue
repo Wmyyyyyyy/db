@@ -338,10 +338,6 @@ const handleUnfollow = async () => {
     followLoading.value = false
   }
 }
-  } finally {
-    followLoading.value = false
-  }
-}
 
 // 跳转到设置页面
 const goToSettings = () => {

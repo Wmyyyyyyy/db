@@ -92,7 +92,7 @@ const props = defineProps({
   // 名称自定义类名
   nameClass: {
     type: String,
-    default: 'text-slate-800'
+    default: 'text-foreground'
   },
   // 是否显示额外信息
   showExtra: {
@@ -133,7 +133,7 @@ const containerClass = computed(() => {
   
   // 可点击样式
   if (props.clickable) {
-    classes.push('cursor-pointer hover:bg-slate-50 transition-colors rounded-lg p-2')
+    classes.push('cursor-pointer hover:bg-muted transition-colors duration-300 rounded-lg p-2')
   }
   
   // 自定义类名

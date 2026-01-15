@@ -1,8 +1,8 @@
 <template>
-  <div class="blog-detail-page min-h-screen bg-slate-50 pt-20">
+  <div class="blog-detail-page min-h-screen bg-background pt-20">
     <!-- 加载状态 -->
     <div v-if="loading" class="flex justify-center items-center min-h-screen">
-      <el-icon class="is-loading text-4xl text-blue-500">
+      <el-icon class="is-loading text-4xl text-primary">
         <Loading />
       </el-icon>
     </div>
@@ -10,7 +10,7 @@
     <!-- 博客内容 -->
     <div v-else-if="blog" class="max-w-5xl mx-auto px-4 py-8">
       <!-- 文章头部 -->
-      <article class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-6">
+      <article class="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <!-- 封面图 -->
         <div v-if="blog.cover_image" class="aspect-[21/9] overflow-hidden">
           <img
@@ -23,7 +23,7 @@
         <!-- 文章信息 -->
         <div class="p-8 md:p-12">
           <!-- 标题 -->
-          <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold font-serif text-slate-800 mb-8 leading-tight">
+          <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold font-serif text-foreground mb-8 leading-tight">
             {{ blog.title }}
           </h1>
 
@@ -32,7 +32,7 @@
             :user="blog.author" 
             avatar-size="lg"
             avatar-bordered
-            border-color="slate-100"
+            border-color="border"
             name-size="lg"
             name-weight="semibold"
             gap="4"
@@ -41,14 +41,14 @@
             @click="goToUserProfile(blog.author?.id)"
           >
             <template #extra>
-              <div class="flex items-center gap-3 text-sm text-slate-500">
+              <div class="flex items-center gap-3 text-sm text-muted-foreground">
                 <span>{{ formatDate(blog.published_at || blog.created_at) }}</span>
-                <span class="text-slate-300">·</span>
+                <span class="text-border">·</span>
                 <span class="flex items-center gap-1">
                   <el-icon><View /></el-icon>
                   {{ blog.view_count || 0 }} 阅读
                 </span>
-                <span class="text-slate-300">·</span>
+                <span class="text-border">·</span>
                 <span class="flex items-center gap-1">
                   <el-icon><ChatDotRound /></el-icon>
                   {{ blog.comment_count || 0 }} 评论
@@ -62,7 +62,7 @@
             <span
               v-for="tag in blog.tags"
               :key="tag.id || tag.name || tag"
-              class="inline-flex items-center px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-sm font-medium hover:bg-blue-100 transition-colors cursor-pointer"
+              class="inline-flex items-center px-3 py-1.5 bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground transition-all duration-300 ease-in-out cursor-pointer transform hover:scale-105"
               @click="goToTagBlogs(tag.name || tag)"
             >
               {{ tag.name || tag }}
@@ -70,7 +70,7 @@
           </div>
 
           <!-- 操作按钮区域 -->
-          <div class="flex items-center justify-between pb-8 mb-8 border-b border-slate-200">
+          <div class="flex items-center justify-between pb-8 mb-8 border-b border-border">
             <div class="flex items-center gap-3">
               <el-button
                 :type="blog.is_collected ? 'primary' : 'default'"
@@ -120,27 +120,27 @@
           <!-- 专栏信息 -->
           <div
             v-if="blog.column || blog.column_name"
-            class="mt-8 p-4 bg-blue-50 rounded-lg border border-blue-100"
+            class="mt-8 p-4 bg-secondary rounded-lg border border-border transition-all duration-300 ease-in-out hover:shadow-md"
           >
             <div class="flex items-center gap-3">
-              <el-icon class="text-2xl text-blue-500"><Collection /></el-icon>
+              <el-icon class="text-2xl text-primary"><Collection /></el-icon>
               <div class="flex-1">
-                <div class="text-sm text-slate-600">本文收录于专栏</div>
+                <div class="text-sm text-muted-foreground">本文收录于专栏</div>
                 <div
-                  class="font-medium text-blue-600 cursor-pointer hover:text-blue-700 transition-colors"
+                  class="font-medium text-primary cursor-pointer hover:text-primary/90 transition-colors duration-300 ease-in-out"
                   @click="goToColumn(blog.column?.id || blog.column)"
                 >
                   {{ blog.column_name || blog.column?.name || '未知专栏' }}
                 </div>
               </div>
-              <el-icon class="text-slate-400"><ArrowRight /></el-icon>
+              <el-icon class="text-muted-foreground"><ArrowRight /></el-icon>
             </div>
           </div>
         </div>
       </article>
 
       <!-- 评论区 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+      <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <CommentList
           content-type="blog"
           :content-id="blog.id"
@@ -311,7 +311,7 @@ onMounted(() => {
 <style scoped>
 /* Prose样式 - 优化文章阅读体验 */
 .prose {
-  color: #1e293b;
+  color: var(--foreground);
   line-height: 1.8;
 }
 
@@ -321,11 +321,12 @@ onMounted(() => {
 .prose :deep(h4),
 .prose :deep(h5),
 .prose :deep(h6) {
-  font-family: 'Noto Serif SC', serif;
+  font-family: 'Noto Serif TC', serif;
   font-weight: 600;
   margin-top: 2em;
   margin-bottom: 1em;
   line-height: 1.4;
+  color: var(--foreground);
 }
 
 .prose :deep(h1) {
@@ -345,36 +346,39 @@ onMounted(() => {
 }
 
 .prose :deep(a) {
-  color: #3b82f6;
+  color: var(--primary);
   text-decoration: none;
+  transition: all 0.3s ease-in-out;
 }
 
 .prose :deep(a:hover) {
-  color: #2563eb;
+  opacity: 0.8;
   text-decoration: underline;
 }
 
 .prose :deep(img) {
   max-width: 100%;
   height: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   margin: 2em auto;
   display: block;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .prose :deep(code) {
-  background-color: #f1f5f9;
+  background-color: var(--muted);
+  color: var(--foreground);
   padding: 0.2em 0.4em;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 0.9em;
   font-family: 'Consolas', 'Monaco', monospace;
 }
 
 .prose :deep(pre) {
-  background-color: #1e293b;
-  color: #e2e8f0;
+  background-color: var(--foreground);
+  color: var(--card);
   padding: 1.5em;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow-x: auto;
   margin: 2em 0;
 }
@@ -386,11 +390,13 @@ onMounted(() => {
 }
 
 .prose :deep(blockquote) {
-  border-left: 4px solid #3b82f6;
-  padding-left: 1.5em;
+  border-left: 4px solid var(--primary);
+  padding: 1em 1.5em;
   margin: 2em 0;
-  color: #475569;
+  background-color: var(--muted);
+  color: var(--muted-foreground);
   font-style: italic;
+  border-radius: var(--radius-sm);
 }
 
 .prose :deep(ul),
@@ -407,17 +413,26 @@ onMounted(() => {
   width: 100%;
   border-collapse: collapse;
   margin: 2em 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .prose :deep(th),
 .prose :deep(td) {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   padding: 0.75em;
   text-align: left;
 }
 
 .prose :deep(th) {
-  background-color: #f8fafc;
+  background-color: var(--muted);
   font-weight: 600;
+  color: var(--foreground);
+}
+
+.prose :deep(hr) {
+  border: none;
+  border-top: 2px solid var(--border);
+  margin: 3em 0;
 }
 </style>

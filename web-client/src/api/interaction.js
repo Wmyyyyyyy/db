@@ -107,6 +107,17 @@ export const interactionApi = {
       method: 'delete',
     })
   },
+
+  /**
+   * 点赞评论（切换点赞状态）
+   * @param {number} commentId - 评论ID
+   */
+  likeComment(commentId) {
+    return request({
+      url: `/comments/${commentId}/like/`,
+      method: 'post',
+    })
+  },
 }
 
 /**

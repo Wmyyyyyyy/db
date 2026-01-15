@@ -1,14 +1,14 @@
 <template>
-  <div class="question-create-page min-h-screen bg-slate-50">
+  <div class="question-create-page min-h-screen bg-background">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- 页面标题 -->
       <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-slate-800 mb-2">提出问题</h1>
-        <p class="text-lg text-slate-600">清晰地描述你的问题，获得更好的答案</p>
+        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">提出问题</h1>
+        <p class="text-lg text-muted-foreground">清晰地描述你的问题，获得更好的答案</p>
       </div>
 
       <!-- 表单 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+      <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <el-form
           ref="formRef"
           :model="form"
@@ -78,9 +78,9 @@
       </div>
 
       <!-- 提示信息 -->
-      <div class="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-6">
-        <h3 class="text-lg font-semibold text-blue-800 mb-3">提问技巧</h3>
-        <ul class="space-y-2 text-blue-700">
+      <div class="mt-6 bg-secondary border border-border rounded-xl p-6 transition-shadow duration-300 ease-in-out hover:shadow-md">
+        <h3 class="text-lg font-semibold text-foreground mb-3">提问技巧</h3>
+        <ul class="space-y-2 text-muted-foreground">
           <li>• 使用清晰、具体的标题描述你的问题</li>
           <li>• 详细说明问题的背景和你已经尝试过的方法</li>
           <li>• 添加相关的标签，帮助其他人找到你的问题</li>
@@ -287,16 +287,16 @@ onUnmounted(() => {
 /* 自定义样式 */
 :deep(.el-form-item__label) {
   font-weight: 500;
-  color: #1e293b;
+  color: var(--color-foreground);
 }
 
 :deep(.vditor) {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 0.5rem;
 }
 
 :deep(.vditor-toolbar) {
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: var(--color-muted);
+  border-bottom: 1px solid var(--color-border);
 }
 </style>

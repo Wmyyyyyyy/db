@@ -3,8 +3,8 @@
     <div class="register-card">
       <!-- Logo and Title -->
       <div class="register-header">
-        <h1 class="font-serif text-4xl font-bold text-slate-800 mb-2">静心启慧</h1>
-        <p class="text-slate-600 text-base">加入我们，开启智慧之旅</p>
+        <h1 class="font-serif text-4xl font-bold text-foreground mb-2">静心启慧</h1>
+        <p class="text-muted-foreground text-base">加入我们，开启智慧之旅</p>
       </div>
 
       <!-- Register Form -->
@@ -73,8 +73,8 @@
 
       <!-- Login Link -->
       <div class="login-link">
-        <span class="text-slate-600">已有账号？</span>
-        <router-link to="/login" class="text-blue-500 hover:text-blue-600 ml-2">
+        <span class="text-muted-foreground">已有账号？</span>
+        <router-link to="/login" class="text-primary hover:text-primary/90 ml-2">
           立即登录
         </router-link>
       </div>
@@ -209,17 +209,24 @@ const handleRegister = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
   padding: 1rem;
 }
 
 .register-card {
   width: 100%;
   max-width: 420px;
-  background: white;
-  border-radius: 1rem;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  background: var(--card);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--border);
   padding: 3rem 2.5rem;
+  transition: all 0.3s ease-in-out;
+}
+
+.register-card:hover {
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
 }
 
 .register-header {
@@ -233,8 +240,15 @@ const handleRegister = async () => {
 
 .register-button {
   width: 100%;
+  height: 48px;
+  font-size: 1rem;
   font-weight: 500;
-  transition: all 0.2s;
+  transition: all 0.3s ease-in-out;
+}
+
+.register-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(90, 125, 110, 0.3);
 }
 
 .login-link {
@@ -242,7 +256,7 @@ const handleRegister = async () => {
   font-size: 0.875rem;
 }
 
-/* Responsive design */
+/* 响应式 */
 @media (max-width: 640px) {
   .register-card {
     padding: 2rem 1.5rem;
