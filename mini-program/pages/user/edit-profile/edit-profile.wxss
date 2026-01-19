@@ -1,0 +1,103 @@
+/* 编辑资料页面样式 */
+
+.edit-profile-page {
+  min-height: 100vh;
+  background-color: #fdfcf9;
+  padding-bottom: 120rpx;
+}
+
+/* 表单区块 */
+.form-section {
+  background-color: #ffffff;
+  margin-bottom: 24rpx;
+  padding: 32rpx;
+}
+
+.section-title {
+  font-size: 28rpx;
+  color: #2c2c2c;
+  font-weight: 600;
+  margin-bottom: 24rpx;
+}
+
+/* 头像区域 */
+.avatar-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32rpx 0;
+}
+
+.avatar {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 80rpx;
+  margin-bottom: 16rpx;
+}
+
+.avatar-tip {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+/* 输入框 */
+.input-wrapper {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  padding: 24rpx;
+  background-color: #f5f3ef;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #2c2c2c;
+}
+
+.char-count {
+  position: absolute;
+  right: 24rpx;
+  bottom: 24rpx;
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+/* 文本域 */
+.textarea-wrapper {
+  position: relative;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 200rpx;
+  padding: 24rpx;
+  background-color: #f5f3ef;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #2c2c2c;
+  line-height: 1.6;
+}
+
+/* 提交区域 */
+.submit-section {
+  padding: 48rpx 32rpx;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 24rpx;
+  background-color: #5a7d6e;
+  color: #ffffff;
+  border: none;
+  border-radius: 16rpx;
+  font-size: 32rpx;
+  text-align: center;
+}
+
+.submit-btn::after {
+  border: none;
+}
+
+.submit-btn[loading] {
+  opacity: 0.6;
+}

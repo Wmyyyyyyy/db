@@ -1,0 +1,111 @@
+/* 登录页面样式 */
+.login-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #fdfcf9 0%, #f5f3ef 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60rpx 40rpx;
+}
+
+/* Logo和标题区域 */
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 120rpx;
+}
+
+.logo {
+  width: 160rpx;
+  height: 160rpx;
+  margin-bottom: 40rpx;
+}
+
+.title {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  font-family: 'Noto Serif TC', serif;
+  margin-bottom: 16rpx;
+}
+
+.subtitle {
+  font-size: 28rpx;
+  color: #6a6a5a;
+  font-family: 'Noto Serif TC', serif;
+}
+
+/* 登录按钮区域 */
+.login-section {
+  width: 100%;
+  margin-bottom: 60rpx;
+}
+
+.login-btn {
+  width: 100%;
+  height: 96rpx;
+  background: #5a7d6e;
+  color: #ffffff;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  font-weight: 500;
+  border: none;
+  box-shadow: 0 8rpx 24rpx rgba(90, 125, 110, 0.2);
+  transition: all 0.3s ease;
+}
+
+.login-btn::after {
+  border: none;
+}
+
+.login-btn .icon {
+  font-size: 40rpx;
+  margin-right: 16rpx;
+}
+
+.login-btn[loading] {
+  opacity: 0.7;
+}
+
+/* 用户协议 */
+.agreement {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 40rpx;
+}
+
+.agreement-label {
+  display: flex;
+  align-items: center;
+}
+
+.agreement-text {
+  font-size: 24rpx;
+  color: #6a6a5a;
+  margin-left: 12rpx;
+}
+
+.agreement-text .link {
+  color: #5a7d6e;
+  text-decoration: underline;
+}
+
+/* 提示信息 */
+.tips {
+  width: 100%;
+  padding: 24rpx;
+  background: rgba(217, 122, 106, 0.1);
+  border-radius: 12rpx;
+  text-align: center;
+}
+
+.error-text {
+  font-size: 24rpx;
+  color: #d97a6a;
+}

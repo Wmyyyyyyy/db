@@ -1,0 +1,26 @@
+<!--components/blog-card/blog-card.wxml-->
+<view class="blog-card" bindtap="handleTap">
+  <!-- 作者信息 -->
+  <view class="card-header">
+    <image class="avatar" src="{{blog.author.avatar_url}}" mode="aspectFill" />
+    <view class="author-info">
+      <text class="username">{{blog.author.username}}</text>
+      <text class="time">{{blog.created_at}}</text>
+    </view>
+  </view>
+  
+  <!-- 博客内容 -->
+  <view class="card-body">
+    <text class="title">{{blog.title}}</text>
+    <text class="summary" wx:if="{{blog.summary}}">{{blog.summary}}</text>
+  </view>
+  
+  <!-- 统计信息 -->
+  <view class="card-footer">
+    <view class="stats">
+      <text class="stat-item">👁️ {{blog.view_count}}</text>
+      <text class="stat-item">❤️ {{blog.like_count}}</text>
+      <text class="stat-item">💬 {{blog.comment_count}}</text>
+    </view>
+  </view>
+</view>

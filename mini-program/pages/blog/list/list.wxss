@@ -1,1 +1,59 @@
 /* pages/blog/list/list.wxss */
+
+.blog-list-page {
+  min-height: 100vh;
+  background-color: #fdfcf9;
+  padding: 24rpx;
+}
+
+.blog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+/* 加载状态 */
+.loading,
+.load-more,
+.no-more {
+  padding: 40rpx;
+  text-align: center;
+  color: #6a6a5a;
+  font-size: 28rpx;
+}
+
+.load-more {
+  padding: 20rpx;
+}
+
+.no-more {
+  color: #9a9a8a;
+  font-size: 24rpx;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 40rpx;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 32rpx;
+}
+
+.empty-text {
+  font-size: 32rpx;
+  color: #4a4a3a;
+  margin-bottom: 16rpx;
+}
+
+.empty-hint {
+  font-size: 28rpx;
+  color: #9a9a8a;
+}
+

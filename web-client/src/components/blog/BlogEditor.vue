@@ -239,7 +239,11 @@ const initEditor = () => {
                 fullUrl = imageUrl
               } else {
                 // 图片在后端服务器，从API_BASE_URL提取基础URL
-                const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
+                const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
+                if (!apiBaseUrl) {
+                  console.error('VITE_API_BASE_URL is not configured. Please check your environment variables.')
+                  return
+                }
                 const backendUrl = apiBaseUrl.replace(/\/api\/v1$/, '')
                 fullUrl = `${backendUrl}${imageUrl}`
               }

@@ -4,10 +4,17 @@ import { useAuthStore } from '@/stores/auth'
 import router from '@/router'
 
 // 创建 axios 实例
+// 动态获取当前页面的访问根地址（如 http://62.234.12.156 或 http://benevolence.com.cn）
+const currentOrigin = window.location.origin;
+
+// 动态拼接 API 基础地址（自动匹配当前访问来源）
+const API_BASE_URL = `${currentOrigin}/api/`;
+
+// 创建 axios 实例
 const service = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
-  timeout: 10000,
-})
+  baseURL: API_BASE_URL,
+  timeout: 5000
+});
 
 // 请求拦截器
 service.interceptors.request.use(

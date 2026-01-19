@@ -1,12 +1,72 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/auth/login/login",
+    "pages/auth/bind/bind",
+    "pages/search/search",
     "pages/blog/list/list",
-    "pages/blog/detail/detail",
-    "pages/qa/list/list",
-    "pages/qa/detail/detail",
-    "pages/user/profile/profile"
+    "pages/notification/list/list",
+    "pages/user/profile/profile",
+    "pages/user/settings/settings"
   ],
+  "subPackages": [
+    {
+      "root": "subpages/blog",
+      "name": "blog",
+      "pages": [
+        "detail/detail",
+        "edit/edit"
+      ]
+    },
+    {
+      "root": "subpages/qa",
+      "name": "qa",
+      "pages": [
+        "list/list",
+        "detail/detail"
+      ]
+    },
+    {
+      "root": "subpages/column",
+      "name": "column",
+      "pages": [
+        "list/list",
+        "detail/detail"
+      ]
+    },
+    {
+      "root": "subpages/dynamic",
+      "name": "dynamic",
+      "pages": [
+        "list/list",
+        "detail/detail",
+        "publish/publish"
+      ]
+    },
+    {
+      "root": "subpages/user",
+      "name": "user",
+      "pages": [
+        "edit-profile/edit-profile",
+        "following/following",
+        "followers/followers"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": ["blog"]
+    },
+    "pages/blog/list/list": {
+      "network": "all",
+      "packages": ["blog"]
+    },
+    "pages/user/profile/profile": {
+      "network": "all",
+      "packages": ["user"]
+    }
+  },
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#fff",
@@ -14,9 +74,9 @@
     "navigationBarTextStyle": "black"
   },
   "tabBar": {
-    "color": "#7A7E83",
-    "selectedColor": "#3cc51f",
-    "borderStyle": "black",
+    "color": "#6a6a5a",
+    "selectedColor": "#5a7d6e",
+    "borderStyle": "white",
     "backgroundColor": "#ffffff",
     "list": [
       {
@@ -32,10 +92,10 @@
         "text": "博客"
       },
       {
-        "pagePath": "pages/qa/list/list",
-        "iconPath": "assets/icons/qa.png",
-        "selectedIconPath": "assets/icons/qa-active.png",
-        "text": "问答"
+        "pagePath": "pages/notification/list/list",
+        "iconPath": "assets/icons/notification.png",
+        "selectedIconPath": "assets/icons/notification-active.png",
+        "text": "通知"
       },
       {
         "pagePath": "pages/user/profile/profile",
@@ -46,5 +106,6 @@
     ]
   },
   "style": "v2",
-  "sitemapLocation": "sitemap.json"
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
 }

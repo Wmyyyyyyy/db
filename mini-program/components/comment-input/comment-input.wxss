@@ -1,0 +1,122 @@
+/* 评论输入框组件样式 */
+
+.comment-input-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0);
+  transition: background 0.3s ease;
+  pointer-events: none;
+}
+
+.mask.show {
+  background: rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+}
+
+.comment-input-container {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  border-radius: 20rpx 20rpx 0 0;
+  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.1);
+  transform: translateY(100%);
+  transition: transform 0.3s ease;
+  pointer-events: none;
+}
+
+.comment-input-container.show {
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.reply-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 32rpx;
+  background: #f5f3ef;
+  border-bottom: 1rpx solid #e8e5dd;
+}
+
+.tip-text {
+  font-size: 28rpx;
+  color: #5a7d6e;
+}
+
+.close-icon {
+  width: 32rpx;
+  height: 32rpx;
+  cursor: pointer;
+}
+
+.close-icon:active {
+  opacity: 0.7;
+}
+
+.input-area {
+  padding: 32rpx;
+}
+
+.input {
+  width: 100%;
+  min-height: 120rpx;
+  max-height: 300rpx;
+  padding: 24rpx;
+  background: #f5f3ef;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: #2c2c2c;
+  box-sizing: border-box;
+}
+
+.input-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24rpx;
+}
+
+.char-count {
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+.submit-btn {
+  padding: 16rpx 48rpx;
+  background: #e8e5dd;
+  color: #9a9a8a;
+  border-radius: 32rpx;
+  font-size: 28rpx;
+  border: none;
+  transition: all 0.3s ease;
+}
+
+.submit-btn.active {
+  background: #5a7d6e;
+  color: #ffffff;
+}
+
+.submit-btn:active {
+  opacity: 0.8;
+  transform: scale(0.98);
+}
+
+.submit-btn[disabled] {
+  opacity: 0.6;
+}

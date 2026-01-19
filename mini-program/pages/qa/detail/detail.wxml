@@ -1,4 +1,118 @@
 <!--pages/qa/detail/detail.wxml-->
-<view class="container">
-  <text>问答详情</text>
+<view class="qa-detail-page">
+  <view wx:if="{{loading}}" class="loading-container">
+    <text>加载中...</text>
+  </view>
+
+  <view wx:else class="detail-content">
+    <!-- 问题信息 -->
+    <view class="question-section">
+      <!-- 标题 -->
+      <view class="question-title">{{question.title}}</view>
+      
+      <!-- 作者信息 -->
+      <view class="question-meta" bindtap="viewAuthor">
+        <image class="avatar" src="{{question.author.avatar_url}}" mode="aspectFill" />
+        <view class="meta-info">
+          <text class="username">{{question.author.display_name || question.author.username}}</text>
+          <text class="time">{{question.created_at}}</text>
+        </view>
+        <view class="status {{question.has_accepted_answer ? 'solved' : 'open'}}">
+          {{question.has_accepted_answer ? '已解决' : '待解决'}}
+        </view>
+      </view>
+      
+      <!-- 问题内容 -->
+      <view class="question-content">
+        <text>{{question.content_markdown}}</text>
+      </view>
+      
+      <!-- 标签 -->
+      <view wx:if="{{question.tags && question.tags.length > 0}}" class="question-tags">
+        <view wx:for="{{question.tags}}" wx:key="id" class="tag">
+          {{item.name}}
+        </view>
+      </view>
+      
+      <!-- 统计信息 -->
+      <view class="question-stats">
+        <text class="stat-item">👁️ {{question.view_count || 0}} 浏览</text>
+        <text class="stat-item">💬 {{question.answer_count || 0}} 回答</text>
+      </view>
+    </view>
+
+    <!-- 回答列表 -->
+    <view class="answers-section">
+      <view class="section-header">
+        <text class="section-title">{{answersTotal}} 个回答</text>
+      </view>
+      
+      <view wx:if="{{answers.length > 0}}" class="answers-list">
+        <view wx:for="{{answers}}" wx:key="id" class="answer-item">
+          <!-- 回答作者 -->
+          <view class="answer-author">
+            <image class="avatar" src="{{item.author.avatar_url}}" mode="aspectFill" />
+            <view class="author-info">
+              <text class="username">{{item.author.display_name || item.author.username}}</text>
+              <text class="time">{{item.created_at}}</text>
+            </view>
+            <view wx:if="{{item.is_accepted}}" class="accepted-badge">
+              ✓ 已采纳
+            </view>
+            <button
+              wx:elif="{{isQuestionAuthor && !question.has_accepted_answer}}"
+              class="btn-accept"
+              data-answer-id="{{item.id}}"
+              bindtap="handleAcceptAnswer"
+            >
+              采纳
+            </button>
+          </view>
+          
+          <!-- 回答内容 -->
+          <view class="answer-content">
+            <text>{{item.content_markdown}}</text>
+          </view>
+          
+          <!-- 回答互动 -->
+          <view class="answer-actions">
+            <text class="action-item">💬 {{item.comment_count || 0}}</text>
+          </view>
+        </view>
+        
+        <!-- 加载更多 -->
+        <view wx:if="{{answersLoading}}" class="loading">
+          <text>加载中...</text>
+        </view>
+        
+        <view wx:if="{{!answersHasMore && answers.length > 0}}" class="no-more">
+          <text>没有更多回答了</text>
+        </view>
+      </view>
+      
+      <view wx:else class="empty-answers">
+        <text class="empty-icon">💬</text>
+        <text class="empty-text">暂无回答，快来抢沙发吧</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部互动栏 -->
+  <view class="bottom-bar">
+    <view class="interaction-buttons">
+      <button class="btn-interaction {{isLiked ? 'active' : ''}}" bindtap="handleLike">
+        <text class="icon">{{isLiked ? '❤️' : '🤍'}}</text>
+        <text class="count">{{likeCount}}</text>
+      </button>
+      
+      <button class="btn-interaction {{isCollected ? 'active' : ''}}" bindtap="handleCollect">
+        <text class="icon">{{isCollected ? '⭐' : '☆'}}</text>
+        <text class="count">{{collectCount}}</text>
+      </button>
+    </view>
+    
+    <button class="btn-answer" bindtap="goToAnswer">
+      写回答
+    </button>
+  </view>
 </view>

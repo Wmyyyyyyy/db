@@ -1,0 +1,63 @@
+<!--pages/qa/answer/answer.wxml-->
+<view class="answer-page">
+  <view wx:if="{{loading}}" class="loading-container">
+    <text>加载中...</text>
+  </view>
+
+  <view wx:else class="content-container">
+    <!-- 问题信息 -->
+    <view class="question-info">
+      <view class="question-title">{{question.title}}</view>
+      <view class="question-meta">
+        <text class="meta-item">👁️ {{question.view_count || 0}} 浏览</text>
+        <text class="meta-item">💬 {{question.answer_count || 0}} 回答</text>
+      </view>
+    </view>
+
+    <!-- 回答编辑器 -->
+    <view class="editor-container">
+      <view class="form-label">
+        <text class="label-text">你的回答</text>
+        <text class="label-required">*</text>
+      </view>
+      <textarea
+        class="editor-textarea {{errors.content ? 'error' : ''}}"
+        placeholder="请输入你的回答，分享你的知识和经验（至少10字）"
+        value="{{content}}"
+        maxlength="10000"
+        auto-height
+        bindinput="onContentInput"
+      />
+      <view wx:if="{{errors.content}}" class="error-message">
+        {{errors.content}}
+      </view>
+      <view class="char-count">
+        {{content.length}}/10000
+      </view>
+    </view>
+
+    <!-- 提示信息 -->
+    <view class="tips">
+      <view class="tips-title">💡 回答建议</view>
+      <view class="tips-item">• 回答要准确、详细，有理有据</view>
+      <view class="tips-item">• 可以分享个人经验和见解</view>
+      <view class="tips-item">• 使用礼貌用语，尊重提问者</view>
+      <view class="tips-item">• 避免灌水和无意义的回答</view>
+    </view>
+  </view>
+
+  <!-- 底部按钮 -->
+  <view class="bottom-bar">
+    <button class="btn-cancel" bindtap="handleCancel">
+      取消
+    </button>
+    <button
+      class="btn-submit"
+      bindtap="handleSubmit"
+      disabled="{{submitting}}"
+      loading="{{submitting}}"
+    >
+      {{submitting ? '提交中...' : '发布回答'}}
+    </button>
+  </view>
+</view>

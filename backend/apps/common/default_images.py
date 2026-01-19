@@ -73,7 +73,8 @@ class DefaultImageManager:
             str: 图片完整URL
         """
         if not image_path:
-            image_path = cls.get_random_column_image()
+            # 临时方案：如果专栏图片不存在，使用头像图片
+            image_path = cls.get_random_avatar()
         
         # 如果是相对路径，添加MEDIA_URL前缀
         if not image_path.startswith('http'):

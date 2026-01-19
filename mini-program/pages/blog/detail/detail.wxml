@@ -1,4 +1,71 @@
 <!--pages/blog/detail/detail.wxml-->
-<view class="container">
-  <text>博客详情</text>
+<view class="blog-detail-page">
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 博客内容 -->
+  <view class="blog-content" wx:if="{{!loading && blog}}">
+    <!-- 标题 -->
+    <view class="blog-header">
+      <text class="blog-title">{{blog.title}}</text>
+      <!-- 作者操作按钮 -->
+      <view class="author-actions" wx:if="{{isAuthor}}">
+        <button class="action-menu-btn" bindtap="showActionMenu">
+          <text>⋯</text>
+        </button>
+      </view>
+    </view>
+
+    <!-- 作者信息 -->
+    <view class="blog-meta">
+      <view class="author-info">
+        <image class="avatar" src="{{blog.author.avatar_url}}" mode="aspectFill" />
+        <view class="author-details">
+          <text class="author-name">{{blog.author.username}}</text>
+          <text class="publish-time">{{blog.created_at}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 标签 -->
+    <view class="tags" wx:if="{{blog.tags && blog.tags.length > 0}}">
+      <view class="tag" wx:for="{{blog.tags}}" wx:key="id">
+        <text>{{item.name}}</text>
+      </view>
+    </view>
+
+    <!-- 内容 -->
+    <view class="blog-body">
+      <!-- 使用rich-text渲染HTML内容 -->
+      <!-- 注意：实际项目中建议使用towxml来渲染Markdown -->
+      <rich-text nodes="{{blog.content_html}}" />
+    </view>
+
+    <!-- 统计信息 -->
+    <view class="blog-stats">
+      <text class="stat-item">阅读 {{blog.view_count}}</text>
+      <text class="stat-item">点赞 {{likeCount}}</text>
+      <text class="stat-item">收藏 {{collectCount}}</text>
+      <text class="stat-item">评论 {{commentCount}}</text>
+    </view>
+  </view>
+
+  <!-- 底部互动栏 -->
+  <view class="interaction-bar" wx:if="{{!loading && blog}}">
+    <button class="interaction-btn {{isLiked ? 'active' : ''}}" bindtap="handleLike">
+      <text class="icon">{{isLiked ? '❤️' : '🤍'}}</text>
+      <text class="text">{{likeCount}}</text>
+    </button>
+    <button class="interaction-btn {{isCollected ? 'active' : ''}}" bindtap="handleCollect">
+      <text class="icon">{{isCollected ? '⭐' : '☆'}}</text>
+      <text class="text">{{collectCount}}</text>
+    </button>
+    <button class="interaction-btn" bindtap="handleComment">
+      <text class="icon">💬</text>
+      <text class="text">{{commentCount}}</text>
+    </button>
+  </view>
 </view>
+

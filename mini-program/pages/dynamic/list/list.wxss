@@ -1,0 +1,104 @@
+.dynamic-list-page {
+  min-height: 100vh;
+  background: #fdfcf9;
+}
+
+/* Tab栏 */
+.tabs {
+  display: flex;
+  background: #ffffff;
+  padding: 0 24rpx;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 2rpx 8rpx rgba(90, 125, 110, 0.05);
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 32rpx 0;
+  font-size: 32rpx;
+  color: #6a6a5a;
+  position: relative;
+  transition: all 0.3s;
+}
+
+.tab.active {
+  color: #5a7d6e;
+  font-weight: 500;
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60rpx;
+  height: 4rpx;
+  background: #5a7d6e;
+  border-radius: 2rpx;
+}
+
+/* 滚动区域 */
+.scroll-view {
+  height: calc(100vh - 96rpx);
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 200rpx 48rpx;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 32rpx;
+  opacity: 0.5;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #6a6a5a;
+}
+
+/* 加载状态 */
+.loading {
+  text-align: center;
+  padding: 48rpx;
+  font-size: 28rpx;
+  color: #6a6a5a;
+}
+
+.no-more {
+  text-align: center;
+  padding: 48rpx;
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+/* 发布按钮 */
+.fab {
+  position: fixed;
+  right: 48rpx;
+  bottom: 48rpx;
+  width: 112rpx;
+  height: 112rpx;
+  background: #5a7d6e;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(90, 125, 110, 0.3);
+  z-index: 100;
+}
+
+.fab-icon {
+  font-size: 72rpx;
+  color: #ffffff;
+  line-height: 1;
+}

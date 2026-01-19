@@ -1,0 +1,99 @@
+"""
+微信登录工具类
+"""
+import requests
+import logging
+from django.conf import settings
+
+logger = logging.getLogger(__name__)
+
+
+class WechatAuthError(Exception):
+    """微信认证错误"""
+    pass
+
+
+class WechatAuth:
+    """微信认证工具类"""
+    
+    # 小程序登录接口
+    MINIPROGRAM_LOGIN_URL = 'https://api.weixin.qq.com/sns/jscode2session'
+    
+    @classmethod
+    def get_session_info(cls, code):
+        """
+        通过code获取session信息
+        
+        Args:
+            code: 小程序登录凭证
+            
+        Returns:
+            dict: {
+                'openid': 'xxx',
+                'session_key': 'xxx',
+                'unionid': 'xxx'  # 可选
+            }
+            
+        Raises:
+            WechatAuthError: 认证失败
+        """
+        try:
+            response = requests.get(cls.MINIPROGRAM_LOGIN_URL, params={
+                'appid': settings.WECHAT_MINIPROGRAM_APPID,
+                'secret': settings.WECHAT_MINIPROGRAM_SECRET,
+                'js_code': code,
+                'grant_type': 'authorization_code'
+            }, timeout=10)
+            
+            data = response.json()
+            
+            # 检查错误
+            if 'errcode' in data and data['errcode'] != 0:
+                error_msg = data.get('errmsg', '未知错误')
+                logger.error(f'微信登录失败: {error_msg}')
+                raise WechatAuthError(f'微信登录失败: {error_msg}')
+            
+            return {
+                'openid': data.get('openid'),
+                'session_key': data.get('session_key'),
+                'unionid': data.get('unionid')
+            }
+            
+        except requests.RequestException as e:
+            logger.error(f'微信API请求失败: {str(e)}')
+            raise WechatAuthError('微信服务暂时不可用')
+    
+    @classmethod
+    def decrypt_user_info(cls, encrypted_data, iv, session_key):
+        """
+        解密用户信息
+        
+        Args:
+            encrypted_data: 加密数据
+            iv: 初始向量
+            session_key: 会话密钥
+            
+        Returns:
+            dict: 用户信息
+        """
+        from Crypto.Cipher import AES
+        import base64
+        import json
+        
+        try:
+            session_key = base64.b64decode(session_key)
+            encrypted_data = base64.b64decode(encrypted_data)
+            iv = base64.b64decode(iv)
+            
+            cipher = AES.new(session_key, AES.MODE_CBC, iv)
+            decrypted = cipher.decrypt(encrypted_data)
+            
+            # 去除padding
+            decrypted = decrypted[:-decrypted[-1]]
+            
+            user_info = json.loads(decrypted.decode('utf-8'))
+            return user_info
+            
+        except Exception as e:
+            logger.error(f'解密用户信息失败: {str(e)}')
+            raise WechatAuthError('解密用户信息失败')

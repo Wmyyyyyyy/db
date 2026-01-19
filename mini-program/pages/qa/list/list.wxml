@@ -1,4 +1,46 @@
 <!--pages/qa/list/list.wxml-->
-<view class="container">
-  <text>问答列表</text>
+<view class="qa-list-page">
+  <!-- 筛选Tab -->
+  <view class="filter-tabs">
+    <view
+      wx:for="{{filterTabs}}"
+      wx:key="key"
+      class="tab-item {{filterStatus === item.key ? 'active' : ''}}"
+      data-status="{{item.key}}"
+      bindtap="switchFilter"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <!-- 问题列表 -->
+  <view class="question-list">
+    <question-card
+      wx:for="{{questions}}"
+      wx:key="id"
+      question="{{item}}"
+    />
+    
+    <!-- 加载状态 -->
+    <view wx:if="{{loading}}" class="loading">
+      <text>加载中...</text>
+    </view>
+    
+    <!-- 没有更多 -->
+    <view wx:if="{{!hasMore && questions.length > 0}}" class="no-more">
+      <text>没有更多了</text>
+    </view>
+    
+    <!-- 空状态 -->
+    <view wx:if="{{!loading && questions.length === 0}}" class="empty">
+      <text class="empty-icon">📝</text>
+      <text class="empty-text">暂无问题</text>
+      <button class="btn-ask" bindtap="goToAsk">我要提问</button>
+    </view>
+  </view>
+
+  <!-- 悬浮提问按钮 -->
+  <view class="fab" bindtap="goToAsk">
+    <text class="fab-icon">+</text>
+  </view>
 </view>

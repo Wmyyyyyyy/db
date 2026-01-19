@@ -1,8 +1,73 @@
 <!--pages/index/index.wxml-->
 <view class="container">
-  <view class="header">
-    <text class="title">社区博客系统</text>
-    <text class="subtitle">欢迎使用</text>
+  <!-- Tab切换 -->
+  <view class="tabs">
+    <view 
+      class="tab-item {{activeTab === 'recommend' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="recommend"
+    >
+      推荐
+    </view>
+    <view 
+      class="tab-item {{activeTab === 'following' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="following"
+    >
+      关注
+    </view>
+    <view 
+      class="tab-item {{activeTab === 'latest' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="latest"
+    >
+      最新
+    </view>
   </view>
-  <!-- 首页内容将在任务50中实现 -->
+
+  <!-- 内容列表 -->
+  <scroll-view 
+    class="content-list"
+    scroll-y
+    bindscrolltolower="onReachBottom"
+    refresher-enabled="{{true}}"
+    refresher-triggered="{{refreshing}}"
+    bindrefresherrefresh="onPullDownRefresh"
+  >
+    <!-- 加载中 -->
+    <view wx:if="{{loading && items.length === 0}}" class="loading">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 内容列表 -->
+    <view wx:else>
+      <block wx:for="{{items}}" wx:key="id">
+        <!-- 博客卡片 -->
+        <blog-card wx:if="{{item.content_type === 'blog'}}" blog="{{item}}" />
+        
+        <!-- 问答卡片 -->
+        <question-card wx:elif="{{item.content_type === 'question'}}" question="{{item}}" />
+        
+        <!-- 专栏卡片 -->
+        <column-card wx:elif="{{item.content_type === 'column'}}" column="{{item}}" />
+      </block>
+
+      <!-- 加载更多 -->
+      <view wx:if="{{loading && items.length > 0}}" class="loading-more">
+        <text>加载中...</text>
+      </view>
+
+      <!-- 没有更多 -->
+      <view wx:if="{{!hasMore && items.length > 0}}" class="no-more">
+        <text>没有更多了</text>
+      </view>
+
+      <!-- 空状态 -->
+      <view wx:if="{{!loading && items.length === 0}}" class="empty">
+        <text class="empty-icon">📭</text>
+        <text class="empty-text">{{emptyText}}</text>
+        <button wx:if="{{showRetry}}" class="retry-btn" bindtap="handleRetry">重试</button>
+      </view>
+    </view>
+  </scroll-view>
 </view>

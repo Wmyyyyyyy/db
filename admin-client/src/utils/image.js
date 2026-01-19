@@ -25,7 +25,13 @@ export function getImageUrl(imageUrl, defaultImage = null) {
   }
   
   // 如果是相对路径，拼接后端地址
-  const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+  // 注意：后端返回的 /media/ 路径不需要加 /api/v1 前缀
+  const baseURL = import.meta.env.VITE_API_BASE_URL
+  
+  if (!baseURL) {
+    console.error('VITE_API_BASE_URL is not configured. Please check your environment variables.')
+    return defaultImage || getDefaultAvatar()
+  }
   
   // 移除 API base URL 中的 /api/v1 部分（如果存在）
   const serverURL = baseURL.replace(/\/api\/v1\/?$/, '')

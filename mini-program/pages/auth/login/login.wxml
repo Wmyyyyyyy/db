@@ -1,0 +1,42 @@
+<!-- 登录页面 -->
+<view class="login-page">
+  <!-- Logo和标题 -->
+  <view class="header">
+    <image class="logo" src="/assets/images/logo.png" mode="aspectFit" />
+    <text class="title">静心启慧</text>
+    <text class="subtitle">心有所静，慧有所启</text>
+  </view>
+
+  <!-- 登录按钮 -->
+  <view class="login-section">
+    <button 
+      class="login-btn" 
+      open-type="getUserInfo"
+      bindgetuserinfo="handleWechatLogin"
+      loading="{{loading}}"
+    >
+      <text class="icon">📱</text>
+      <text>微信一键登录</text>
+    </button>
+  </view>
+
+  <!-- 用户协议 -->
+  <view class="agreement">
+    <checkbox-group bindchange="onAgreementChange">
+      <label class="agreement-label">
+        <checkbox value="agree" checked="{{agreed}}" />
+        <text class="agreement-text">
+          同意
+          <text class="link" bindtap="showPrivacy">《隐私政策》</text>
+          和
+          <text class="link" bindtap="showTerms">《用户协议》</text>
+        </text>
+      </label>
+    </checkbox-group>
+  </view>
+
+  <!-- 提示信息 -->
+  <view class="tips" wx:if="{{errorMessage}}">
+    <text class="error-text">{{errorMessage}}</text>
+  </view>
+</view>

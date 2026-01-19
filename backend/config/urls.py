@@ -5,12 +5,26 @@ URL configuration for community blog system
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import JsonResponse
 
 # 导入各个应用的URL配置
 from apps.users.views import RegisterView, LoginView, LogoutView, RefreshTokenView
 from apps.admin_panel import urls as admin_urls
 
+
+def health_check(request):
+    """健康检查端点"""
+    return JsonResponse({
+        'status': 'healthy',
+        'service': 'backend',
+        'version': '1.0.0'
+    })
+
+
 urlpatterns = [
+    # 健康检查端点
+    path('health/', health_check, name='health_check'),
+    
     # API v1 - 认证相关（独立的认证端点）
     path('api/v1/auth/register/', RegisterView.as_view(), name='register'),
     path('api/v1/auth/login/', LoginView.as_view(), name='login'),

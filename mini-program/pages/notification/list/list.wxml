@@ -1,0 +1,112 @@
+<!--通知中心页面-->
+<view class="notification-page">
+  <!-- 页面标题 -->
+  <view class="page-header">
+    <text class="page-title">通知中心</text>
+    <view class="header-actions">
+      <text 
+        class="action-btn" 
+        wx:if="{{unreadCount > 0}}"
+        bindtap="handleMarkAllAsRead"
+      >
+        全部已读
+      </text>
+    </view>
+  </view>
+
+  <!-- Tab切换 -->
+  <view class="tabs">
+    <view 
+      wx:for="{{tabs}}" 
+      wx:key="key"
+      class="tab-item {{activeTab === item.key ? 'active' : ''}}"
+      data-tab="{{item.key}}"
+      bindtap="switchTab"
+    >
+      <text class="tab-label">{{item.label}}</text>
+      <view wx:if="{{activeTab === item.key}}" class="tab-indicator"></view>
+    </view>
+  </view>
+
+  <!-- 通知列表 -->
+  <view class="notification-list">
+    <view 
+      wx:for="{{notifications}}" 
+      wx:key="id"
+      class="notification-item {{item.status === 'unread' ? 'unread' : ''}}"
+      data-notification="{{item}}"
+      bindtap="handleNotificationTap"
+    >
+      <!-- 未读标记 -->
+      <view wx:if="{{item.status === 'unread'}}" class="unread-dot"></view>
+      
+      <!-- 通知图标 -->
+      <view class="notification-icon">
+        <text class="icon-emoji">{{getNotificationIcon(item.notification_type)}}</text>
+      </view>
+      
+      <!-- 通知内容 -->
+      <view class="notification-content">
+        <!-- 发送者信息 -->
+        <view wx:if="{{item.sender}}" class="sender-info">
+          <image 
+            class="sender-avatar" 
+            src="{{item.sender.avatar_url}}" 
+            mode="aspectFill"
+          />
+          <text class="sender-name">{{item.sender.username}}</text>
+        </view>
+        
+        <!-- 通知标题 -->
+        <view class="notification-title">{{item.title}}</view>
+        
+        <!-- 通知内容 -->
+        <view class="notification-text">{{item.content}}</view>
+        
+        <!-- 时间 -->
+        <view class="notification-time">{{item.formatted_time}}</view>
+      </view>
+      
+      <!-- 右箭头 -->
+      <view class="notification-arrow">
+        <text class="arrow-icon">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 没有更多 -->
+  <view wx:if="{{!hasMore && notifications.length > 0}}" class="no-more">
+    <text>没有更多了</text>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:if="{{isEmpty && !loading}}" class="empty-state">
+    <text class="empty-icon">📭</text>
+    <text class="empty-text">暂无通知</text>
+  </view>
+</view>
+
+<wxs module="utils">
+  var getNotificationIcon = function(type) {
+    var iconMap = {
+      'like': '❤️',
+      'comment': '💬',
+      'reply': '↩️',
+      'answer': '✍️',
+      'follow': '👤',
+      'subscribe': '📢',
+      'system': '🔔',
+      'audit': '✅'
+    }
+    return iconMap[type] || '📬'
+  }
+  
+  module.exports = {
+    getNotificationIcon: getNotificationIcon
+  }
+</wxs>

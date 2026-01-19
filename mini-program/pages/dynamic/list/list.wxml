@@ -1,0 +1,59 @@
+<view class="dynamic-list-page">
+  <!-- 顶部Tab -->
+  <view class="tabs">
+    <view
+      class="tab {{activeTab === 'all' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="all"
+    >
+      全部
+    </view>
+    <view
+      class="tab {{activeTab === 'following' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="following"
+    >
+      关注
+    </view>
+  </view>
+
+  <!-- 动态列表 -->
+  <scroll-view
+    class="scroll-view"
+    scroll-y
+    refresher-enabled
+    refresher-triggered="{{refreshing}}"
+    bindrefresherrefresh="onRefresh"
+    bindscrolltolower="onLoadMore"
+  >
+    <view wx:if="{{dynamics.length > 0}}">
+      <dynamic-card
+        wx:for="{{dynamics}}"
+        wx:key="id"
+        dynamic="{{item}}"
+        bind:delete="handleDynamicDelete"
+      />
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{!loading && dynamics.length === 0}}" class="empty-state">
+      <text class="empty-icon">📝</text>
+      <text class="empty-text">{{activeTab === 'following' ? '关注的人还没有发布动态' : '暂无动态'}}</text>
+    </view>
+
+    <!-- 加载状态 -->
+    <view wx:if="{{loading}}" class="loading">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 没有更多 -->
+    <view wx:if="{{!hasMore && dynamics.length > 0}}" class="no-more">
+      <text>没有更多了</text>
+    </view>
+  </scroll-view>
+
+  <!-- 发布按钮 -->
+  <view class="fab" bindtap="handlePublish">
+    <text class="fab-icon">+</text>
+  </view>
+</view>

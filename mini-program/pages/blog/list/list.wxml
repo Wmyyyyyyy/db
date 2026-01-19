@@ -1,4 +1,32 @@
 <!--pages/blog/list/list.wxml-->
-<view class="container">
-  <text>博客列表</text>
+<view class="blog-list-page">
+  <!-- 博客列表 -->
+  <view class="blog-list" wx:if="{{!isEmpty}}">
+    <block wx:for="{{blogs}}" wx:key="id">
+      <blog-card blog="{{item}}" />
+    </block>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading && blogs.length === 0}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{loading && blogs.length > 0}}">
+    <text>加载更多...</text>
+  </view>
+
+  <!-- 没有更多 -->
+  <view class="no-more" wx:if="{{!hasMore && blogs.length > 0}}">
+    <text>没有更多了</text>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{isEmpty && !loading}}">
+    <text class="empty-icon">📝</text>
+    <text class="empty-text">暂无博客</text>
+    <text class="empty-hint">下拉刷新试试</text>
+  </view>
 </view>
+

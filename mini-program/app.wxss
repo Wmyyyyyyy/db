@@ -1,15 +1,345 @@
 /**app.wxss**/
+/**
+ * 全局样式
+ * 遵循静心启慧UI设计规范
+ */
+
+/* ==================== 页面基础样式 ==================== */
+page {
+  /* 背景色：温暖米白 */
+  background-color: #fdfcf9;
+  /* 字体：思源黑体 */
+  font-family: "Noto Sans SC", -apple-system-font, "Helvetica Neue", Helvetica, sans-serif;
+  /* 主要文字色：墨色 */
+  color: #2c2c2c;
+  /* 标准字号 */
+  font-size: 32rpx;
+  line-height: 1.8;
+}
+
+/* ==================== 容器样式 ==================== */
 .container {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 200rpx 0;
+  min-height: 100vh;
   box-sizing: border-box;
 }
 
-page {
-  background-color: #f5f5f5;
-  font-family: -apple-system-font, "Helvetica Neue", Helvetica, sans-serif;
+.page-container {
+  padding: 32rpx;
+  box-sizing: border-box;
+}
+
+/* ==================== 色彩系统 ==================== */
+/* 主色调 - 禅意绿 */
+.color-primary {
+  color: #5a7d6e;
+}
+
+.bg-primary {
+  background-color: #5a7d6e;
+}
+
+/* 背景色 */
+.bg-background {
+  background-color: #fdfcf9;
+}
+
+.bg-card {
+  background-color: #ffffff;
+}
+
+.bg-secondary {
+  background-color: #e8f1ed;
+}
+
+.bg-muted {
+  background-color: #f5f3ef;
+}
+
+/* 文字色 */
+.text-foreground {
+  color: #2c2c2c;
+}
+
+.text-muted {
+  color: #6a6a5a;
+}
+
+.text-light {
+  color: #9a9a8a;
+}
+
+/* ==================== 字体系统 ==================== */
+/* 标题字体 - 思源宋体 */
+.font-serif {
+  font-family: "Noto Serif SC", serif;
+}
+
+/* 正文字体 - 思源黑体 */
+.font-sans {
+  font-family: "Noto Sans SC", sans-serif;
+}
+
+/* 字号层级 */
+.text-xs {
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.text-sm {
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.text-base {
+  font-size: 32rpx;
+  line-height: 1.8;
+}
+
+.text-lg {
+  font-size: 36rpx;
+  line-height: 1.8;
+}
+
+.text-xl {
+  font-size: 40rpx;
+  line-height: 1.5;
+}
+
+.text-2xl {
+  font-size: 48rpx;
+  line-height: 1.4;
+}
+
+.text-3xl {
+  font-size: 60rpx;
+  line-height: 1.3;
+}
+
+/* 字重 */
+.font-light {
+  font-weight: 300;
+}
+
+.font-normal {
+  font-weight: 400;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+/* ==================== 间距系统 ==================== */
+.space-xs {
+  margin: 8rpx;
+}
+
+.space-sm {
+  margin: 16rpx;
+}
+
+.space-md {
+  margin: 24rpx;
+}
+
+.space-lg {
+  margin: 32rpx;
+}
+
+.space-xl {
+  margin: 48rpx;
+}
+
+/* 内边距 */
+.p-xs {
+  padding: 8rpx;
+}
+
+.p-sm {
+  padding: 16rpx;
+}
+
+.p-md {
+  padding: 24rpx;
+}
+
+.p-lg {
+  padding: 32rpx;
+}
+
+.p-xl {
+  padding: 48rpx;
+}
+
+/* ==================== 卡片样式 ==================== */
+.card {
+  background-color: #ffffff;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  margin: 24rpx;
+  box-shadow: 0 4rpx 12rpx rgba(90, 125, 110, 0.08);
+  transition: all 0.3s ease-in-out;
+}
+
+.card-hover {
+  box-shadow: 0 8rpx 24rpx rgba(90, 125, 110, 0.15);
+  transform: translateY(-4rpx);
+}
+
+/* ==================== 按钮样式 ==================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24rpx 48rpx;
+  border-radius: 16rpx;
+  font-size: 32rpx;
+  font-weight: 500;
+  transition: all 0.3s ease-in-out;
+  border: none;
+}
+
+.btn-primary {
+  background-color: #5a7d6e;
+  color: #ffffff;
+}
+
+.btn-primary:active {
+  background-color: #3a5d4e;
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: #5a7d6e;
+  border: 2rpx solid #5a7d6e;
+}
+
+.btn-secondary:active {
+  background-color: #e8f1ed;
+  transform: scale(0.98);
+}
+
+.btn-text {
+  background-color: transparent;
+  color: #5a7d6e;
+}
+
+.btn-text:active {
+  opacity: 0.7;
+}
+
+/* 按钮尺寸 */
+.btn-sm {
+  padding: 16rpx 32rpx;
+  font-size: 28rpx;
+}
+
+.btn-lg {
+  padding: 32rpx 64rpx;
+  font-size: 36rpx;
+}
+
+/* ==================== 标签样式 ==================== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 8rpx 24rpx;
+  border-radius: 32rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+  background-color: #e8f1ed;
+  color: #5a7d6e;
+}
+
+/* ==================== 分隔线 ==================== */
+.divider {
+  height: 1rpx;
+  background-color: rgba(90, 125, 110, 0.15);
+  margin: 32rpx 0;
+}
+
+/* ==================== 加载状态 ==================== */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64rpx;
+  color: #6a6a5a;
+  font-size: 28rpx;
+}
+
+/* ==================== 空状态 ==================== */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 128rpx 32rpx;
+  color: #9a9a8a;
+  font-size: 28rpx;
+}
+
+.empty-icon {
+  font-size: 128rpx;
+  margin-bottom: 32rpx;
+  opacity: 0.3;
+}
+
+/* ==================== 工具类 ==================== */
+.flex {
+  display: flex;
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ellipsis-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ellipsis-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

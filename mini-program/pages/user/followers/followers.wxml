@@ -1,0 +1,32 @@
+<!--粉丝列表-->
+<view class="followers-page">
+  <view class="user-list">
+    <view 
+      wx:for="{{users}}" 
+      wx:key="id" 
+      class="user-item"
+      bindtap="goToProfile"
+      data-id="{{item.id}}"
+    >
+      <image class="avatar" src="{{item.avatar_url || '/assets/images/default-avatar.png'}}" mode="aspectFill" />
+      <view class="user-info">
+        <view class="username">{{item.nickname || item.username}}</view>
+        <view class="bio">{{item.bio || '这个人很懒，什么都没写'}}</view>
+      </view>
+      <button 
+        class="follow-btn {{item.is_following ? 'following' : ''}}"
+        data-id="{{item.id}}"
+        data-following="{{item.is_following}}"
+        catchtap="handleFollow"
+      >
+        {{item.is_following ? '已关注' : '关注'}}
+      </button>
+    </view>
+  </view>
+  
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+  <view wx:if="{{!hasMore && users.length > 0}}" class="no-more">没有更多了</view>
+  <view wx:if="{{!loading && users.length === 0}}" class="empty">
+    <text>暂无粉丝</text>
+  </view>
+</view>

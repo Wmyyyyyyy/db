@@ -1,0 +1,92 @@
+/* 粉丝列表样式 */
+
+.followers-page {
+  min-height: 100vh;
+  background-color: #fdfcf9;
+}
+
+.user-list {
+  background-color: #ffffff;
+}
+
+.user-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 32rpx;
+  border-bottom: 1rpx solid #f5f3ef;
+}
+
+.user-item:last-child {
+  border-bottom: none;
+}
+
+.avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 40rpx;
+  margin-right: 24rpx;
+  flex-shrink: 0;
+}
+
+.user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.username {
+  font-size: 28rpx;
+  color: #2c2c2c;
+  font-weight: 600;
+  margin-bottom: 8rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bio {
+  font-size: 24rpx;
+  color: #6a6a5a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.follow-btn {
+  padding: 12rpx 32rpx;
+  background-color: #5a7d6e;
+  color: #ffffff;
+  border: none;
+  border-radius: 32rpx;
+  font-size: 24rpx;
+  margin-left: 16rpx;
+}
+
+.follow-btn::after {
+  border: none;
+}
+
+.follow-btn.following {
+  background-color: #e8f1ed;
+  color: #5a7d6e;
+}
+
+.loading {
+  text-align: center;
+  padding: 32rpx;
+  font-size: 28rpx;
+  color: #6a6a5a;
+}
+
+.no-more {
+  text-align: center;
+  padding: 32rpx;
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+.empty {
+  text-align: center;
+  padding: 120rpx 32rpx;
+  font-size: 28rpx;
+  color: #9a9a8a;
+}

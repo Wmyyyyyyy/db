@@ -1,0 +1,70 @@
+<!--pages/qa/ask/ask.wxml-->
+<view class="ask-page">
+  <view class="form-container">
+    <!-- 标题输入 -->
+    <view class="form-group">
+      <view class="form-label">
+        <text class="label-text">问题标题</text>
+        <text class="label-required">*</text>
+      </view>
+      <input
+        class="form-input {{errors.title ? 'error' : ''}}"
+        placeholder="请输入问题标题（5-200字）"
+        value="{{title}}"
+        maxlength="200"
+        bindinput="onTitleInput"
+      />
+      <view wx:if="{{errors.title}}" class="error-message">
+        {{errors.title}}
+      </view>
+      <view class="char-count">
+        {{title.length}}/200
+      </view>
+    </view>
+
+    <!-- 内容输入 -->
+    <view class="form-group">
+      <view class="form-label">
+        <text class="label-text">问题描述</text>
+        <text class="label-required">*</text>
+      </view>
+      <textarea
+        class="form-textarea {{errors.content ? 'error' : ''}}"
+        placeholder="请详细描述你的问题，以便获得更好的回答（至少10字）"
+        value="{{content}}"
+        maxlength="5000"
+        auto-height
+        bindinput="onContentInput"
+      />
+      <view wx:if="{{errors.content}}" class="error-message">
+        {{errors.content}}
+      </view>
+      <view class="char-count">
+        {{content.length}}/5000
+      </view>
+    </view>
+
+    <!-- 提示信息 -->
+    <view class="tips">
+      <view class="tips-title">💡 提问技巧</view>
+      <view class="tips-item">• 标题简洁明了，概括问题核心</view>
+      <view class="tips-item">• 描述详细具体，包含必要背景信息</view>
+      <view class="tips-item">• 使用礼貌用语，尊重回答者</view>
+    </view>
+  </view>
+
+  <!-- 底部按钮 -->
+  <view class="bottom-bar">
+    <button class="btn-cancel" bindtap="handleCancel">
+      取消
+    </button>
+    <button
+      class="btn-submit"
+      bindtap="handleSubmit"
+      disabled="{{submitting}}"
+      loading="{{submitting}}"
+    >
+      {{submitting ? '提交中...' : '发布问题'}}
+    </button>
+  </view>
+</view>

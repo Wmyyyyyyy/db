@@ -1,0 +1,50 @@
+<!--
+  评论输入框组件
+-->
+<view class="comment-input-wrapper">
+  <!-- 遮罩层 -->
+  <view 
+    class="mask {{show ? 'show' : ''}}" 
+    bindtap="handleClose"
+    catchtouchmove="preventMove"
+  ></view>
+
+  <!-- 输入框容器 -->
+  <view class="comment-input-container {{show ? 'show' : ''}}">
+    <!-- 回复提示 -->
+    <view class="reply-tip" wx:if="{{replyTo}}">
+      <text class="tip-text">回复 @{{replyTo}}</text>
+      <image 
+        class="close-icon" 
+        src="/assets/icons/close.png" 
+        mode="aspectFit"
+        bindtap="handleCancelReply"
+      />
+    </view>
+
+    <!-- 输入区域 -->
+    <view class="input-area">
+      <textarea
+        class="input"
+        placeholder="{{placeholder}}"
+        value="{{content}}"
+        bindinput="handleInput"
+        focus="{{show}}"
+        auto-height
+        maxlength="500"
+        show-confirm-bar="{{false}}"
+      />
+      
+      <view class="input-footer">
+        <text class="char-count">{{content.length}}/500</text>
+        <button 
+          class="submit-btn {{content.trim() ? 'active' : ''}}" 
+          bindtap="handleSubmit"
+          disabled="{{!content.trim() || submitting}}"
+        >
+          {{submitting ? '发送中...' : '发送'}}
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

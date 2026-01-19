@@ -1,0 +1,76 @@
+<!--设置页面-->
+<view class="settings-page">
+  <!-- 账号信息 -->
+  <view class="section">
+    <view class="section-title">账号信息</view>
+    <view class="setting-item" bindtap="goToEditProfile">
+      <view class="item-left">
+        <image class="avatar" src="{{userInfo.avatar_url || '/assets/images/default-avatar.png'}}" mode="aspectFill" />
+        <view class="item-info">
+          <view class="item-label">头像和资料</view>
+          <view class="item-value">{{userInfo.nickname || userInfo.username}}</view>
+        </view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    
+    <view class="setting-item">
+      <view class="item-left">
+        <view class="item-label">用户名</view>
+      </view>
+      <view class="item-value">{{userInfo.username}}</view>
+    </view>
+    
+    <view class="setting-item">
+      <view class="item-left">
+        <view class="item-label">注册时间</view>
+      </view>
+      <view class="item-value">{{formatDate(userInfo.created_at)}}</view>
+    </view>
+  </view>
+  
+  <!-- 绑定状态 -->
+  <view class="section">
+    <view class="section-title">账号绑定</view>
+    <view class="setting-item">
+      <view class="item-left">
+        <view class="item-label">微信绑定</view>
+      </view>
+      <view class="item-value">
+        <text class="status-badge {{userInfo.wechat_openid ? 'bound' : 'unbound'}}">
+          {{userInfo.wechat_openid ? '已绑定' : '未绑定'}}
+        </text>
+      </view>
+    </view>
+    
+    <view wx:if="{{!userInfo.wechat_openid}}" class="setting-item" bindtap="goToBind">
+      <view class="item-left">
+        <view class="item-label">绑定已有账号</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+  </view>
+  
+  <!-- 其他设置 -->
+  <view class="section">
+    <view class="section-title">其他</view>
+    <view class="setting-item" bindtap="clearCache">
+      <view class="item-left">
+        <view class="item-label">清除缓存</view>
+      </view>
+      <view class="item-value">{{cacheSize}}</view>
+    </view>
+    
+    <view class="setting-item" bindtap="showAbout">
+      <view class="item-left">
+        <view class="item-label">关于我们</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+  </view>
+  
+  <!-- 退出登录 -->
+  <view class="logout-section">
+    <button class="logout-btn" bindtap="handleLogout">退出登录</button>
+  </view>
+</view>

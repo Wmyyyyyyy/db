@@ -1,0 +1,91 @@
+<view class="dynamic-detail-page">
+  <scroll-view class="scroll-view" scroll-y>
+    <!-- 动态内容 -->
+    <view wx:if="{{dynamic}}" class="dynamic-content">
+      <!-- 用户信息 -->
+      <view class="user-header">
+        <image class="avatar" src="{{dynamic.user.avatar_url}}" mode="aspectFill" bindtap="handleUserTap" />
+        <view class="user-info">
+          <text class="username" bindtap="handleUserTap">{{dynamic.user.display_name || dynamic.user.username}}</text>
+          <text class="time">{{dynamic.created_at}}</text>
+        </view>
+        <!-- 删除按钮（仅作者可见） -->
+        <view wx:if="{{isAuthor}}" class="delete-btn" bindtap="handleDelete">
+          <text class="icon">×</text>
+        </view>
+      </view>
+
+      <!-- 动态正文 -->
+      <view class="content-body">
+        <text class="content-text">{{dynamic.content}}</text>
+        
+        <!-- 图片网格 -->
+        <view wx:if="{{dynamic.images && dynamic.images.length > 0}}" class="images-grid {{dynamic.images.length === 1 ? 'single' : ''}}">
+          <image
+            wx:for="{{dynamic.images}}"
+            wx:key="index"
+            class="image-item"
+            src="{{item}}"
+            mode="aspectFill"
+            bindtap="handlePreviewImage"
+            data-index="{{index}}"
+          />
+        </view>
+
+        <!-- 关联内容 -->
+        <view wx:if="{{dynamic.content_object_data}}" class="related-content" bindtap="handleRelatedContent">
+          <view wx:if="{{dynamic.type === 'blog'}}" class="related-blog">
+            <text class="related-title">📝 {{dynamic.content_object_data.title}}</text>
+            <text class="related-summary">{{dynamic.content_object_data.summary}}</text>
+          </view>
+          <view wx:elif="{{dynamic.type === 'question'}}" class="related-question">
+            <text class="related-title">❓ {{dynamic.content_object_data.title}}</text>
+          </view>
+          <view wx:elif="{{dynamic.type === 'follow'}}" class="related-user">
+            <text class="related-title">关注了 @{{dynamic.content_object_data.username}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 互动栏 -->
+      <view class="interaction-bar">
+        <view class="interaction-item" bindtap="handleLike">
+          <text class="icon {{dynamic.is_liked ? 'liked' : ''}}">{{dynamic.is_liked ? '❤️' : '🤍'}}</text>
+          <text class="count">{{dynamic.like_count}}</text>
+        </view>
+        <view class="interaction-item">
+          <text class="icon">💬</text>
+          <text class="count">{{dynamic.comment_count}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 评论列表 -->
+    <view class="comments-section">
+      <view class="section-title">
+        <text>评论 ({{dynamic.comment_count || 0}})</text>
+      </view>
+      
+      <view wx:if="{{comments.length > 0}}">
+        <comment-list
+          comments="{{comments}}"
+          bind:delete="handleCommentDelete"
+        />
+      </view>
+
+      <view wx:if="{{!loadingComments && comments.length === 0}}" class="empty-comments">
+        <text>暂无评论，快来抢沙发吧~</text>
+      </view>
+
+      <view wx:if="{{loadingComments}}" class="loading">
+        <text>加载中...</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 评论输入框 -->
+  <comment-input
+    placeholder="说点什么..."
+    bind:submit="handleCommentSubmit"
+  />
+</view>

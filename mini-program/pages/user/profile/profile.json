@@ -1,3 +1,9 @@
 {
-  "navigationBarTitleText": "个人中心"
+  "navigationBarTitleText": "个人主页",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "blog-card": "/components/blog-card/blog-card",
+    "question-card": "/components/question-card/question-card",
+    "dynamic-card": "/components/dynamic-card/dynamic-card"
+  }
 }

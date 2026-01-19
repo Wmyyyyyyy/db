@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "动态",
+  "usingComponents": {
+    "dynamic-card": "/components/dynamic-card/dynamic-card"
+  },
+  "enablePullDownRefresh": false
+}

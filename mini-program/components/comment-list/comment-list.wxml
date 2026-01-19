@@ -1,0 +1,78 @@
+<!--
+  评论列表组件
+-->
+<view class="comment-list">
+  <!-- 评论标题 -->
+  <view class="comment-header">
+    <text class="title">评论 ({{total}})</text>
+  </view>
+
+  <!-- 评论列表 -->
+  <view class="comments" wx:if="{{comments.length > 0}}">
+    <view 
+      class="comment-item" 
+      wx:for="{{comments}}" 
+      wx:key="id"
+    >
+      <!-- 用户头像 -->
+      <image 
+        class="avatar" 
+        src="{{item.author.avatar_url}}" 
+        mode="aspectFill"
+      />
+      
+      <view class="comment-content">
+        <!-- 用户名和时间 -->
+        <view class="comment-meta">
+          <text class="username">{{item.author.username}}</text>
+          <text class="time">{{item.created_at}}</text>
+        </view>
+        
+        <!-- 评论内容 -->
+        <text class="content">{{item.content}}</text>
+        
+        <!-- 评论操作 -->
+        <view class="comment-actions">
+          <view class="action-item" bindtap="handleLikeComment" data-id="{{item.id}}" data-liked="{{item.is_liked}}">
+            <image 
+              class="action-icon" 
+              src="{{item.is_liked ? '/assets/icons/heart-filled.png' : '/assets/icons/heart.png'}}"
+              mode="aspectFit"
+            />
+            <text class="action-text {{item.is_liked ? 'active' : ''}}">{{item.like_count}}</text>
+          </view>
+          
+          <view class="action-item" bindtap="handleReply" data-id="{{item.id}}" data-username="{{item.author.username}}">
+            <image 
+              class="action-icon" 
+              src="/assets/icons/reply.png"
+              mode="aspectFit"
+            />
+            <text class="action-text">回复</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:if="{{!loading && comments.length === 0}}">
+    <image class="empty-icon" src="/assets/icons/empty-comment.png" mode="aspectFit" />
+    <text class="empty-text">暂无评论，快来抢沙发吧~</text>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 加载更多 -->
+  <view class="load-more" wx:if="{{hasMore && !loading}}" bindtap="handleLoadMore">
+    <text>加载更多</text>
+  </view>
+
+  <!-- 没有更多 -->
+  <view class="no-more" wx:if="{{!hasMore && comments.length > 0}}">
+    <text>没有更多了</text>
+  </view>
+</view>

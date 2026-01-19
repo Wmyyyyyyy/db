@@ -1,1 +1,280 @@
 /* pages/qa/detail/detail.wxss */
+
+.qa-detail-page {
+  min-height: 100vh;
+  background: #fdfcf9;
+  padding-bottom: 120rpx;
+}
+
+/* 加载状态 */
+.loading-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+  color: #6a6a5a;
+  font-size: 28rpx;
+}
+
+/* 问题区域 */
+.question-section {
+  background: #ffffff;
+  padding: 32rpx;
+  margin-bottom: 16rpx;
+}
+
+.question-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  line-height: 1.5;
+  margin-bottom: 24rpx;
+}
+
+.question-meta {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.avatar {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 36rpx;
+  margin-right: 16rpx;
+}
+
+.meta-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.username {
+  font-size: 28rpx;
+  color: #2c2c2c;
+  font-weight: 500;
+  margin-bottom: 4rpx;
+}
+
+.time {
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+.status {
+  padding: 8rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+}
+
+.status.open {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.status.solved {
+  background: #e8f5ed;
+  color: #5a9d7a;
+}
+
+.question-content {
+  font-size: 30rpx;
+  color: #2c2c2c;
+  line-height: 1.8;
+  margin-bottom: 24rpx;
+}
+
+.question-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.tag {
+  padding: 8rpx 16rpx;
+  background: #e8f1ed;
+  color: #5a7d6e;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+}
+
+.question-stats {
+  display: flex;
+  gap: 32rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid #f0ede5;
+}
+
+.stat-item {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+/* 回答区域 */
+.answers-section {
+  background: #ffffff;
+  padding: 32rpx;
+}
+
+.section-header {
+  margin-bottom: 24rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+}
+
+.answers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 32rpx;
+}
+
+.answer-item {
+  padding-bottom: 32rpx;
+  border-bottom: 1rpx solid #f0ede5;
+}
+
+.answer-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.answer-author {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.author-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.accepted-badge {
+  padding: 6rpx 12rpx;
+  background: #5a9d7a;
+  color: #ffffff;
+  border-radius: 6rpx;
+  font-size: 22rpx;
+}
+
+.btn-accept {
+  padding: 6rpx 16rpx;
+  background: #5a7d6e;
+  color: #ffffff;
+  border-radius: 6rpx;
+  font-size: 22rpx;
+  border: none;
+  line-height: 1;
+}
+
+.answer-content {
+  font-size: 28rpx;
+  color: #2c2c2c;
+  line-height: 1.8;
+  margin-bottom: 16rpx;
+}
+
+.answer-actions {
+  display: flex;
+  gap: 24rpx;
+}
+
+.action-item {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+/* 空状态 */
+.empty-answers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 0;
+}
+
+.empty-icon {
+  font-size: 96rpx;
+  margin-bottom: 16rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #6a6a5a;
+}
+
+/* 加载状态 */
+.loading {
+  text-align: center;
+  padding: 32rpx 0;
+  color: #6a6a5a;
+  font-size: 28rpx;
+}
+
+.no-more {
+  text-align: center;
+  padding: 32rpx 0;
+  color: #9a9a8a;
+  font-size: 24rpx;
+}
+
+/* 底部互动栏 */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  padding: 16rpx 24rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  box-shadow: 0 -2rpx 8rpx rgba(90, 125, 110, 0.06);
+  z-index: 100;
+}
+
+.interaction-buttons {
+  display: flex;
+  gap: 16rpx;
+}
+
+.btn-interaction {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 16rpx 24rpx;
+  background: #f5f3ef;
+  border-radius: 48rpx;
+  border: none;
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+.btn-interaction.active {
+  background: #e8f1ed;
+  color: #5a7d6e;
+}
+
+.btn-interaction .icon {
+  font-size: 32rpx;
+}
+
+.btn-interaction .count {
+  font-size: 24rpx;
+}
+
+.btn-answer {
+  flex: 1;
+  background: #5a7d6e;
+  color: #ffffff;
+  border-radius: 48rpx;
+  padding: 20rpx 0;
+  font-size: 28rpx;
+  border: none;
+}

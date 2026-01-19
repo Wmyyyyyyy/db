@@ -1,0 +1,21 @@
+<view class="lazy-image-container" style="width: {{width}}; height: {{height}};">
+  <image
+    wx:if="{{loaded}}"
+    class="lazy-image {{imageClass}}"
+    src="{{currentSrc}}"
+    mode="{{mode}}"
+    lazy-load="{{true}}"
+    bindload="onImageLoad"
+    binderror="onImageError"
+    bindtap="onImageTap"
+  />
+  <image
+    wx:else
+    class="lazy-image-placeholder {{imageClass}}"
+    src="{{placeholder}}"
+    mode="{{mode}}"
+  />
+  <view wx:if="{{loading}}" class="lazy-image-loading">
+    <text class="loading-text">加载中...</text>
+  </view>
+</view>
