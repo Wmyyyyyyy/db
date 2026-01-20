@@ -2,7 +2,14 @@
 <view class="blog-card" bindtap="handleTap">
   <!-- 作者信息 -->
   <view class="card-header">
-    <image class="avatar" src="{{blog.author.avatar_url}}" mode="aspectFill" />
+    <image 
+      class="avatar" 
+      src="{{authorAvatarUrl}}" 
+      mode="aspectFill"
+      lazy-load="{{true}}"
+      show-menu-by-longpress="{{false}}"
+      binderror="handleImageError"
+    />
     <view class="author-info">
       <text class="username">{{blog.author.username}}</text>
       <text class="time">{{blog.created_at}}</text>
@@ -18,9 +25,23 @@
   <!-- 统计信息 -->
   <view class="card-footer">
     <view class="stats">
-      <text class="stat-item">👁️ {{blog.view_count}}</text>
-      <text class="stat-item">❤️ {{blog.like_count}}</text>
-      <text class="stat-item">💬 {{blog.comment_count}}</text>
+      <view class="stat-item">
+        <text class="stat-icon">👁️</text>
+        <text class="stat-number">{{blog.view_count}}</text>
+      </view>
+      <view class="stat-item">
+        <image 
+          class="stat-icon-img" 
+          src="/assets/icons/heart.png" 
+          mode="aspectFit"
+          lazy-load="{{true}}"
+        />
+        <text class="stat-number">{{blog.like_count}}</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-icon">💬</text>
+        <text class="stat-number">{{blog.comment_count}}</text>
+      </view>
     </view>
   </view>
 </view>

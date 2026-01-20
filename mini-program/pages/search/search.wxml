@@ -189,7 +189,7 @@
           data-id="{{item.id}}"
           bindtap="navigateToDetail"
         >
-          <image class="user-avatar" src="{{item.avatar_url}}" mode="aspectFill" />
+          <image class="user-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
           <view class="user-info">
             <view class="user-name">{{item.username}}</view>
             <view class="user-bio">{{item.bio || '这个人很懒，什么都没写'}}</view>
@@ -267,7 +267,7 @@
           data-id="{{item.id}}"
           bindtap="navigateToDetail"
         >
-          <image class="user-avatar" src="{{item.avatar_url}}" mode="aspectFill" />
+          <image class="user-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
           <view class="user-info">
             <view class="user-name">{{item.username}}</view>
             <view class="user-bio">{{item.bio || '这个人很懒，什么都没写'}}</view>

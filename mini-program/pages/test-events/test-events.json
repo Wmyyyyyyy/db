@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "事件测试",
+  "usingComponents": {
+    "tag-scroller": "/components/tag-scroller/tag-scroller"
+  }
+}

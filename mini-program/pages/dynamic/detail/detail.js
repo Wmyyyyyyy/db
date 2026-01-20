@@ -2,11 +2,13 @@ const { getDynamicDetail, likeDynamic, deleteDynamic, commentDynamic, getDynamic
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
 const { isLoggedIn, getCurrentUser } = require('../../../utils/auth')
 const { formatRelativeTime } = require('../../../utils/format')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   data: {
     dynamicId: null,
     dynamic: null,
+    userAvatarUrl: '',
     comments: [],
     isAuthor: false,
     loadingComments: false
@@ -42,6 +44,7 @@ Page({
 
         this.setData({
           dynamic,
+          userAvatarUrl: getUserAvatarUrl(dynamic.user),
           isAuthor
         })
       } else {

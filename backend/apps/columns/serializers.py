@@ -81,7 +81,15 @@ class ColumnDetailSerializer(serializers.ModelSerializer):
     def get_is_subscribed(self, obj):
         """获取是否已订阅"""
         request = self.context.get('request')
-        if request and request.user and request.user.is_authenticated:
+        # 安全地检查用户认证状态
+        is_authenticated = (
+            request and 
+            hasattr(request, 'user') and 
+            request.user and 
+            request.user.is_authenticated
+        )
+        
+        if is_authenticated:
             from apps.interactions.models import ColumnSubscription
             return ColumnSubscription.objects.filter(
                 user=request.user,

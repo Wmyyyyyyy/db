@@ -32,6 +32,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/sessions',
+    name: 'Sessions',
+    component: () => import('@/views/user/Sessions.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/my-blogs',
     name: 'MyBlogs',
     component: () => import('@/views/user/MyBlogs.vue'),

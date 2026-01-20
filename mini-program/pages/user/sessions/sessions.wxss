@@ -1,0 +1,164 @@
+/* pages/user/sessions/sessions.wxss */
+.sessions-page {
+  min-height: 100vh;
+  background-color: #fdfcf9;
+  padding-bottom: 120rpx;
+}
+
+/* 顶部说明 */
+.header-info {
+  padding: 40rpx 32rpx;
+  background-color: #ffffff;
+  margin-bottom: 24rpx;
+}
+
+.info-text {
+  font-size: 26rpx;
+  color: #6a6a5a;
+  line-height: 1.6;
+}
+
+/* 会话列表 */
+.sessions-list {
+  background-color: #ffffff;
+}
+
+.session-item {
+  display: flex;
+  align-items: center;
+  padding: 32rpx;
+  border-bottom: 1rpx solid #f5f3ef;
+  transition: background-color 0.3s ease;
+}
+
+.session-item:last-child {
+  border-bottom: none;
+}
+
+.session-item.current {
+  background-color: #e8f1ed;
+}
+
+.session-icon {
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f3ef;
+  border-radius: 40rpx;
+  margin-right: 24rpx;
+}
+
+.session-icon .icon {
+  font-size: 48rpx;
+}
+
+.session-info {
+  flex: 1;
+}
+
+.device-name {
+  font-size: 30rpx;
+  color: #2c2c2c;
+  font-weight: 500;
+  margin-bottom: 12rpx;
+  display: flex;
+  align-items: center;
+}
+
+.current-badge {
+  display: inline-block;
+  padding: 4rpx 12rpx;
+  background-color: #5a7d6e;
+  color: #ffffff;
+  font-size: 20rpx;
+  border-radius: 8rpx;
+  margin-left: 12rpx;
+}
+
+.session-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.detail-item {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+.session-action {
+  margin-left: 16rpx;
+}
+
+.revoke-btn {
+  padding: 12rpx 24rpx;
+  background-color: #ffffff;
+  color: #d97a6a;
+  border: 1rpx solid #d97a6a;
+  border-radius: 8rpx;
+  font-size: 24rpx;
+}
+
+.revoke-btn::after {
+  border: none;
+}
+
+/* 空状态 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 40rpx;
+  background-color: #ffffff;
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 24rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #9a9a8a;
+}
+
+/* 加载中 */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 80rpx 40rpx;
+  background-color: #ffffff;
+  font-size: 28rpx;
+  color: #6a6a5a;
+}
+
+/* 底部操作 */
+.footer-actions {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 24rpx 32rpx;
+  background-color: #ffffff;
+  border-top: 1rpx solid #f5f3ef;
+  box-shadow: 0 -4rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.revoke-all-btn {
+  width: 100%;
+  padding: 24rpx;
+  background-color: #ffffff;
+  color: #d97a6a;
+  border: 1rpx solid #d97a6a;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.revoke-all-btn::after {
+  border: none;
+}

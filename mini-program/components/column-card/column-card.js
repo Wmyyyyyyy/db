@@ -2,6 +2,8 @@
  * 专栏卡片组件
  */
 
+const { getUserAvatarUrl } = require('../../utils/image')
+
 Component({
   /**
    * 组件属性
@@ -10,7 +12,14 @@ Component({
     // 专栏数据
     column: {
       type: Object,
-      value: {}
+      value: {},
+      observer: function(newVal) {
+        if (newVal && newVal.author) {
+          this.setData({
+            authorAvatarUrl: getUserAvatarUrl(newVal.author)
+          })
+        }
+      }
     }
   },
 
@@ -18,6 +27,7 @@ Component({
    * 组件数据
    */
   data: {
+    authorAvatarUrl: ''
   },
 
   /**

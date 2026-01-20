@@ -50,11 +50,12 @@ function updateUserInfo(data) {
 function uploadAvatar(filePath) {
   return new Promise((resolve, reject) => {
     const token = wx.getStorageSync('token')
+    const app = getApp()
     
     wx.uploadFile({
-      url: `${getApp().globalData.apiBaseUrl}/users/me/avatar/`,
+      url: `${app.globalData.apiBaseUrl}/users/me/avatar/`,
       filePath: filePath,
-      name: 'avatar',
+      name: 'file',  // 后端接收的字段名是 'file'
       header: {
         'Authorization': token ? `Bearer ${token}` : ''
       },
@@ -63,10 +64,12 @@ function uploadAvatar(filePath) {
           const data = JSON.parse(res.data)
           resolve(data)
         } catch (error) {
+          console.error('解析响应失败:', error)
           reject(error)
         }
       },
       fail: (err) => {
+        console.error('上传失败:', err)
         reject(err)
       }
     })

@@ -5,7 +5,7 @@
     <view class="section-title">账号信息</view>
     <view class="setting-item" bindtap="goToEditProfile">
       <view class="item-left">
-        <image class="avatar" src="{{userInfo.avatar_url || '/assets/images/default-avatar.png'}}" mode="aspectFill" />
+        <image class="avatar" src="{{userAvatarUrl}}" mode="aspectFill" lazy-load="{{true}}" />
         <view class="item-info">
           <view class="item-label">头像和资料</view>
           <view class="item-value">{{userInfo.nickname || userInfo.username}}</view>
@@ -21,6 +21,13 @@
       <view class="item-value">{{userInfo.username}}</view>
     </view>
     
+    <view class="setting-item" wx:if="{{userInfo.email}}">
+      <view class="item-left">
+        <view class="item-label">邮箱</view>
+      </view>
+      <view class="item-value">{{userInfo.email}}</view>
+    </view>
+    
     <view class="setting-item">
       <view class="item-left">
         <view class="item-label">注册时间</view>
@@ -29,7 +36,7 @@
     </view>
   </view>
   
-  <!-- 绑定状态 -->
+  <!-- 账号绑定 -->
   <view class="section">
     <view class="section-title">账号绑定</view>
     <view class="setting-item">
@@ -51,6 +58,74 @@
     </view>
   </view>
   
+  <!-- 安全设置 -->
+  <view class="section">
+    <view class="section-title">安全设置</view>
+    <view class="setting-item" bindtap="goToSessions">
+      <view class="item-left">
+        <view class="item-label">登录设备管理</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+  </view>
+  
+  <!-- 内容管理 -->
+  <view class="section">
+    <view class="section-title">内容管理</view>
+    <view class="setting-item" bindtap="goToMyBlogs">
+      <view class="item-left">
+        <view class="item-label">我的博客</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    
+    <view class="setting-item" bindtap="goToMyQuestions">
+      <view class="item-left">
+        <view class="item-label">我的问答</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    
+    <view class="setting-item" bindtap="goToMyDynamics">
+      <view class="item-left">
+        <view class="item-label">我的动态</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    
+    <view class="setting-item" bindtap="goToMyCollections">
+      <view class="item-left">
+        <view class="item-label">我的收藏</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+  </view>
+  
+  <!-- 通知设置 -->
+  <view class="section">
+    <view class="section-title">通知设置</view>
+    <view class="setting-item">
+      <view class="item-left">
+        <view class="item-label">接收系统通知</view>
+      </view>
+      <switch checked="{{notificationEnabled}}" bindchange="onNotificationChange" color="#5a7d6e" />
+    </view>
+    
+    <view class="setting-item">
+      <view class="item-left">
+        <view class="item-label">接收评论通知</view>
+      </view>
+      <switch checked="{{commentNotificationEnabled}}" bindchange="onCommentNotificationChange" color="#5a7d6e" />
+    </view>
+    
+    <view class="setting-item">
+      <view class="item-left">
+        <view class="item-label">接收点赞通知</view>
+      </view>
+      <switch checked="{{likeNotificationEnabled}}" bindchange="onLikeNotificationChange" color="#5a7d6e" />
+    </view>
+  </view>
+  
   <!-- 其他设置 -->
   <view class="section">
     <view class="section-title">其他</view>
@@ -61,9 +136,30 @@
       <view class="item-value">{{cacheSize}}</view>
     </view>
     
+    <view class="setting-item" bindtap="checkUpdate">
+      <view class="item-left">
+        <view class="item-label">检查更新</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    
     <view class="setting-item" bindtap="showAbout">
       <view class="item-left">
         <view class="item-label">关于我们</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    
+    <view class="setting-item" bindtap="showPrivacy">
+      <view class="item-left">
+        <view class="item-label">隐私政策</view>
+      </view>
+      <view class="item-arrow">›</view>
+    </view>
+    
+    <view class="setting-item" bindtap="showTerms">
+      <view class="item-left">
+        <view class="item-label">用户协议</view>
       </view>
       <view class="item-arrow">›</view>
     </view>

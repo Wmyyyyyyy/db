@@ -1,0 +1,103 @@
+/* components/search-bar/search-bar.wxss */
+/**
+ * 搜索框组件
+ * 响应式设计：
+ * - 小屏幕: 边距16rpx，高度72rpx
+ * - 标准屏幕: 边距32rpx，高度80rpx
+ * - 大屏幕: 边距48rpx，高度88rpx
+ */
+.search-container {
+  padding: 20rpx 32rpx;
+  background: #fdfcf9;
+}
+
+/* 小屏幕优化 */
+@media (max-width: 375px) {
+  .search-container {
+    padding: 16rpx 16rpx;
+  }
+}
+
+/* 大屏幕优化 */
+@media (min-width: 414px) {
+  .search-container {
+    padding: 24rpx 48rpx;
+  }
+}
+
+.search-bar {
+  height: 80rpx;
+  background: #ffffff;
+  border-radius: 48rpx;
+  display: flex;
+  align-items: center;
+  padding: 0 32rpx;
+  box-shadow: 0 4rpx 12rpx rgba(90, 125, 110, 0.08);
+  transition: all 0.3s ease;
+}
+
+/* 小屏幕优化 */
+@media (max-width: 375px) {
+  .search-bar {
+    height: 72rpx;
+    padding: 0 24rpx;
+    border-radius: 40rpx;
+  }
+}
+
+/* 大屏幕优化 */
+@media (min-width: 414px) {
+  .search-bar {
+    height: 88rpx;
+    padding: 0 40rpx;
+  }
+}
+
+.search-bar:active {
+  transform: scale(0.98);
+  box-shadow: 0 2rpx 8rpx rgba(90, 125, 110, 0.12);
+}
+
+.search-icon {
+  width: 36rpx;
+  height: 36rpx;
+  margin-right: 16rpx;
+}
+
+/* 小屏幕优化 */
+@media (max-width: 375px) {
+  .search-icon {
+    width: 32rpx;
+    height: 32rpx;
+    margin-right: 12rpx;
+  }
+}
+
+/* 大屏幕优化 */
+@media (min-width: 414px) {
+  .search-icon {
+    width: 40rpx;
+    height: 40rpx;
+    margin-right: 20rpx;
+  }
+}
+
+.search-placeholder {
+  font-size: 28rpx;
+  color: #9a9a8a;
+  flex: 1;
+}
+
+/* 小屏幕优化 */
+@media (max-width: 375px) {
+  .search-placeholder {
+    font-size: 26rpx;
+  }
+}
+
+/* 大屏幕优化 */
+@media (min-width: 414px) {
+  .search-placeholder {
+    font-size: 30rpx;
+  }
+}

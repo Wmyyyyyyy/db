@@ -1,0 +1,32 @@
+# Placeholder for discover.png
+
+## Icon Specifications:
+- **Name**: discover.png
+- **Size**: 81px × 81px (recommended for WeChat Mini Program tab bar icons)
+- **Format**: PNG with transparent background
+- **Color**: Deep gray (#6a6a5a) for unselected state
+- **Style**: Simple, minimalist line icon
+
+## Suggested Icon Designs:
+1. **Compass icon** - Represents exploration and discovery
+2. **Telescope icon** - Represents looking for new content
+3. **Magnifying glass with sparkles** - Represents discovering new things
+4. **Grid with dots** - Represents browsing categories
+
+## Icon Sources:
+- Iconfont (阿里巴巴矢量图标库): https://www.iconfont.cn/
+- IconPark: https://iconpark.oceanengine.com/
+- Feather Icons: https://feathericons.com/
+- Heroicons: https://heroicons.com/
+
+## Temporary Solution:
+Until the actual icon is created, you can:
+1. Use the blog.png icon as a temporary replacement
+2. Use a simple emoji: 🧭 or 🔍
+3. Create a simple SVG and convert to PNG
+
+## How to Replace:
+1. Create or download the icon following the specifications above
+2. Save it as `discover.png` in this directory
+3. Delete this placeholder file
+4. Update app.json if the path has changed

@@ -6,6 +6,7 @@ const { getComments, likeComment } = require('../../api/interaction')
 const { isSuccess, getData, getErrorMessage, getPaginationData } = require('../../utils/response')
 const { isLoggedIn } = require('../../utils/auth')
 const { formatTime } = require('../../utils/format')
+const { getUserAvatarUrl } = require('../../utils/image')
 
 Component({
   /**
@@ -80,7 +81,8 @@ Component({
           const paginationData = getPaginationData(response)
           const newComments = paginationData.items.map(comment => ({
             ...comment,
-            created_at: formatTime(comment.created_at)
+            created_at: formatTime(comment.created_at),
+            authorAvatarUrl: getUserAvatarUrl(comment.author)
           }))
 
           this.setData({

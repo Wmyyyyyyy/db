@@ -1,10 +1,14 @@
 from django.urls import path
 from . import views
 from .upload_views import ImageUploadView, AvatarUploadView
+from .views_feed import home_feed
 
 urlpatterns = [
     # 健康检查接口
     path('health/', views.health_check, name='health_check'),
+    
+    # 首页信息流接口
+    path('home/feed/', home_feed, name='home_feed'),
     
     # 搜索接口
     path('search/', views.search_global, name='search_global'),
@@ -18,7 +22,7 @@ urlpatterns = [
     path('tags/', views.tag_list, name='tag_list'),
     path('tags/<int:tag_id>/', views.tag_detail, name='tag_detail'),
     
-    # 热门内容接口（带缓存�?
+    # 热门内容接口（带缓存）
     path('hot-blogs/', views.get_hot_blogs, name='hot_blogs'),
     path('hot-tags/', views.get_hot_tags, name='hot_tags'),
     path('recommended-columns/', views.get_recommended_columns, name='recommended_columns'),

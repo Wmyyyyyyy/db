@@ -26,7 +26,7 @@ export function getUnreadCount() {
  */
 export function markAsRead(notificationId) {
   return request({
-    url: `/notifications/${notificationId}/read/`,
+    url: `/notifications/${notificationId}/mark-as-read/`,
     method: 'post'
   })
 }
@@ -36,7 +36,7 @@ export function markAsRead(notificationId) {
  */
 export function markAllAsRead() {
   return request({
-    url: '/notifications/read-all/',
+    url: '/notifications/mark-all-as-read/',
     method: 'post'
   })
 }
@@ -52,11 +52,11 @@ export function deleteNotification(notificationId) {
 }
 
 /**
- * 清空所有通知
+ * 清空已读通知
  */
-export function clearAllNotifications() {
+export function clearReadNotifications() {
   return request({
-    url: '/notifications/clear-all/',
+    url: '/notifications/clear-read/',
     method: 'delete'
   })
 }

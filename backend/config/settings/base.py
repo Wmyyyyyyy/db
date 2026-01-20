@@ -177,3 +177,7 @@ CSP_CONNECT_SRC = ("'self'",)
 CSP_FRAME_ANCESTORS = ("'none'",)  # 等同于X-Frame-Options: DENY
 CSP_BASE_URI = ("'self'",)
 CSP_FORM_ACTION = ("'self'",)
+
+# WeChat Mini Program settings
+WECHAT_MINIPROGRAM_APPID = os.environ.get('WECHAT_MINIPROGRAM_APPID', '')
+WECHAT_MINIPROGRAM_SECRET = os.environ.get('WECHAT_MINIPROGRAM_SECRET', '')

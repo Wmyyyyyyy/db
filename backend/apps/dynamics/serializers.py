@@ -36,7 +36,15 @@ class DynamicSerializer(serializers.ModelSerializer):
         
         # 添加关注状态
         request = self.context.get('request')
-        if request and request.user.is_authenticated:
+        # 安全地检查用户认证状态
+        is_authenticated = (
+            request and 
+            hasattr(request, 'user') and 
+            request.user and 
+            request.user.is_authenticated
+        )
+        
+        if is_authenticated:
             from apps.interactions.models import Follow
             user_data['is_following'] = Follow.objects.filter(
                 follower=request.user,
@@ -50,7 +58,15 @@ class DynamicSerializer(serializers.ModelSerializer):
     def get_is_liked(self, obj):
         """检查当前用户是否点赞"""
         request = self.context.get('request')
-        if request and request.user.is_authenticated:
+        # 安全地检查用户认证状态
+        is_authenticated = (
+            request and 
+            hasattr(request, 'user') and 
+            request.user and 
+            request.user.is_authenticated
+        )
+        
+        if is_authenticated:
             return DynamicLike.objects.filter(dynamic=obj, user=request.user).exists()
         return False
     

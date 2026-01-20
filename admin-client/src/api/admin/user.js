@@ -84,4 +84,66 @@ export default {
       method: 'post',
     })
   },
+
+  /**
+   * Sync user information
+   * @param {number} version - Current version timestamp
+   * @returns {Promise} Response with sync status
+   */
+  syncUser(version) {
+    return request({
+      url: '/users/sync/',
+      method: 'post',
+      data: { version },
+    })
+  },
+
+  /**
+   * Get user sessions
+   * @returns {Promise} Response with session list
+   */
+  getSessions() {
+    return request({
+      url: '/users/sessions/',
+      method: 'get',
+    })
+  },
+
+  /**
+   * Revoke a session
+   * @param {number} sessionId - Session ID
+   * @returns {Promise} Response
+   */
+  revokeSession(sessionId) {
+    return request({
+      url: `/users/sessions/${sessionId}/revoke/`,
+      method: 'post',
+    })
+  },
+
+  /**
+   * Revoke all other sessions
+   * @returns {Promise} Response
+   */
+  revokeAllSessions() {
+    return request({
+      url: '/users/sessions/revoke-all/',
+      method: 'post',
+    })
+  },
 }
+
+// Export as named export for consistency
+export const userApi = {
+  getUserList: (params) => request({ url: '/admin/users', method: 'get', params }),
+  getUserDetail: (userId) => request({ url: `/admin/users/${userId}`, method: 'get' }),
+  disableUser: (userId) => request({ url: `/admin/users/${userId}/disable`, method: 'post' }),
+  enableUser: (userId) => request({ url: `/admin/users/${userId}/enable`, method: 'post' }),
+  deleteUser: (userId) => request({ url: `/admin/users/${userId}`, method: 'delete' }),
+  resetPassword: (userId) => request({ url: `/admin/users/${userId}/reset-password`, method: 'post' }),
+  syncUser: (version) => request({ url: '/users/sync/', method: 'post', data: { version } }),
+  getSessions: () => request({ url: '/users/sessions/', method: 'get' }),
+  revokeSession: (sessionId) => request({ url: `/users/sessions/${sessionId}/revoke/`, method: 'post' }),
+  revokeAllSessions: () => request({ url: '/users/sessions/revoke-all/', method: 'post' }),
+}
+

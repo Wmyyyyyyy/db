@@ -5,6 +5,7 @@
 const { getColumnDetail, getColumnPosts, subscribeColumn, unsubscribeColumn } = require('../../../api/column')
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
 const { isLoggedIn } = require('../../../utils/auth')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   /**
@@ -13,6 +14,7 @@ Page({
   data: {
     columnId: null,
     column: {},
+    authorAvatarUrl: '',
     posts: [],
     page: 1,
     pageSize: 20,
@@ -53,7 +55,10 @@ Page({
 
       if (isSuccess(response)) {
         const column = getData(response)
-        this.setData({ column })
+        this.setData({ 
+          column,
+          authorAvatarUrl: column.author ? getUserAvatarUrl(column.author) : ''
+        })
         
         // 更新页面标题
         wx.setNavigationBarTitle({

@@ -4,6 +4,7 @@ const { isSuccess, getData, getErrorMessage } = require('../../../utils/response
 const { formatTime } = require('../../../utils/format')
 const { getCurrentUser } = require('../../../utils/auth')
 const { cacheBlogDetail, getCachedBlogDetail } = require('../../../utils/cache')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   /**
@@ -11,6 +12,7 @@ Page({
    */
   data: {
     blog: null,
+    authorAvatarUrl: '',
     loading: true,
     isLiked: false,
     isCollected: false,
@@ -53,6 +55,7 @@ Page({
       
       this.setData({
         blog: cachedBlog,
+        authorAvatarUrl: getUserAvatarUrl(cachedBlog.author),
         isLiked: cachedBlog.is_liked || false,
         isCollected: cachedBlog.is_collected || false,
         likeCount: cachedBlog.like_count || 0,
@@ -81,6 +84,7 @@ Page({
         
         this.setData({
           blog: blog,
+          authorAvatarUrl: getUserAvatarUrl(blog.author),
           isLiked: blog.is_liked || false,
           isCollected: blog.is_collected || false,
           likeCount: blog.like_count || 0,

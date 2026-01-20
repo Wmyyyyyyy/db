@@ -3,7 +3,7 @@
   <!-- 用户信息卡片 -->
   <view class="user-card">
     <view class="user-header">
-      <image class="avatar" src="{{userInfo.avatar_url || '/assets/images/default-avatar.png'}}" mode="aspectFill" />
+      <image class="avatar" src="{{userAvatarUrl}}" mode="aspectFill" lazy-load="{{true}}" />
       <view class="user-info">
         <view class="username">{{userInfo.nickname || userInfo.username}}</view>
         <view class="bio">{{userInfo.bio || '这个人很懒，什么都没写'}}</view>

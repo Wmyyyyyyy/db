@@ -89,6 +89,17 @@ function getNotificationSummary() {
   })
 }
 
+/**
+ * 清空已读通知
+ * @returns {Promise} API响应
+ */
+function clearReadNotifications() {
+  return request({
+    url: '/notifications/clear-read/',
+    method: 'DELETE'
+  })
+}
+
 module.exports = {
   getNotificationList,
   getUnreadCount,
@@ -96,5 +107,6 @@ module.exports = {
   markAllAsRead,
   deleteNotification,
   clearAllNotifications,
+  clearReadNotifications,
   getNotificationSummary
 }

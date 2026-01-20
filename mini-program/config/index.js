@@ -4,6 +4,8 @@
 
 // 开发环境配置
 const devConfig = {
+  // 开发环境使用HTTP
+  // 需要在微信开发者工具中勾选"不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书"
   apiBaseUrl: 'http://localhost:8000/api/v1',
   imageBaseUrl: 'http://localhost:8000',
   defaultAvatar: '/assets/images/default-avatar.png',

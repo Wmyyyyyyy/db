@@ -4,6 +4,7 @@ const { getQuestionDetail, getAnswerList, likeQuestion, collectQuestion, acceptA
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
 const { isLoggedIn } = require('../../../utils/auth')
 const { handleInteractionError } = require('../../../utils/interaction')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   /**
@@ -12,6 +13,7 @@ Page({
   data: {
     questionId: null,
     question: null,
+    questionAuthorAvatarUrl: '',
     answers: [],
     loading: true,
     
@@ -76,6 +78,7 @@ Page({
         
         this.setData({
           question,
+          questionAuthorAvatarUrl: getUserAvatarUrl(question.author),
           isLiked: question.is_liked || false,
           isCollected: question.is_collected || false,
           likeCount: question.like_count || 0,
@@ -116,9 +119,16 @@ Page({
 
       if (isSuccess(response)) {
         const data = getData(response)
+        
+        // 处理回答列表，添加头像URL
+        const answersWithAvatar = data.items.map(answer => ({
+          ...answer,
+          authorAvatarUrl: getUserAvatarUrl(answer.author)
+        }))
+        
         const newAnswers = this.data.answersPage === 1 
-          ? data.items 
-          : [...this.data.answers, ...data.items]
+          ? answersWithAvatar 
+          : [...this.data.answers, ...answersWithAvatar]
         
         this.setData({
           answers: newAnswers,

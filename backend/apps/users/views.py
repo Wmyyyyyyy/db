@@ -20,6 +20,7 @@ from .serializers import (
     UserPublicSerializer
 )
 from .models import User
+from .models_session import UserSession
 from .jwt_utils import JWTUtils
 from .password_utils import PasswordUtils
 from .login_log_utils import log_login_success, log_login_failed
@@ -28,6 +29,10 @@ from apps.common.pagination import StandardPagination
 from apps.common.ratelimit import api_ratelimit, get_rate_limit
 from apps.blogs.models import BlogPost
 from apps.blogs.serializers import BlogPostListSerializer
+from apps.qa.models import Question
+from apps.qa.serializers import QuestionListSerializer
+from apps.dynamics.models import Dynamic
+from apps.dynamics.serializers import DynamicSerializer
 
 
 class RegisterView(APIView):
@@ -54,6 +59,28 @@ class RegisterView(APIView):
         
         # 生成JWT令牌
         token = JWTUtils.generate_token(user.id, user.username, user.role)
+        
+        # 解析token获取jti
+        payload = JWTUtils.verify_token(token)
+        jti = payload.get('jti') if payload else None
+        
+        # 创建会话记录
+        if jti:
+            # 获取设备类型（从请求头判断）
+            user_agent = request.META.get('HTTP_USER_AGENT', '')
+            device_type = 'miniprogram' if 'MicroMessenger' in user_agent else 'web'
+            
+            # 获取IP地址
+            ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or \
+                        request.META.get('REMOTE_ADDR', '127.0.0.1')
+            
+            UserSession.objects.create(
+                user=user,
+                device_type=device_type,
+                token_jti=jti,
+                ip_address=ip_address,
+                user_agent=user_agent
+            )
         
         # 返回用户信息和令牌
         user_data = UserSerializer(user).data
@@ -124,6 +151,28 @@ class LoginView(APIView):
         
         # 生成JWT令牌
         token = JWTUtils.generate_token(user.id, user.username, user.role)
+        
+        # 解析token获取jti
+        payload = JWTUtils.verify_token(token)
+        jti = payload.get('jti') if payload else None
+        
+        # 创建会话记录
+        if jti:
+            # 获取设备类型（从请求头判断）
+            user_agent = request.META.get('HTTP_USER_AGENT', '')
+            device_type = 'miniprogram' if 'MicroMessenger' in user_agent else 'web'
+            
+            # 获取IP地址
+            ip_address = request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip() or \
+                        request.META.get('REMOTE_ADDR', '127.0.0.1')
+            
+            UserSession.objects.create(
+                user=user,
+                device_type=device_type,
+                token_jti=jti,
+                ip_address=ip_address,
+                user_agent=user_agent
+            )
         
         # 返回用户信息和令牌
         user_data = UserSerializer(user).data
@@ -447,6 +496,78 @@ class UserBlogListView(APIView):
         
         # 序列化
         serializer = BlogPostListSerializer(paginated_blogs, many=True)
+        
+        # 返回分页响应
+        return paginator.get_paginated_response(serializer.data)
+
+
+class UserQuestionListView(APIView):
+    """
+    获取用户问题列表接口
+    GET /api/v1/users/{user_id}/questions
+    """
+    permission_classes = [AllowAny]
+    pagination_class = StandardPagination
+    
+    def get(self, request, user_id):
+        """获取用户的问题列表"""
+        # 查找用户
+        try:
+            user = User.objects.get(id=user_id, status='active')
+        except User.DoesNotExist:
+            return Response({
+                'code': 404,
+                'message': '用户不存在'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # 查询用户的问题
+        questions = Question.objects.filter(
+            author_id=user_id,
+            status='active'
+        ).select_related('author').order_by('-created_at')
+        
+        # 分页
+        paginator = self.pagination_class()
+        paginated_questions = paginator.paginate_queryset(questions, request)
+        
+        # 序列化
+        serializer = QuestionListSerializer(paginated_questions, many=True)
+        
+        # 返回分页响应
+        return paginator.get_paginated_response(serializer.data)
+
+
+class UserDynamicListView(APIView):
+    """
+    获取用户动态列表接口
+    GET /api/v1/users/{user_id}/dynamics
+    """
+    permission_classes = [AllowAny]
+    pagination_class = StandardPagination
+    
+    def get(self, request, user_id):
+        """获取用户的动态列表"""
+        # 查找用户
+        try:
+            user = User.objects.get(id=user_id, status='active')
+        except User.DoesNotExist:
+            return Response({
+                'code': 404,
+                'message': '用户不存在'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # 查询用户的动态
+        dynamics = Dynamic.objects.filter(
+            user_id=user_id,
+            visibility='public'  # 只返回公开动态
+        ).select_related('user').order_by('-created_at')
+        
+        # 分页
+        paginator = self.pagination_class()
+        paginated_dynamics = paginator.paginate_queryset(dynamics, request)
+        
+        # 序列化
+        serializer = DynamicSerializer(paginated_dynamics, many=True, context={'request': request})
         
         # 返回分页响应
         return paginator.get_paginated_response(serializer.data)

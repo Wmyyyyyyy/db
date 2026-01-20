@@ -1,6 +1,7 @@
 // pages/search/search.js
 const { search, getSuggestions, getHotKeywords } = require('../../api/common')
 const { isSuccess, getData, getErrorMessage } = require('../../utils/response')
+const { getUserAvatarUrl } = require('../../utils/image')
 
 Page({
   data: {
@@ -249,12 +250,19 @@ Page({
       
       if (isSuccess(response)) {
         const data = getData(response)
+        
+        // 处理用户列表，添加头像URL
+        const usersWithAvatar = (data.users || []).map(user => ({
+          ...user,
+          avatarUrl: getUserAvatarUrl(user)
+        }))
+        
         this.setData({
           allResults: {
             blogs: data.blogs || [],
             questions: data.questions || [],
             columns: data.columns || [],
-            users: data.users || []
+            users: usersWithAvatar
           },
           totalCounts: data.total || {},
           showEmpty: this.isAllResultsEmpty(data)
@@ -304,7 +312,17 @@ Page({
       
       if (isSuccess(response)) {
         const data = getData(response)
-        const newItems = this.data.page === 1 ? data.items : [...this.data.items, ...data.items]
+        
+        // 如果是用户类型搜索，处理头像
+        let processedItems = data.items
+        if (this.data.activeType === 'user') {
+          processedItems = data.items.map(user => ({
+            ...user,
+            avatarUrl: getUserAvatarUrl(user)
+          }))
+        }
+        
+        const newItems = this.data.page === 1 ? processedItems : [...this.data.items, ...processedItems]
         
         this.setData({
           items: newItems,

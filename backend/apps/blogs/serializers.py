@@ -68,7 +68,15 @@ class BlogPostDetailSerializer(serializers.ModelSerializer):
     def get_is_collected(self, obj):
         """获取是否已收藏"""
         request = self.context.get('request')
-        if request and request.user and request.user.is_authenticated:
+        # 安全地检查用户认证状态
+        is_authenticated = (
+            request and 
+            hasattr(request, 'user') and 
+            request.user and 
+            request.user.is_authenticated
+        )
+        
+        if is_authenticated:
             from apps.interactions.models import Collection
             return Collection.objects.filter(
                 user=request.user,

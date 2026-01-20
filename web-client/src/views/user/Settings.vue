@@ -107,6 +107,34 @@
         </el-form-item>
       </el-form>
     </div>
+
+    <!-- 安全设置 -->
+    <div class="bg-card rounded-xl shadow-sm border border-border p-8 mt-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+      <h2 class="text-2xl font-semibold font-serif text-foreground mb-6">安全设置</h2>
+      
+      <div class="space-y-4">
+        <!-- 登录设备管理 -->
+        <div 
+          class="flex items-center justify-between p-4 rounded-lg border border-border hover:border-primary hover:bg-secondary/50 transition-all duration-300 cursor-pointer"
+          @click="goToSessions"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <el-icon :size="20" class="text-primary">
+                <Monitor />
+              </el-icon>
+            </div>
+            <div>
+              <div class="font-medium text-foreground">登录设备管理</div>
+              <div class="text-sm text-muted-foreground">查看和管理您的登录设备</div>
+            </div>
+          </div>
+          <el-icon class="text-muted-foreground">
+            <ArrowRight />
+          </el-icon>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -114,7 +142,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Upload, Loading } from '@element-plus/icons-vue'
+import { Upload, Loading, Monitor, ArrowRight } from '@element-plus/icons-vue'
 import { userApi } from '@/api/user'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/user'
@@ -343,6 +371,11 @@ const handleCancel = () => {
   } else {
     router.push({ name: 'Profile', params: { id: authStore.user.id } })
   }
+}
+
+// 跳转到会话管理页面
+const goToSessions = () => {
+  router.push({ name: 'Sessions' })
 }
 
 // 组件挂载

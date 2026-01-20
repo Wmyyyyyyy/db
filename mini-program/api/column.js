@@ -85,9 +85,23 @@ function getMySubscriptions(params = {}) {
   })
 }
 
+/**
+ * 创建专栏
+ * @param {Object} data - 专栏数据
+ * @returns {Promise} API响应
+ */
+function createColumn(data) {
+  return request({
+    url: '/columns/',
+    method: 'POST',
+    data
+  })
+}
+
 module.exports = {
   getColumnList,
   getColumnDetail,
+  createColumn,
   getColumnPosts,
   subscribeColumn,
   unsubscribeColumn,

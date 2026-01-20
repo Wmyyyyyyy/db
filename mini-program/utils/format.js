@@ -247,9 +247,54 @@ function isValidIdCard(idCard) {
   return /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/.test(idCard)
 }
 
+/**
+ * 格式化时间（通知专用）
+ * @param {String|Date} date - 日期对象或字符串
+ * @returns {String} 格式化后的时间字符串
+ */
+function formatTime(date) {
+  if (!date) return ''
+  
+  const d = new Date(date)
+  if (isNaN(d.getTime())) return ''
+  
+  const now = new Date()
+  const diff = now - d
+  
+  // 1分钟内
+  if (diff < 60 * 1000) {
+    return '刚刚'
+  }
+  
+  // 1小时内
+  if (diff < 60 * 60 * 1000) {
+    return `${Math.floor(diff / (60 * 1000))}分钟前`
+  }
+  
+  // 24小时内
+  if (diff < 24 * 60 * 60 * 1000) {
+    return `${Math.floor(diff / (60 * 60 * 1000))}小时前`
+  }
+  
+  // 7天内
+  if (diff < 7 * 24 * 60 * 60 * 1000) {
+    return `${Math.floor(diff / (24 * 60 * 60 * 1000))}天前`
+  }
+  
+  // 超过7天，显示具体日期
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hour = String(d.getHours()).padStart(2, '0')
+  const minute = String(d.getMinutes()).padStart(2, '0')
+  
+  return `${year}-${month}-${day} ${hour}:${minute}`
+}
+
 module.exports = {
   formatDate,
   formatRelativeTime,
+  formatTime,
   formatNumber,
   formatLargeNumber,
   truncateText,

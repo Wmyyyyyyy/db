@@ -20,7 +20,7 @@
       <view class="author-info" wx:if="{{column.author}}">
         <image 
           class="author-avatar" 
-          src="{{column.author.avatar_url}}" 
+          src="{{authorAvatarUrl}}" 
           mode="aspectFill"
         />
         <text class="author-name">{{column.author.display_name}}</text>

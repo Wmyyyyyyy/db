@@ -21,7 +21,7 @@
     <!-- 作者信息 -->
     <view class="blog-meta">
       <view class="author-info">
-        <image class="avatar" src="{{blog.author.avatar_url}}" mode="aspectFill" />
+        <image class="avatar" src="{{authorAvatarUrl}}" mode="aspectFill" />
         <view class="author-details">
           <text class="author-name">{{blog.author.username}}</text>
           <text class="publish-time">{{blog.created_at}}</text>

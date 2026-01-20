@@ -17,7 +17,7 @@
       <!-- 用户头像 -->
       <image 
         class="avatar" 
-        src="{{item.author.avatar_url}}" 
+        src="{{item.authorAvatarUrl}}" 
         mode="aspectFill"
       />
       

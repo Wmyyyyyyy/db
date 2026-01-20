@@ -1,0 +1,60 @@
+<!--pages/user/sessions/sessions.wxml-->
+<view class="sessions-page">
+  <!-- 顶部说明 -->
+  <view class="header-info">
+    <text class="info-text">管理您在不同设备上的登录会话</text>
+  </view>
+
+  <!-- 会话列表 -->
+  <view class="sessions-list" wx:if="{{sessions.length > 0}}">
+    <view 
+      class="session-item {{item.is_current ? 'current' : ''}}" 
+      wx:for="{{sessions}}" 
+      wx:key="id"
+    >
+      <view class="session-icon">
+        <text class="icon">{{getDeviceIcon(item.device_type)}}</text>
+      </view>
+      
+      <view class="session-info">
+        <view class="device-name">
+          {{item.device_name}}
+          <text class="current-badge" wx:if="{{item.is_current}}">当前设备</text>
+        </view>
+        <view class="session-details">
+          <text class="detail-item">IP: {{item.ip_address}}</text>
+          <text class="detail-item">最后活跃: {{formatDate(item.last_active)}}</text>
+        </view>
+      </view>
+
+      <view class="session-action" wx:if="{{!item.is_current}}">
+        <button 
+          class="revoke-btn" 
+          bindtap="revokeSession"
+          data-id="{{item.id}}"
+          data-name="{{item.device_name}}"
+        >
+          撤销
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{!loading && sessions.length === 0}}">
+    <text class="empty-icon">🔒</text>
+    <text class="empty-text">暂无登录会话</text>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <!-- 底部操作 -->
+  <view class="footer-actions" wx:if="{{sessions.length > 1}}">
+    <button class="revoke-all-btn" bindtap="revokeAllSessions">
+      撤销所有其他设备
+    </button>
+  </view>
+</view>

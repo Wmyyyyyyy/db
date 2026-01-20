@@ -1,0 +1,5 @@
+<!--components/brand-header/brand-header.wxml-->
+<view class="brand-header">
+  <image class="brand-logo" src="/assets/images/logo.png" mode="aspectFit" />
+  <text class="brand-slogan">心有所静，慧有所启</text>
+</view>

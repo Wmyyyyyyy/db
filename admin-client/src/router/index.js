@@ -40,6 +40,12 @@ const routes = [
             component: () => import('@/views/users/UserDetail.vue'),
             meta: { title: '用户详情', hidden: true },
           },
+          {
+            path: 'sessions',
+            name: 'SessionManagement',
+            component: () => import('@/views/users/SessionManagement.vue'),
+            meta: { title: '会话管理', hidden: true },
+          },
         ],
       },
       // Content management routes (will be added in task 46.4)
@@ -124,6 +130,13 @@ const routes = [
         name: 'ReportManagement',
         component: () => import('@/views/report/ReportList.vue'),
         meta: { title: '举报处理', icon: 'Warning' },
+      },
+      // Notification center
+      {
+        path: 'notifications',
+        name: 'NotificationCenter',
+        component: () => import('@/views/notification/NotificationCenter.vue'),
+        meta: { title: '通知中心', icon: 'Bell' },
       },
     ],
   },

@@ -51,7 +51,7 @@
         <view wx:if="{{item.sender}}" class="sender-info">
           <image 
             class="sender-avatar" 
-            src="{{item.sender.avatar_url}}" 
+            src="{{item.senderAvatarUrl}}" 
             mode="aspectFill"
           />
           <text class="sender-name">{{item.sender.username}}</text>

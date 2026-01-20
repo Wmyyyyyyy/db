@@ -194,6 +194,7 @@ async function loadBlogs() {
 
 ## 相关文档
 
+### 开发文档
 - [开发环境配置](./DEVELOPMENT_SETUP.md)
 - [快速开始指南](./QUICK_START.md)
 - [认证实现总结](./AUTH_IMPLEMENTATION_SUMMARY.md)
@@ -201,6 +202,13 @@ async function loadBlogs() {
 - [搜索功能实现](./SEARCH_IMPLEMENTATION.md)
 - [通知中心实现](./NOTIFICATION_IMPLEMENTATION.md)
 - [性能优化总结](./PERFORMANCE_OPTIMIZATION_SUMMARY.md)
+
+### 部署文档 ⚠️
+- [**生产环境部署清单**](./PRODUCTION_DEPLOYMENT_CHECKLIST.md) - 📋 完整部署步骤
+- [**生产环境快速参考**](./PRODUCTION_QUICK_REFERENCE.md) - 🚀 5分钟快速部署
+- [故障排查指南](./TROUBLESHOOTING.md)
+
+> **重要提醒**：部署到生产环境前，请务必阅读部署文档！
 
 ## 技术栈
 

@@ -30,12 +30,15 @@ def get_dynamic_feed(request):
     # 添加日志（可选，用于调试）
     import logging
     logger = logging.getLogger(__name__)
-    logger.info(f"Dynamic feed request: authenticated={request.user.is_authenticated}, filter={filter_type}, type={dynamic_type}, sort={sort_by}")
+    
+    # 安全地检查用户认证状态
+    is_authenticated = hasattr(request, 'user') and request.user and request.user.is_authenticated
+    logger.info(f"Dynamic feed request: authenticated={is_authenticated}, filter={filter_type}, type={dynamic_type}, sort={sort_by}")
     
     # 根据筛选类型构建查询
     if filter_type == 'following':
         # 关注的人的动态（需要登录）
-        if not request.user.is_authenticated:
+        if not is_authenticated:
             return APIResponse.error(
                 message='请先登录后查看关注的动态',
                 code=401,
@@ -79,11 +82,14 @@ def get_user_dynamics(request, user_id):
     """获取用户的动态列表"""
     target_user = get_object_or_404(User, id=user_id)
     
+    # 安全地检查用户认证状态
+    is_authenticated = hasattr(request, 'user') and request.user and request.user.is_authenticated
+    
     # 权限判断
-    if request.user.is_authenticated and request.user.id == user_id:
+    if is_authenticated and request.user.id == user_id:
         # 自己可以看到所有动态
         queryset = Dynamic.objects.filter(user=target_user)
-    elif request.user.is_authenticated and target_user.followers.filter(id=request.user.id).exists():
+    elif is_authenticated and target_user.followers.filter(id=request.user.id).exists():
         # 关注者可以看到公开和仅关注者的动态
         queryset = Dynamic.objects.filter(
             user=target_user,
@@ -109,12 +115,15 @@ def get_dynamic_detail(request, dynamic_id):
     """获取动态详情"""
     dynamic = get_object_or_404(Dynamic, id=dynamic_id)
     
+    # 安全地检查用户认证状态
+    is_authenticated = hasattr(request, 'user') and request.user and request.user.is_authenticated
+    
     # 权限检查
-    if dynamic.visibility == 'private' and (not request.user.is_authenticated or request.user.id != dynamic.user.id):
+    if dynamic.visibility == 'private' and (not is_authenticated or request.user.id != dynamic.user.id):
         return APIResponse.forbidden(message='无权访问此动态')
     
     if dynamic.visibility == 'followers':
-        if not request.user.is_authenticated:
+        if not is_authenticated:
             return APIResponse.unauthorized(message='请先登录')
         if request.user.id != dynamic.user.id and not dynamic.user.followers.filter(id=request.user.id).exists():
             return APIResponse.forbidden(message='仅关注者可见')
@@ -223,8 +232,11 @@ def delete_dynamic_comment(request, comment_id):
     """删除评论"""
     comment = get_object_or_404(DynamicComment, id=comment_id)
     
+    # 安全地检查用户认证状态和角色
+    user_role = getattr(request.user, 'role', 'user') if request.user else 'user'
+    
     # 检查权限：只有评论作者或管理员可以删除
-    if comment.user.id != request.user.id and request.user.role != 'admin':
+    if comment.user.id != request.user.id and user_role != 'admin':
         return APIResponse.forbidden(message='无权删除此评论')
     
     dynamic = comment.dynamic

@@ -141,6 +141,49 @@ export const userApi = {
       method: 'post',
     })
   },
+
+  /**
+   * 用户信息同步
+   * @param {number} version - 客户端当前版本号
+   */
+  syncUser(version) {
+    return request({
+      url: '/users/sync/',
+      method: 'post',
+      data: { version },
+    })
+  },
+
+  /**
+   * 获取会话列表
+   */
+  getSessions() {
+    return request({
+      url: '/users/sessions/',
+      method: 'get',
+    })
+  },
+
+  /**
+   * 撤销指定会话
+   * @param {number} sessionId - 会话ID
+   */
+  revokeSession(sessionId) {
+    return request({
+      url: `/users/sessions/${sessionId}/revoke/`,
+      method: 'post',
+    })
+  },
+
+  /**
+   * 撤销所有其他会话
+   */
+  revokeAllSessions() {
+    return request({
+      url: '/users/sessions/revoke-all/',
+      method: 'post',
+    })
+  },
 }
 
 // 导出单独的函数以保持向后兼容

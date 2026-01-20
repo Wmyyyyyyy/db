@@ -23,6 +23,9 @@ import { clickOutside } from './directives/clickOutside'
 // 引入认证插件
 import authPlugin from './plugins/auth'
 
+// 引入用户同步管理器
+import { UserSyncManager } from './utils/user-sync'
+
 import router from './router'
 import App from './App.vue'
 
@@ -47,3 +50,6 @@ app.directive('lazy-bg', lazyBgDirective)
 app.directive('click-outside', clickOutside)
 
 app.mount('#app')
+
+// 启动用户同步管理器（在应用挂载后）
+UserSyncManager.start()

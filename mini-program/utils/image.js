@@ -233,6 +233,70 @@ function getThumbnailUrl(url, width = 300, height = 300) {
 }
 
 /**
+ * 获取完整的图片URL
+ * @param {String} imageUrl - 图片URL（可能是相对路径或完整URL）
+ * @param {String} defaultImage - 默认图片（可选）
+ * @returns {String} 完整的图片URL
+ */
+function getImageUrl(imageUrl, defaultImage = null) {
+  // 如果没有图片URL，返回默认图片
+  if (!imageUrl) {
+    return defaultImage || getDefaultAvatar()
+  }
+  
+  // 如果是完整URL（http/https开头），直接返回
+  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+    return imageUrl
+  }
+  
+  // 如果是本地图片，直接返回
+  if (imageUrl.startsWith('wxfile://') || imageUrl.startsWith('http://tmp/')) {
+    return imageUrl
+  }
+  
+  // 如果是相对路径，拼接后端地址
+  const app = getApp()
+  const config = require('../config/index')
+  
+  // 使用配置中的 imageBaseUrl
+  const serverURL = config.imageBaseUrl || app.globalData.apiBaseUrl?.replace(/\/api\/v1\/?$/, '') || 'http://localhost:8000'
+  
+  // 确保路径以 / 开头
+  const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`
+  
+  return `${serverURL}${path}`
+}
+
+/**
+ * 获取默认头像
+ * @param {String} text - 显示的文字（可选）
+ * @returns {String} 默认头像路径
+ */
+function getDefaultAvatar(text = '用') {
+  // 返回本地默认头像路径
+  return '/assets/images/default-avatar.png'
+}
+
+/**
+ * 获取用户头像URL
+ * @param {Object} user - 用户对象
+ * @returns {String} 头像URL
+ */
+function getUserAvatarUrl(user) {
+  if (!user) {
+    return getDefaultAvatar()
+  }
+  
+  // 如果有头像URL，使用头像URL
+  if (user.avatar_url) {
+    return getImageUrl(user.avatar_url)
+  }
+  
+  // 否则返回默认头像
+  return getDefaultAvatar()
+}
+
+/**
  * 图片懒加载组件配置
  */
 const lazyLoadConfig = {
@@ -252,5 +316,8 @@ module.exports = {
   saveImageToPhotosAlbum,
   getImageInfo,
   getThumbnailUrl,
+  getImageUrl,
+  getDefaultAvatar,
+  getUserAvatarUrl,
   lazyLoadConfig
 }

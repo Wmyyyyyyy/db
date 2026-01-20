@@ -37,15 +37,28 @@ class WechatAuth:
         Raises:
             WechatAuthError: 认证失败
         """
+        # 检查配置
+        appid = getattr(settings, 'WECHAT_MINIPROGRAM_APPID', '')
+        secret = getattr(settings, 'WECHAT_MINIPROGRAM_SECRET', '')
+        
+        if not appid or not secret:
+            logger.error('微信小程序配置未设置')
+            raise WechatAuthError('微信登录功能未配置，请联系管理员')
+        
         try:
-            response = requests.get(cls.MINIPROGRAM_LOGIN_URL, params={
-                'appid': settings.WECHAT_MINIPROGRAM_APPID,
-                'secret': settings.WECHAT_MINIPROGRAM_SECRET,
+            params = {
+                'appid': appid,
+                'secret': secret,
                 'js_code': code,
                 'grant_type': 'authorization_code'
-            }, timeout=10)
+            }
+            
+            logger.info(f'调用微信登录API: appid={appid[:8]}...')
+            
+            response = requests.get(cls.MINIPROGRAM_LOGIN_URL, params=params, timeout=10)
             
             data = response.json()
+            logger.info(f'微信API响应: {data}')
             
             # 检查错误
             if 'errcode' in data and data['errcode'] != 0:

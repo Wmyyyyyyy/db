@@ -6,6 +6,9 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import router from './router'
 import App from './App.vue'
 
+// 引入用户同步管理器
+import { UserSyncManager } from './utils/user-sync'
+
 const app = createApp(App)
 const pinia = createPinia()
 
@@ -19,3 +22,7 @@ app.use(router)
 app.use(ElementPlus)
 
 app.mount('#app')
+
+// 启动用户同步管理器（在应用挂载后）
+UserSyncManager.start()
+

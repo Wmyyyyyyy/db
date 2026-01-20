@@ -1,7 +1,7 @@
 <view class="dynamic-card" bindtap="handleTap">
   <!-- 用户信息 -->
   <view class="card-header">
-    <image class="avatar" src="{{dynamic.user.avatar_url}}" mode="aspectFill" />
+    <image class="avatar" src="{{userAvatarUrl}}" mode="aspectFill" />
     <view class="user-info">
       <text class="username">{{dynamic.user.display_name || dynamic.user.username}}</text>
       <text class="time">{{dynamic.created_at}}</text>

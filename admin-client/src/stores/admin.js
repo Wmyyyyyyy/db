@@ -20,6 +20,10 @@ export const useAdminStore = defineStore('admin', () => {
     adminUser.value = userData
   }
 
+  function setUser(userData) {
+    adminUser.value = userData
+  }
+
   function logout() {
     token.value = ''
     adminUser.value = null
@@ -29,9 +33,11 @@ export const useAdminStore = defineStore('admin', () => {
   return {
     token,
     adminUser,
+    user: adminUser, // 别名，用于兼容同步管理器
     isAuthenticated,
     setToken,
     setAdminUser,
+    setUser,
     logout,
   }
 })

@@ -3,15 +3,25 @@
  */
 
 const { getCurrentUserInfo, updateUserInfo, uploadAvatar } = require('../../../api/user')
-const { isSuccess, getData, getErrorMessage, getFieldErrors } = require('../../../utils/response')
+const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
+const { chooseAndCompressImages } = require('../../../utils/image')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   data: {
     userInfo: {},
+    
+    // 表单数据
     nickname: '',
     bio: '',
     avatarUrl: '',
-    submitting: false
+    
+    // 是否修改过
+    isModified: false,
+    
+    // 加载状态
+    uploading: false,
+    saving: false
   },
 
   onLoad() {
@@ -22,8 +32,6 @@ Page({
    * 加载用户信息
    */
   async loadUserInfo() {
-    wx.showLoading({ title: '加载中...' })
-    
     try {
       const response = await getCurrentUserInfo()
       
@@ -31,8 +39,9 @@ Page({
         const userInfo = getData(response)
         this.setData({
           userInfo: userInfo,
-          nickname: userInfo.nickname || userInfo.username || '',
-          bio: userInfo.bio || ''
+          nickname: userInfo.nickname || '',
+          bio: userInfo.bio || '',
+          avatarUrl: getUserAvatarUrl(userInfo)
         })
       } else {
         wx.showToast({
@@ -46,159 +55,52 @@ Page({
         title: '加载失败',
         icon: 'none'
       })
-    } finally {
-      wx.hideLoading()
     }
   },
 
   /**
    * 选择头像
    */
-  chooseAvatar() {
-    wx.chooseImage({
-      count: 1,
-      sizeType: ['compressed'],
-      sourceType: ['album', 'camera'],
-      success: (res) => {
-        const tempFilePath = res.tempFilePaths[0]
+  async chooseAvatar() {
+    try {
+      // 选择并压缩图片
+      const compressedPaths = await chooseAndCompressImages(1, ['compressed'], ['album', 'camera'], 80)
+      
+      if (compressedPaths && compressedPaths.length > 0) {
+        const filePath = compressedPaths[0]
         
-        // 显示预览
-        this.setData({
-          avatarUrl: tempFilePath
-        })
+        // 显示加载提示
+        this.setData({ uploading: true })
+        wx.showLoading({ title: '上传中...' })
         
         // 上传头像
-        this.uploadAvatarImage(tempFilePath)
-      }
-    })
-  },
-
-  /**
-   * 上传头像
-   */
-  async uploadAvatarImage(filePath) {
-    wx.showLoading({ title: '上传中...' })
-    
-    try {
-      const response = await uploadAvatar(filePath)
-      
-      if (isSuccess(response)) {
-        const data = getData(response)
-        wx.showToast({
-          title: '头像上传成功',
-          icon: 'success'
-        })
+        const response = await uploadAvatar(filePath)
         
-        // 更新头像URL
-        this.setData({
-          avatarUrl: data.avatar_url
-        })
-      } else {
-        wx.showToast({
-          title: getErrorMessage(response),
-          icon: 'none'
-        })
+        wx.hideLoading()
+        this.setData({ uploading: false })
         
-        // 恢复原头像
-        this.setData({
-          avatarUrl: ''
-        })
-      }
-    } catch (error) {
-      console.error('上传头像失败:', error)
-      wx.showToast({
-        title: '上传失败',
-        icon: 'none'
-      })
-      
-      // 恢复原头像
-      this.setData({
-        avatarUrl: ''
-      })
-    } finally {
-      wx.hideLoading()
-    }
-  },
-
-  /**
-   * 昵称输入
-   */
-  onNicknameInput(e) {
-    this.setData({
-      nickname: e.detail.value
-    })
-  },
-
-  /**
-   * 简介输入
-   */
-  onBioInput(e) {
-    this.setData({
-      bio: e.detail.value
-    })
-  },
-
-  /**
-   * 提交表单
-   */
-  async handleSubmit(e) {
-    const { nickname, bio } = e.detail.value
-    
-    // 验证昵称
-    if (!nickname || nickname.trim().length === 0) {
-      wx.showToast({
-        title: '请输入昵称',
-        icon: 'none'
-      })
-      return
-    }
-    
-    if (nickname.trim().length < 2) {
-      wx.showToast({
-        title: '昵称至少2个字符',
-        icon: 'none'
-      })
-      return
-    }
-    
-    this.setData({ submitting: true })
-    
-    try {
-      const response = await updateUserInfo({
-        nickname: nickname.trim(),
-        bio: bio.trim()
-      })
-      
-      if (isSuccess(response)) {
-        wx.showToast({
-          title: '保存成功',
-          icon: 'success'
-        })
-        
-        // 更新本地用户信息
-        const user = wx.getStorageSync('user')
-        if (user) {
-          user.nickname = nickname.trim()
-          user.bio = bio.trim()
-          wx.setStorageSync('user', user)
-        }
-        
-        // 延迟返回
-        setTimeout(() => {
-          wx.navigateBack()
-        }, 1500)
-      } else {
-        const errors = getFieldErrors(response)
-        
-        if (errors.nickname) {
-          wx.showToast({
-            title: errors.nickname[0],
-            icon: 'none'
+        if (isSuccess(response)) {
+          const data = getData(response)
+          
+          // 更新头像URL
+          this.setData({
+            avatarUrl: data.avatar_url,
+            isModified: true
           })
-        } else if (errors.bio) {
+          
+          // 更新本地存储的用户信息
+          const user = wx.getStorageSync('user')
+          if (user) {
+            user.avatar_url = data.avatar_url
+            wx.setStorageSync('user', user)
+          }
+          
+          // 触发全局事件，通知其他页面更新头像
+          getApp().globalData.userAvatarUpdated = true
+          
           wx.showToast({
-            title: errors.bio[0],
-            icon: 'none'
+            title: '上传成功',
+            icon: 'success'
           })
         } else {
           wx.showToast({
@@ -208,13 +110,132 @@ Page({
         }
       }
     } catch (error) {
+      console.error('选择头像失败:', error)
+      wx.hideLoading()
+      this.setData({ uploading: false })
+      wx.showToast({
+        title: '上传失败',
+        icon: 'none'
+      })
+    }
+  },
+
+  /**
+   * 昵称输入
+   */
+  onNicknameInput(e) {
+    this.setData({
+      nickname: e.detail.value,
+      isModified: true
+    })
+  },
+
+  /**
+   * 个人简介输入
+   */
+  onBioInput(e) {
+    this.setData({
+      bio: e.detail.value,
+      isModified: true
+    })
+  },
+
+  /**
+   * 保存修改
+   */
+  async handleSave() {
+    // 验证昵称
+    const nickname = this.data.nickname.trim()
+    if (!nickname) {
+      wx.showToast({
+        title: '请输入昵称',
+        icon: 'none'
+      })
+      return
+    }
+    
+    if (nickname.length > 20) {
+      wx.showToast({
+        title: '昵称不能超过20个字符',
+        icon: 'none'
+      })
+      return
+    }
+    
+    // 验证个人简介
+    const bio = this.data.bio.trim()
+    if (bio.length > 200) {
+      wx.showToast({
+        title: '个人简介不能超过200个字符',
+        icon: 'none'
+      })
+      return
+    }
+    
+    // 显示加载提示
+    this.setData({ saving: true })
+    wx.showLoading({ title: '保存中...' })
+    
+    try {
+      const response = await updateUserInfo({
+        nickname: nickname,
+        bio: bio
+      })
+      
+      wx.hideLoading()
+      this.setData({ saving: false })
+      
+      if (isSuccess(response)) {
+        const updatedUser = getData(response)
+        
+        // 更新本地存储的用户信息
+        wx.setStorageSync('user', updatedUser)
+        
+        // 触发全局事件，通知其他页面更新用户信息
+        getApp().globalData.userInfoUpdated = true
+        
+        wx.showToast({
+          title: '保存成功',
+          icon: 'success'
+        })
+        
+        // 延迟返回
+        setTimeout(() => {
+          wx.navigateBack()
+        }, 1500)
+      } else {
+        wx.showToast({
+          title: getErrorMessage(response),
+          icon: 'none'
+        })
+      }
+    } catch (error) {
       console.error('保存失败:', error)
+      wx.hideLoading()
+      this.setData({ saving: false })
       wx.showToast({
         title: '保存失败',
         icon: 'none'
       })
-    } finally {
-      this.setData({ submitting: false })
+    }
+  },
+
+  /**
+   * 取消编辑
+   */
+  handleCancel() {
+    if (this.data.isModified) {
+      wx.showModal({
+        title: '提示',
+        content: '确定要放弃修改吗？',
+        success: (res) => {
+          if (res.confirm) {
+            wx.navigateBack()
+          }
+        }
+      })
+    } else {
+      wx.navigateBack()
     }
   }
 })

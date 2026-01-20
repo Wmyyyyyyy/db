@@ -1,0 +1,166 @@
+<!-- 用户协议 -->
+<view class="agreement-page">
+  <view class="header">
+    <text class="title">用户协议</text>
+    <text class="update-time">更新日期：2026年1月20日</text>
+    <text class="effective-time">生效日期：2026年1月20日</text>
+  </view>
+
+  <scroll-view class="content" scroll-y="true">
+    <view class="section">
+      <text class="section-title">欢迎使用静心启慧</text>
+      <text class="section-text">
+        感谢您选择使用"静心启慧"平台（以下简称"本平台"或"我们"）。在使用本平台服务之前，请您仔细阅读并充分理解本协议。您点击"同意"或实际使用本平台服务，即表示您已阅读、理解并同意接受本协议的全部内容。
+      </text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">一、服务说明</text>
+      
+      <text class="subsection-title">1.1 服务内容</text>
+      <text class="section-text">
+        本平台是一个专注于中国传统文化的社区博客平台，为用户提供以下服务：
+      </text>
+      <text class="list-item">• 博客文章的创作、发布和阅读</text>
+      <text class="list-item">• 问答社区的提问和回答</text>
+      <text class="list-item">• 专栏的创建和订阅</text>
+      <text class="list-item">• 动态的发布和互动</text>
+      <text class="list-item">• 用户之间的关注和交流</text>
+      
+      <text class="subsection-title">1.2 服务变更</text>
+      <text class="section-text">
+        我们保留随时修改或中断服务而不需通知用户的权利。我们行使修改或中断服务的权利，不需对用户或第三方负责。
+      </text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">二、账号注册与使用</text>
+      
+      <text class="subsection-title">2.1 注册资格</text>
+      <text class="section-text">
+        您确认，在您完成注册程序或以其他本平台允许的方式实际使用本平台服务时，您应当是具备完全民事权利能力和完全民事行为能力的自然人、法人或其他组织。
+      </text>
+      <text class="section-text">
+        若您是未成年人，您应在监护人的陪同下阅读本协议，并在取得监护人对您使用本平台服务的行为，以及对本协议全部条款的同意之后，方可使用本平台服务。
+      </text>
+      
+      <text class="subsection-title">2.2 账号安全</text>
+      <text class="section-text">
+        您应对您的账号和密码的安全负全部责任，且您应对您账号下的所有活动和事件负全部责任。您可以随时改变您的密码。
+      </text>
+      <text class="list-item">• 您应妥善保管账号和密码</text>
+      <text class="list-item">• 不得将账号出借、转让或出售给他人使用</text>
+      <text class="list-item">• 如发现账号被盗用，应立即通知我们</text>
+      
+      <text class="subsection-title">2.3 账号注销</text>
+      <text class="section-text">
+        您有权随时注销您的账号。账号注销后，您将无法再使用该账号，且该账号下的所有信息将被删除。
+      </text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">三、用户行为规范</text>
+      
+      <text class="subsection-title">3.1 内容发布规范</text>
+      <text class="section-text">
+        您在使用本平台服务时，必须遵守中华人民共和国相关法律法规，不得利用本平台从事以下行为：
+      </text>
+      <text class="list-item">• 发布、传送、传播、储存违反国家法律法规的内容</text>
+      <text class="list-item">• 发布、传送、传播、储存侵害他人名誉权、肖像权、知识产权、商业秘密等合法权利的内容</text>
+      <text class="list-item">• 发布、传送、传播广告信息及垃圾信息</text>
+      <text class="list-item">• 发布、传送、传播含有虚假、有害、胁迫、侵害他人隐私、骚扰、侵害、中伤、粗俗、猥亵、或其它道德上令人反感的内容</text>
+      
+      <text class="subsection-title">3.2 互动行为规范</text>
+      <text class="section-text">
+        在使用本平台的互动功能时，您应当：
+      </text>
+      <text class="list-item">• 尊重其他用户，不得进行人身攻击</text>
+      <text class="list-item">• 理性讨论，不得恶意灌水</text>
+      <text class="list-item">• 保护他人隐私，不得泄露他人个人信息</text>
+      <text class="list-item">• 遵守社区公约，维护良好的社区氛围</text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">四、知识产权</text>
+      
+      <text class="subsection-title">4.1 平台知识产权</text>
+      <text class="section-text">
+        本平台的所有内容，包括但不限于文字、图片、音频、视频、软件、程序、版面设计等，均由本平台或其他权利人依法拥有其知识产权，包括但不限于商标权、专利权、著作权、商业秘密等。
+      </text>
+      
+      <text class="subsection-title">4.2 用户内容权利</text>
+      <text class="section-text">
+        您在本平台上发布的内容，您保留其知识产权。但您同意授予本平台在全球范围内、免费的、非独家的使用许可，本平台有权使用、复制、修改、改编、出版、翻译、据以创作衍生作品、传播、表演和展示此等内容。
+      </text>
+      
+      <text class="subsection-title">4.3 侵权投诉</text>
+      <text class="section-text">
+        如果您认为本平台上的内容侵犯了您的知识产权，请及时联系我们，我们将依法进行处理。
+      </text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">五、免责声明</text>
+      
+      <text class="section-text">
+        在法律允许的范围内，本平台对以下情况不承担责任：
+      </text>
+      <text class="list-item">• 因不可抗力导致的服务中断或终止</text>
+      <text class="list-item">• 因网络故障、设备故障等技术原因导致的服务中断</text>
+      <text class="list-item">• 因用户自身原因导致的账号安全问题</text>
+      <text class="list-item">• 用户发布的内容引起的法律纠纷</text>
+      <text class="list-item">• 第三方侵权行为</text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">六、违约责任</text>
+      
+      <text class="section-text">
+        如果您违反本协议的任何条款，我们有权采取以下措施：
+      </text>
+      <text class="list-item">• 警告</text>
+      <text class="list-item">• 删除违规内容</text>
+      <text class="list-item">• 限制账号功能</text>
+      <text class="list-item">• 暂停或终止账号</text>
+      <text class="list-item">• 追究法律责任</text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">七、协议修改</text>
+      
+      <text class="section-text">
+        我们有权随时修改本协议的任何条款，一旦本协议的内容发生变动，我们将会在平台上公布修改之后的协议内容。
+      </text>
+      <text class="section-text">
+        如果您不同意我们对本协议相关条款所做的修改，您有权停止使用本平台服务。如果您继续使用本平台服务，则视为您接受我们对本协议相关条款所做的修改。
+      </text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">八、法律适用与争议解决</text>
+      
+      <text class="section-text">
+        本协议的订立、执行和解释及争议的解决均应适用中华人民共和国法律。
+      </text>
+      <text class="section-text">
+        如双方就本协议内容或其执行发生任何争议，双方应尽量友好协商解决；协商不成时，任何一方均可向本平台所在地人民法院提起诉讼。
+      </text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">九、联系我们</text>
+      
+      <text class="section-text">
+        如果您对本协议有任何疑问，请通过以下方式联系我们：
+      </text>
+      <text class="list-item">• 邮箱：1701684737@qq.com</text>
+      <text class="section-text">
+        我们将在收到您的反馈后15个工作日内给予回复。
+      </text>
+    </view>
+
+    <view class="footer">
+      <text class="footer-text">感谢您使用静心启慧！</text>
+    </view>
+  </scroll-view>
+</view>

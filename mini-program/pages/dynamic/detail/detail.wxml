@@ -4,7 +4,7 @@
     <view wx:if="{{dynamic}}" class="dynamic-content">
       <!-- 用户信息 -->
       <view class="user-header">
-        <image class="avatar" src="{{dynamic.user.avatar_url}}" mode="aspectFill" bindtap="handleUserTap" />
+        <image class="avatar" src="{{userAvatarUrl}}" mode="aspectFill" bindtap="handleUserTap" />
         <view class="user-info">
           <text class="username" bindtap="handleUserTap">{{dynamic.user.display_name || dynamic.user.username}}</text>
           <text class="time">{{dynamic.created_at}}</text>

@@ -81,6 +81,12 @@
           <el-icon><Warning /></el-icon>
           <template #title>举报处理</template>
         </el-menu-item>
+        
+        <!-- Notification Center -->
+        <el-menu-item index="/notifications">
+          <el-icon><ChatDotRound /></el-icon>
+          <template #title>通知中心</template>
+        </el-menu-item>
       </el-menu>
     </el-aside>
     
@@ -119,6 +125,10 @@
                 <el-dropdown-item command="profile">
                   <el-icon><User /></el-icon>
                   个人信息
+                </el-dropdown-item>
+                <el-dropdown-item command="sessions">
+                  <el-icon><Monitor /></el-icon>
+                  登录设备管理
                 </el-dropdown-item>
                 <el-dropdown-item command="logout" divided>
                   <el-icon><SwitchButton /></el-icon>
@@ -162,6 +172,8 @@ import {
   UserFilled,
   ArrowDown,
   SwitchButton,
+  Monitor,
+  ChatDotRound,
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -209,6 +221,9 @@ const handleCommand = (command) => {
   switch (command) {
     case 'profile':
       ElMessage.info('个人信息功能待实现')
+      break
+    case 'sessions':
+      router.push('/users/sessions')
       break
     case 'logout':
       handleLogout()

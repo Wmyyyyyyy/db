@@ -1,0 +1,240 @@
+/* pages/column/create/create.wxss */
+
+.create-page {
+  min-height: 100vh;
+  background: #f5f3ef;
+  padding-bottom: 120rpx;
+}
+
+/* 页面标题 */
+.page-header {
+  background: #fff;
+  padding: 40rpx 30rpx 30rpx;
+  border-bottom: 1rpx solid #e8e5dd;
+}
+
+.page-title {
+  display: block;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: #2c2c2c;
+  font-family: serif;
+  margin-bottom: 10rpx;
+}
+
+.page-subtitle {
+  display: block;
+  font-size: 28rpx;
+  color: #6a6a5a;
+}
+
+/* 表单容器 */
+.form-container {
+  padding: 30rpx;
+}
+
+/* 表单项 */
+.form-item {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+}
+
+.form-label {
+  display: flex;
+  align-items: center;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #2c2c2c;
+  margin-bottom: 20rpx;
+}
+
+.required {
+  color: #d97a6a;
+  margin-left: 4rpx;
+}
+
+.optional {
+  font-size: 24rpx;
+  color: #9a9a8a;
+  font-weight: 400;
+  margin-left: 8rpx;
+}
+
+/* 名称输入 */
+.name-input {
+  width: 100%;
+  height: 80rpx;
+  font-size: 32rpx;
+  color: #2c2c2c;
+  padding: 20rpx;
+  background: #f9f6f0;
+  border-radius: 12rpx;
+  border: 2rpx solid transparent;
+  transition: all 0.3s;
+}
+
+.name-input:focus {
+  background: #fff;
+  border-color: #5a7d6e;
+}
+
+/* 描述输入 */
+.description-input {
+  width: 100%;
+  min-height: 200rpx;
+  font-size: 28rpx;
+  color: #2c2c2c;
+  line-height: 1.8;
+  padding: 20rpx;
+  background: #f9f6f0;
+  border-radius: 12rpx;
+  border: 2rpx solid transparent;
+  transition: all 0.3s;
+}
+
+.description-input:focus {
+  background: #fff;
+  border-color: #5a7d6e;
+}
+
+/* 字数统计 */
+.char-count {
+  text-align: right;
+  font-size: 24rpx;
+  color: #9a9a8a;
+  margin-top: 10rpx;
+}
+
+/* 封面上传 */
+.cover-upload {
+  width: 100%;
+}
+
+.cover-preview {
+  position: relative;
+  width: 100%;
+  height: 300rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+}
+
+.cover-image {
+  width: 100%;
+  height: 100%;
+}
+
+.cover-remove {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  width: 60rpx;
+  height: 60rpx;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cover-remove .icon {
+  color: #fff;
+  font-size: 32rpx;
+}
+
+.cover-placeholder {
+  width: 100%;
+  height: 300rpx;
+  background: #f9f6f0;
+  border: 2rpx dashed #d8d5cd;
+  border-radius: 12rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+
+.cover-placeholder:active {
+  background: #f0ede5;
+}
+
+.cover-placeholder .icon {
+  font-size: 80rpx;
+  margin-bottom: 20rpx;
+}
+
+.cover-placeholder .text {
+  font-size: 28rpx;
+  color: #6a6a5a;
+  margin-bottom: 10rpx;
+}
+
+.cover-placeholder .hint {
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+/* 提示框 */
+.tips-box {
+  background: #e8f0ed;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-top: 20rpx;
+}
+
+.tips-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #5a7d6e;
+  margin-bottom: 20rpx;
+}
+
+.tips-item {
+  font-size: 26rpx;
+  color: #4a4a3a;
+  line-height: 1.8;
+  margin-bottom: 10rpx;
+}
+
+.tips-item:last-child {
+  margin-bottom: 0;
+}
+
+/* 底部操作栏 */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 20rpx 30rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #e8e5dd;
+  box-shadow: 0 -4rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.btn {
+  width: 100%;
+  height: 88rpx;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+  border: none;
+  transition: all 0.3s;
+}
+
+.btn-primary {
+  background: #5a7d6e;
+  color: #fff;
+}
+
+.btn-primary:active {
+  background: #3a5d4e;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+}

@@ -5,6 +5,7 @@
 const { getFollowingList, followUser, unfollowUser } = require('../../../api/user')
 const { isSuccess, getPaginationData, getErrorMessage } = require('../../../utils/response')
 const { isLoggedIn } = require('../../../utils/auth')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   data: {
@@ -39,7 +40,12 @@ Page({
       
       if (isSuccess(response)) {
         const paginationData = getPaginationData(response)
-        const newUsers = this.data.page === 1 ? paginationData.items : [...this.data.users, ...paginationData.items]
+        // 处理头像URL
+        const usersWithAvatar = paginationData.items.map(user => ({
+          ...user,
+          avatarUrl: getUserAvatarUrl(user)
+        }))
+        const newUsers = this.data.page === 1 ? usersWithAvatar : [...this.data.users, ...usersWithAvatar]
         
         this.setData({
           users: newUsers,

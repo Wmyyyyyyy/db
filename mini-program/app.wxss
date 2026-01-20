@@ -2,13 +2,24 @@
 /**
  * 全局样式
  * 遵循静心启慧UI设计规范
+ * 融入传统文化元素
+ */
+
+/* ==================== 字体导入 ==================== */
+/**
+ * 思源字体系列
+ * - 思源宋体（Noto Serif SC）：用于标题，传统优雅
+ * - 思源黑体（Noto Sans SC）：用于正文，现代清晰
+ * 
+ * 注意：微信小程序会自动使用系统内置的思源字体
+ * 如果系统不支持，会降级到系统默认字体
  */
 
 /* ==================== 页面基础样式 ==================== */
 page {
-  /* 背景色：温暖米白 */
+  /* 背景色：温暖米白 - 营造纸质感 */
   background-color: #fdfcf9;
-  /* 字体：思源黑体 */
+  /* 字体：思源黑体 - 正文使用无衬线字体 */
   font-family: "Noto Sans SC", -apple-system-font, "Helvetica Neue", Helvetica, sans-serif;
   /* 主要文字色：墨色 */
   color: #2c2c2c;
@@ -29,6 +40,22 @@ page {
 }
 
 /* ==================== 色彩系统 ==================== */
+/**
+ * 传统文化配色体系
+ * 
+ * 主色调 - 禅意绿（#5a7d6e）
+ * - 寓意：宁静、自然、禅意、生机
+ * - 应用：主要按钮、链接、重要信息标识
+ * 
+ * 背景色 - 温暖米白（#fdfcf9）
+ * - 寓意：纸质感、温暖、舒适
+ * - 应用：页面背景，营造传统书卷气息
+ * 
+ * 边框色 - 淡雅米色（#e8e5dd）
+ * - 寓意：柔和、内敛、雅致
+ * - 应用：分隔线、边框、卡片边缘
+ */
+
 /* 主色调 - 禅意绿 */
 .color-primary {
   color: #5a7d6e;
@@ -38,7 +65,15 @@ page {
   background-color: #5a7d6e;
 }
 
-/* 背景色 */
+.bg-primary-light {
+  background-color: #7a9d8e;
+}
+
+.bg-primary-dark {
+  background-color: #3a5d4e;
+}
+
+/* 背景色 - 温暖米白系 */
 .bg-background {
   background-color: #fdfcf9;
 }
@@ -55,7 +90,11 @@ page {
   background-color: #f5f3ef;
 }
 
-/* 文字色 */
+.bg-paper {
+  background-color: #f9f6f0;
+}
+
+/* 文字色 - 墨色系 */
 .text-foreground {
   color: #2c2c2c;
 }
@@ -68,15 +107,54 @@ page {
   color: #9a9a8a;
 }
 
-/* ==================== 字体系统 ==================== */
-/* 标题字体 - 思源宋体 */
-.font-serif {
-  font-family: "Noto Serif SC", serif;
+.text-primary {
+  color: #5a7d6e;
 }
 
-/* 正文字体 - 思源黑体 */
+/* 边框色 - 淡雅米色系 */
+.border-default {
+  border-color: #e8e5dd;
+}
+
+.border-light {
+  border-color: #f0ede5;
+}
+
+.border-primary {
+  border-color: rgba(90, 125, 110, 0.15);
+}
+
+/* ==================== 字体系统 ==================== */
+/**
+ * 字体使用规范：
+ * - 标题（h1-h6）：使用思源宋体（Noto Serif SC），传承传统书法美感
+ * - 正文内容：使用思源黑体（Noto Sans SC），保证现代阅读体验
+ * - 特殊强调：可使用思源宋体增加文化气息
+ */
+
+/* 标题字体 - 思源宋体（衬线字体，传统优雅） */
+.font-serif {
+  font-family: "Noto Serif SC", "STSong", "SimSun", serif;
+}
+
+/* 正文字体 - 思源黑体（无衬线字体，现代清晰） */
 .font-sans {
-  font-family: "Noto Sans SC", sans-serif;
+  font-family: "Noto Sans SC", -apple-system-font, "Helvetica Neue", Helvetica, sans-serif;
+}
+
+/* 标题专用样式 - 自动应用思源宋体 */
+.title,
+.heading {
+  font-family: "Noto Serif SC", "STSong", "SimSun", serif;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* 副标题样式 */
+.subtitle {
+  font-family: "Noto Serif SC", "STSong", "SimSun", serif;
+  font-weight: 500;
+  letter-spacing: 0.05em;
 }
 
 /* 字号层级 */
@@ -260,10 +338,52 @@ page {
 }
 
 /* ==================== 分隔线 ==================== */
+/**
+ * 使用淡雅的米色边框，营造传统纸质感
+ * 可选：添加传统纹样装饰
+ */
 .divider {
+  height: 1rpx;
+  background-color: #e8e5dd;
+  margin: 32rpx 0;
+}
+
+.divider-light {
+  height: 1rpx;
+  background-color: #f0ede5;
+  margin: 24rpx 0;
+}
+
+.divider-primary {
   height: 1rpx;
   background-color: rgba(90, 125, 110, 0.15);
   margin: 32rpx 0;
+}
+
+/* 传统装饰分隔线 - 带有中式纹样（可选使用） */
+.divider-decorative {
+  height: 1rpx;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    #e8e5dd 20%,
+    #e8e5dd 80%,
+    transparent 100%
+  );
+  margin: 32rpx 0;
+  position: relative;
+}
+
+.divider-decorative::before {
+  content: '◆';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 16rpx;
+  color: #5a7d6e;
+  background-color: #fdfcf9;
+  padding: 0 16rpx;
 }
 
 /* ==================== 加载状态 ==================== */
@@ -277,6 +397,12 @@ page {
 }
 
 /* ==================== 空状态 ==================== */
+/**
+ * 传统文化风格的空状态设计
+ * - 使用优雅的提示文案
+ * - 融入传统文化元素
+ * - 提供友好的引导操作
+ */
 .empty {
   display: flex;
   flex-direction: column;
@@ -291,6 +417,62 @@ page {
   font-size: 128rpx;
   margin-bottom: 32rpx;
   opacity: 0.3;
+  color: #5a7d6e;
+}
+
+.empty-text {
+  font-family: "Noto Serif SC", "STSong", "SimSun", serif;
+  font-size: 32rpx;
+  color: #6a6a5a;
+  margin-bottom: 16rpx;
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+.empty-hint {
+  font-size: 28rpx;
+  color: #9a9a8a;
+  text-align: center;
+  line-height: 1.6;
+  margin-bottom: 32rpx;
+}
+
+.empty-action {
+  margin-top: 32rpx;
+}
+
+/* 空状态变体 */
+.empty-no-content {
+  padding: 160rpx 32rpx;
+}
+
+.empty-no-content .empty-text::before {
+  content: "📖 ";
+  font-size: 48rpx;
+  display: block;
+  margin-bottom: 16rpx;
+}
+
+.empty-no-search {
+  padding: 160rpx 32rpx;
+}
+
+.empty-no-search .empty-text::before {
+  content: "🔍 ";
+  font-size: 48rpx;
+  display: block;
+  margin-bottom: 16rpx;
+}
+
+.empty-no-data {
+  padding: 160rpx 32rpx;
+}
+
+.empty-no-data .empty-text::before {
+  content: "📝 ";
+  font-size: 48rpx;
+  display: block;
+  margin-bottom: 16rpx;
 }
 
 /* ==================== 工具类 ==================== */
@@ -342,4 +524,84 @@ page {
   -webkit-line-clamp: 3;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ==================== 传统装饰元素（可选） ==================== */
+/**
+ * 传统文化装饰类
+ * 使用时需谨慎，保持整体简洁不喧宾夺主
+ */
+
+/* 水墨风格背景纹理 */
+.ink-texture {
+  position: relative;
+}
+
+.ink-texture::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    radial-gradient(circle at 20% 30%, rgba(90, 125, 110, 0.03) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(90, 125, 110, 0.02) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* 传统纸质纹理 */
+.paper-texture {
+  background-color: #fdfcf9;
+  background-image: 
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2rpx,
+      rgba(90, 125, 110, 0.01) 2rpx,
+      rgba(90, 125, 110, 0.01) 4rpx
+    );
+}
+
+/* 传统印章样式（装饰用） */
+.seal-decoration {
+  display: inline-block;
+  width: 32rpx;
+  height: 32rpx;
+  border: 2rpx solid #c9a961;
+  border-radius: 4rpx;
+  color: #c9a961;
+  font-size: 20rpx;
+  line-height: 28rpx;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* 传统角标装饰 */
+.corner-decoration {
+  position: relative;
+}
+
+.corner-decoration::before,
+.corner-decoration::after {
+  content: '';
+  position: absolute;
+  width: 16rpx;
+  height: 16rpx;
+  border: 1rpx solid #5a7d6e;
+  opacity: 0.3;
+}
+
+.corner-decoration::before {
+  top: 0;
+  left: 0;
+  border-right: none;
+  border-bottom: none;
+}
+
+.corner-decoration::after {
+  bottom: 0;
+  right: 0;
+  border-left: none;
+  border-top: none;
 }

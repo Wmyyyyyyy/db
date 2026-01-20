@@ -229,21 +229,6 @@ def notification_aggregated(request):
 
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
-def delete_notification(request, notification_id):
-    """删除通知"""
-    notification = get_object_or_404(
-        Notification,
-        id=notification_id,
-        recipient=request.user
-    )
-    
-    notification.delete()
-    
-    return APIResponse.success(message='通知已删除')
-
-
-@api_view(['DELETE'])
-@permission_classes([IsAuthenticated])
 def clear_read_notifications(request):
     """清空已读通知"""
     deleted_count, _ = Notification.objects.filter(

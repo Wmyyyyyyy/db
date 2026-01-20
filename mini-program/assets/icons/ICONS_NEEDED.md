@@ -1,5 +1,26 @@
 # 所需图标列表
 
+## Tab栏图标
+
+以下图标需要放置在 `assets/icons/` 目录下：
+
+### 首页图标
+- ✅ `home.png` - 未选中状态
+- ✅ `home-active.png` - 选中状态（禅意绿色 #5a7d6e）
+
+### 发现图标
+- ⚠️ `discover.png` - 未选中状态（深灰色 #6a6a5a）
+- ⚠️ `discover-active.png` - 选中状态（禅意绿色 #5a7d6e）
+- **建议图标**: 罗盘、探索、望远镜等图标
+
+### 通知图标
+- ✅ `notification.png` - 未选中状态
+- ✅ `notification-active.png` - 选中状态（禅意绿色 #5a7d6e）
+
+### 我的图标
+- ✅ `user.png` - 未选中状态
+- ✅ `user-active.png` - 选中状态（禅意绿色 #5a7d6e）
+
 ## 互动功能图标
 
 以下图标需要放置在 `assets/icons/` 目录下：

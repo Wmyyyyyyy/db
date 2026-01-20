@@ -6,6 +6,8 @@ const { getNotificationList, markAsRead, markAllAsRead } = require('../../../api
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
 const { formatTime } = require('../../../utils/format')
 const { updateTabBarBadge } = require('../../../utils/notification')
+const { isLoggedIn } = require('../../../utils/auth')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   data: {
@@ -31,10 +33,37 @@ Page({
   },
 
   onLoad() {
+    // 检查登录状态
+    if (!isLoggedIn()) {
+      wx.showModal({
+        title: '提示',
+        content: '请先登录查看通知',
+        confirmText: '去登录',
+        cancelText: '取消',
+        success: (res) => {
+          if (res.confirm) {
+            wx.redirectTo({
+              url: '/pages/auth/login/login'
+            })
+          } else {
+            wx.switchTab({
+              url: '/pages/index/index'
+            })
+          }
+        }
+      })
+      return
+    }
+    
     this.loadNotifications()
   },
 
   onShow() {
+    // 检查登录状态
+    if (!isLoggedIn()) {
+      return
+    }
+    
     // 每次显示页面时刷新未读数量
     this.loadNotifications()
   },
@@ -88,10 +117,11 @@ Page({
           ? data.items 
           : [...this.data.notifications, ...data.items]
         
-        // 格式化时间
+        // 格式化时间并处理头像
         const formattedNotifications = newNotifications.map(item => ({
           ...item,
-          formatted_time: formatTime(item.created_at)
+          formatted_time: formatTime(item.created_at),
+          senderAvatarUrl: item.sender ? getUserAvatarUrl(item.sender) : ''
         }))
         
         this.setData({

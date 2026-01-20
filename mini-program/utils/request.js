@@ -32,14 +32,27 @@ function request(options) {
   } = options
   
   return new Promise(async (resolve, reject) => {
+    // 等待app初始化（最多等待3秒）
+    let retries = 0
+    const maxRetries = 30
+    
+    while (retries < maxRetries) {
+      const app = getApp()
+      if (app && app.globalData && app.globalData.isInitialized) {
+        break
+      }
+      await new Promise(resolve => setTimeout(resolve, 100))
+      retries++
+    }
+    
     const app = getApp()
     
     // 检查 app 是否初始化
     if (!app || !app.globalData) {
       reject({
         code: -1,
-        message: '应用未初始化',
-        error: new Error('App not initialized')
+        message: '应用初始化超时',
+        error: new Error('App initialization timeout')
       })
       return
     }

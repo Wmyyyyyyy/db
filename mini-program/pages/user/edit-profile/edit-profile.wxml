@@ -1,53 +1,54 @@
 <!--编辑资料页面-->
 <view class="edit-profile-page">
-  <form bindsubmit="handleSubmit">
-    <!-- 头像 -->
-    <view class="form-section">
-      <view class="section-title">头像</view>
-      <view class="avatar-section" bindtap="chooseAvatar">
-        <image class="avatar" src="{{avatarUrl || userInfo.avatar_url || '/assets/images/default-avatar.png'}}" mode="aspectFill" />
-        <view class="avatar-tip">点击更换头像</view>
+  <!-- 头像 -->
+  <view class="section">
+    <view class="section-title">头像</view>
+    <view class="avatar-container" bindtap="chooseAvatar">
+      <image class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
+      <view class="avatar-mask">
+        <text class="icon">📷</text>
+        <text class="text">更换头像</text>
       </view>
     </view>
-    
-    <!-- 昵称 -->
-    <view class="form-section">
-      <view class="section-title">昵称</view>
-      <view class="input-wrapper">
-        <input 
-          class="input" 
-          name="nickname"
-          value="{{nickname}}" 
-          placeholder="请输入昵称"
-          maxlength="20"
-          bindinput="onNicknameInput"
-        />
-        <view class="char-count">{{nickname.length}}/20</view>
-      </view>
-    </view>
-    
-    <!-- 个人简介 -->
-    <view class="form-section">
-      <view class="section-title">个人简介</view>
-      <view class="textarea-wrapper">
-        <textarea 
-          class="textarea" 
-          name="bio"
-          value="{{bio}}" 
-          placeholder="介绍一下自己吧"
-          maxlength="200"
-          bindinput="onBioInput"
-          auto-height
-        />
-        <view class="char-count">{{bio.length}}/200</view>
-      </view>
-    </view>
-    
-    <!-- 提交按钮 -->
-    <view class="submit-section">
-      <button class="submit-btn" formType="submit" loading="{{submitting}}">
-        保存
-      </button>
-    </view>
-  </form>
+  </view>
+  
+  <!-- 昵称 -->
+  <view class="section">
+    <view class="section-title">昵称</view>
+    <input
+      class="input"
+      type="text"
+      placeholder="请输入昵称"
+      value="{{nickname}}"
+      maxlength="20"
+      bindinput="onNicknameInput"
+    />
+    <view class="input-hint">{{nickname.length}}/20</view>
+  </view>
+  
+  <!-- 个人简介 -->
+  <view class="section">
+    <view class="section-title">个人简介</view>
+    <textarea
+      class="textarea"
+      placeholder="介绍一下自己吧"
+      value="{{bio}}"
+      maxlength="200"
+      bindinput="onBioInput"
+      auto-height
+    />
+    <view class="input-hint">{{bio.length}}/200</view>
+  </view>
+  
+  <!-- 操作按钮 -->
+  <view class="actions">
+    <button class="btn btn-cancel" bindtap="handleCancel">取消</button>
+    <button 
+      class="btn btn-save" 
+      bindtap="handleSave"
+      disabled="{{!isModified || saving}}"
+    >
+      {{saving ? '保存中...' : '保存'}}
+    </button>
+  </view>
 </view>

@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "发现",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "search-bar": "/components/search-bar/search-bar",
+    "blog-card": "/components/blog-card/blog-card"
+  }
+}

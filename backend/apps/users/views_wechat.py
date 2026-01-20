@@ -5,6 +5,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework import status
 from django.db import transaction
+from django.conf import settings
 from apps.common.response_utils import APIResponse
 from apps.users.models import User
 from apps.users.models_wechat import WechatUser
@@ -14,6 +15,17 @@ from apps.users.password_utils import PasswordUtils
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def wechat_config_test(request):
+    """测试微信配置"""
+    return APIResponse.success(data={
+        'appid': getattr(settings, 'WECHAT_MINIPROGRAM_APPID', 'NOT_SET'),
+        'secret_set': bool(getattr(settings, 'WECHAT_MINIPROGRAM_SECRET', '')),
+        'debug': settings.DEBUG
+    })
 
 
 @api_view(['POST'])
@@ -39,6 +51,48 @@ def wechat_login(request):
     
     if not code:
         return APIResponse.error(message='缺少登录凭证', code=400)
+    
+    # 开发环境特殊处理
+    if settings.DEBUG and code == 'test_code_for_development':
+        # 创建测试用户
+        test_openid = 'test_openid_12345'
+        
+        # 查找或创建测试用户
+        wechat_user = WechatUser.objects.filter(
+            openid=test_openid,
+            platform='miniprogram'
+        ).select_related('user').first()
+        
+        if not wechat_user:
+            # 创建测试用户
+            with transaction.atomic():
+                user = User.objects.create(
+                    username=f'test_user_{test_openid[:8]}',
+                    email=f'{test_openid}@test.com',
+                    password_hash=PasswordUtils.hash_password('test_password'),
+                    nickname='测试用户',
+                    role='user',
+                    status='active'
+                )
+                
+                wechat_user = WechatUser.objects.create(
+                    user=user,
+                    platform='miniprogram',
+                    openid=test_openid,
+                    session_key='test_session_key',
+                    nickname='测试用户'
+                )
+        
+        user = wechat_user.user
+        token = JWTUtils.generate_token(user.id, user.username, user.role)
+        
+        from apps.users.serializers import UserSerializer
+        return APIResponse.success(data={
+            'is_new': False,
+            'need_bind': False,
+            'token': token,
+            'user': UserSerializer(user).data
+        })
     
     try:
         # 1. 获取微信session信息
@@ -141,6 +195,7 @@ def bind_account(request):
     
     响应:
         - success: 是否成功
+        - token: 新的JWT令牌
         - user: 用户信息
     """
     username = request.data.get('username')
@@ -151,11 +206,11 @@ def bind_account(request):
     
     try:
         # 1. 验证账号密码
-        user = User.objects.filter(username=username).first()
-        if not user:
+        target_user = User.objects.filter(username=username).first()
+        if not target_user:
             return APIResponse.error(message='用户名或密码错误', code=401)
         
-        if not PasswordUtils.verify_password(password, user.password_hash):
+        if not PasswordUtils.verify_password(password, target_user.password_hash):
             return APIResponse.error(message='用户名或密码错误', code=401)
         
         # 2. 获取当前微信用户
@@ -170,7 +225,7 @@ def bind_account(request):
         
         # 3. 检查目标账号是否已绑定微信
         existing_binding = WechatUser.objects.filter(
-            user=user,
+            user=target_user,
             platform='miniprogram'
         ).first()
         
@@ -179,30 +234,34 @@ def bind_account(request):
         
         # 4. 转移绑定
         with transaction.atomic():
-            # 删除临时用户（如果是临时创建的）
-            if current_user.email.endswith('@wechat.temp'):
-                current_user.delete()
+            # 保存临时用户ID
+            temp_user_id = current_user.id
+            temp_user_email = current_user.email
             
-            # 更新绑定
-            wechat_user.user = user
+            # 更新微信绑定到目标用户
+            wechat_user.user = target_user
             wechat_user.save()
             
-            # 生成新token
+            # 删除临时用户（如果是临时创建的）
+            if temp_user_email.endswith('@wechat.temp'):
+                User.objects.filter(id=temp_user_id).delete()
+            
+            # 生成新token（使用目标用户信息）
             token = JWTUtils.generate_token(
-                user.id,
-                user.username,
-                user.role
+                target_user.id,
+                target_user.username,
+                target_user.role
             )
             
             from apps.users.serializers import UserSerializer
             return APIResponse.success(data={
                 'success': True,
                 'token': token,
-                'user': UserSerializer(user).data
+                'user': UserSerializer(target_user).data
             }, message='绑定成功')
     
     except Exception as e:
-        logger.error(f'绑定账号失败: {str(e)}')
+        logger.error(f'绑定账号失败: {str(e)}', exc_info=True)
         return APIResponse.error(message='绑定失败，请稍后重试', code=500)
 
 

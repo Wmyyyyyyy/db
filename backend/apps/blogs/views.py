@@ -120,6 +120,28 @@ class BlogListCreateView(APIView):
                 except Exception as e:
                     # 动态创建失败不影响博客创建
                     print(f'创建博客动态失败: {e}')
+                
+                # 如果博客关联了专栏，给专栏订阅者发送通知
+                if blog_post.column:
+                    from apps.notifications.utils import create_subscribe_notification
+                    from apps.interactions.models import ColumnSubscription
+                    
+                    try:
+                        # 获取所有订阅者（排除作者自己）
+                        subscribers = ColumnSubscription.objects.filter(
+                            column=blog_post.column
+                        ).exclude(user=request.user).select_related('user')
+                        
+                        # 批量创建通知
+                        for subscription in subscribers:
+                            create_subscribe_notification(
+                                recipient=subscription.user,
+                                column_name=blog_post.column.name,
+                                blog_title=blog_post.title,
+                                blog_id=blog_post.id
+                            )
+                    except Exception as e:
+                        print(f'创建订阅通知失败: {e}')
             
             # 返回详情
             detail_serializer = BlogPostDetailSerializer(blog_post, context={'request': request})
@@ -242,6 +264,28 @@ class BlogDetailView(APIView):
                     )
                 except Exception as e:
                     print(f'创建博客动态失败: {e}')
+                
+                # 如果博客关联了专栏，给专栏订阅者发送通知
+                if blog_post.column:
+                    from apps.notifications.utils import create_subscribe_notification
+                    from apps.interactions.models import ColumnSubscription
+                    
+                    try:
+                        # 获取所有订阅者（排除作者自己）
+                        subscribers = ColumnSubscription.objects.filter(
+                            column=blog_post.column
+                        ).exclude(user=request.user).select_related('user')
+                        
+                        # 批量创建通知
+                        for subscription in subscribers:
+                            create_subscribe_notification(
+                                recipient=subscription.user,
+                                column_name=blog_post.column.name,
+                                blog_title=blog_post.title,
+                                blog_id=blog_post.id
+                            )
+                    except Exception as e:
+                        print(f'创建订阅通知失败: {e}')
             
             # 如果状态从已发布变为草稿或删除
             elif old_status == 'published' and blog_post.status != 'published':

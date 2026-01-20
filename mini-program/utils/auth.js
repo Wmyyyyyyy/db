@@ -3,8 +3,15 @@
  * 处理用户认证相关功能
  */
 
-const { request } = require('./request')
+// 延迟导入request以避免循环依赖
 const { isSuccess, getData } = require('./response')
+
+/**
+ * 获取request函数（延迟导入）
+ */
+function getRequest() {
+  return require('./request').request
+}
 
 /**
  * 微信登录
@@ -19,6 +26,7 @@ async function wechatLogin() {
     }
     
     // 2. 发送code到后端
+    const request = getRequest()
     const response = await request({
       url: '/users/wechat/login/',
       method: 'POST',
@@ -47,6 +55,32 @@ async function wechatLogin() {
  * @returns {Promise} 响应数据
  */
 async function login(code) {
+  const request = getRequest()
+  
+  // 开发环境特殊处理：如果是开发工具且没有真实AppID，使用测试code
+  if (typeof __wxConfig !== 'undefined' && __wxConfig.envVersion === 'develop') {
+    // 检查是否是测试环境
+    try {
+      const testResponse = await request({
+        url: '/users/wechat/config-test/',
+        method: 'GET'
+      })
+      
+      if (isSuccess(testResponse)) {
+        const config = getData(testResponse)
+        console.log('微信配置检查:', config)
+        
+        // 如果AppID未配置或是测试AppID，使用测试code
+        if (!config.appid || config.appid === 'NOT_SET' || config.appid.startsWith('wx473b8c')) {
+          console.log('使用开发环境测试登录')
+          code = 'test_code_for_development'
+        }
+      }
+    } catch (error) {
+      console.log('配置检查失败，使用原始code:', error)
+    }
+  }
+  
   return await request({
     url: '/users/wechat/login/',
     method: 'POST',
@@ -62,6 +96,7 @@ async function login(code) {
  */
 async function bindAccount(username, password) {
   try {
+    const request = getRequest()
     const response = await request({
       url: '/users/wechat/bind/',
       method: 'POST',
@@ -73,8 +108,14 @@ async function bindAccount(username, password) {
     
     if (isSuccess(response)) {
       const data = getData(response)
-      // 更新用户信息
+      // 更新token和用户信息
       saveAuth(data.token, data.user)
+      
+      // 同步到全局数据
+      const app = getApp()
+      app.globalData.token = data.token
+      app.globalData.userInfo = data.user
+      
       return { success: true, data }
     } else {
       return { success: false, message: response.message }
@@ -213,6 +254,7 @@ function isTokenExpired() {
  */
 async function refreshToken() {
   try {
+    const request = getRequest()
     const response = await request({
       url: '/users/token/refresh/',
       method: 'POST'

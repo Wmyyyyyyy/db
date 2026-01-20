@@ -1,0 +1,7 @@
+<!--components/search-bar/search-bar.wxml-->
+<view class="search-container">
+  <view class="search-bar" bindtap="handleTap">
+    <image class="search-icon" src="/assets/icons/search.png" mode="aspectFit" />
+    <text class="search-placeholder">{{placeholder}}</text>
+  </view>
+</view>

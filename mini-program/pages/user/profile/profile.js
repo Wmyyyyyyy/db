@@ -5,11 +5,13 @@
 const { getUserInfo, getCurrentUserInfo, getUserBlogs, getUserQuestions, getUserDynamics, followUser, unfollowUser } = require('../../../api/user')
 const { isSuccess, getData, getErrorMessage, getPaginationData } = require('../../../utils/response')
 const { isLoggedIn, getCurrentUser } = require('../../../utils/auth')
+const { getUserAvatarUrl } = require('../../../utils/image')
 
 Page({
   data: {
     userId: null,
     userInfo: {},
+    userAvatarUrl: '',
     isCurrentUser: false,
     isFollowing: false,
     
@@ -37,6 +39,28 @@ Page({
     const currentUser = getCurrentUser()
     const isCurrentUser = !userId || (currentUser && currentUser.id === userId)
     
+    // 如果是查看自己的主页但未登录，跳转到登录页
+    if (isCurrentUser && !isLoggedIn()) {
+      wx.showModal({
+        title: '提示',
+        content: '请先登录',
+        confirmText: '去登录',
+        cancelText: '取消',
+        success: (res) => {
+          if (res.confirm) {
+            wx.redirectTo({
+              url: '/pages/auth/login/login'
+            })
+          } else {
+            wx.switchTab({
+              url: '/pages/index/index'
+            })
+          }
+        }
+      })
+      return
+    }
+    
     this.setData({
       userId: userId || (currentUser ? currentUser.id : null),
       isCurrentUser: isCurrentUser
@@ -44,6 +68,34 @@ Page({
     
     // 加载用户信息
     this.loadUserInfo()
+  },
+
+  onShow() {
+    // 如果是查看自己的主页，检查登录状态
+    if (this.data.isCurrentUser && !isLoggedIn()) {
+      wx.showModal({
+        title: '提示',
+        content: '登录已过期，请重新登录',
+        confirmText: '去登录',
+        showCancel: false,
+        success: (res) => {
+          if (res.confirm) {
+            wx.redirectTo({
+              url: '/pages/auth/login/login'
+            })
+          }
+        }
+      })
+      return
+    }
+    
+    // 检查是否需要刷新用户信息
+    const app = getApp()
+    if (app.globalData.userInfoUpdated || app.globalData.userAvatarUpdated) {
+      this.loadUserInfo()
+      app.globalData.userInfoUpdated = false
+      app.globalData.userAvatarUpdated = false
+    }
   },
 
   /**
@@ -64,6 +116,7 @@ Page({
         const userInfo = getData(response)
         this.setData({
           userInfo: userInfo,
+          userAvatarUrl: getUserAvatarUrl(userInfo),
           isFollowing: userInfo.is_following || false
         })
         

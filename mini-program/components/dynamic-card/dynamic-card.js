@@ -2,6 +2,7 @@ const { formatRelativeTime } = require('../../utils/format')
 const { isLoggedIn, getCurrentUser } = require('../../utils/auth')
 const { likeDynamic, deleteDynamic } = require('../../api/dynamic')
 const { isSuccess, getData, getErrorMessage } = require('../../utils/response')
+const { getUserAvatarUrl, getImageUrl } = require('../../utils/image')
 
 Component({
   properties: {
@@ -15,8 +16,23 @@ Component({
           })
         }
         
+        // 处理用户头像
+        if (newVal && newVal.user) {
+          this.setData({
+            userAvatarUrl: getUserAvatarUrl(newVal.user)
+          })
+        }
+        
+        // 处理动态图片URL
+        if (newVal && newVal.images && Array.isArray(newVal.images)) {
+          const processedImages = newVal.images.map(imageUrl => getImageUrl(imageUrl))
+          this.setData({
+            'dynamic.images': processedImages
+          })
+        }
+        
         // 检查是否是作者
-        if (newVal && isLoggedIn()) {
+        if (newVal && newVal.user && isLoggedIn()) {
           const currentUser = getCurrentUser()
           this.setData({
             isAuthor: currentUser && currentUser.id === newVal.user.id
@@ -27,7 +43,8 @@ Component({
   },
 
   data: {
-    isAuthor: false
+    isAuthor: false,
+    userAvatarUrl: ''
   },
 
   methods: {

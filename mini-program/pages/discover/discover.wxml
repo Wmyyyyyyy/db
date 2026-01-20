@@ -1,0 +1,77 @@
+<!--pages/discover/discover.wxml-->
+<view class="discover-page">
+  <!-- 搜索栏 -->
+  <view class="search-section">
+    <search-bar />
+  </view>
+
+  <!-- 分类导航 -->
+  <view class="category-section">
+    <view class="category-title">发现内容</view>
+    <view class="category-grid">
+      <navigator 
+        url="/pages/blog/list/list" 
+        class="category-item"
+        hover-class="category-item-hover"
+      >
+        <image class="category-icon" src="/assets/icons/blog.png" mode="aspectFit" />
+        <text class="category-name">博客</text>
+      </navigator>
+      
+      <navigator 
+        url="/subpages/qa/list/list" 
+        class="category-item"
+        hover-class="category-item-hover"
+      >
+        <image class="category-icon" src="/assets/icons/search.png" mode="aspectFit" />
+        <text class="category-name">问答</text>
+      </navigator>
+      
+      <navigator 
+        url="/subpages/column/list/list" 
+        class="category-item"
+        hover-class="category-item-hover"
+      >
+        <image class="category-icon" src="/assets/icons/blog.png" mode="aspectFit" />
+        <text class="category-name">专栏</text>
+      </navigator>
+      
+      <navigator 
+        url="/subpages/dynamic/list/list" 
+        class="category-item"
+        hover-class="category-item-hover"
+      >
+        <image class="category-icon" src="/assets/icons/notification.png" mode="aspectFit" />
+        <text class="category-name">动态</text>
+      </navigator>
+    </view>
+  </view>
+
+  <!-- 热门标签 -->
+  <view class="tags-section">
+    <view class="section-title">热门标签</view>
+    <view class="tags-container">
+      <view 
+        wx:for="{{hotTags}}" 
+        wx:key="id"
+        class="tag-item"
+        bindtap="handleTagTap"
+        data-tag="{{item}}"
+      >
+        {{item.name}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 推荐内容 -->
+  <view class="recommend-section">
+    <view class="section-title">推荐内容</view>
+    <view class="recommend-list">
+      <blog-card 
+        wx:for="{{recommendBlogs}}" 
+        wx:key="id"
+        blog="{{item}}"
+      />
+    </view>
+  </view>
+</view>

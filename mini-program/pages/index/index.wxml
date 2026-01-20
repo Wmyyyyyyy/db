@@ -1,73 +1,93 @@
 <!--pages/index/index.wxml-->
 <view class="container">
-  <!-- Tab切换 -->
-  <view class="tabs">
-    <view 
-      class="tab-item {{activeTab === 'recommend' ? 'active' : ''}}"
-      bindtap="switchTab"
-      data-tab="recommend"
-    >
-      推荐
-    </view>
-    <view 
-      class="tab-item {{activeTab === 'following' ? 'active' : ''}}"
-      bindtap="switchTab"
-      data-tab="following"
-    >
-      关注
-    </view>
-    <view 
-      class="tab-item {{activeTab === 'latest' ? 'active' : ''}}"
-      bindtap="switchTab"
-      data-tab="latest"
-    >
-      最新
-    </view>
+
+
+  <!-- 品牌头部 -->
+  <brand-header />
+  
+  <!-- 搜索栏 -->
+  <search-bar />
+  
+  <!-- 标签滚动栏 -->
+  <tag-scroller 
+    id="tag-scroller"
+    tags="{{tags}}" 
+    activeTag="{{activeTag}}" 
+    bindchange="handleTagChange"
+  />
+
+  <!-- 临时测试按钮 -->
+  <view class="test-buttons" style="padding: 10px; background: #f0f0f0; margin: 10px;">
+    <text style="display: block; margin-bottom: 10px; font-size: 14px; color: #666;">调试工具:</text>
+    <button size="mini" bindtap="testTagSwitch" style="margin-right: 10px;">测试切换到博客</button>
+    <button size="mini" bindtap="testComponentEvent" style="margin-right: 10px;">测试组件事件</button>
+    <button size="mini" bindtap="testDirectCall" style="margin-right: 10px;">直接调用API</button>
+    <button size="mini" bindtap="goToTestPage">跳转测试页面</button>
   </view>
 
   <!-- 内容列表 -->
-  <scroll-view 
-    class="content-list"
-    scroll-y
-    bindscrolltolower="onReachBottom"
-    refresher-enabled="{{true}}"
-    refresher-triggered="{{refreshing}}"
-    bindrefresherrefresh="onPullDownRefresh"
-  >
-    <!-- 加载中 -->
+  <view class="content-list">
+    <!-- 加载状态 -->
     <view wx:if="{{loading && items.length === 0}}" class="loading">
-      <text>加载中...</text>
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中...</text>
     </view>
-
+    
     <!-- 内容列表 -->
-    <view wx:else>
-      <block wx:for="{{items}}" wx:key="id">
-        <!-- 博客卡片 -->
-        <blog-card wx:if="{{item.content_type === 'blog'}}" blog="{{item}}" />
-        
-        <!-- 问答卡片 -->
-        <question-card wx:elif="{{item.content_type === 'question'}}" question="{{item}}" />
-        
-        <!-- 专栏卡片 -->
-        <column-card wx:elif="{{item.content_type === 'column'}}" column="{{item}}" />
-      </block>
-
-      <!-- 加载更多 -->
-      <view wx:if="{{loading && items.length > 0}}" class="loading-more">
-        <text>加载中...</text>
-      </view>
-
-      <!-- 没有更多 -->
-      <view wx:if="{{!hasMore && items.length > 0}}" class="no-more">
-        <text>没有更多了</text>
-      </view>
-
-      <!-- 空状态 -->
-      <view wx:if="{{!loading && items.length === 0}}" class="empty">
-        <text class="empty-icon">📭</text>
-        <text class="empty-text">{{emptyText}}</text>
-        <button wx:if="{{showRetry}}" class="retry-btn" bindtap="handleRetry">重试</button>
-      </view>
+    <view wx:else class="content-items">
+      <!-- 博客卡片 -->
+      <blog-card 
+        wx:for="{{items}}" 
+        wx:for-item="item"
+        wx:key="uniqueKey"
+        wx:if="{{item.content_type === 'blog'}}"
+        blog="{{item}}"
+      />
+      
+      <!-- 问答卡片 -->
+      <question-card 
+        wx:for="{{items}}" 
+        wx:for-item="item"
+        wx:key="uniqueKey"
+        wx:if="{{item.content_type === 'question'}}"
+        question="{{item}}"
+      />
+      
+      <!-- 专栏卡片 -->
+      <column-card 
+        wx:for="{{items}}" 
+        wx:for-item="item"
+        wx:key="uniqueKey"
+        wx:if="{{item.content_type === 'column'}}"
+        column="{{item}}"
+      />
+      
+      <!-- 动态卡片 -->
+      <dynamic-card 
+        wx:for="{{items}}" 
+        wx:for-item="item"
+        wx:key="uniqueKey"
+        wx:if="{{item.content_type === 'dynamic'}}"
+        dynamic="{{item}}"
+      />
     </view>
-  </scroll-view>
+    
+    <!-- 空状态 -->
+    <view wx:if="{{!loading && items.length === 0}}" class="empty">
+      <text class="empty-icon">📝</text>
+      <text class="empty-text">{{emptyText || '暂无内容'}}</text>
+      <button wx:if="{{showRetry}}" class="retry-btn" bindtap="handleRetry">重新加载</button>
+    </view>
+    
+    <!-- 加载更多 -->
+    <view wx:if="{{loading && items.length > 0}}" class="loading-more">
+      <view class="loading-spinner-small"></view>
+      <text class="loading-more-text">加载更多中...</text>
+    </view>
+    
+    <!-- 没有更多 -->
+    <view wx:if="{{!hasMore && items.length > 0}}" class="no-more">
+      <text>没有更多了</text>
+    </view>
+  </view>
 </view>

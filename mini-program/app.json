@@ -1,13 +1,22 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/test-events/test-events",
+    "pages/discover/discover",
     "pages/auth/login/login",
+    "pages/auth/register/register",
     "pages/auth/bind/bind",
+    "pages/agreement/privacy/privacy",
+    "pages/agreement/terms/terms",
     "pages/search/search",
     "pages/blog/list/list",
+    "pages/blog/create/create",
+    "pages/qa/create/create",
+    "pages/column/create/create",
     "pages/notification/list/list",
     "pages/user/profile/profile",
-    "pages/user/settings/settings"
+    "pages/user/settings/settings",
+    "pages/user/sessions/sessions"
   ],
   "subPackages": [
     {
@@ -86,10 +95,10 @@
         "text": "首页"
       },
       {
-        "pagePath": "pages/blog/list/list",
-        "iconPath": "assets/icons/blog.png",
-        "selectedIconPath": "assets/icons/blog-active.png",
-        "text": "博客"
+        "pagePath": "pages/discover/discover",
+        "iconPath": "assets/icons/discover.png",
+        "selectedIconPath": "assets/icons/discover-active.png",
+        "text": "发现"
       },
       {
         "pagePath": "pages/notification/list/list",

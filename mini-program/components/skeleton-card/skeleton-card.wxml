@@ -1,0 +1,25 @@
+<!--components/skeleton-card/skeleton-card.wxml-->
+<view class="skeleton-card">
+  <!-- 头部骨架 -->
+  <view class="skeleton-header">
+    <view class="skeleton-avatar"></view>
+    <view class="skeleton-info">
+      <view class="skeleton-line skeleton-username"></view>
+      <view class="skeleton-line skeleton-time"></view>
+    </view>
+  </view>
+  
+  <!-- 内容骨架 -->
+  <view class="skeleton-body">
+    <view class="skeleton-line skeleton-title"></view>
+    <view class="skeleton-line skeleton-summary"></view>
+    <view class="skeleton-line skeleton-summary short"></view>
+  </view>
+  
+  <!-- 底部骨架 -->
+  <view class="skeleton-footer">
+    <view class="skeleton-line skeleton-stat"></view>
+    <view class="skeleton-line skeleton-stat"></view>
+    <view class="skeleton-line skeleton-stat"></view>
+  </view>
+</view>
