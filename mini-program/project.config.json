@@ -1,5 +1,5 @@
 {
-  "description": "社区博客系统小程序",
+  "description": "静心启慧 - 微信小程序",
   "packOptions": {
     "ignore": [],
     "include": []
@@ -7,7 +7,7 @@
   "setting": {
     "bundle": false,
     "userConfirmedBundleSwitch": false,
-    "urlCheck": true,
+    "urlCheck": false,
     "scopeDataCheck": false,
     "coverView": true,
     "es6": true,
@@ -38,19 +38,15 @@
       "disablePlugins": [],
       "outputPath": ""
     },
-    "compileWorklet": false,
-    "localPlugins": false,
-    "disableUseStrict": false,
-    "useCompilerPlugins": false,
-    "condition": false,
-    "swc": false,
-    "disableSWC": true
+    "condition": false
   },
   "compileType": "miniprogram",
-  "libVersion": "2.19.4",
-  "appid": "wx473b8c55fba06773",
-  "projectname": "community-blog-miniprogram",
+  "libVersion": "3.5.7",
+  "appid": "touristappid",
+  "projectname": "mini-program",
   "condition": {},
-  "simulatorPluginLibVersion": {},
-  "editorSetting": {}
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  }
 }

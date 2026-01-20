@@ -34,6 +34,16 @@ function request(options) {
   return new Promise(async (resolve, reject) => {
     const app = getApp()
     
+    // 检查 app 是否初始化
+    if (!app || !app.globalData) {
+      reject({
+        code: -1,
+        message: '应用未初始化',
+        error: new Error('App not initialized')
+      })
+      return
+    }
+    
     // 性能监控：标记请求开始
     const requestId = `request_${url}_${Date.now()}`
     performanceMonitor.mark(requestId)

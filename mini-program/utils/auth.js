@@ -139,8 +139,22 @@ function logout() {
  * @returns {Boolean} 是否已登录
  */
 function isLoggedIn() {
-  const app = getApp()
-  return !!app.globalData.token
+  try {
+    // 优先从 storage 读取，避免 getApp() 未初始化的问题
+    const token = wx.getStorageSync('token')
+    if (token) return true
+    
+    // 尝试从 globalData 读取
+    const app = getApp()
+    if (app && app.globalData && app.globalData.token) {
+      return true
+    }
+    
+    return false
+  } catch (error) {
+    console.error('检查登录状态失败:', error)
+    return false
+  }
 }
 
 /**
@@ -148,8 +162,22 @@ function isLoggedIn() {
  * @returns {Object|null} 用户信息
  */
 function getCurrentUser() {
-  const app = getApp()
-  return app.globalData.userInfo
+  try {
+    // 优先从 storage 读取
+    const userInfo = wx.getStorageSync('userInfo')
+    if (userInfo) return userInfo
+    
+    // 尝试从 globalData 读取
+    const app = getApp()
+    if (app && app.globalData && app.globalData.userInfo) {
+      return app.globalData.userInfo
+    }
+    
+    return null
+  } catch (error) {
+    console.error('获取用户信息失败:', error)
+    return null
+  }
 }
 
 /**

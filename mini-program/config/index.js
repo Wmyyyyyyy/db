@@ -1,15 +1,27 @@
-// 根据环境加载不同的配置
-const env = 'development' // 可以通过构建工具切换: 'development' | 'production'
+/**
+ * 小程序配置
+ */
 
-const configs = {
-  development: {
-    apiBaseUrl: 'http://localhost:8000/api/v1',
-    appTitle: '社区博客',
-  },
-  production: {
-    apiBaseUrl: 'https://api.yourdomain.com/api/v1',
-    appTitle: '社区博客',
-  },
+// 开发环境配置
+const devConfig = {
+  apiBaseUrl: 'http://localhost:8000/api/v1',
+  imageBaseUrl: 'http://localhost:8000',
+  defaultAvatar: '/assets/images/default-avatar.png',
+  defaultCover: '/assets/images/default-cover.png'
 }
 
-export default configs[env]
+// 生产环境配置
+const prodConfig = {
+  apiBaseUrl: 'https://api.yourdomain.com/api/v1',
+  imageBaseUrl: 'https://api.yourdomain.com',
+  defaultAvatar: '/assets/images/default-avatar.png',
+  defaultCover: '/assets/images/default-cover.png'
+}
+
+// 根据环境选择配置
+// 注意：__wxConfig 在开发工具中可用
+const config = typeof __wxConfig !== 'undefined' && __wxConfig.envVersion === 'release' 
+  ? prodConfig 
+  : devConfig
+
+module.exports = config
