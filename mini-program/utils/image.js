@@ -541,7 +541,8 @@ function getDefaultAvatar() {
  * @returns {string} 默认封面图路径
  */
 function getDefaultCover() {
-  return '/assets/images/default-cover.png'
+  // 不使用图片，返回空字符串，由CSS处理
+  return ''
 }
 
 /**
@@ -549,15 +550,16 @@ function getDefaultCover() {
  * @returns {string} 默认图片路径
  */
 function getDefaultImage() {
-  return '/assets/images/default-image.png'
+  // 不使用图片，返回空字符串，由CSS处理
+  return ''
 }
 
 /**
  * 懒加载配置
  */
 const lazyLoadConfig = {
-  placeholder: '/assets/images/default-avatar.png',  // 临时使用默认头像
-  errorImage: '/assets/images/default-avatar.png',   // 临时使用默认头像
+  placeholder: '',  // 不使用占位图，由CSS处理
+  errorImage: '',   // 不使用错误图，由CSS处理
   fadeInDuration: 300,
   threshold: 100
 }

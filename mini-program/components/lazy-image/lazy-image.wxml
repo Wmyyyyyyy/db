@@ -1,33 +1,18 @@
 <!--components/lazy-image/lazy-image.wxml-->
-<view class="lazy-image-container" style="width: {{width}}; height: {{height}};">
-  <!-- 占位图 -->
-  <image 
-    wx:if="{{!loaded && !error}}"
-    class="lazy-image placeholder"
-    src="{{placeholderSrc}}"
-    mode="{{mode}}"
-    style="width: 100%; height: 100%;"
-  />
-  
+<view 
+  class="lazy-image-container {{loading ? 'loading' : ''}} {{error ? 'error' : ''}} {{!actualSrc ? 'empty' : ''}}" 
+  style="width: {{width}}; height: {{height}};"
+>
   <!-- 实际图片 -->
   <image 
-    wx:if="{{loaded && !error}}"
-    class="lazy-image actual"
+    wx:if="{{actualSrc && !error}}"
+    class="lazy-image {{loaded ? 'actual' : 'placeholder'}}"
     src="{{actualSrc}}"
     mode="{{mode}}"
     style="width: 100%; height: 100%;"
     bindload="onImageLoad"
     binderror="onImageError"
     lazy-load="{{lazyLoad}}"
-  />
-  
-  <!-- 错误图片 -->
-  <image 
-    wx:if="{{error}}"
-    class="lazy-image error"
-    src="{{errorSrc}}"
-    mode="{{mode}}"
-    style="width: 100%; height: 100%;"
   />
   
   <!-- 加载指示器 -->

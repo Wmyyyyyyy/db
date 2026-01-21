@@ -214,9 +214,9 @@ def comment_dynamic(request, dynamic_id):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticatedOrReadOnly])
 def get_dynamic_comments(request, dynamic_id):
-    """获取动态的所有评论"""
+    """获取动态的所有评论（无需登录即可查看）"""
     dynamic = get_object_or_404(Dynamic, id=dynamic_id)
     comments = dynamic.comments.filter(parent__isnull=True).select_related('user').prefetch_related('replies__user')
     
