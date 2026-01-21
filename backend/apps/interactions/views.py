@@ -253,6 +253,20 @@ class LikeCreateView(APIView):
                 content_object = blog
                 content_author = blog.author
                 content_title = blog.title
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='blog',
+                    content_id=content_id,
+                    like_count=blog.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username,
+                        'avatar': request.user.avatar_url if hasattr(request.user, 'avatar_url') else None
+                    }
+                )
+                
             elif content_type == 'question':
                 Question.objects.filter(id=content_id).update(
                     like_count=models.F('like_count') + 1
@@ -261,6 +275,19 @@ class LikeCreateView(APIView):
                 content_object = question
                 content_author = question.author
                 content_title = question.title
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='question',
+                    content_id=content_id,
+                    like_count=question.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
             elif content_type == 'answer':
                 from apps.qa.models import Answer
                 Answer.objects.filter(id=content_id).update(
@@ -270,6 +297,19 @@ class LikeCreateView(APIView):
                 content_object = answer
                 content_author = answer.author
                 content_title = f'对问题《{answer.question.title}》的回答'
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='answer',
+                    content_id=content_id,
+                    like_count=answer.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
             elif content_type == 'comment':
                 from apps.comments.models import Comment
                 Comment.objects.filter(id=content_id).update(
@@ -279,6 +319,19 @@ class LikeCreateView(APIView):
                 content_object = comment
                 content_author = comment.author
                 content_title = comment.content[:50]
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='comment',
+                    content_id=content_id,
+                    like_count=comment.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
             elif content_type == 'dynamic':
                 from apps.dynamics.models import Dynamic
                 Dynamic.objects.filter(id=content_id).update(
@@ -288,6 +341,18 @@ class LikeCreateView(APIView):
                 content_object = dynamic
                 content_author = dynamic.user
                 content_title = dynamic.content[:50]
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='dynamic',
+                    content_id=content_id,
+                    like_count=dynamic.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
             
             # 创建通知（不给自己发通知）
             if content_author and content_author.id != request.user.id:
@@ -340,29 +405,99 @@ class LikeDeleteView(APIView):
         with transaction.atomic():
             like.delete()
             
-            # 更新内容的点赞计数
+            # 更新内容的点赞计数并实时推送
             if content_type == 'blog':
                 BlogPost.objects.filter(id=content_id).update(
                     like_count=models.F('like_count') - 1
                 )
+                blog = BlogPost.objects.get(id=content_id)
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='blog',
+                    content_id=content_id,
+                    like_count=blog.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username,
+                        'avatar': request.user.avatar_url if hasattr(request.user, 'avatar_url') else None
+                    }
+                )
+                
             elif content_type == 'question':
                 Question.objects.filter(id=content_id).update(
                     like_count=models.F('like_count') - 1
                 )
+                question = Question.objects.get(id=content_id)
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='question',
+                    content_id=content_id,
+                    like_count=question.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
             elif content_type == 'answer':
                 from apps.qa.models import Answer
                 Answer.objects.filter(id=content_id).update(
                     like_count=models.F('like_count') - 1
                 )
+                answer = Answer.objects.get(id=content_id)
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='answer',
+                    content_id=content_id,
+                    like_count=answer.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
             elif content_type == 'comment':
                 from apps.comments.models import Comment
                 Comment.objects.filter(id=content_id).update(
                     like_count=models.F('like_count') - 1
                 )
+                comment = Comment.objects.get(id=content_id)
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='comment',
+                    content_id=content_id,
+                    like_count=comment.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
             elif content_type == 'dynamic':
                 from apps.dynamics.models import Dynamic
                 Dynamic.objects.filter(id=content_id).update(
                     like_count=models.F('like_count') - 1
+                )
+                dynamic = Dynamic.objects.get(id=content_id)
+                
+                # 实时推送点赞数更新
+                from apps.realtime.services import RealtimeService
+                RealtimeService.update_like_count(
+                    content_type='dynamic',
+                    content_id=content_id,
+                    like_count=dynamic.like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
                 )
         
         return Response({

@@ -15,7 +15,6 @@ Page({
       { id: 'question', name: '问答' },
       { id: 'column', name: '专栏' },
       { id: 'dynamic', name: '动态' },
-      { id: 'hot', name: '热门' },
       { id: 'following', name: '关注' }
     ],
     
@@ -282,14 +281,6 @@ Page({
           })
           break
         
-        case 'hot':
-          console.log('调用getFeed API (hot)')
-          response = await getFeed({
-            ...params,
-            sort: 'hot'
-          })
-          break
-        
         case 'following':
           console.log('调用getFeed API (following)')
           response = await getFeed({
@@ -325,7 +316,7 @@ Page({
           let contentType = activeTag
           if (item.content_type) {
             contentType = item.content_type
-          } else if (activeTag === 'recommend' || activeTag === 'hot' || activeTag === 'following') {
+          } else if (activeTag === 'recommend' || activeTag === 'following') {
             // 聚合内容需要从item中判断类型
             contentType = item.type || 'blog'
           }

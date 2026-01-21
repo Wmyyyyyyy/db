@@ -2,6 +2,7 @@
   "pages": [
     "pages/index/index",
     "pages/test-events/test-events",
+    "pages/test-debug/test-debug",
     "pages/discover/discover",
     "pages/auth/login/login",
     "pages/auth/register/register",

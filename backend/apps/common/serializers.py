@@ -1,89 +1,159 @@
+"""
+公共序列化器
+"""
+
 from rest_framework import serializers
-from .models import Tag
-from apps.blogs.models import BlogPost
-from apps.qa.models import Question
-from apps.users.models import User
+from .models import CompressedImage, ImageCompressionSettings
 
-
-class TagSerializer(serializers.ModelSerializer):
-    """标签序列化器"""
+class CompressedImageSerializer(serializers.ModelSerializer):
+    """压缩图片序列化器"""
+    
+    compression_percentage = serializers.ReadOnlyField()
+    original_size_mb = serializers.ReadOnlyField()
+    compressed_size_mb = serializers.ReadOnlyField()
+    uploader_username = serializers.CharField(source='uploader.username', read_only=True)
+    
+    # 图片URL字段
+    original_url = serializers.SerializerMethodField()
+    compressed_url = serializers.SerializerMethodField()
+    thumbnail_url = serializers.SerializerMethodField()
     
     class Meta:
-        model = Tag
-        fields = ['id', 'name', 'usage_count', 'created_at']
-
-
-class SearchResultSerializer(serializers.Serializer):
-    """搜索结果序列化器"""
-    
-    id = serializers.IntegerField()
-    type = serializers.CharField()  # 'blog', 'question', 'user'
-    title = serializers.CharField()
-    summary = serializers.CharField(allow_blank=True, allow_null=True)
-    author = serializers.CharField(allow_blank=True, allow_null=True)
-    created_at = serializers.DateTimeField()
-    url = serializers.CharField()
-    
-    # 博客特有字段
-    view_count = serializers.IntegerField(required=False)
-    comment_count = serializers.IntegerField(required=False)
-    collection_count = serializers.IntegerField(required=False)
-    
-    # 问题特有字段
-    answer_count = serializers.IntegerField(required=False)
-    has_accepted_answer = serializers.BooleanField(required=False)
-    
-    # 用户特有字段
-    nickname = serializers.CharField(required=False, allow_blank=True, allow_null=True)
-    bio = serializers.CharField(required=False, allow_blank=True, allow_null=True)
-    avatar_url = serializers.CharField(required=False, allow_blank=True, allow_null=True)
-
-
-class BlogSearchSerializer(serializers.ModelSerializer):
-    """博客搜索结果序列化器"""
-    
-    author_username = serializers.CharField(source='author.username', read_only=True)
-    author_nickname = serializers.CharField(source='author.nickname', read_only=True)
-    tags = serializers.SerializerMethodField()
-    
-    class Meta:
-        model = BlogPost
+        model = CompressedImage
         fields = [
-            'id', 'title', 'summary', 'author_username', 'author_nickname',
-            'view_count', 'comment_count', 'collection_count', 'published_at',
-            'created_at', 'tags'
+            'id', 'name', 'image_type', 'status',
+            'original_image', 'original_url', 'original_size', 'original_size_mb',
+            'original_width', 'original_height', 'original_format',
+            'compressed_image', 'compressed_url', 'compressed_size', 'compressed_size_mb',
+            'compression_ratio', 'compression_percentage',
+            'size_variants', 'thumbnail_url',
+            'uploader_username', 'error_message',
+            'created_at', 'updated_at'
+        ]
+        read_only_fields = [
+            'id', 'status', 'original_size', 'original_width', 'original_height',
+            'original_format', 'compressed_size', 'compression_ratio',
+            'error_message', 'created_at', 'updated_at'
         ]
     
-    def get_tags(self, obj):
-        """获取博客标签"""
-        return [tag.tag.name for tag in obj.tags.all()]
-
-
-class QuestionSearchSerializer(serializers.ModelSerializer):
-    """问题搜索结果序列化器"""
+    def get_original_url(self, obj):
+        """获取原始图片URL"""
+        if obj.original_image:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.original_image.url)
+            return obj.original_image.url
+        return None
     
-    author_username = serializers.CharField(source='author.username', read_only=True)
-    author_nickname = serializers.CharField(source='author.nickname', read_only=True)
-    tags = serializers.SerializerMethodField()
+    def get_compressed_url(self, obj):
+        """获取压缩图片URL"""
+        if obj.compressed_image:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.compressed_image.url)
+            return obj.compressed_image.url
+        return None
+    
+    def get_thumbnail_url(self, obj):
+        """获取缩略图URL"""
+        thumbnail_url = obj.get_size_variant_url('thumbnail')
+        if thumbnail_url:
+            request = self.context.get('request')
+            if request and not thumbnail_url.startswith('http'):
+                return request.build_absolute_uri(thumbnail_url)
+            return thumbnail_url
+        return self.get_compressed_url(obj) or self.get_original_url(obj)
+
+class CompressedImageListSerializer(serializers.ModelSerializer):
+    """压缩图片列表序列化器（简化版）"""
+    
+    compression_percentage = serializers.ReadOnlyField()
+    thumbnail_url = serializers.SerializerMethodField()
+    best_url = serializers.SerializerMethodField()
     
     class Meta:
-        model = Question
+        model = CompressedImage
         fields = [
-            'id', 'title', 'author_username', 'author_nickname',
-            'answer_count', 'view_count', 'collection_count',
-            'has_accepted_answer', 'created_at', 'tags'
+            'id', 'name', 'image_type', 'status',
+            'original_size', 'compressed_size', 'compression_percentage',
+            'thumbnail_url', 'best_url', 'created_at'
         ]
     
-    def get_tags(self, obj):
-        """获取问题标签"""
-        return [tag.tag.name for tag in obj.tags.all()]
+    def get_thumbnail_url(self, obj):
+        """获取缩略图URL"""
+        return obj.get_size_variant_url('thumbnail') or obj.get_best_image_url()
+    
+    def get_best_url(self, obj):
+        """获取最佳图片URL"""
+        return obj.get_best_image_url()
 
-
-class UserSearchSerializer(serializers.ModelSerializer):
-    """用户搜索结果序列化器"""
+class ImageCompressionSettingsSerializer(serializers.ModelSerializer):
+    """图片压缩设置序列化器"""
     
     class Meta:
-        model = User
+        model = ImageCompressionSettings
         fields = [
-            'id', 'username', 'nickname', 'bio', 'avatar_url', 'created_at'
+            'id', 'name', 'quality', 'format', 'max_width', 'max_height',
+            'generate_sizes', 'size_config', 'image_types',
+            'is_active', 'is_default', 'created_at', 'updated_at'
         ]
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+class ImageUploadSerializer(serializers.Serializer):
+    """图片上传序列化器"""
+    
+    image = serializers.ImageField(required=True, help_text='图片文件')
+    type = serializers.ChoiceField(
+        choices=CompressedImage.IMAGE_TYPES,
+        default='general',
+        help_text='图片类型'
+    )
+    generate_sizes = serializers.BooleanField(
+        default=True,
+        help_text='是否生成多尺寸图片'
+    )
+    quality = serializers.IntegerField(
+        min_value=1,
+        max_value=100,
+        default=80,
+        help_text='压缩质量(1-100)'
+    )
+    
+    def validate_image(self, value):
+        """验证图片文件"""
+        # 文件大小限制 (5MB)
+        max_size = 5 * 1024 * 1024
+        if value.size > max_size:
+            raise serializers.ValidationError('图片文件过大，最大允许5MB')
+        
+        # 文件格式检查
+        allowed_formats = ['JPEG', 'PNG', 'WEBP', 'GIF']
+        try:
+            from PIL import Image
+            with Image.open(value) as img:
+                if img.format not in allowed_formats:
+                    raise serializers.ValidationError(f'不支持的图片格式，支持格式: {", ".join(allowed_formats)}')
+        except Exception:
+            raise serializers.ValidationError('无效的图片文件')
+        
+        return value
+
+class BatchCompressionSerializer(serializers.Serializer):
+    """批量压缩序列化器"""
+    
+    image_ids = serializers.ListField(
+        child=serializers.UUIDField(),
+        min_length=1,
+        help_text='图片ID列表'
+    )
+    quality = serializers.IntegerField(
+        min_value=1,
+        max_value=100,
+        default=80,
+        help_text='压缩质量(1-100)'
+    )
+    format = serializers.ChoiceField(
+        choices=['WEBP', 'JPEG', 'PNG'],
+        default='WEBP',
+        help_text='输出格式'
+    )

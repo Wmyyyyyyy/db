@@ -1,0 +1,141 @@
+.optimized-image {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8rpx;
+}
+
+/* 加载状态 */
+.image-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: #f5f5f5;
+  min-height: 200rpx;
+}
+
+.loading-skeleton {
+  width: 80%;
+  height: 60%;
+  background: #e8e8e8;
+  border-radius: 8rpx;
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-animation {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.6),
+    transparent
+  );
+  animation: skeleton-loading 1.5s infinite;
+}
+
+@keyframes skeleton-loading {
+  0% {
+    left: -100%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+.loading-text {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: #999;
+}
+
+/* 错误状态 */
+.image-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: #f9f9f9;
+  border: 2rpx dashed #ddd;
+  min-height: 200rpx;
+  color: #999;
+}
+
+.error-icon {
+  font-size: 80rpx;
+  margin-bottom: 16rpx;
+}
+
+.error-text {
+  font-size: 24rpx;
+  margin-bottom: 16rpx;
+}
+
+.error-retry {
+  font-size: 22rpx;
+  color: #007aff;
+  padding: 8rpx 16rpx;
+  border: 1rpx solid #007aff;
+  border-radius: 4rpx;
+}
+
+/* 图片内容 */
+.image-content {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 8rpx;
+  transition: all 0.3s ease;
+}
+
+/* 点击遮罩 */
+.click-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: transparent;
+  z-index: 1;
+}
+
+/* 可点击状态 */
+.optimized-image.clickable .image-content {
+  transition: transform 0.2s ease;
+}
+
+.optimized-image.clickable:active .image-content {
+  transform: scale(0.98);
+}
+
+/* 圆形图片 */
+.optimized-image.circle {
+  border-radius: 50%;
+}
+
+.optimized-image.circle .image-content {
+  border-radius: 50%;
+}
+
+/* 响应式设计 */
+@media (max-width: 750rpx) {
+  .loading-text,
+  .error-text {
+    font-size: 22rpx;
+  }
+  
+  .error-retry {
+    font-size: 20rpx;
+  }
+}

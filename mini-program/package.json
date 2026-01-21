@@ -1,0 +1,39 @@
+{
+  "name": "mini-program-tests",
+  "version": "1.0.0",
+  "description": "微信小程序单元测试",
+  "scripts": {
+    "test": "mocha **/*.test.js --recursive --timeout 5000",
+    "test:watch": "mocha **/*.test.js --recursive --watch --timeout 5000",
+    "test:coverage": "nyc mocha **/*.test.js --recursive --timeout 5000",
+    "test:components": "mocha components/**/*.test.js --recursive --timeout 5000",
+    "test:utils": "mocha utils/**/*.test.js --recursive --timeout 5000"
+  },
+  "devDependencies": {
+    "mocha": "^10.2.0",
+    "chai": "^4.3.10",
+    "sinon": "^17.0.1",
+    "nyc": "^15.1.0"
+  },
+  "nyc": {
+    "include": [
+      "components/**/*.js",
+      "utils/**/*.js"
+    ],
+    "exclude": [
+      "**/*.test.js",
+      "node_modules/**"
+    ],
+    "reporter": [
+      "text",
+      "html",
+      "lcov"
+    ],
+    "report-dir": "coverage"
+  },
+  "mocha": {
+    "recursive": true,
+    "timeout": 5000,
+    "reporter": "spec"
+  }
+}

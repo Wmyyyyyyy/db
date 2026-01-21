@@ -1,2 +1,117 @@
-<!--subpages/blog/detail/detail.wxml-->
-<text>subpages/blog/detail/detail.wxml</text>
+<!-- subpages/blog/detail/detail.wxml -->
+<view class="blog-detail-page">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-container">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">加载中...</text>
+  </view>
+  
+  <!-- 错误状态 -->
+  <view wx:elif="{{error}}" class="error-container">
+    <view class="error-icon">😕</view>
+    <text class="error-text">{{error}}</text>
+    <button class="retry-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+  
+  <!-- 博客内容 -->
+  <view wx:else class="blog-content">
+    <!-- 博客头部 -->
+    <view class="blog-header">
+      <view class="blog-title">{{blog.title}}</view>
+      
+      <!-- 作者信息 -->
+      <view class="author-info" bindtap="handleViewAuthor">
+        <image class="author-avatar" src="{{author.avatar || '/assets/images/default-avatar.png'}}" />
+        <view class="author-details">
+          <text class="author-name">{{author.username}}</text>
+          <text class="publish-time">{{blog.created_at}}</text>
+        </view>
+      </view>
+      
+      <!-- 统计信息 -->
+      <view class="blog-stats">
+        <view class="stat-item">
+          <text class="stat-icon">👁</text>
+          <text class="stat-text">{{viewCount}}</text>
+        </view>
+        <view class="stat-item">
+          <text class="stat-icon">👍</text>
+          <text class="stat-text">{{likeCount}}</text>
+        </view>
+        <view class="stat-item">
+          <text class="stat-icon">⭐</text>
+          <text class="stat-text">{{collectCount}}</text>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 博客摘要 -->
+    <view wx:if="{{blog.summary}}" class="blog-summary">
+      <text>{{blog.summary}}</text>
+    </view>
+    
+    <!-- 博客正文 -->
+    <view class="blog-body">
+      <!-- 这里应该渲染Markdown内容，暂时显示HTML -->
+      <rich-text nodes="{{blog.content_html}}"></rich-text>
+    </view>
+    
+    <!-- 标签列表 -->
+    <view wx:if="{{tags.length > 0}}" class="blog-tags">
+      <view class="tags-title">标签</view>
+      <view class="tags-list">
+        <view wx:for="{{tags}}" wx:key="id" class="tag-item">
+          {{item.name}}
+        </view>
+      </view>
+    </view>
+    
+    <!-- 交互按钮 -->
+    <view class="interaction-bar">
+      <button 
+        class="interaction-btn {{isLiked ? 'liked' : ''}}" 
+        bindtap="handleLike"
+        disabled="{{isLiking}}"
+      >
+        <text class="btn-icon">{{isLiked ? '❤️' : '🤍'}}</text>
+        <text class="btn-text">{{isLiked ? '已点赞' : '点赞'}}</text>
+        <text class="btn-count">({{likeCount}})</text>
+      </button>
+      
+      <button 
+        class="interaction-btn {{isCollected ? 'collected' : ''}}" 
+        bindtap="handleCollect"
+        disabled="{{isCollecting}}"
+      >
+        <text class="btn-icon">{{isCollected ? '⭐' : '☆'}}</text>
+        <text class="btn-text">{{isCollected ? '已收藏' : '收藏'}}</text>
+        <text class="btn-count">({{collectCount}})</text>
+      </button>
+      
+      <button class="interaction-btn" open-type="share">
+        <text class="btn-icon">📤</text>
+        <text class="btn-text">分享</text>
+      </button>
+      
+      <!-- 如果是作者本人，显示编辑按钮 -->
+      <button wx:if="{{blog.can_edit}}" class="interaction-btn edit-btn" bindtap="handleEdit">
+        <text class="btn-icon">✏️</text>
+        <text class="btn-text">编辑</text>
+      </button>
+    </view>
+    
+    <!-- 相关推荐 -->
+    <view wx:if="{{relatedBlogs.length > 0}}" class="related-section">
+      <view class="section-title">相关推荐</view>
+      <view class="related-list">
+        <view wx:for="{{relatedBlogs}}" wx:key="id" class="related-item">
+          <image class="related-cover" src="{{item.cover_image}}" />
+          <view class="related-info">
+            <text class="related-title">{{item.title}}</text>
+            <text class="related-author">{{item.author.username}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

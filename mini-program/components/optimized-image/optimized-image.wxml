@@ -1,0 +1,30 @@
+<view class="optimized-image {{customClass}}" bindtap="onImageTap">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading && showLoading}}" class="image-loading">
+    <view class="loading-skeleton">
+      <view class="skeleton-animation"></view>
+    </view>
+    <view class="loading-text">加载中...</view>
+  </view>
+  
+  <!-- 错误状态 -->
+  <view wx:elif="{{error && showError}}" class="image-error">
+    <view class="error-icon">📷</view>
+    <view class="error-text">图片加载失败</view>
+    <view class="error-retry" bindtap="reload">点击重试</view>
+  </view>
+  
+  <!-- 图片内容 -->
+  <image
+    wx:else
+    src="{{currentSrc || placeholder}}"
+    mode="{{mode}}"
+    lazy-load="{{lazyLoad}}"
+    class="image-content"
+    bindload="onImageLoad"
+    binderror="onImageError"
+  />
+  
+  <!-- 点击遮罩 -->
+  <view wx:if="{{clickable}}" class="click-mask"></view>
+</view>

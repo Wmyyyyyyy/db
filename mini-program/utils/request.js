@@ -31,6 +31,9 @@ function request(options) {
     cacheTime = 5 * 60 * 1000
   } = options
   
+  console.log('=== request 函数被调用 ===')
+  console.log('请求配置:', { url, method, data })
+  
   return new Promise(async (resolve, reject) => {
     // 等待app初始化（最多等待3秒）
     let retries = 0
@@ -47,8 +50,12 @@ function request(options) {
     
     const app = getApp()
     
+    console.log('App 实例:', app)
+    console.log('App globalData:', app ? app.globalData : 'app为null')
+    
     // 检查 app 是否初始化
     if (!app || !app.globalData) {
+      console.error('应用未初始化')
       reject({
         code: -1,
         message: '应用初始化超时',
@@ -109,12 +116,17 @@ function request(options) {
     }
     
     // 发送请求
+    const fullUrl = `${app.globalData.apiBaseUrl}${url}`
+    console.log('完整请求URL:', fullUrl)
+    console.log('请求头:', requestHeader)
+    
     wx.request({
-      url: `${app.globalData.apiBaseUrl}${url}`,
+      url: fullUrl,
       method,
       data,
       header: requestHeader,
       success(res) {
+        console.log('请求成功响应:', res)
         if (showLoading) wx.hideLoading()
         
         // 性能监控：测量请求时间
@@ -172,6 +184,7 @@ function request(options) {
         }
       },
       fail(err) {
+        console.error('请求失败:', err)
         if (showLoading) wx.hideLoading()
         
         // 性能监控：测量请求时间

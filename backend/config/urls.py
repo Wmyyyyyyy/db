@@ -43,6 +43,7 @@ urlpatterns = [
     path('api/v1/', include(admin_urls.user_urlpatterns)),  # 用户举报接口
     path('api/v1/notifications/', include('apps.notifications.urls')),
     path('api/v1/share/', include('apps.share.urls')),
+    path('api/v1/realtime/', include('apps.realtime.urls')),
     
     # API v1 - 管理员相关
     path('api/v1/admin/', include('apps.admin_panel.urls')),

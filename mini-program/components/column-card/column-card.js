@@ -49,7 +49,7 @@ Component({
       
       // 跳转到专栏详情页
       wx.navigateTo({
-        url: `/pages/column/detail/detail?id=${column.id}`
+        url: `/subpages/column/detail/detail?id=${column.id}`
       })
     }
   }

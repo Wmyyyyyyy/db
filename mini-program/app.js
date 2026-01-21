@@ -3,12 +3,14 @@ import config from './config/index'
 const { updateTabBarBadge } = require('./utils/notification')
 const { isLoggedIn } = require('./utils/auth')
 const { userSyncManager } = require('./utils/user-sync')
+const websocket = require('./utils/websocket')
 
 App({
   globalData: {
     userInfo: null,
     token: null,
     apiBaseUrl: config.apiBaseUrl,
+    imageBaseUrl: config.imageBaseUrl,  // 添加图片基础URL
     isInitialized: false  // 添加初始化标志
   },
   
@@ -26,6 +28,7 @@ App({
       // 如果已登录，延迟启动用户服务
       if (isLoggedIn()) {
         this.initializeUserServices()
+        this.initializeWebSocket()
       }
     } catch (error) {
       console.error('应用初始化失败:', error)
@@ -36,14 +39,30 @@ App({
   
   onShow() {
     // 小程序显示时执行
+    console.log('小程序进入前台')
+    
     // 如果已登录，更新未读通知数
     if (isLoggedIn()) {
       this.updateNotificationBadge()
+      
+      // 重新连接 WebSocket
+      const token = wx.getStorageSync('token')
+      if (token && !websocket.isConnected()) {
+        console.log('重新连接 WebSocket')
+        websocket.connect(token, 'notifications')
+      }
     }
   },
   
   onHide() {
     // 小程序隐藏时执行
+    console.log('小程序进入后台')
+    
+    // 断开 WebSocket 连接以节省资源
+    if (websocket.isConnected()) {
+      console.log('断开 WebSocket 连接')
+      websocket.disconnect()
+    }
   },
 
   onError(error) {
@@ -98,6 +117,55 @@ App({
   },
 
   /**
+   * 初始化 WebSocket 连接
+   */
+  initializeWebSocket() {
+    try {
+      const token = wx.getStorageSync('token')
+      if (token) {
+        console.log('初始化 WebSocket 连接')
+        websocket.connect(token, 'notifications')
+        
+        // 监听通知消息
+        websocket.on('notification.new', (data) => {
+          console.log('收到新通知:', data)
+          
+          // 更新未读通知数
+          this.updateNotificationBadge()
+          
+          // 显示通知提示
+          if (data.title) {
+            wx.showToast({
+              title: data.title,
+              icon: 'none',
+              duration: 2000
+            })
+          }
+        })
+        
+        // 监听未读数更新
+        websocket.on('notification.count', (data) => {
+          console.log('未读通知数更新:', data.unread_count)
+          
+          // 更新 TabBar 徽标
+          if (data.unread_count > 0) {
+            wx.setTabBarBadge({
+              index: 3, // 通知页面的索引
+              text: data.unread_count > 99 ? '99+' : String(data.unread_count)
+            })
+          } else {
+            wx.removeTabBarBadge({
+              index: 3
+            })
+          }
+        })
+      }
+    } catch (error) {
+      console.error('WebSocket 初始化失败:', error)
+    }
+  },
+
+  /**
    * 降级初始化
    */
   fallbackInitialization() {
@@ -117,6 +185,7 @@ App({
         this.initializeUserData()
         if (isLoggedIn()) {
           this.initializeUserServices()
+          this.initializeWebSocket()
         }
       } catch (error) {
         console.error('重试初始化失败:', error)

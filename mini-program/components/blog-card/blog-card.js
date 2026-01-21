@@ -1,6 +1,6 @@
 // components/blog-card/blog-card.js
 
-const { getUserAvatarUrl } = require('../../utils/image')
+const { formatBlog } = require('../../utils/data-formatter')
 
 Component({
   /**
@@ -9,7 +9,8 @@ Component({
   properties: {
     blog: {
       type: Object,
-      value: {}
+      value: {},
+      observer: 'onBlogChange'
     }
   },
 
@@ -17,21 +18,15 @@ Component({
    * 组件的初始数据
    */
   data: {
-    authorAvatarUrl: '',
-    // 占位图
-    placeholderAvatar: '/assets/images/default-avatar.png'
+    formattedBlog: {}
   },
 
   /**
-   * 数据监听器
+   * 组件生命周期
    */
-  observers: {
-    'blog': function(blog) {
-      if (blog && blog.author) {
-        this.setData({
-          authorAvatarUrl: getUserAvatarUrl(blog.author)
-        })
-      }
+  lifetimes: {
+    attached() {
+      this.processBlog()
     }
   },
 
@@ -40,24 +35,96 @@ Component({
    */
   methods: {
     /**
-     * 点击卡片
+     * 博客数据变化处理
      */
-    handleTap() {
-      const { blog } = this.properties
-      if (blog && blog.id) {
-        wx.navigateTo({
-          url: `/pages/blog/detail/detail?id=${blog.id}`
-        })
-      }
+    onBlogChange() {
+      this.processBlog()
     },
-    
+
     /**
-     * 图片加载失败
+     * 处理博客数据
      */
-    handleImageError(e) {
-      console.log('图片加载失败，使用占位图')
+    processBlog() {
+      const blog = this.properties.blog
+      if (!blog || !blog.id) {
+        return
+      }
+
+      // 格式化博客数据
+      const formattedBlog = formatBlog(blog)
+      
       this.setData({
-        authorAvatarUrl: this.data.placeholderAvatar
+        formattedBlog
+      })
+    },
+
+    /**
+     * 卡片点击事件
+     */
+    onCardTap(e) {
+      console.log('=== BlogCard onCardTap 被调用 ===')
+      const { item } = e.detail
+      console.log('博客数据:', item)
+      
+      // 触发父组件事件
+      this.triggerEvent('blogtap', {
+        blog: item,
+        originalBlog: this.properties.blog
+      })
+    },
+
+    /**
+     * 用户点击事件
+     */
+    onUserTap(e) {
+      const { userId, user } = e.detail
+      
+      // 触发父组件事件
+      this.triggerEvent('usertap', {
+        userId,
+        user,
+        blog: this.data.formattedBlog
+      })
+    },
+
+    /**
+     * 点赞事件
+     */
+    onLike(e) {
+      const { id, isLiked } = e.detail
+      
+      // 触发父组件事件
+      this.triggerEvent('like', {
+        blogId: id,
+        isLiked,
+        blog: this.data.formattedBlog
+      })
+    },
+
+    /**
+     * 评论事件
+     */
+    onComment(e) {
+      const { id } = e.detail
+      
+      // 触发父组件事件
+      this.triggerEvent('comment', {
+        blogId: id,
+        blog: this.data.formattedBlog
+      })
+    },
+
+    /**
+     * 分享事件
+     */
+    onShare(e) {
+      const { id, shareConfig } = e.detail
+      
+      // 触发父组件事件
+      this.triggerEvent('share', {
+        blogId: id,
+        shareConfig,
+        blog: this.data.formattedBlog
       })
     }
   }

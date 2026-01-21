@@ -1,1 +1,316 @@
 /* subpages/column/detail/detail.wxss */
+
+.column-detail-page {
+  min-height: 100vh;
+  background-color: #fdfcf9;
+}
+
+/* 加载状态 */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400rpx;
+}
+
+.loading-text {
+  color: #6a6a5a;
+  font-size: 28rpx;
+}
+
+/* 专栏详情 */
+.column-detail {
+  background: #ffffff;
+  margin-bottom: 20rpx;
+  border-radius: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 20rpx rgba(90, 125, 110, 0.08);
+}
+
+.column-header {
+  position: relative;
+}
+
+.column-cover {
+  width: 100%;
+  height: 400rpx;
+  position: relative;
+}
+
+.cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.column-info {
+  padding: 40rpx;
+}
+
+.column-name {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #2c2c2c;
+  line-height: 1.3;
+  margin-bottom: 20rpx;
+  font-family: 'Noto Serif TC', serif;
+}
+
+.column-description {
+  font-size: 28rpx;
+  color: #4a4a3a;
+  line-height: 1.6;
+  margin-bottom: 30rpx;
+}
+
+.creator-info {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-bottom: 30rpx;
+}
+
+.creator-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background-color: #f5f3ef;
+}
+
+.creator-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.creator-name {
+  font-size: 30rpx;
+  color: #5a7d6e;
+  font-weight: 600;
+}
+
+.create-time {
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+.column-stats {
+  display: flex;
+  gap: 40rpx;
+  margin-bottom: 30rpx;
+  padding: 20rpx 0;
+  border-top: 1rpx solid #f0ede5;
+  border-bottom: 1rpx solid #f0ede5;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.stat-number {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+}
+
+.stat-label {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+.column-actions {
+  display: flex;
+  gap: 20rpx;
+  align-items: center;
+}
+
+.subscribe-btn {
+  flex: 1;
+  background: #5a7d6e;
+  color: #ffffff;
+  border: none;
+  padding: 20rpx;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.subscribe-btn.subscribed {
+  background: #e8f1ed;
+  color: #5a7d6e;
+}
+
+.share-btn {
+  width: 80rpx;
+  height: 80rpx;
+  background: #f5f3ef;
+  color: #5a7d6e;
+  border: none;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.share-icon {
+  font-size: 32rpx;
+}
+
+/* 文章列表区域 */
+.posts-section {
+  background: #ffffff;
+  border-radius: 20rpx;
+  overflow: hidden;
+  box-shadow: 0 4rpx 20rpx rgba(90, 125, 110, 0.08);
+}
+
+.section-header {
+  padding: 30rpx 40rpx;
+  border-bottom: 1rpx solid #e8e5dd;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  font-family: 'Noto Serif TC', serif;
+}
+
+.posts-list {
+  padding: 0 40rpx;
+}
+
+.post-item {
+  display: flex;
+  gap: 20rpx;
+  padding: 30rpx 0;
+  border-bottom: 1rpx solid #f0ede5;
+  transition: background-color 0.3s ease;
+}
+
+.post-item:last-child {
+  border-bottom: none;
+}
+
+.post-item:active {
+  background-color: #f9f6f0;
+}
+
+.post-cover {
+  width: 200rpx;
+  height: 150rpx;
+  flex-shrink: 0;
+  border-radius: 12rpx;
+  overflow: hidden;
+  background-color: #f5f3ef;
+}
+
+.post-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.post-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: 'Noto Serif TC', serif;
+}
+
+.post-summary {
+  font-size: 26rpx;
+  color: #6a6a5a;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.post-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+}
+
+.post-time {
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+.post-stats {
+  display: flex;
+  gap: 20rpx;
+}
+
+.stat-item {
+  font-size: 24rpx;
+  color: #9a9a8a;
+}
+
+/* 加载状态 */
+.loading-more, .no-more {
+  text-align: center;
+  padding: 40rpx;
+  color: #6a6a5a;
+  font-size: 26rpx;
+}
+
+/* 空状态 */
+.empty-posts {
+  text-align: center;
+  padding: 80rpx 40rpx;
+}
+
+.empty-text {
+  display: block;
+  font-size: 32rpx;
+  color: #6a6a5a;
+  margin-bottom: 16rpx;
+}
+
+.empty-desc {
+  display: block;
+  font-size: 26rpx;
+  color: #9a9a8a;
+}
+
+/* 响应式设计 */
+@media (max-width: 750rpx) {
+  .column-detail, .posts-section {
+    margin: 0 20rpx 20rpx;
+  }
+  
+  .column-info, .posts-list {
+    padding: 30rpx;
+  }
+  
+  .column-name {
+    font-size: 36rpx;
+  }
+  
+  .column-stats {
+    gap: 30rpx;
+  }
+  
+  .post-item {
+    flex-direction: column;
+    gap: 16rpx;
+  }
+  
+  .post-cover {
+    width: 100%;
+    height: 200rpx;
+  }
+}

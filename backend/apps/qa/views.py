@@ -241,6 +241,134 @@ class QuestionDetailView(APIView):
         })
 
 
+class AnswerListCreateView(APIView):
+    """
+    答案列表和创建视图
+    GET: 获取答案列表
+    POST: 创建答案
+    """
+    
+    def get_permissions(self):
+        """根据请求方法设置权限"""
+        if self.request.method == 'POST':
+            return [IsAuthenticated()]
+        return [AllowAny()]
+    
+    def get(self, request, question_id):
+        """
+        获取问题的答案列表
+        
+        查询参数:
+        - page: 页码（默认1）
+        - page_size: 每页数量（默认20）
+        - sort: 排序方式（latest/accepted，默认latest）
+        """
+        question = get_object_or_404(Question, id=question_id)
+        
+        # 检查问题状态
+        if question.status != 'active':
+            return Response({
+                'code': 404,
+                'message': '问题不存在'
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        # 基础查询：只返回正常状态的答案
+        queryset = Answer.objects.filter(question=question, status='active')
+        
+        # 应用查询优化
+        queryset = optimize_answer(queryset)
+        
+        # 排序
+        sort = request.query_params.get('sort', 'latest')
+        if sort == 'accepted':
+            # 被采纳的答案优先，然后按时间排序
+            queryset = queryset.order_by('-is_accepted', '-created_at')
+        else:  # latest
+            queryset = queryset.order_by('-created_at')
+        
+        # 分页
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(queryset, request)
+        
+        if page is not None:
+            serializer = AnswerSerializer(page, many=True, context={'request': request})
+            return paginator.get_paginated_response(serializer.data)
+        
+        serializer = AnswerSerializer(queryset, many=True, context={'request': request})
+        return Response({
+            'code': 200,
+            'message': 'success',
+            'data': {
+                'items': serializer.data,
+                'total': queryset.count()
+            }
+        })
+    
+    def post(self, request, question_id):
+        """
+        创建答案
+        
+        请求体:
+        - content_markdown: Markdown内容（必填）
+        """
+        question = get_object_or_404(Question, id=question_id)
+        
+        # 检查问题状态
+        if question.status != 'active':
+            return Response({
+                'code': 400,
+                'message': '该问题已被删除，无法回答'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        serializer = AnswerCreateSerializer(
+            data=request.data,
+            context={'request': request, 'question': question}
+        )
+        
+        if serializer.is_valid():
+            answer = serializer.save()
+            
+            # 创建回答通知
+            from apps.notifications.utils import create_answer_notification
+            if question.author.id != request.user.id:
+                try:
+                    create_answer_notification(
+                        recipient=question.author,
+                        sender=request.user,
+                        question_title=question.title,
+                        question_id=question.id
+                    )
+                except Exception as e:
+                    print(f'创建回答通知失败: {e}')
+            
+            # 自动生成动态
+            from apps.dynamics.views import create_dynamic_for_action
+            try:
+                create_dynamic_for_action(
+                    user=request.user,
+                    action_type='answer',
+                    content_object=answer,
+                    content=f'回答了问题《{question.title}》',
+                    visibility='public'
+                )
+            except Exception as e:
+                print(f'创建回答动态失败: {e}')
+            
+            # 返回答案详情
+            answer_serializer = AnswerSerializer(answer)
+            return Response({
+                'code': 201,
+                'message': '回答成功',
+                'data': answer_serializer.data
+            }, status=status.HTTP_201_CREATED)
+        
+        return Response({
+            'code': 400,
+            'message': serializer.errors,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+
 class AnswerCreateView(APIView):
     """
     答案创建视图

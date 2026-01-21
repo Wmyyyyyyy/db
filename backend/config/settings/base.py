@@ -21,6 +21,8 @@ INSTALLED_APPS = [
     # Third party apps
     'rest_framework',
     'corsheaders',
+    'channels',  # WebSocket support
+    'django_celery_beat',  # Celery Beat scheduler
     
     # Local apps
     'apps.users',
@@ -34,6 +36,7 @@ INSTALLED_APPS = [
     'apps.common',
     'apps.notifications',
     'apps.share',
+    'apps.realtime',  # WebSocket and caching
 ]
 
 MIDDLEWARE = [
@@ -114,6 +117,9 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Custom user model
+AUTH_USER_MODEL = 'users.User'
+
 # REST Framework settings
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -139,6 +145,24 @@ JWT_EXPIRATION_HOURS = int(os.environ.get('JWT_EXPIRATION_HOURS', 24))
 # File upload settings
 MAX_UPLOAD_SIZE = int(os.environ.get('MAX_UPLOAD_SIZE', 5242880))  # 5MB
 ALLOWED_IMAGE_TYPES = os.environ.get('ALLOWED_IMAGE_TYPES', 'jpg,jpeg,png,gif,webp').split(',')
+
+# Image compression settings
+IMAGE_COMPRESSION_ENABLED = True
+IMAGE_COMPRESSION_QUALITY = int(os.environ.get('IMAGE_COMPRESSION_QUALITY', 80))
+IMAGE_COMPRESSION_FORMAT = os.environ.get('IMAGE_COMPRESSION_FORMAT', 'WEBP')
+IMAGE_MAX_WIDTH = int(os.environ.get('IMAGE_MAX_WIDTH', 1200))
+IMAGE_MAX_HEIGHT = int(os.environ.get('IMAGE_MAX_HEIGHT', 1200))
+IMAGE_GENERATE_SIZES = True
+
+# Image size presets
+IMAGE_SIZE_PRESETS = {
+    'thumbnail': (150, 150),
+    'small': (300, 300),
+    'medium': (600, 600),
+    'large': (1200, 1200),
+    'cover': (1200, 630),
+    'avatar': (200, 200),
+}
 
 # Redis settings
 REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
@@ -181,3 +205,67 @@ CSP_FORM_ACTION = ("'self'",)
 # WeChat Mini Program settings
 WECHAT_MINIPROGRAM_APPID = os.environ.get('WECHAT_MINIPROGRAM_APPID', '')
 WECHAT_MINIPROGRAM_SECRET = os.environ.get('WECHAT_MINIPROGRAM_SECRET', '')
+
+
+# ==================== Channels Configuration ====================
+
+# ASGI application
+ASGI_APPLICATION = 'config.asgi.application'
+
+# Channel layers configuration
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [REDIS_URL],
+            'capacity': 1500,  # 每个频道的最大消息数
+            'expiry': 10,  # 消息过期时间（秒）
+        },
+    },
+}
+
+# ==================== Celery Configuration ====================
+
+# Celery broker URL
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+
+# Celery result backend
+CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
+
+# Celery task serialization
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+
+# Celery timezone
+CELERY_TIMEZONE = 'Asia/Shanghai'
+
+# Celery task result expiration
+CELERY_RESULT_EXPIRES = 3600  # 1 hour
+
+# Celery task time limit
+CELERY_TASK_TIME_LIMIT = 300  # 5 minutes
+CELERY_TASK_SOFT_TIME_LIMIT = 240  # 4 minutes
+
+# Celery worker configuration
+CELERY_WORKER_PREFETCH_MULTIPLIER = 4
+CELERY_WORKER_MAX_TASKS_PER_CHILD = 1000
+
+# Celery Beat schedule
+CELERY_BEAT_SCHEDULE = {
+    'sync-like-counts': {
+        'task': 'apps.realtime.tasks.sync_like_counts',
+        'schedule': 300.0,  # 每5分钟
+    },
+    'update-hot-content': {
+        'task': 'apps.realtime.tasks.update_hot_content',
+        'schedule': 1800.0,  # 每30分钟
+    },
+    'cleanup-expired-sessions': {
+        'task': 'apps.realtime.tasks.cleanup_expired_sessions',
+        'schedule': 3600.0,  # 每1小时
+    },
+}
+
+# Celery Beat scheduler
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'

@@ -1,2 +1,133 @@
 <!--subpages/qa/detail/detail.wxml-->
-<text>subpages/qa/detail/detail.wxml</text>
+<view class="qa-detail-page">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-container">
+    <view class="loading-text">加载中...</view>
+  </view>
+
+  <!-- 问题详情 -->
+  <view wx:else class="question-detail">
+    <!-- 问题头部 -->
+    <view class="question-header">
+      <view class="question-title">{{question.title}}</view>
+      <view class="question-meta">
+        <view class="author-info" bindtap="onUserTap" data-user-id="{{question.author.id}}">
+          <image class="author-avatar" src="{{question.author.avatar}}" mode="aspectFill" />
+          <text class="author-name">{{question.author.username}}</text>
+        </view>
+        <view class="question-stats">
+          <text class="stat-item">{{question.view_count}} 浏览</text>
+          <text class="stat-item">{{question.answer_count}} 回答</text>
+          <text class="stat-item">{{question.created_at}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 问题内容 -->
+    <view class="question-content">
+      <rich-text nodes="{{question.content_html}}" />
+    </view>
+
+    <!-- 问题标签 -->
+    <view wx:if="{{question.tags && question.tags.length > 0}}" class="question-tags">
+      <view wx:for="{{question.tags}}" wx:key="id" class="tag-item">
+        {{item.name}}
+      </view>
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="question-actions">
+      <button class="action-btn" bindtap="copyQuestionLink">
+        <text class="action-icon">🔗</text>
+        <text class="action-text">分享</text>
+      </button>
+    </view>
+  </view>
+
+  <!-- 回答列表 -->
+  <view class="answers-section">
+    <view class="section-header">
+      <text class="section-title">回答 ({{total}})</text>
+    </view>
+
+    <!-- 回答输入框 -->
+    <view wx:if="{{showAnswerInput}}" class="answer-input-container">
+      <textarea 
+        class="answer-textarea"
+        placeholder="写下你的回答..."
+        value="{{answerContent}}"
+        bindinput="onAnswerInput"
+        maxlength="2000"
+        auto-height
+      />
+      <view class="answer-input-actions">
+        <button class="cancel-btn" bindtap="hideAnswerInput">取消</button>
+        <button 
+          class="submit-btn {{submitting ? 'disabled' : ''}}" 
+          bindtap="submitAnswer"
+          disabled="{{submitting}}"
+        >
+          {{submitting ? '发布中...' : '发布回答'}}
+        </button>
+      </view>
+    </view>
+
+    <!-- 回答列表 -->
+    <view class="answers-list">
+      <view wx:for="{{answers}}" wx:key="id" class="answer-item">
+        <!-- 回答者信息 -->
+        <view class="answer-header">
+          <view class="author-info" bindtap="onUserTap" data-user-id="{{item.author.id}}">
+            <image class="author-avatar" src="{{item.author.avatar}}" mode="aspectFill" />
+            <view class="author-details">
+              <text class="author-name">{{item.author.username}}</text>
+              <text class="answer-time">{{item.created_at}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 回答内容 -->
+        <view class="answer-content">
+          <rich-text nodes="{{item.content_html}}" />
+        </view>
+
+        <!-- 回答操作 -->
+        <view class="answer-actions">
+          <view class="action-item">
+            <text class="action-icon">👍</text>
+            <text class="action-text">{{item.like_count}}</text>
+          </view>
+          <view class="action-item">
+            <text class="action-icon">💬</text>
+            <text class="action-text">评论</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 加载更多 -->
+    <view wx:if="{{answersLoading}}" class="loading-more">
+      <text>加载中...</text>
+    </view>
+    
+    <view wx:elif="{{!hasMore && answers.length > 0}}" class="no-more">
+      <text>没有更多回答了</text>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{!answersLoading && answers.length === 0}}" class="empty-answers">
+      <text class="empty-text">暂无回答</text>
+      <text class="empty-desc">成为第一个回答者</text>
+    </view>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-actions">
+    <button wx:if="{{!isLoggedIn}}" class="login-btn" open-type="getUserInfo">
+      登录后参与讨论
+    </button>
+    <button wx:else class="quick-answer-btn" bindtap="showAnswerInput">
+      写回答
+    </button>
+  </view>
+</view>

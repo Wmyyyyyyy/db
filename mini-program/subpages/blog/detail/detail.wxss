@@ -1,1 +1,339 @@
 /* subpages/blog/detail/detail.wxss */
+
+.blog-detail-page {
+  min-height: 100vh;
+  background: #fdfcf9;
+}
+
+/* 加载状态 */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60vh;
+}
+
+.loading-spinner {
+  width: 40rpx;
+  height: 40rpx;
+  border: 4rpx solid #e8e5dd;
+  border-top: 4rpx solid #5a7d6e;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+  margin-top: 20rpx;
+  font-size: 28rpx;
+  color: #6a6a5a;
+}
+
+/* 错误状态 */
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60vh;
+  padding: 40rpx;
+}
+
+.error-icon {
+  font-size: 80rpx;
+  margin-bottom: 20rpx;
+}
+
+.error-text {
+  font-size: 28rpx;
+  color: #6a6a5a;
+  text-align: center;
+  margin-bottom: 40rpx;
+}
+
+.retry-btn {
+  background: #5a7d6e;
+  color: white;
+  border: none;
+  border-radius: 40rpx;
+  padding: 20rpx 40rpx;
+  font-size: 28rpx;
+}
+
+/* 博客内容 */
+.blog-content {
+  padding: 40rpx 32rpx;
+}
+
+/* 博客头部 */
+.blog-header {
+  margin-bottom: 40rpx;
+}
+
+.blog-title {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  line-height: 1.4;
+  margin-bottom: 32rpx;
+  font-family: 'Noto Serif TC', serif;
+}
+
+/* 作者信息 */
+.author-info {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24rpx;
+  padding: 20rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  border: 1rpx solid #e8e5dd;
+}
+
+.author-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  margin-right: 24rpx;
+}
+
+.author-details {
+  flex: 1;
+}
+
+.author-name {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #2c2c2c;
+  margin-bottom: 8rpx;
+}
+
+.publish-time {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+/* 统计信息 */
+.blog-stats {
+  display: flex;
+  gap: 32rpx;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.stat-icon {
+  font-size: 24rpx;
+}
+
+.stat-text {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+/* 博客摘要 */
+.blog-summary {
+  background: #f5f3ef;
+  padding: 32rpx;
+  border-radius: 16rpx;
+  margin-bottom: 40rpx;
+  border-left: 8rpx solid #5a7d6e;
+}
+
+.blog-summary text {
+  font-size: 28rpx;
+  color: #4a4a3a;
+  line-height: 1.6;
+  font-style: italic;
+}
+
+/* 博客正文 */
+.blog-body {
+  margin-bottom: 40rpx;
+}
+
+.blog-body rich-text {
+  font-size: 32rpx;
+  line-height: 1.8;
+  color: #2c2c2c;
+}
+
+/* 标签列表 */
+.blog-tags {
+  margin-bottom: 40rpx;
+}
+
+.tags-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #4a4a3a;
+  margin-bottom: 20rpx;
+}
+
+.tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.tag-item {
+  background: #e8f1ed;
+  color: #5a7d6e;
+  padding: 12rpx 24rpx;
+  border-radius: 32rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+/* 交互按钮 */
+.interaction-bar {
+  display: flex;
+  gap: 20rpx;
+  padding: 32rpx 0;
+  border-top: 1rpx solid #e8e5dd;
+  margin-bottom: 40rpx;
+}
+
+.interaction-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  background: #ffffff;
+  border: 1rpx solid #e8e5dd;
+  border-radius: 16rpx;
+  padding: 24rpx 16rpx;
+  font-size: 24rpx;
+  transition: all 0.3s ease;
+}
+
+.interaction-btn:active {
+  transform: scale(0.95);
+}
+
+.interaction-btn.liked {
+  background: #ffeaea;
+  border-color: #ff6b6b;
+  color: #ff6b6b;
+}
+
+.interaction-btn.collected {
+  background: #fff8e1;
+  border-color: #ffc107;
+  color: #ffc107;
+}
+
+.interaction-btn.edit-btn {
+  background: #e8f1ed;
+  border-color: #5a7d6e;
+  color: #5a7d6e;
+}
+
+.btn-icon {
+  font-size: 32rpx;
+}
+
+.btn-text {
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.btn-count {
+  font-size: 20rpx;
+  color: #6a6a5a;
+}
+
+/* 相关推荐 */
+.related-section {
+  border-top: 1rpx solid #e8e5dd;
+  padding-top: 40rpx;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  margin-bottom: 32rpx;
+}
+
+.related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.related-item {
+  display: flex;
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  border: 1rpx solid #e8e5dd;
+}
+
+.related-cover {
+  width: 120rpx;
+  height: 80rpx;
+  border-radius: 8rpx;
+  margin-right: 24rpx;
+}
+
+.related-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.related-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #2c2c2c;
+  margin-bottom: 8rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.related-author {
+  font-size: 24rpx;
+  color: #6a6a5a;
+}
+
+/* 响应式设计 */
+@media (max-width: 375px) {
+  .blog-content {
+    padding: 32rpx 24rpx;
+  }
+  
+  .blog-title {
+    font-size: 44rpx;
+  }
+  
+  .interaction-bar {
+    gap: 16rpx;
+  }
+  
+  .interaction-btn {
+    padding: 20rpx 12rpx;
+  }
+}
+
+@media (min-width: 414px) {
+  .blog-content {
+    padding: 48rpx 40rpx;
+  }
+  
+  .blog-title {
+    font-size: 52rpx;
+  }
+}

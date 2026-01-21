@@ -1,4 +1,6 @@
 {
   "component": true,
-  "usingComponents": {}
+  "usingComponents": {
+    "base-card": "/components/base-card/base-card"
+  }
 }

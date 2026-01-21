@@ -51,7 +51,7 @@ Component({
     // 点击卡片跳转到详情页
     handleTap() {
       wx.navigateTo({
-        url: `/pages/dynamic/detail/detail?id=${this.data.dynamic.id}`
+        url: `/subpages/dynamic/detail/detail?id=${this.data.dynamic.id}`
       })
     },
 
@@ -129,15 +129,15 @@ Component({
       
       if (dynamic.type === 'blog' && dynamic.content_object_data) {
         wx.navigateTo({
-          url: `/pages/blog/detail/detail?id=${dynamic.content_object_data.id}`
+          url: `/subpages/blog/detail/detail?id=${dynamic.content_object_data.id}`
         })
       } else if (dynamic.type === 'question' && dynamic.content_object_data) {
         wx.navigateTo({
-          url: `/pages/qa/detail/detail?id=${dynamic.content_object_data.id}`
+          url: `/subpages/qa/detail/detail?id=${dynamic.content_object_data.id}`
         })
       } else if (dynamic.type === 'follow' && dynamic.content_object_data) {
         wx.navigateTo({
-          url: `/pages/user/profile/profile?id=${dynamic.content_object_data.id}`
+          url: `/subpages/user/profile/profile?id=${dynamic.content_object_data.id}`
         })
       }
     },

@@ -112,7 +112,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { View, ChatDotRound, Star, StarFilled } from '@element-plus/icons-vue'
@@ -125,6 +125,7 @@ import { interactionApi } from '@/api/interaction'
 import { sanitizeHTML } from '@/utils/sanitize'
 import { useAuthStore } from '@/stores/auth'
 import { isSuccess, getData, getCreatedId } from '@/utils/response'
+import websocket from '@/utils/websocket'
 
 const route = useRoute()
 const router = useRouter()
@@ -244,9 +245,65 @@ const handleCollect = async () => {
   }
 }
 
+// WebSocket 实时更新处理
+const setupWebSocket = () => {
+  const questionId = route.params.id
+  const token = authStore.token
+  
+  if (!token || !questionId) return
+  
+  // 连接到内容频道
+  websocket.connect(token, `content/question/${questionId}`)
+  
+  // 监听点赞数更新
+  websocket.on('interaction.like', (data) => {
+    if (question.value && data.content_id === question.value.id) {
+      question.value.like_count = data.like_count
+      console.log('📊 实时更新点赞数:', data.like_count)
+    }
+  })
+  
+  // 监听评论数更新
+  websocket.on('interaction.comment', (data) => {
+    if (question.value && data.content_id === question.value.id) {
+      question.value.comment_count = data.comment_count
+      console.log('📊 实时更新评论数:', data.comment_count)
+      
+      // 如果有最新评论信息，可以显示提示
+      if (data.latest_comment) {
+        ElMessage.info({
+          message: `${data.latest_comment.author} 发表了新评论`,
+          duration: 3000
+        })
+      }
+    }
+  })
+  
+  // 监听浏览量更新
+  websocket.on('interaction.view', (data) => {
+    if (question.value && data.content_id === question.value.id) {
+      question.value.view_count = data.view_count
+      console.log('📊 实时更新浏览量:', data.view_count)
+    }
+  })
+}
+
+// 清理 WebSocket 连接
+const cleanupWebSocket = () => {
+  websocket.off('interaction.like')
+  websocket.off('interaction.comment')
+  websocket.off('interaction.view')
+}
+
 // 初始化
 onMounted(() => {
   loadQuestion()
+  setupWebSocket()
+})
+
+// 组件卸载时清理
+onUnmounted(() => {
+  cleanupWebSocket()
 })
 </script>
 

@@ -1,39 +1,27 @@
+"""
+公共模块URL配置
+"""
+
 from django.urls import path
 from . import views
-from .upload_views import ImageUploadView, AvatarUploadView
-from .views_feed import home_feed
+from . import views_feed
+
+app_name = 'common'
 
 urlpatterns = [
-    # 健康检查接口
-    path('health/', views.health_check, name='health_check'),
+    # 首页信息流
+    path('home/feed/', views_feed.home_feed, name='home_feed'),
     
-    # 首页信息流接口
-    path('home/feed/', home_feed, name='home_feed'),
+    # 图片压缩相关API
+    path('images/upload/', views.upload_and_compress_image, name='upload_compress_image'),
+    path('images/', views.get_compressed_images, name='compressed_images'),
+    path('images/<uuid:image_id>/', views.get_compressed_image_detail, name='compressed_image_detail'),
+    path('images/<uuid:image_id>/delete/', views.delete_compressed_image, name='delete_compressed_image'),
+    path('images/batch-compress/', views.batch_compress_images, name='batch_compress_images'),
     
-    # 搜索接口
-    path('search/', views.search_global, name='search_global'),
-    path('search/suggestions/', views.search_suggestions, name='search_suggestions'),
-    path('search/hot-keywords/', views.hot_keywords, name='hot_keywords'),
-    path('search/history/', views.search_history, name='search_history'),
-    path('search/history/<int:history_id>/', views.delete_search_history, name='delete_search_history'),
-    path('search/history/clear/', views.clear_search_history, name='clear_search_history'),
+    # 压缩设置
+    path('compression-settings/', views.get_compression_settings, name='compression_settings'),
     
-    # 标签接口
-    path('tags/', views.tag_list, name='tag_list'),
-    path('tags/<int:tag_id>/', views.tag_detail, name='tag_detail'),
-    
-    # 热门内容接口（带缓存）
-    path('hot-blogs/', views.get_hot_blogs, name='hot_blogs'),
-    path('hot-tags/', views.get_hot_tags, name='hot_tags'),
-    path('recommended-columns/', views.get_recommended_columns, name='recommended_columns'),
-    
-    # 文件上传接口
-    path('upload/image/', ImageUploadView.as_view(), name='upload_image'),
-    path('upload/avatar/', AvatarUploadView.as_view(), name='upload_avatar'),
-    
-    # 公告接口
-    path('announcements/', views.public_announcements, name='public_announcements'),
-    
-    # 统计接口
-    path('statistics/overview/', views.get_statistics_overview, name='statistics_overview'),
+    # 统计信息
+    path('images/statistics/', views.get_image_statistics, name='image_statistics'),
 ]

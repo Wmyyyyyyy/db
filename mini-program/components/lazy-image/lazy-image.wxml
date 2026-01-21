@@ -1,21 +1,37 @@
+<!--components/lazy-image/lazy-image.wxml-->
 <view class="lazy-image-container" style="width: {{width}}; height: {{height}};">
-  <image
-    wx:if="{{loaded}}"
-    class="lazy-image {{imageClass}}"
-    src="{{currentSrc}}"
+  <!-- 占位图 -->
+  <image 
+    wx:if="{{!loaded && !error}}"
+    class="lazy-image placeholder"
+    src="{{placeholderSrc}}"
     mode="{{mode}}"
-    lazy-load="{{true}}"
+    style="width: 100%; height: 100%;"
+  />
+  
+  <!-- 实际图片 -->
+  <image 
+    wx:if="{{loaded && !error}}"
+    class="lazy-image actual"
+    src="{{actualSrc}}"
+    mode="{{mode}}"
+    style="width: 100%; height: 100%;"
     bindload="onImageLoad"
     binderror="onImageError"
-    bindtap="onImageTap"
+    lazy-load="{{lazyLoad}}"
   />
-  <image
-    wx:else
-    class="lazy-image-placeholder {{imageClass}}"
-    src="{{placeholder}}"
+  
+  <!-- 错误图片 -->
+  <image 
+    wx:if="{{error}}"
+    class="lazy-image error"
+    src="{{errorSrc}}"
     mode="{{mode}}"
+    style="width: 100%; height: 100%;"
   />
-  <view wx:if="{{loading}}" class="lazy-image-loading">
-    <text class="loading-text">加载中...</text>
+  
+  <!-- 加载指示器 -->
+  <view wx:if="{{loading && showLoading}}" class="loading-indicator">
+    <view class="loading-spinner"></view>
   </view>
 </view>

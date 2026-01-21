@@ -72,6 +72,21 @@ class CommentCreateListView(APIView):
                     blog = BlogPost.objects.get(id=content_id)
                     content_author = blog.author
                     content_title = blog.title
+                    
+                    # 实时推送评论数更新
+                    from apps.realtime.services import RealtimeService
+                    RealtimeService.update_comment_count(
+                        content_type='blog',
+                        content_id=content_id,
+                        comment_count=blog.comment_count,
+                        latest_comment={
+                            'id': comment.id,
+                            'author': request.user.username,
+                            'content': content[:100],
+                            'created_at': comment.created_at.isoformat()
+                        }
+                    )
+                    
                 elif content_type == 'answer':
                     Answer.objects.filter(id=content_id).update(
                         comment_count=Answer.objects.get(id=content_id).comment_count + 1
@@ -79,6 +94,21 @@ class CommentCreateListView(APIView):
                     answer = Answer.objects.get(id=content_id)
                     content_author = answer.author
                     content_title = f'对问题《{answer.question.title}》的回答'
+                    
+                    # 实时推送评论数更新
+                    from apps.realtime.services import RealtimeService
+                    RealtimeService.update_comment_count(
+                        content_type='answer',
+                        content_id=content_id,
+                        comment_count=answer.comment_count,
+                        latest_comment={
+                            'id': comment.id,
+                            'author': request.user.username,
+                            'content': content[:100],
+                            'created_at': comment.created_at.isoformat()
+                        }
+                    )
+                    
                 elif content_type == 'question':
                     question = Question.objects.get(id=content_id)
                     content_author = question.author

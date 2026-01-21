@@ -45,7 +45,7 @@ Component({
       const { question } = this.properties
       if (question && question.id) {
         wx.navigateTo({
-          url: `/pages/qa/detail/detail?id=${question.id}`
+          url: `/subpages/qa/detail/detail?id=${question.id}`
         })
       }
     },

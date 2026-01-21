@@ -146,7 +146,7 @@ Page({
    */
   goToEditProfile() {
     wx.navigateTo({
-      url: '/pages/user/edit-profile/edit-profile'
+      url: '/subpages/user/edit-profile/edit-profile'
     })
   },
 

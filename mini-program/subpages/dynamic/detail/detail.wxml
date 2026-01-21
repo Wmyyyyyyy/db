@@ -1,2 +1,196 @@
 <!--subpages/dynamic/detail/detail.wxml-->
-<text>subpages/dynamic/detail/detail.wxml</text>
+<view class="dynamic-detail-page">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-container">
+    <view class="loading-text">加载中...</view>
+  </view>
+
+  <!-- 动态详情 -->
+  <view wx:else class="dynamic-detail">
+    <!-- 动态头部 -->
+    <view class="dynamic-header">
+      <view class="user-info" bindtap="onUserTap" data-user-id="{{dynamic.user.id}}">
+        <lazy-image 
+          class="user-avatar"
+          src="{{userAvatarUrl}}" 
+          width="80rpx" 
+          height="80rpx"
+          size-type="avatar"
+          mode="aspectFill"
+        />
+        <view class="user-details">
+          <text class="user-name">{{dynamic.user.username}}</text>
+          <text class="dynamic-time">{{dynamic.created_at}}</text>
+        </view>
+      </view>
+      
+      <!-- 操作菜单 -->
+      <view wx:if="{{isOwner}}" class="dynamic-menu">
+        <button class="menu-btn" bindtap="deleteDynamic">
+          <text class="menu-icon">🗑️</text>
+        </button>
+      </view>
+    </view>
+
+    <!-- 动态内容 -->
+    <view class="dynamic-content">
+      <!-- 文字内容 -->
+      <view wx:if="{{dynamic.content}}" class="content-text">
+        <rich-text nodes="{{dynamic.content}}" />
+      </view>
+
+      <!-- 图片内容 -->
+      <view wx:if="{{dynamic.images && dynamic.images.length > 0}}" class="content-images">
+        <view 
+          wx:for="{{dynamic.images}}" 
+          wx:key="index" 
+          class="image-item {{dynamic.images.length === 1 ? 'single' : ''}}"
+          bindtap="previewImage"
+          data-src="{{item}}"
+        >
+          <lazy-image 
+            class="content-image" 
+            src="{{item}}" 
+            width="100%" 
+            height="400rpx"
+            mode="aspectFill"
+            lazy-load="{{true}}"
+            fade-in="{{true}}"
+          />
+        </view>
+      </view>
+
+      <!-- 关联内容（博客、问答等） -->
+      <view wx:if="{{dynamic.related_object}}" class="related-content">
+        <view class="related-header">
+          <text class="related-type">{{dynamic.related_object.type}}</text>
+        </view>
+        <view class="related-info">
+          <text class="related-title">{{dynamic.related_object.title}}</text>
+          <text class="related-summary">{{dynamic.related_object.summary}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 动态统计和操作 -->
+    <view class="dynamic-actions">
+      <view class="action-stats">
+        <text class="stat-item">{{dynamic.view_count}} 浏览</text>
+        <text class="stat-item">{{dynamic.like_count}} 点赞</text>
+        <text class="stat-item">{{dynamic.comment_count}} 评论</text>
+      </view>
+      
+      <view class="action-buttons">
+        <button 
+          class="action-btn like-btn {{dynamic.is_liked ? 'liked' : ''}}"
+          bindtap="toggleLike"
+          disabled="{{liking}}"
+        >
+          <text class="action-icon">{{dynamic.is_liked ? '❤️' : '🤍'}}</text>
+          <text class="action-text">{{liking ? '...' : '点赞'}}</text>
+        </button>
+        
+        <button class="action-btn comment-btn" bindtap="showCommentInput">
+          <text class="action-icon">💬</text>
+          <text class="action-text">评论</text>
+        </button>
+        
+        <button class="action-btn share-btn" bindtap="copyDynamicLink">
+          <text class="action-icon">🔗</text>
+          <text class="action-text">分享</text>
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 评论区域 -->
+  <view class="comments-section">
+    <view class="section-header">
+      <text class="section-title">评论 ({{total}})</text>
+    </view>
+
+    <!-- 评论输入框 -->
+    <view wx:if="{{showCommentInput}}" class="comment-input-container">
+      <textarea 
+        class="comment-textarea"
+        placeholder="写下你的评论..."
+        value="{{commentContent}}"
+        bindinput="onCommentInput"
+        maxlength="500"
+        auto-height
+      />
+      <view class="comment-input-actions">
+        <button class="cancel-btn" bindtap="hideCommentInput">取消</button>
+        <button 
+          class="submit-btn {{submitting ? 'disabled' : ''}}" 
+          bindtap="submitComment"
+          disabled="{{submitting}}"
+        >
+          {{submitting ? '发布中...' : '发布'}}
+        </button>
+      </view>
+    </view>
+
+    <!-- 评论列表 -->
+    <view class="comments-list">
+      <view wx:for="{{comments}}" wx:key="id" class="comment-item">
+        <!-- 评论者信息 -->
+        <view class="comment-header">
+          <view class="commenter-info" bindtap="onUserTap" data-user-id="{{item.user.id}}">
+            <lazy-image 
+              class="commenter-avatar"
+              src="{{item.userAvatarUrl}}" 
+              width="60rpx" 
+              height="60rpx"
+              size-type="avatar"
+              mode="aspectFill"
+            />
+            <view class="commenter-details">
+              <text class="commenter-name">{{item.user.username}}</text>
+              <text class="comment-time">{{item.created_at}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 评论内容 -->
+        <view class="comment-content">
+          <text>{{item.content}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 加载更多 -->
+    <view wx:if="{{commentsLoading}}" class="loading-more">
+      <text>加载中...</text>
+    </view>
+    
+    <view wx:elif="{{!hasMore && comments.length > 0}}" class="no-more">
+      <text>没有更多评论了</text>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{!commentsLoading && comments.length === 0}}" class="empty-comments">
+      <text class="empty-text">暂无评论</text>
+      <text class="empty-desc">成为第一个评论者</text>
+    </view>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-actions">
+    <button wx:if="{{!isLoggedIn}}" class="login-btn" open-type="getUserInfo">
+      登录后参与讨论
+    </button>
+    <view wx:else class="quick-actions">
+      <button 
+        class="quick-like-btn {{dynamic.is_liked ? 'liked' : ''}}"
+        bindtap="toggleLike"
+        disabled="{{liking}}"
+      >
+        <text class="action-icon">{{dynamic.is_liked ? '❤️' : '🤍'}}</text>
+      </button>
+      <button class="quick-comment-btn" bindtap="showCommentInput">
+        写评论
+      </button>
+    </view>
+  </view>
+</view>

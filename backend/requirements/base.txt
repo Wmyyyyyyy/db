@@ -24,6 +24,9 @@ markdown==3.5.1
 # Image processing
 Pillow==10.1.0
 
+# Image optimization and WebP support
+pillow-heif==0.13.0
+
 # QR Code generation
 qrcode==7.4.2
 
@@ -38,3 +41,12 @@ python-dotenv==1.0.0
 
 # HTTP requests
 requests==2.31.0
+
+# WebSocket support
+channels==4.0.0
+channels-redis==4.1.0
+daphne==4.0.0
+
+# Celery for async tasks
+celery==5.3.4
+django-celery-beat==2.5.0

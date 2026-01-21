@@ -25,6 +25,10 @@ function getBlogList(params) {
  * @returns {Promise} API响应
  */
 function getBlogDetail(blogId) {
+  console.log('=== getBlogDetail API 调用 ===')
+  console.log('博客ID:', blogId)
+  console.log('请求URL:', `/blogs/${blogId}/`)
+  
   return request({
     url: `/blogs/${blogId}/`,
     method: 'GET'

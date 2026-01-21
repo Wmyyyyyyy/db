@@ -1,0 +1,87 @@
+<!--pages/notification/notification.wxml-->
+<view class="notification-page">
+  <!-- 顶部选项卡 -->
+  <view class="tabs">
+    <view
+      class="tab-item {{activeTab === 'all' ? 'active' : ''}}"
+      data-tab="all"
+      bindtap="switchTab"
+    >
+      全部
+    </view>
+    <view
+      class="tab-item {{activeTab === 'unread' ? 'active' : ''}}"
+      data-tab="unread"
+      bindtap="switchTab"
+    >
+      未读
+      <text wx:if="{{unreadCount > 0}}" class="badge">{{unreadCount > 99 ? '99+' : unreadCount}}</text>
+    </view>
+    <view
+      class="tab-item {{activeTab === 'read' ? 'active' : ''}}"
+      data-tab="read"
+      bindtap="switchTab"
+    >
+      已读
+    </view>
+  </view>
+
+  <!-- 操作栏 -->
+  <view class="action-bar" wx:if="{{unreadCount > 0}}">
+    <view class="action-btn" bindtap="handleMarkAllRead">
+      <text class="iconfont icon-check"></text>
+      标记全部已读
+    </view>
+  </view>
+
+  <!-- 通知列表 -->
+  <view class="notification-list">
+    <view
+      wx:for="{{notifications}}"
+      wx:key="id"
+      class="notification-item {{item.is_read ? 'read' : 'unread'}}"
+      data-notification="{{item}}"
+      bindtap="handleNotificationClick"
+    >
+      <!-- 未读标记 -->
+      <view wx:if="{{!item.is_read}}" class="unread-dot"></view>
+
+      <!-- 通知图标 -->
+      <view class="notification-icon {{item.type}}">
+        <text wx:if="{{item.type === 'like'}}" class="iconfont icon-like"></text>
+        <text wx:elif="{{item.type === 'comment'}}" class="iconfont icon-comment"></text>
+        <text wx:elif="{{item.type === 'follow'}}" class="iconfont icon-follow"></text>
+        <text wx:elif="{{item.type === 'system'}}" class="iconfont icon-system"></text>
+        <text wx:else class="iconfont icon-notification"></text>
+      </view>
+
+      <!-- 通知内容 -->
+      <view class="notification-content">
+        <view class="notification-title">{{item.title}}</view>
+        <view class="notification-text">{{item.content}}</view>
+        <view class="notification-time">{{formatTime(item.created_at)}}</view>
+      </view>
+
+      <!-- 箭头 -->
+      <view class="notification-arrow">
+        <text class="iconfont icon-arrow-right"></text>
+      </view>
+    </view>
+
+    <!-- 加载状态 -->
+    <view wx:if="{{loading}}" class="loading">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 没有更多 -->
+    <view wx:if="{{!hasMore && notifications.length > 0}}" class="no-more">
+      <text>没有更多了</text>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{!loading && notifications.length === 0}}" class="empty">
+      <image class="empty-icon" src="/assets/images/empty-notification.png" mode="aspectFit" />
+      <text class="empty-text">暂无通知</text>
+    </view>
+  </view>
+</view>

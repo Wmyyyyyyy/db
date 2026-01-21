@@ -161,7 +161,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { View, ChatDotRound, Star, StarFilled, Collection, Loading, Share, ArrowRight } from '@element-plus/icons-vue'
@@ -173,6 +173,7 @@ import ShareButton from '@/components/common/ShareButton.vue'
 import { blogApi } from '@/api/blog'
 import { interactionApi } from '@/api/interaction'
 import { sanitizeHtmlWithLinks } from '@/utils/sanitize'
+import websocket from '@/utils/websocket'
 
 const router = useRouter()
 const route = useRoute()
@@ -297,9 +298,65 @@ const goBack = () => {
   router.back()
 }
 
+// WebSocket 实时更新处理
+const setupWebSocket = () => {
+  const blogId = route.params.id
+  const token = authStore.token
+  
+  if (!token || !blogId) return
+  
+  // 连接到内容频道
+  websocket.connect(token, `content/blog/${blogId}`)
+  
+  // 监听点赞数更新
+  websocket.on('interaction.like', (data) => {
+    if (blog.value && data.content_id === blog.value.id) {
+      blog.value.like_count = data.like_count
+      console.log('📊 实时更新点赞数:', data.like_count)
+    }
+  })
+  
+  // 监听评论数更新
+  websocket.on('interaction.comment', (data) => {
+    if (blog.value && data.content_id === blog.value.id) {
+      blog.value.comment_count = data.comment_count
+      console.log('📊 实时更新评论数:', data.comment_count)
+      
+      // 如果有最新评论信息，可以显示提示
+      if (data.latest_comment) {
+        ElMessage.info({
+          message: `${data.latest_comment.author} 发表了新评论`,
+          duration: 3000
+        })
+      }
+    }
+  })
+  
+  // 监听浏览量更新
+  websocket.on('interaction.view', (data) => {
+    if (blog.value && data.content_id === blog.value.id) {
+      blog.value.view_count = data.view_count
+      console.log('📊 实时更新浏览量:', data.view_count)
+    }
+  })
+}
+
+// 清理 WebSocket 连接
+const cleanupWebSocket = () => {
+  websocket.off('interaction.like')
+  websocket.off('interaction.comment')
+  websocket.off('interaction.view')
+}
+
 // 初始化
 onMounted(() => {
   loadBlogDetail()
+  setupWebSocket()
+})
+
+// 组件卸载时清理
+onUnmounted(() => {
+  cleanupWebSocket()
 })
 </script>
 

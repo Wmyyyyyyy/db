@@ -17,6 +17,18 @@ function getUserInfo(userId) {
 }
 
 /**
+ * 获取用户个人资料（包含统计信息）
+ * @param {Number} userId - 用户ID
+ * @returns {Promise} API响应
+ */
+function getUserProfile(userId) {
+  return request({
+    url: `/users/${userId}/`,
+    method: 'GET'
+  })
+}
+
+/**
  * 获取当前用户信息
  * @returns {Promise} API响应
  */
@@ -172,6 +184,7 @@ function getFollowersList(userId, params) {
 
 module.exports = {
   getUserInfo,
+  getUserProfile,
   getCurrentUserInfo,
   updateUserInfo,
   uploadAvatar,

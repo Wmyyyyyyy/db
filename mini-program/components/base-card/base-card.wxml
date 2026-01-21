@@ -1,0 +1,168 @@
+<!--components/base-card/base-card.wxml-->
+<view class="base-card {{cardClass}}" bindtap="onCardTap">
+  <!-- 卡片头部 -->
+  <view wx:if="{{showHeader}}" class="card-header">
+    <!-- 用户信息 -->
+    <view class="user-info" bindtap="onUserTap" data-user-id="{{item.author.id}}">
+      <lazy-image 
+        class="user-avatar"
+        src="{{item.author.avatarUrl}}" 
+        width="{{avatarSize}}" 
+        height="{{avatarSize}}"
+        size-type="avatar"
+        mode="aspectFill"
+      />
+      <view class="user-details">
+        <text class="user-name">{{item.author.displayName}}</text>
+        <text class="publish-time">{{item.createdTime}}</text>
+      </view>
+    </view>
+    
+    <!-- 操作菜单 -->
+    <view wx:if="{{showMenu}}" class="card-menu" bindtap="onMenuTap">
+      <text class="menu-icon">⋯</text>
+    </view>
+  </view>
+
+  <!-- 卡片内容 -->
+  <view class="card-content">
+    <!-- 标题 -->
+    <view wx:if="{{item.title}}" class="content-title">
+      <text>{{item.title}}</text>
+    </view>
+    
+    <!-- 摘要/内容 -->
+    <view wx:if="{{item.summary || item.content}}" class="content-summary">
+      <text>{{item.summary || item.content}}</text>
+    </view>
+    
+    <!-- 封面图片 -->
+    <view wx:if="{{item.coverImage && showCover}}" class="content-cover">
+      <lazy-image 
+        class="cover-image"
+        src="{{item.coverImage}}" 
+        width="100%" 
+        height="{{coverHeight}}"
+        mode="aspectFill"
+        lazy-load="{{true}}"
+        fade-in="{{true}}"
+      />
+    </view>
+    
+    <!-- 图片网格（动态类型） -->
+    <view wx:if="{{item.images && item.images.length > 0}}" class="content-images">
+      <view 
+        wx:for="{{item.images}}" 
+        wx:key="index"
+        wx:if="{{index < maxImages}}"
+        class="image-item {{item.images.length === 1 ? 'single' : ''}}"
+      >
+        <lazy-image 
+          class="grid-image"
+          src="{{item}}" 
+          width="100%" 
+          height="200rpx"
+          mode="aspectFill"
+          lazy-load="{{true}}"
+        />
+      </view>
+      <view wx:if="{{item.images.length > maxImages}}" class="more-images">
+        <text>+{{item.images.length - maxImages}}</text>
+      </view>
+    </view>
+    
+    <!-- 标签 -->
+    <view wx:if="{{item.tags && item.tags.length > 0 && showTags}}" class="content-tags">
+      <text 
+        wx:for="{{item.tags}}" 
+        wx:key="id"
+        wx:if="{{index < maxTags}}"
+        class="tag-item"
+      >
+        {{item.name || item}}
+      </text>
+    </view>
+    
+    <!-- 自定义内容插槽 -->
+    <slot name="content"></slot>
+  </view>
+
+  <!-- 卡片底部 -->
+  <view wx:if="{{showFooter}}" class="card-footer">
+    <!-- 统计数据 -->
+    <view class="stats-info">
+      <text wx:if="{{item.viewCount}}" class="stat-item">
+        <text class="stat-icon">👁</text>
+        <text class="stat-text">{{item.viewCount}}</text>
+      </text>
+      
+      <text wx:if="{{item.likeCount}}" class="stat-item">
+        <text class="stat-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
+        <text class="stat-text">{{item.likeCount}}</text>
+      </text>
+      
+      <text wx:if="{{item.commentCount}}" class="stat-item">
+        <text class="stat-icon">💬</text>
+        <text class="stat-text">{{item.commentCount}}</text>
+      </text>
+      
+      <!-- 问答特有统计 -->
+      <text wx:if="{{item.answerCount !== undefined}}" class="stat-item">
+        <text class="stat-icon">💡</text>
+        <text class="stat-text">{{item.answerCount}}回答</text>
+      </text>
+      
+      <!-- 专栏特有统计 -->
+      <text wx:if="{{item.subscriberCount !== undefined}}" class="stat-item">
+        <text class="stat-icon">👥</text>
+        <text class="stat-text">{{item.subscriberCount}}订阅</text>
+      </text>
+      
+      <text wx:if="{{item.postCount !== undefined}}" class="stat-item">
+        <text class="stat-icon">📝</text>
+        <text class="stat-text">{{item.postCount}}文章</text>
+      </text>
+    </view>
+    
+    <!-- 操作按钮 -->
+    <view wx:if="{{showActions}}" class="action-buttons">
+      <button 
+        wx:if="{{showLikeButton}}"
+        class="action-btn like-btn {{item.isLiked ? 'liked' : ''}}"
+        bindtap="onLikeTap"
+        data-id="{{item.id}}"
+        data-type="{{item.contentType}}"
+      >
+        <text class="action-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
+      </button>
+      
+      <button 
+        wx:if="{{showCommentButton}}"
+        class="action-btn comment-btn"
+        bindtap="onCommentTap"
+        data-id="{{item.id}}"
+        data-type="{{item.contentType}}"
+      >
+        <text class="action-icon">💬</text>
+      </button>
+      
+      <button 
+        wx:if="{{showShareButton}}"
+        class="action-btn share-btn"
+        bindtap="onShareTap"
+        data-id="{{item.id}}"
+        data-type="{{item.contentType}}"
+      >
+        <text class="action-icon">🔗</text>
+      </button>
+    </view>
+    
+    <!-- 自定义底部插槽 -->
+    <slot name="footer"></slot>
+  </view>
+  
+  <!-- 内容类型标识 -->
+  <view wx:if="{{showTypeLabel}}" class="type-label">
+    <text class="type-text">{{typeDisplayName}}</text>
+  </view>
+</view>

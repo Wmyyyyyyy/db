@@ -1,47 +1,26 @@
 <!--components/blog-card/blog-card.wxml-->
-<view class="blog-card" bindtap="handleTap">
-  <!-- 作者信息 -->
-  <view class="card-header">
-    <image 
-      class="avatar" 
-      src="{{authorAvatarUrl}}" 
-      mode="aspectFill"
-      lazy-load="{{true}}"
-      show-menu-by-longpress="{{false}}"
-      binderror="handleImageError"
-    />
-    <view class="author-info">
-      <text class="username">{{blog.author.username}}</text>
-      <text class="time">{{blog.created_at}}</text>
-    </view>
+<base-card 
+  item="{{formattedBlog}}"
+  card-class="blog-card"
+  show-header="{{true}}"
+  show-footer="{{true}}"
+  show-cover="{{true}}"
+  show-tags="{{true}}"
+  show-actions="{{false}}"
+  show-type-label="{{false}}"
+  bind:cardtap="onCardTap"
+  bind:usertap="onUserTap"
+  bind:like="onLike"
+  bind:comment="onComment"
+  bind:share="onShare"
+>
+  <!-- 自定义内容插槽 -->
+  <view slot="content" wx:if="{{blog.excerpt && blog.excerpt !== blog.summary}}" class="blog-excerpt">
+    <text>{{blog.excerpt}}</text>
   </view>
   
-  <!-- 博客内容 -->
-  <view class="card-body">
-    <text class="title">{{blog.title}}</text>
-    <text class="summary" wx:if="{{blog.summary}}">{{blog.summary}}</text>
+  <!-- 自定义底部插槽 -->
+  <view slot="footer" wx:if="{{blog.reading_time}}" class="reading-time">
+    <text class="reading-time-text">预计阅读 {{blog.reading_time}} 分钟</text>
   </view>
-  
-  <!-- 统计信息 -->
-  <view class="card-footer">
-    <view class="stats">
-      <view class="stat-item">
-        <text class="stat-icon">👁️</text>
-        <text class="stat-number">{{blog.view_count}}</text>
-      </view>
-      <view class="stat-item">
-        <image 
-          class="stat-icon-img" 
-          src="/assets/icons/heart.png" 
-          mode="aspectFit"
-          lazy-load="{{true}}"
-        />
-        <text class="stat-number">{{blog.like_count}}</text>
-      </view>
-      <view class="stat-item">
-        <text class="stat-icon">💬</text>
-        <text class="stat-number">{{blog.comment_count}}</text>
-      </view>
-    </view>
-  </view>
-</view>
+</base-card>
