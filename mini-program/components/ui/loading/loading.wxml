@@ -1,0 +1,31 @@
+<!--
+  Loading 加载组件
+  支持全屏加载、局部加载和骨架屏三种模式
+-->
+
+<view wx:if="{{show}}" class="loading-container loading-{{type}}">
+  <!-- 全屏加载 -->
+  <view wx:if="{{type === 'fullscreen'}}" class="loading-fullscreen">
+    <view class="loading-mask"></view>
+    <view class="loading-content">
+      <view class="loading-spinner"></view>
+      <text wx:if="{{message}}" class="loading-message">{{message}}</text>
+    </view>
+  </view>
+
+  <!-- 局部加载 -->
+  <view wx:elif="{{type === 'inline'}}" class="loading-inline">
+    <view class="loading-spinner-small"></view>
+    <text wx:if="{{message}}" class="loading-message-small">{{message}}</text>
+  </view>
+
+  <!-- 骨架屏 -->
+  <view wx:elif="{{type === 'skeleton'}}" class="loading-skeleton">
+    <view class="skeleton-item skeleton-avatar"></view>
+    <view class="skeleton-content">
+      <view class="skeleton-item skeleton-title"></view>
+      <view class="skeleton-item skeleton-text"></view>
+      <view class="skeleton-item skeleton-text"></view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,9 @@
+{
+  "component": true,
+  "usingComponents": {
+    "blog-card": "../blog-card/blog-card",
+    "question-card": "../question-card/question-card",
+    "column-card": "../column-card/column-card",
+    "dynamic-card": "../dynamic-card/dynamic-card"
+  }
+}

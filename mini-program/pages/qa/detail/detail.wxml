@@ -17,9 +17,6 @@
           <text class="username">{{question.author.display_name || question.author.username}}</text>
           <text class="time">{{question.created_at}}</text>
         </view>
-        <view class="status {{question.has_accepted_answer ? 'solved' : 'open'}}">
-          {{question.has_accepted_answer ? '已解决' : '待解决'}}
-        </view>
       </view>
       
       <!-- 问题内容 -->
@@ -56,17 +53,6 @@
               <text class="username">{{item.author.display_name || item.author.username}}</text>
               <text class="time">{{item.created_at}}</text>
             </view>
-            <view wx:if="{{item.is_accepted}}" class="accepted-badge">
-              ✓ 已采纳
-            </view>
-            <button
-              wx:elif="{{isQuestionAuthor && !question.has_accepted_answer}}"
-              class="btn-accept"
-              data-answer-id="{{item.id}}"
-              bindtap="handleAcceptAnswer"
-            >
-              采纳
-            </button>
           </view>
           
           <!-- 回答内容 -->
@@ -95,6 +81,16 @@
         <text class="empty-text">暂无回答，快来抢沙发吧</text>
       </view>
     </view>
+  </view>
+
+  <!-- 评论系统 -->
+  <view wx:if="{{!loading}}" class="comments-section">
+    <comment-system
+      content-type="question"
+      content-id="{{questionId}}"
+      bind:commentcountchange="handleCommentCountChange"
+      bind:needlogin="handleNeedLogin"
+    />
   </view>
 
   <!-- 底部互动栏 -->

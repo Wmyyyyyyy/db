@@ -6,13 +6,13 @@ Page({
   data: {
     // 登录方式：wechat 或 account
     loginType: 'wechat',
-    
+
     // 账号登录表单
     username: '',
     password: '',
     showPassword: false,
     canLogin: false,
-    
+
     // 协议和状态
     agreed: false,  // 默认不勾选协议
     loading: false,
@@ -31,12 +31,18 @@ Page({
         url: '/pages/index/index'
       })
     }
-    
+
     // 如果有指定登录类型
     if (options.type) {
       this.setData({
         loginType: options.type
       })
+    }
+
+    // 保存重定向URL
+    if (options.redirect) {
+      console.log('接收到重定向URL:', decodeURIComponent(options.redirect))
+      this.redirectUrl = decodeURIComponent(options.redirect)
     }
   },
 
@@ -95,7 +101,7 @@ Page({
    */
   async handleAccountLogin() {
     if (!this.data.canLogin || this.data.loading) return
-    
+
     // 检查是否同意协议
     if (!this.data.agreed) {
       this.setData({
@@ -112,7 +118,7 @@ Page({
 
     try {
       const app = getApp()
-      
+
       // 调用登录API
       const response = await wx.request({
         url: `${app.globalData.apiBaseUrl}/auth/login/`,
@@ -130,11 +136,11 @@ Page({
 
       if (isSuccess(data)) {
         const result = getData(data)
-        
+
         // 保存token和用户信息到storage
         wx.setStorageSync('token', result.token)
         wx.setStorageSync('userInfo', result.user)
-        
+
         // 保存到全局数据
         app.globalData.token = result.token
         app.globalData.userInfo = result.user
@@ -146,11 +152,23 @@ Page({
           duration: 1500
         })
 
-        // 延迟跳转到首页
+        // 延迟跳转
         setTimeout(() => {
-          wx.switchTab({
-            url: '/pages/index/index'
-          })
+          if (this.redirectUrl) {
+            // 如果是tab页，需要用switchTab
+            const tabPages = ['/pages/index/index', '/pages/discover/discover', '/pages/notification/list/list', '/pages/user/profile/profile']
+            const isTab = tabPages.some(page => this.redirectUrl.split('?')[0] === page)
+
+            if (isTab) {
+              wx.switchTab({ url: this.redirectUrl })
+            } else {
+              wx.redirectTo({ url: this.redirectUrl })
+            }
+          } else {
+            wx.switchTab({
+              url: '/pages/index/index'
+            })
+          }
         }, 1500)
       } else {
         // 登录失败
@@ -192,7 +210,7 @@ Page({
     try {
       // 调用微信登录
       const loginRes = await wx.login()
-      
+
       if (!loginRes.code) {
         throw new Error('获取微信登录凭证失败')
       }
@@ -202,14 +220,14 @@ Page({
 
       if (isSuccess(response)) {
         const data = getData(response)
-        
+
         // 获取app实例
         const app = getApp()
-        
+
         // 保存token和用户信息到storage
         wx.setStorageSync('token', data.token)
         wx.setStorageSync('userInfo', data.user)
-        
+
         // 保存到全局数据
         app.globalData.token = data.token
         app.globalData.userInfo = data.user
@@ -221,11 +239,22 @@ Page({
           duration: 1500
         })
 
-        // 延迟跳转到首页
+        // 延迟跳转
         setTimeout(() => {
-          wx.switchTab({
-            url: '/pages/index/index'
-          })
+          if (this.redirectUrl) {
+            const tabPages = ['/pages/index/index', '/pages/discover/discover', '/pages/notification/list/list', '/pages/user/profile/profile']
+            const isTab = tabPages.some(page => this.redirectUrl.split('?')[0] === page)
+
+            if (isTab) {
+              wx.switchTab({ url: this.redirectUrl })
+            } else {
+              wx.redirectTo({ url: this.redirectUrl })
+            }
+          } else {
+            wx.switchTab({
+              url: '/pages/index/index'
+            })
+          }
         }, 1500)
       } else {
         // 登录失败

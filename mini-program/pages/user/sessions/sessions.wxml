@@ -1,38 +1,61 @@
-<!--pages/user/sessions/sessions.wxml-->
+<!--登录设备管理页面-->
 <view class="sessions-page">
-  <!-- 顶部说明 -->
-  <view class="header-info">
-    <text class="info-text">管理您在不同设备上的登录会话</text>
+  <!-- 页面头部 -->
+  <view class="page-header">
+    <text class="page-title">登录设备管理</text>
+    <text class="page-desc">管理您在不同设备上的登录会话</text>
   </view>
 
   <!-- 会话列表 -->
-  <view class="sessions-list" wx:if="{{sessions.length > 0}}">
-    <view 
-      class="session-item {{item.is_current ? 'current' : ''}}" 
-      wx:for="{{sessions}}" 
+  <view wx:if="{{!loading && sessions.length > 0}}" class="sessions-list">
+    <view
+      wx:for="{{sessions}}"
       wx:key="id"
+      class="session-card {{item.is_current ? 'current' : ''}}"
     >
+      <!-- 设备图标 -->
       <view class="session-icon">
         <text class="icon">{{getDeviceIcon(item.device_type)}}</text>
       </view>
-      
+
+      <!-- 会话信息 -->
       <view class="session-info">
-        <view class="device-name">
-          {{item.device_name}}
-          <text class="current-badge" wx:if="{{item.is_current}}">当前设备</text>
+        <!-- 设备名称 -->
+        <view class="session-header">
+          <text class="device-name">{{item.device_name}}</text>
+          <text wx:if="{{item.is_current}}" class="current-tag">当前设备</text>
         </view>
+
+        <!-- 详细信息 -->
         <view class="session-details">
-          <text class="detail-item">IP: {{item.ip_address}}</text>
-          <text class="detail-item">最后活跃: {{formatDate(item.last_active)}}</text>
+          <!-- IP 地址 -->
+          <view class="detail-item">
+            <text class="detail-icon">📍</text>
+            <text class="detail-text">{{item.ip_address}}</text>
+          </view>
+          
+          <!-- 最后活跃时间 -->
+          <view class="detail-item">
+            <text class="detail-icon">🕐</text>
+            <text class="detail-text">最后活跃: {{formatTime(item.last_active)}}</text>
+          </view>
+          
+          <!-- 登录时间 -->
+          <view class="detail-item">
+            <text class="detail-icon">📅</text>
+            <text class="detail-text">登录时间: {{formatTime(item.created_at)}}</text>
+          </view>
         </view>
       </view>
 
-      <view class="session-action" wx:if="{{!item.is_current}}">
-        <button 
-          class="revoke-btn" 
-          bindtap="revokeSession"
+      <!-- 操作按钮 -->
+      <view class="session-actions">
+        <button
+          wx:if="{{!item.is_current}}"
+          class="revoke-btn"
           data-id="{{item.id}}"
           data-name="{{item.device_name}}"
+          bindtap="revokeSession"
         >
           撤销
         </button>
@@ -41,20 +64,35 @@
   </view>
 
   <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{!loading && sessions.length === 0}}">
-    <text class="empty-icon">🔒</text>
+  <view wx:if="{{!loading && isEmpty}}" class="empty-state">
+    <text class="empty-icon">📱</text>
     <text class="empty-text">暂无登录会话</text>
+    <text class="empty-hint">登录后会显示您的设备信息</text>
   </view>
 
-  <!-- 加载中 -->
-  <view class="loading" wx:if="{{loading}}">
-    <text>加载中...</text>
+  <!-- 加载状态 -->
+  <view wx:if="{{loading}}" class="loading-state">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">加载中...</text>
   </view>
 
-  <!-- 底部操作 -->
-  <view class="footer-actions" wx:if="{{sessions.length > 1}}">
+  <!-- 批量操作 -->
+  <view wx:if="{{sessions.length > 1}}" class="batch-actions">
     <button class="revoke-all-btn" bindtap="revokeAllSessions">
       撤销所有其他设备
     </button>
+  </view>
+
+  <!-- 安全提示 -->
+  <view class="security-tips">
+    <view class="tips-title">
+      <text class="tips-icon">🔒</text>
+      <text class="tips-title-text">安全提示</text>
+    </view>
+    <view class="tips-content">
+      <text class="tips-item">• 定期检查登录设备，及时撤销可疑设备</text>
+      <text class="tips-item">• 撤销设备后，该设备需要重新登录</text>
+      <text class="tips-item">• 如发现异常登录，请立即修改密码</text>
+    </view>
   </view>
 </view>

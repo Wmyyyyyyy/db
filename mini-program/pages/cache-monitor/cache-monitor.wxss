@@ -1,0 +1,232 @@
+/* 缓存监控页面样式 */
+
+.cache-monitor-page {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+  padding: 20rpx;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  color: #999;
+}
+
+.stats-container {
+  padding-bottom: 40rpx;
+}
+
+/* 卡片通用样式 */
+.overview-card,
+.priority-card,
+.strategy-card,
+.items-card {
+  background-color: #fff;
+  border-radius: 16rpx;
+  padding: 30rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+}
+
+.card-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 24rpx;
+}
+
+/* 总览卡片 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24rpx;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx;
+  background-color: #f8f9fa;
+  border-radius: 12rpx;
+}
+
+.stat-label {
+  font-size: 24rpx;
+  color: #666;
+  margin-bottom: 8rpx;
+}
+
+.stat-value {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+/* 优先级卡片 */
+.priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.priority-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx;
+  background-color: #f8f9fa;
+  border-radius: 12rpx;
+}
+
+.priority-label {
+  font-size: 28rpx;
+  color: #333;
+}
+
+.priority-count {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #5a7d6e;
+}
+
+/* 策略卡片 */
+.strategy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.strategy-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx;
+  background-color: #f8f9fa;
+  border-radius: 12rpx;
+}
+
+.strategy-label {
+  font-size: 28rpx;
+  color: #333;
+  flex: 1;
+}
+
+.strategy-count {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #5a7d6e;
+  margin-right: 20rpx;
+}
+
+.strategy-clear-btn {
+  background-color: #ff6b6b;
+  color: #fff;
+  border: none;
+}
+
+/* 操作按钮 */
+.action-buttons {
+  display: flex;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.action-btn {
+  flex: 1;
+  height: 80rpx;
+  line-height: 80rpx;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  border: none;
+}
+
+.refresh-btn {
+  background-color: #5a7d6e;
+  color: #fff;
+}
+
+.cleanup-btn {
+  background-color: #ffa500;
+  color: #fff;
+}
+
+.clear-btn {
+  background-color: #ff6b6b;
+  color: #fff;
+}
+
+/* 缓存项列表 */
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  max-height: 800rpx;
+  overflow-y: auto;
+}
+
+.item-row {
+  padding: 20rpx;
+  background-color: #f8f9fa;
+  border-radius: 12rpx;
+  transition: background-color 0.3s;
+}
+
+.item-row:active {
+  background-color: #e9ecef;
+}
+
+.item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.item-key {
+  font-size: 26rpx;
+  color: #333;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.item-meta {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+  font-size: 22rpx;
+}
+
+.item-size {
+  color: #666;
+}
+
+.item-priority {
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+}
+
+.priority-high {
+  background-color: #ff6b6b;
+  color: #fff;
+}
+
+.priority-medium {
+  background-color: #ffa500;
+  color: #fff;
+}
+
+.priority-low {
+  background-color: #999;
+  color: #fff;
+}
+
+.item-access {
+  color: #5a7d6e;
+}
+
+.item-age {
+  color: #999;
+}

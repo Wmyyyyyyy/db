@@ -84,9 +84,10 @@
               <div class="column-cover">
                 <img
                   v-if="column.cover_image"
-                  :src="column.cover_image"
+                  :src="getImageUrl(column.cover_image)"
                   :alt="column.name"
                   loading="lazy"
+                  @error="handleColumnCoverError"
                 />
                 <div v-else class="column-cover-placeholder">
                   <el-icon><Collection /></el-icon>
@@ -152,6 +153,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, Collection } from '@element-plus/icons-vue'
 import Footer from '@/components/common/Footer.vue'
@@ -167,8 +169,18 @@ import { userApi } from '@/api/user'
 import { commonApi } from '@/api/common'
 import { sanitizeHTML } from '@/utils/sanitize'
 import { isSuccess, getData } from '@/utils/response'
+import { getImageUrl } from '@/utils/image'
+import { useSEO } from '@/utils/seo'
 
 const router = useRouter()
+
+// 设置首页 SEO
+useHead(useSEO({
+  title: '首页',
+  description: '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、问答、专栏等功能，心有所静，慧有所启。',
+  keywords: '传统文化,博客,问答,专栏,社区,静心启慧',
+  url: '/',
+}))
 
 // 数据状态
 const hotBlogs = ref([])
@@ -394,6 +406,16 @@ const goToTagSearch = (tagName) => {
  */
 const goToUserProfile = (userId) => {
   router.push(`/user/${userId}`)
+}
+
+/**
+ * 处理专栏封面加载失败
+ */
+const handleColumnCoverError = (e) => {
+  // 使用占位图标，不设置src避免再次触发错误
+  e.target.style.display = 'none'
+  e.target.parentElement.classList.add('column-cover-placeholder')
+  e.target.onerror = null
 }
 
 // 页面加载时获取数据

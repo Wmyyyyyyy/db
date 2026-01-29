@@ -1,272 +1,250 @@
 /**
  * 错误处理工具
- * 统一处理各种错误情况
+ * 提供统一的错误处理和用户提示
  */
 
 /**
- * 错误类型
+ * 错误类型枚举
  */
 const ErrorType = {
-  NETWORK: 'network',           // 网络错误
-  AUTH: 'auth',                 // 认证错误
-  VALIDATION: 'validation',     // 验证错误
-  PERMISSION: 'permission',     // 权限错误
-  NOT_FOUND: 'not_found',       // 资源不存在
-  SERVER: 'server',             // 服务器错误
-  UNKNOWN: 'unknown'            // 未知错误
+  NETWORK: 'NETWORK_ERROR',
+  TIMEOUT: 'TIMEOUT',
+  AUTH: 'AUTH_ERROR',
+  PERMISSION: 'PERMISSION_ERROR',
+  VALIDATION: 'VALIDATION_ERROR',
+  NOT_FOUND: 'NOT_FOUND',
+  SERVER: 'SERVER_ERROR',
+  UNKNOWN: 'UNKNOWN_ERROR'
 }
 
 /**
- * 错误消息映射
- */
-const ErrorMessages = {
-  [ErrorType.NETWORK]: '网络连接失败，请检查网络设置',
-  [ErrorType.AUTH]: '登录已过期，请重新登录',
-  [ErrorType.VALIDATION]: '输入信息有误，请检查后重试',
-  [ErrorType.PERMISSION]: '您没有权限执行此操作',
-  [ErrorType.NOT_FOUND]: '请求的内容不存在',
-  [ErrorType.SERVER]: '服务器繁忙，请稍后重试',
-  [ErrorType.UNKNOWN]: '操作失败，请重试'
-}
-
-/**
- * 根据响应判断错误类型
- * @param {Object} response - API响应
+ * 根据错误响应判断错误类型
+ * @param {Object} error - 错误对象
  * @returns {String} 错误类型
  */
-function getErrorType(response) {
-  if (!response) {
-    return ErrorType.NETWORK
+function getErrorType(error) {
+  // 网络错误
+  if (!error || error.errMsg) {
+    if (error.errMsg && error.errMsg.includes('timeout')) {
+      return ErrorType.TIMEOUT
+    }
+    if (error.errMsg && (error.errMsg.includes('fail') || error.errMsg.includes('network'))) {
+      return ErrorType.NETWORK
+    }
   }
-
-  const code = response.code || response.statusCode
-
-  if (code === 401) {
-    return ErrorType.AUTH
-  } else if (code === 403) {
-    return ErrorType.PERMISSION
-  } else if (code === 404) {
-    return ErrorType.NOT_FOUND
-  } else if (code === 400 || code === 422) {
-    return ErrorType.VALIDATION
-  } else if (code >= 500) {
-    return ErrorType.SERVER
+  
+  // HTTP状态码错误
+  if (error.statusCode) {
+    if (error.statusCode === 401) {
+      return ErrorType.AUTH
+    }
+    if (error.statusCode === 403) {
+      return ErrorType.PERMISSION
+    }
+    if (error.statusCode === 404) {
+      return ErrorType.NOT_FOUND
+    }
+    if (error.statusCode === 400 || error.statusCode === 422) {
+      return ErrorType.VALIDATION
+    }
+    if (error.statusCode >= 500) {
+      return ErrorType.SERVER
+    }
   }
-
+  
+  // 业务错误码
+  if (error.code) {
+    if (error.code === 401) {
+      return ErrorType.AUTH
+    }
+    if (error.code === 403) {
+      return ErrorType.PERMISSION
+    }
+    if (error.code === 404) {
+      return ErrorType.NOT_FOUND
+    }
+    if (error.code === 400 || error.code === 422) {
+      return ErrorType.VALIDATION
+    }
+    if (error.code >= 500) {
+      return ErrorType.SERVER
+    }
+  }
+  
   return ErrorType.UNKNOWN
 }
 
 /**
- * 获取错误消息
- * @param {Object} response - API响应
- * @returns {String} 错误消息
+ * 获取友好的错误提示消息
+ * @param {Object} error - 错误对象
+ * @param {String} defaultMessage - 默认消息
+ * @returns {String} 错误提示消息
  */
-function getErrorMessage(response) {
-  // 如果响应中有具体的错误消息，优先使用
-  if (response && response.message) {
-    return response.message
+function getErrorMessage(error, defaultMessage = '操作失败') {
+  const errorType = getErrorType(error)
+  
+  // 优先使用服务器返回的错误消息
+  if (error && error.message) {
+    return error.message
   }
-
-  // 否则根据错误类型返回默认消息
-  const errorType = getErrorType(response)
-  return ErrorMessages[errorType]
+  
+  // 根据错误类型返回友好提示
+  switch (errorType) {
+    case ErrorType.NETWORK:
+      return '网络连接失败，请检查网络设置'
+    
+    case ErrorType.TIMEOUT:
+      return '请求超时，请稍后重试'
+    
+    case ErrorType.AUTH:
+      return '登录已过期，请重新登录'
+    
+    case ErrorType.PERMISSION:
+      return '您没有权限执行此操作'
+    
+    case ErrorType.NOT_FOUND:
+      return '请求的资源不存在'
+    
+    case ErrorType.VALIDATION:
+      return error.message || '输入信息有误，请检查后重试'
+    
+    case ErrorType.SERVER:
+      return '服务器繁忙，请稍后重试'
+    
+    default:
+      return defaultMessage
+  }
 }
 
 /**
- * 处理互动操作错误
- * @param {Object} options - 配置选项
- * @param {String} options.action - 操作类型 (like, collect, comment)
- * @param {Object} options.response - API响应
- * @param {Object} options.originalState - 原始状态（用于回滚）
- * @param {Function} options.onRestore - 状态恢复回调
+ * 显示错误提示
+ * @param {Object} error - 错误对象
+ * @param {String} defaultMessage - 默认消息
+ * @param {Number} duration - 显示时长（毫秒）
  */
-function handleInteractionError(options) {
-  const { action, response, originalState, onRestore } = options
-
-  const actionText = {
-    'like': '点赞',
-    'collect': '收藏',
-    'comment': '评论',
-    'follow': '关注'
-  }
-
-  const errorType = getErrorType(response)
-  const errorMessage = getErrorMessage(response)
-
-  // 显示错误提示
+function showError(error, defaultMessage = '操作失败', duration = 2000) {
+  const message = getErrorMessage(error, defaultMessage)
+  
   wx.showToast({
-    title: `${actionText[action] || '操作'}失败`,
+    title: message,
+    icon: 'none',
+    duration: duration
+  })
+}
+
+/**
+ * 处理认证错误（跳转到登录页）
+ * @param {String} message - 提示消息
+ */
+function handleAuthError(message = '请先登录') {
+  wx.showToast({
+    title: message,
+    icon: 'none',
+    duration: 1500
+  })
+  
+  setTimeout(() => {
+    wx.navigateTo({
+      url: '/pages/auth/login/login'
+    })
+  }, 1500)
+}
+
+/**
+ * 处理权限错误
+ * @param {String} message - 提示消息
+ */
+function handlePermissionError(message = '您没有权限执行此操作') {
+  wx.showToast({
+    title: message,
     icon: 'none',
     duration: 2000
   })
+}
 
-  // 如果有原始状态，恢复状态
-  if (originalState && onRestore) {
-    setTimeout(() => {
-      onRestore(originalState)
-    }, 100)
-  }
-
-  // 特殊错误处理
-  if (errorType === ErrorType.AUTH) {
-    // 认证错误，引导重新登录
-    setTimeout(() => {
-      wx.showModal({
-        title: '登录已过期',
-        content: '您的登录已过期，请重新登录',
-        confirmText: '去登录',
-        cancelText: '取消',
-        success: (res) => {
-          if (res.confirm) {
-            const currentPage = getCurrentPages().pop()
-            const redirectUrl = currentPage ? currentPage.route : ''
-            wx.navigateTo({
-              url: `/pages/auth/login?redirect=${encodeURIComponent(redirectUrl)}`
-            })
-          }
-        }
-      })
-    }, 2000)
-  }
-
-  // 记录错误日志
-  console.error(`互动操作失败 [${action}]:`, {
-    errorType,
-    errorMessage,
-    response
+/**
+ * 处理网络错误（提供重试选项）
+ * @param {Function} retryCallback - 重试回调函数
+ * @param {String} message - 提示消息
+ */
+function handleNetworkError(retryCallback, message = '网络连接失败') {
+  wx.showModal({
+    title: '网络错误',
+    content: message + '，是否重试？',
+    confirmText: '重试',
+    cancelText: '取消',
+    success: (res) => {
+      if (res.confirm && retryCallback) {
+        retryCallback()
+      }
+    }
   })
 }
 
 /**
- * 处理网络请求错误
- * @param {Error} error - 错误对象
+ * 统一错误处理函数
+ * @param {Object} error - 错误对象
  * @param {Object} options - 配置选项
- * @param {Boolean} options.showToast - 是否显示提示（默认true）
- * @param {String} options.customMessage - 自定义错误消息
+ * @param {String} options.defaultMessage - 默认错误消息
+ * @param {Function} options.onAuth - 认证错误回调
+ * @param {Function} options.onPermission - 权限错误回调
+ * @param {Function} options.onRetry - 网络错误重试回调
+ * @param {Boolean} options.showToast - 是否显示Toast提示
  */
-function handleNetworkError(error, options = {}) {
-  const { showToast = true, customMessage } = options
-
-  const message = customMessage || '网络请求失败，请检查网络连接'
-
-  if (showToast) {
-    wx.showToast({
-      title: message,
-      icon: 'none',
-      duration: 2000
-    })
-  }
-
-  console.error('网络请求错误:', error)
-}
-
-/**
- * 处理表单验证错误
- * @param {Object} errors - 字段错误对象
- * @returns {String} 第一个错误消息
- */
-function handleValidationError(errors) {
-  if (!errors || typeof errors !== 'object') {
-    return '输入信息有误'
-  }
-
-  // 获取第一个错误消息
-  const firstField = Object.keys(errors)[0]
-  const firstError = errors[firstField]
-
-  if (Array.isArray(firstError) && firstError.length > 0) {
-    return firstError[0]
-  } else if (typeof firstError === 'string') {
-    return firstError
-  }
-
-  return '输入信息有误'
-}
-
-/**
- * 创建错误重试处理器
- * @param {Function} retryFn - 重试函数
- * @param {Object} options - 配置选项
- * @param {Number} options.maxRetries - 最大重试次数（默认3）
- * @param {Number} options.retryDelay - 重试延迟（毫秒，默认1000）
- * @returns {Function} 重试处理器
- */
-function createRetryHandler(retryFn, options = {}) {
-  const { maxRetries = 3, retryDelay = 1000 } = options
-  let retryCount = 0
-
-  return async function retry(...args) {
-    try {
-      return await retryFn(...args)
-    } catch (error) {
-      retryCount++
-
-      if (retryCount < maxRetries) {
-        console.log(`重试 ${retryCount}/${maxRetries}...`)
-        
-        // 延迟后重试
-        await new Promise(resolve => setTimeout(resolve, retryDelay))
-        return retry(...args)
-      } else {
-        // 达到最大重试次数
-        console.error('达到最大重试次数:', error)
-        throw error
-      }
-    }
-  }
-}
-
-/**
- * 安全执行异步操作（带错误处理）
- * @param {Function} asyncFn - 异步函数
- * @param {Object} options - 配置选项
- * @param {String} options.errorMessage - 错误提示消息
- * @param {Function} options.onError - 错误回调
- * @param {Boolean} options.showLoading - 是否显示加载提示
- * @returns {Promise}
- */
-async function safeAsync(asyncFn, options = {}) {
+function handleError(error, options = {}) {
   const {
-    errorMessage = '操作失败',
-    onError,
-    showLoading = false
+    defaultMessage = '操作失败',
+    onAuth,
+    onPermission,
+    onRetry,
+    showToast = true
   } = options
-
-  if (showLoading) {
-    wx.showLoading({ title: '加载中...' })
-  }
-
-  try {
-    const result = await asyncFn()
-    return { success: true, data: result }
-  } catch (error) {
-    console.error('异步操作失败:', error)
-
-    wx.showToast({
-      title: errorMessage,
-      icon: 'none'
-    })
-
-    if (onError) {
-      onError(error)
-    }
-
-    return { success: false, error }
-  } finally {
-    if (showLoading) {
-      wx.hideLoading()
-    }
+  
+  const errorType = getErrorType(error)
+  
+  console.error('错误详情:', error)
+  
+  switch (errorType) {
+    case ErrorType.AUTH:
+      if (onAuth) {
+        onAuth(error)
+      } else {
+        handleAuthError(getErrorMessage(error, '登录已过期'))
+      }
+      break
+    
+    case ErrorType.PERMISSION:
+      if (onPermission) {
+        onPermission(error)
+      } else {
+        handlePermissionError(getErrorMessage(error, '您没有权限执行此操作'))
+      }
+      break
+    
+    case ErrorType.NETWORK:
+    case ErrorType.TIMEOUT:
+      if (onRetry) {
+        handleNetworkError(onRetry, getErrorMessage(error, '网络连接失败'))
+      } else if (showToast) {
+        showError(error, defaultMessage)
+      }
+      break
+    
+    default:
+      if (showToast) {
+        showError(error, defaultMessage)
+      }
+      break
   }
 }
 
 module.exports = {
   ErrorType,
-  ErrorMessages,
   getErrorType,
   getErrorMessage,
-  handleInteractionError,
+  showError,
+  handleAuthError,
+  handlePermissionError,
   handleNetworkError,
-  handleValidationError,
-  createRetryHandler,
-  safeAsync
+  handleError
 }

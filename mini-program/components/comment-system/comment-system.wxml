@@ -1,0 +1,33 @@
+<view class="comment-system">
+  <!-- 评论列表组件 -->
+  <comment-list
+    comments="{{comments}}"
+    total="{{total}}"
+    loading="{{loading}}"
+    hasMore="{{hasMore}}"
+    currentUserId="{{currentUser ? currentUser.id : 0}}"
+    bind:loadmore="handleLoadMore"
+    bind:reply="handleReply"
+    bind:like="handleLike"
+    bind:delete="handleDelete"
+  />
+
+  <!-- 评论输入组件 -->
+  <view wx:if="{{showInput}}" class="comment-input-container">
+    <!-- 输入触发器 -->
+    <view wx:if="{{!showCommentInput}}" class="input-trigger" bindtap="handleShowInput">
+      <text class="placeholder">写下你的评论...</text>
+    </view>
+
+    <!-- 评论输入框 -->
+    <comment-input
+      wx:if="{{showCommentInput}}"
+      id="comment-input"
+      placeholder="{{replyTo ? '写下你的回复...' : '写下你的评论...'}}"
+      replyTo="{{replyTo}}"
+      submitting="{{submitting}}"
+      bind:submit="handleSubmit"
+      bind:cancel="handleCancel"
+    />
+  </view>
+</view>

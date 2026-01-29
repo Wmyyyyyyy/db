@@ -19,7 +19,7 @@ function navigateToDetail(type, id, data = {}, options = {}) {
   // 构建路由映射
   const routeMap = {
     blog: '/subpages/blog/detail/detail',
-    question: '/subpages/qa/detail/detail', 
+    question: '/subpages/qa/detail/detail',
     column: '/subpages/column/detail/detail',
     dynamic: '/subpages/dynamic/detail/detail',
     user: '/subpages/user/profile/profile'
@@ -32,21 +32,21 @@ function navigateToDetail(type, id, data = {}, options = {}) {
   }
 
   // 构建查询参数
-  const params = new URLSearchParams()
-  params.append('id', id.toString())
+  const params = []
+  params.push(`id=${encodeURIComponent(id.toString())}`)
 
   // 添加额外参数
   Object.keys(data).forEach(key => {
     if (data[key] !== undefined && data[key] !== null) {
-      params.append(key, data[key].toString())
+      params.push(`${encodeURIComponent(key)}=${encodeURIComponent(data[key].toString())}`)
     }
   })
 
-  const url = `${basePath}?${params.toString()}`
+  const url = `${basePath}?${params.join('&')}`
 
   // 执行跳转
   const navigateMethod = options.redirect ? wx.redirectTo : wx.navigateTo
-  
+
   navigateMethod({
     url,
     success: options.success,
@@ -127,7 +127,7 @@ function navigateToItemDetail(item, options = {}) {
 
   // 确定内容类型
   let type = item.content_type || item.type
-  
+
   // 如果没有明确的类型，尝试从对象结构推断
   if (!type) {
     if (item.content_markdown || item.title) {
@@ -183,15 +183,15 @@ function navigateToHome() {
  */
 function navigateToSearch(keyword = '', type = '') {
   let url = '/pages/search/search'
-  
-  const params = new URLSearchParams()
-  if (keyword) params.append('q', keyword)
-  if (type) params.append('type', type)
-  
-  if (params.toString()) {
-    url += `?${params.toString()}`
+
+  const params = []
+  if (keyword) params.push(`q=${encodeURIComponent(keyword)}`)
+  if (type) params.push(`type=${encodeURIComponent(type)}`)
+
+  if (params.length > 0) {
+    url += `?${params.join('&')}`
   }
-  
+
   wx.navigateTo({ url })
 }
 
@@ -214,13 +214,13 @@ function navigateToPublish(type = 'blog') {
     question: '/subpages/qa/publish/publish',
     dynamic: '/subpages/dynamic/publish/publish'
   }
-  
+
   const url = routeMap[type]
   if (!url) {
     console.error(`navigateToPublish: 不支持的发布类型 ${type}`)
     return
   }
-  
+
   wx.navigateTo({ url })
 }
 
@@ -237,12 +237,12 @@ function preloadPage(type, id) {
     dynamic: '/subpages/dynamic/detail/detail',
     user: '/subpages/user/profile/profile'
   }
-  
+
   const url = routeMap[type]
   if (!url) {
     return
   }
-  
+
   wx.preloadPage({
     url: `${url}?id=${id}`
   })
@@ -284,7 +284,7 @@ function generateShareConfig(item) {
   const type = item.content_type || item.type || 'blog'
   const title = item.title || item.name || `${item.user?.username || '用户'}的${getTypeDisplayName(type)}`
   const path = getDetailPath(type, item.id)
-  
+
   let imageUrl = ''
   if (item.cover_image) {
     imageUrl = item.cover_image
@@ -315,7 +315,7 @@ function getDetailPath(type, id) {
     dynamic: '/subpages/dynamic/detail/detail',
     user: '/subpages/user/profile/profile'
   }
-  
+
   const basePath = routeMap[type] || '/pages/index/index'
   return `${basePath}?id=${id}`
 }
@@ -333,8 +333,32 @@ function getTypeDisplayName(type) {
     dynamic: '动态',
     user: '用户'
   }
-  
+
   return nameMap[type] || '内容'
+}
+
+/**
+ * 获取当前页面完整URL（包含参数）
+ * @returns {String} 完整URL
+ */
+function getCurrentPageUrl() {
+  const pages = getCurrentPages()
+  if (pages.length === 0) return ''
+  const currentPage = pages[pages.length - 1]
+  const url = currentPage.route
+  const options = currentPage.options
+
+  let urlWithArgs = `/${url}`
+  const args = []
+  Object.keys(options).forEach(key => {
+    args.push(`${key}=${options[key]}`)
+  })
+
+  if (args.length > 0) {
+    urlWithArgs += `?${args.join('&')}`
+  }
+
+  return urlWithArgs
 }
 
 module.exports = {
@@ -355,5 +379,6 @@ module.exports = {
   isDetailPage,
   generateShareConfig,
   getDetailPath,
-  getTypeDisplayName
+  getTypeDisplayName,
+  getCurrentPageUrl
 }

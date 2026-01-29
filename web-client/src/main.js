@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import { createHead } from '@vueuse/head'
 import ElementPlus from 'element-plus'
 
 // 引入Tailwind CSS
@@ -24,7 +25,7 @@ import { clickOutside } from './directives/clickOutside'
 import authPlugin from './plugins/auth'
 
 // 引入用户同步管理器
-import { UserSyncManager } from './utils/user-sync'
+import { userSyncManager } from './utils/user-sync'
 
 import router from './router'
 import App from './App.vue'
@@ -32,8 +33,12 @@ import App from './App.vue'
 const app = createApp(App)
 const pinia = createPinia()
 
+// 创建 Head 管理器（用于 SEO）
+const head = createHead()
+
 app.use(pinia)
 app.use(router)
+app.use(head)
 
 // 配置 Element Plus 主题
 app.use(ElementPlus, {
@@ -52,4 +57,5 @@ app.directive('click-outside', clickOutside)
 app.mount('#app')
 
 // 启动用户同步管理器（在应用挂载后）
-UserSyncManager.start()
+userSyncManager.init()
+userSyncManager.startAutoSync()

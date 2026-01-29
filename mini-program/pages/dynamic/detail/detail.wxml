@@ -60,32 +60,14 @@
       </view>
     </view>
 
-    <!-- 评论列表 -->
+    <!-- 评论系统 -->
     <view class="comments-section">
-      <view class="section-title">
-        <text>评论 ({{dynamic.comment_count || 0}})</text>
-      </view>
-      
-      <view wx:if="{{comments.length > 0}}">
-        <comment-list
-          comments="{{comments}}"
-          bind:delete="handleCommentDelete"
-        />
-      </view>
-
-      <view wx:if="{{!loadingComments && comments.length === 0}}" class="empty-comments">
-        <text>暂无评论，快来抢沙发吧~</text>
-      </view>
-
-      <view wx:if="{{loadingComments}}" class="loading">
-        <text>加载中...</text>
-      </view>
+      <comment-system
+        content-type="dynamic"
+        content-id="{{dynamicId}}"
+        bind:commentcountchange="handleCommentCountChange"
+        bind:needlogin="handleNeedLogin"
+      />
     </view>
   </scroll-view>
-
-  <!-- 评论输入框 -->
-  <comment-input
-    placeholder="说点什么..."
-    bind:submit="handleCommentSubmit"
-  />
 </view>

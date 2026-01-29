@@ -9,7 +9,7 @@ Page({
   data: {
     // 编辑模式：create 或 edit
     mode: 'create',
-    
+
     // 博客数据
     blog: {
       title: '',
@@ -17,23 +17,23 @@ Page({
       summary: '',
       tags: []
     },
-    
+
     // 表单状态
     loading: false,
     saving: false,
-    
+
     // 错误信息
     errors: {},
-    
+
     // 标签相关
     availableTags: [],
     selectedTags: [],
-    
+
     // 字数统计
     titleLength: 0,
     contentLength: 0,
     summaryLength: 0,
-    
+
     // 限制
     maxTitleLength: 100,
     maxSummaryLength: 200,
@@ -45,7 +45,7 @@ Page({
    */
   onLoad(options) {
     const blogId = options.id
-    
+
     if (blogId) {
       // 编辑模式
       this.setData({ mode: 'edit' })
@@ -55,12 +55,12 @@ Page({
       // 创建模式
       this.setData({ mode: 'create' })
     }
-    
+
     // 设置页面标题
     wx.setNavigationBarTitle({
       title: blogId ? '编辑博客' : '创建博客'
     })
-    
+
     // 加载可用标签
     this.loadAvailableTags()
   },
@@ -71,12 +71,12 @@ Page({
   async loadBlogDetail() {
     try {
       this.setData({ loading: true })
-      
+
       const response = await getBlogDetail(this.blogId)
-      
+
       if (isSuccess(response)) {
         const blog = getData(response)
-        
+
         this.setData({
           blog: {
             title: blog.title || '',
@@ -120,7 +120,7 @@ Page({
       { id: 4, name: '学习' },
       { id: 5, name: '工作' }
     ]
-    
+
     this.setData({
       availableTags: mockTags
     })
@@ -168,12 +168,12 @@ Page({
   onTagSelect(e) {
     const tagId = e.currentTarget.dataset.tagId
     const tag = this.data.availableTags.find(t => t.id === tagId)
-    
+
     if (!tag) return
-    
+
     const selectedTags = [...this.data.selectedTags]
     const existingIndex = selectedTags.findIndex(t => t.id === tagId)
-    
+
     if (existingIndex >= 0) {
       // 取消选择
       selectedTags.splice(existingIndex, 1)
@@ -189,7 +189,7 @@ Page({
         return
       }
     }
-    
+
     this.setData({
       selectedTags: selectedTags,
       'blog.tags': selectedTags
@@ -202,23 +202,23 @@ Page({
   validateForm() {
     const errors = {}
     const { title, content_markdown, summary } = this.data.blog
-    
+
     if (!title.trim()) {
       errors.title = '标题不能为空'
     } else if (title.length > this.data.maxTitleLength) {
       errors.title = `标题不能超过${this.data.maxTitleLength}个字符`
     }
-    
+
     if (!content_markdown.trim()) {
       errors.content_markdown = '内容不能为空'
     } else if (content_markdown.length > this.data.maxContentLength) {
       errors.content_markdown = `内容不能超过${this.data.maxContentLength}个字符`
     }
-    
+
     if (summary && summary.length > this.data.maxSummaryLength) {
       errors.summary = `摘要不能超过${this.data.maxSummaryLength}个字符`
     }
-    
+
     this.setData({ errors })
     return Object.keys(errors).length === 0
   },
@@ -234,32 +234,32 @@ Page({
       })
       return
     }
-    
+
     if (this.data.saving) return
-    
+
     try {
       this.setData({ saving: true })
-      
+
       const blogData = {
         title: this.data.blog.title.trim(),
         content_markdown: this.data.blog.content_markdown.trim(),
         summary: this.data.blog.summary.trim(),
         tags: this.data.selectedTags.map(tag => tag.id)
       }
-      
+
       let response
       if (this.data.mode === 'edit') {
         response = await updateBlog(this.blogId, blogData)
       } else {
         response = await createBlog(blogData)
       }
-      
+
       if (isSuccess(response)) {
         wx.showToast({
           title: this.data.mode === 'edit' ? '更新成功' : '创建成功',
           icon: 'success'
         })
-        
+
         // 跳转到博客详情页
         const blog = getData(response)
         setTimeout(() => {
@@ -270,7 +270,7 @@ Page({
       } else {
         const fieldErrors = getFieldErrors(response)
         this.setData({ errors: fieldErrors })
-        
+
         wx.showToast({
           title: getErrorMessage(response),
           icon: 'none'
@@ -311,51 +311,5 @@ Page({
         }
       }
     })
-  }
-})
-  onReady() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面显示
-   */
-  onShow() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面隐藏
-   */
-  onHide() {
-
-  },
-
-  /**
-   * 生命周期函数--监听页面卸载
-   */
-  onUnload() {
-
-  },
-
-  /**
-   * 页面相关事件处理函数--监听用户下拉动作
-   */
-  onPullDownRefresh() {
-
-  },
-
-  /**
-   * 页面上拉触底事件的处理函数
-   */
-  onReachBottom() {
-
-  },
-
-  /**
-   * 用户点击右上角分享
-   */
-  onShareAppMessage() {
-
   }
 })

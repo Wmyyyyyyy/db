@@ -22,7 +22,14 @@
     <button size="mini" bindtap="testTagSwitch" style="margin-right: 10px;">测试切换到博客</button>
     <button size="mini" bindtap="testComponentEvent" style="margin-right: 10px;">测试组件事件</button>
     <button size="mini" bindtap="testDirectCall" style="margin-right: 10px;">直接调用API</button>
-    <button size="mini" bindtap="goToTestPage">跳转测试页面</button>
+    <button size="mini" bindtap="goToTestPage" style="margin-right: 10px;">跳转测试页面</button>
+    <button size="mini" bindtap="runImageTests" type="primary">🧪 图片处理测试</button>
+    
+    <view style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #ddd;">
+      <text style="display: block; margin-bottom: 10px; font-size: 14px; color: #666; font-weight: bold;">🚀 虚拟列表测试:</text>
+      <button size="mini" bindtap="runVirtualListTests" type="primary" style="margin-right: 10px;">完整自动化测试</button>
+      <button size="mini" bindtap="quickPerformanceTest" type="default" style="margin-right: 10px;">快速性能测试</button>
+    </view>
   </view>
 
   <!-- 内容列表 -->
@@ -33,8 +40,18 @@
       <text class="loading-text">加载中...</text>
     </view>
     
-    <!-- 内容列表 -->
-    <view wx:else class="content-items">
+    <!-- 使用虚拟列表（性能优化） -->
+    <view wx:if="{{useVirtualList && items.length > 0}}" class="virtual-list-wrapper">
+      <virtual-list
+        items="{{items}}"
+        estimatedItemHeight="{{virtualListConfig.estimatedItemHeight}}"
+        bufferSize="{{virtualListConfig.bufferSize}}"
+        bindloadmore="handleVirtualListLoadMore"
+      />
+    </view>
+    
+    <!-- 降级方案：普通列表（兼容性或数据量少时） -->
+    <view wx:if="{{!useVirtualList && items.length > 0}}" class="content-items">
       <!-- 博客卡片 -->
       <blog-card 
         wx:for="{{items}}" 

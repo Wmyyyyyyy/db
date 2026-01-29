@@ -31,11 +31,17 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: 'http://localhost:8000', // 后端开发环境地址
           changeOrigin: true, // 开启跨域模拟
-          rewrite: (path) => path.replace(/^\/api/, ''), // 可选：去除路径中的 /api 前缀（根据后端接口调整）
+          // 不重写路径，保持 /api/v1/ 完整路径
         },
         // 开发环境媒体文件代理（可选，避免 localhost:8000 跨域）
         '/media': {
           target: 'http://localhost:8000',
+          changeOrigin: true,
+        },
+        // WebSocket 代理配置
+        '/ws': {
+          target: 'ws://localhost:8000', // WebSocket 后端地址
+          ws: true, // 启用 WebSocket 代理
           changeOrigin: true,
         },
       },

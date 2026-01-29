@@ -4,11 +4,12 @@ import { useAuthStore } from '@/stores/auth'
 import router from '@/router'
 
 // 创建 axios 实例
-// 动态获取当前页面的访问根地址（如 http://62.234.12.156 或 http://benevolence.com.cn）
-const currentOrigin = window.location.origin;
-
-// 动态拼接 API 基础地址（自动匹配当前访问来源）
-const API_BASE_URL = `${currentOrigin}/api/`;
+// 开发环境使用相对路径（由 Vite 代理到后端）
+// 生产环境使用完整 URL（直接访问后端）
+const isDevelopment = import.meta.env.MODE === 'development'
+const API_BASE_URL = isDevelopment 
+  ? '/api/v1'  // 开发环境：相对路径，由 Vite 代理（注意：没有尾部斜杠）
+  : `${window.location.origin}/api/v1`  // 生产环境：完整 URL
 
 // 创建 axios 实例
 const service = axios.create({

@@ -1,7 +1,6 @@
 {
   "navigationBarTitleText": "动态详情",
   "usingComponents": {
-    "comment-list": "/components/comment-list/comment-list",
-    "comment-input": "/components/comment-input/comment-input"
+    "comment-system": "/components/comment-system/comment-system"
   }
 }

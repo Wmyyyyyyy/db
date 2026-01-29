@@ -52,6 +52,16 @@
     </view>
   </view>
 
+  <!-- 评论系统 -->
+  <view wx:if="{{!loading && blog}}" class="comments-section">
+    <comment-system
+      content-type="blog"
+      content-id="{{blog.id}}"
+      bind:commentcountchange="handleCommentCountChange"
+      bind:needlogin="handleNeedLogin"
+    />
+  </view>
+
   <!-- 底部互动栏 -->
   <view class="interaction-bar" wx:if="{{!loading && blog}}">
     <button class="interaction-btn {{isLiked ? 'active' : ''}}" bindtap="handleLike">
@@ -61,10 +71,6 @@
     <button class="interaction-btn {{isCollected ? 'active' : ''}}" bindtap="handleCollect">
       <text class="icon">{{isCollected ? '⭐' : '☆'}}</text>
       <text class="text">{{collectCount}}</text>
-    </button>
-    <button class="interaction-btn" bindtap="handleComment">
-      <text class="icon">💬</text>
-      <text class="text">{{commentCount}}</text>
     </button>
   </view>
 </view>

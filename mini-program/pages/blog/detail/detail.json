@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "博客详情"
+  "navigationBarTitleText": "博客详情",
+  "usingComponents": {
+    "comment-system": "/components/comment-system/comment-system"
+  }
 }

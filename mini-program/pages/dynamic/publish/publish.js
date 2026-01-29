@@ -1,6 +1,7 @@
 const { createStatusDynamic } = require('../../../api/dynamic')
 const { uploadImage } = require('../../../api/common')
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
+const { ImageCompressor, ImageUploader } = require('../../../utils/image')
 
 Page({
   data: {
@@ -18,18 +19,30 @@ Page({
   },
 
   // 选择图片
-  handleChooseImage() {
-    const remainingCount = 9 - this.data.images.length
+  async handleChooseImage() {
+    try {
+      const remainingCount = 9 - this.data.images.length
 
-    wx.chooseImage({
-      count: remainingCount,
-      sizeType: ['compressed'],
-      sourceType: ['album', 'camera'],
-      success: (res) => {
-        const tempFilePaths = res.tempFilePaths
-        this.uploadImages(tempFilePaths)
+      // 使用 ImageCompressor 选择并自动压缩图片
+      const compressedPaths = await ImageCompressor.chooseAndCompressImages({
+        count: remainingCount,
+        quality: 80,           // 固定80%压缩质量
+        maxWidth: 1200,        // 最大宽度
+        maxHeight: 1200        // 最大高度
+      })
+
+      // 上传压缩后的图片
+      this.uploadImages(compressedPaths)
+    } catch (error) {
+      console.error('选择图片失败:', error)
+      // 用户取消选择不提示错误
+      if (error.errMsg && !error.errMsg.includes('cancel')) {
+        wx.showToast({
+          title: '选择图片失败',
+          icon: 'none'
+        })
       }
-    })
+    }
   },
 
   // 上传图片
@@ -69,15 +82,15 @@ Page({
   // 上传单张图片
   async uploadSingleImage(filePath) {
     try {
-      const response = await uploadImage(filePath)
+      // 使用 ImageUploader 上传图片（已经压缩过）
+      const result = await ImageUploader.uploadImage(filePath, {
+        type: 'content',       // 内容图片
+        quality: 80,           // 固定80%
+        generate_sizes: true   // 生成多尺寸
+      })
 
-      if (isSuccess(response)) {
-        const data = getData(response)
-        return data.url || data.path
-      } else {
-        console.error('上传图片失败:', getErrorMessage(response))
-        return null
-      }
+      // 优先使用压缩后的URL
+      return result.compressed_url || result.original_url
     } catch (error) {
       console.error('上传图片异常:', error)
       return null

@@ -3,7 +3,7 @@ const { createBlog } = require('../../../api/blog')
 const { getTags } = require('../../../api/common')
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
 const { requireAuth } = require('../../../utils/auth')
-const { uploadImage } = require('../../../utils/image')
+const { ImageCompressor, ImageUploader } = require('../../../utils/image')
 
 Page({
   data: {
@@ -127,21 +127,28 @@ Page({
    */
   async chooseCover() {
     try {
-      const res = await wx.chooseImage({
+      // 使用 ImageCompressor 选择并自动压缩图片
+      const compressedPaths = await ImageCompressor.chooseAndCompressImages({
         count: 1,
-        sizeType: ['compressed'],
-        sourceType: ['album', 'camera']
+        quality: 80,           // 固定80%压缩质量
+        maxWidth: 1200,        // 最大宽度
+        maxHeight: 630         // 封面图推荐尺寸 1200x630
       })
-      
-      const tempFilePath = res.tempFilePaths[0]
       
       // 显示加载提示
       wx.showLoading({ title: '上传中...' })
       
-      // 上传图片
-      const imageUrl = await uploadImage(tempFilePath)
+      // 上传压缩后的图片
+      const result = await ImageUploader.uploadImage(compressedPaths[0], {
+        type: 'cover',         // 封面图类型
+        quality: 80,           // 固定80%
+        generate_sizes: true   // 生成多尺寸
+      })
       
       wx.hideLoading()
+      
+      // 优先使用压缩后的URL
+      const imageUrl = result.compressed_url || result.original_url
       
       this.setData({
         coverImage: imageUrl,
@@ -154,10 +161,15 @@ Page({
       })
     } catch (error) {
       wx.hideLoading()
-      wx.showToast({
-        title: '上传失败',
-        icon: 'none'
-      })
+      console.error('上传封面失败:', error)
+      
+      // 用户取消选择不提示错误
+      if (error.errMsg && !error.errMsg.includes('cancel')) {
+        wx.showToast({
+          title: '上传失败',
+          icon: 'none'
+        })
+      }
     }
   },
 

@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.shortcuts import get_object_or_404
+from apps.common.permissions import IsOwnerOrReadOnly, IsPublishedOrOwner
 from django.utils import timezone
 from django.db.models import Q, F
 
@@ -17,7 +18,12 @@ from .serializers import (
     BlogPostCreateSerializer,
     BlogPostUpdateSerializer
 )
+from apps.interactions.models import Like, Collection
+from apps.interactions.serializers import LikeSerializer, CollectionSerializer
+from apps.notifications.utils import create_like_notification
+from apps.realtime.services import RealtimeService
 from apps.common.pagination import StandardPagination
+from django.db import transaction
 from apps.common.models import Tag, BlogPostTag
 from apps.dynamics.models import Dynamic
 from apps.common.query_optimization import optimize_blog_list, optimize_blog_detail
@@ -169,7 +175,7 @@ class BlogDetailView(APIView):
     def get_permissions(self):
         """根据请求方法设置权限"""
         if self.request.method in ['PUT', 'DELETE']:
-            return [IsAuthenticated()]
+            return [IsAuthenticated(), IsOwnerOrReadOnly()]
         return [AllowAny()]
     
     def get_object(self, blog_id):
@@ -183,10 +189,24 @@ class BlogDetailView(APIView):
         获取博客详情
         
         自动增加浏览计数
+        安全检查：
+        1. 验证博客是否存在
+        2. 检查是否有权限查看（已发布或作者本人）
+        3. 防止SQL注入（使用ORM）
         """
+        # 验证ID格式（防止注入）
+        try:
+            blog_id = int(blog_id)
+        except (ValueError, TypeError):
+            return Response({
+                'code': 400,
+                'message': '无效的博客ID'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        # 获取博客对象
         blog_post = self.get_object(blog_id)
         
-        # 只有已发布的文章才能被访客查看
+        # 权限检查：只有已发布的文章才能被访客查看
         if blog_post.status != 'published':
             # 如果是作者本人，可以查看
             if not (request.user and hasattr(request.user, 'is_authenticated') and request.user.is_authenticated and blog_post.author == request.user):
@@ -406,3 +426,109 @@ class BlogPublishView(APIView):
             'message': '博客发布成功',
             'data': serializer.data
         })
+
+
+class BlogLikeView(APIView):
+    """
+    博客点赞视图 (Toggle)
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, blog_id):
+        blog = get_object_or_404(BlogPost, id=blog_id)
+        
+        with transaction.atomic():
+            like = Like.objects.filter(user=request.user, content_type='blog', content_id=blog_id).first()
+            
+            if like:
+                # 取消点赞
+                like.delete()
+                
+                # 动态计算点赞数
+                like_count = Like.objects.filter(content_type='blog', content_id=blog_id).count()
+                
+                # 实时推送
+                RealtimeService.update_like_count(
+                    content_type='blog',
+                    content_id=blog_id,
+                    like_count=like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
+                return Response({
+                    'code': 200,
+                    'message': '取消点赞成功',
+                    'data': {'is_liked': False, 'like_count': like_count}
+                })
+            else:
+                # 创建点赞
+                like = Like.objects.create(user=request.user, content_type='blog', content_id=blog_id)
+                
+                # 动态计算点赞数
+                like_count = Like.objects.filter(content_type='blog', content_id=blog_id).count()
+                
+                # 创建通知
+                if blog.author != request.user:
+                    create_like_notification(
+                        recipient=blog.author,
+                        sender=request.user,
+                        content_type='blog',
+                        content_title=blog.title,
+                        content_id=blog_id
+                    )
+                
+                # 实时推送
+                RealtimeService.update_like_count(
+                    content_type='blog',
+                    content_id=blog_id,
+                    like_count=like_count,
+                    user_data={
+                        'id': request.user.id,
+                        'username': request.user.username
+                    }
+                )
+                
+                return Response({
+                    'code': 200,
+                    'message': '点赞成功',
+                    'data': {'is_liked': True, 'like_count': like_count}
+                })
+
+
+class BlogCollectView(APIView):
+    """
+    博客收藏视图 (Toggle)
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, blog_id):
+        blog = get_object_or_404(BlogPost, id=blog_id)
+        
+        with transaction.atomic():
+            collection = Collection.objects.filter(user=request.user, content_type='blog', content_id=blog_id).first()
+            
+            if collection:
+                # 取消收藏
+                collection.delete()
+                BlogPost.objects.filter(id=blog_id).update(collection_count=F('collection_count') - 1)
+                blog.refresh_from_db()
+                
+                return Response({
+                    'code': 200,
+                    'message': '取消收藏成功',
+                    'data': {'is_collected': False, 'collect_count': blog.collection_count}
+                })
+            else:
+                # 创建收藏
+                collection = Collection.objects.create(user=request.user, content_type='blog', content_id=blog_id)
+                BlogPost.objects.filter(id=blog_id).update(collection_count=F('collection_count') + 1)
+                blog.refresh_from_db()
+                
+                return Response({
+                    'code': 200,
+                    'message': '收藏成功',
+                    'data': {'is_collected': True, 'collect_count': blog.collection_count}
+                })

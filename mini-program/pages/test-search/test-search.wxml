@@ -1,0 +1,77 @@
+<!--pages/test-search/test-search.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">搜索功能测试</text>
+    <text class="subtitle">测试小程序搜索功能是否正常工作</text>
+  </view>
+
+  <!-- 测试按钮 -->
+  <view class="actions">
+    <button 
+      class="btn-primary" 
+      bindtap="runAllTests"
+      disabled="{{testing}}"
+    >
+      {{testing ? '测试中...' : '运行所有测试'}}
+    </button>
+    
+    <button 
+      class="btn-secondary" 
+      bindtap="clearResults"
+      disabled="{{testing}}"
+    >
+      清除结果
+    </button>
+    
+    <button 
+      class="btn-secondary" 
+      bindtap="goToSearch"
+    >
+      打开搜索页面
+    </button>
+  </view>
+
+  <!-- 当前测试 -->
+  <view wx:if="{{testing}}" class="current-test">
+    <view class="loading-spinner"></view>
+    <text class="current-test-text">正在测试: {{currentTest}}</text>
+  </view>
+
+  <!-- 测试统计 -->
+  <view wx:if="{{totalCount > 0}}" class="stats">
+    <view class="stat-item">
+      <text class="stat-label">总计</text>
+      <text class="stat-value">{{totalCount}}</text>
+    </view>
+    <view class="stat-item success">
+      <text class="stat-label">通过</text>
+      <text class="stat-value">{{passedCount}}</text>
+    </view>
+    <view class="stat-item error">
+      <text class="stat-label">失败</text>
+      <text class="stat-value">{{failedCount}}</text>
+    </view>
+  </view>
+
+  <!-- 测试结果列表 -->
+  <view class="results">
+    <view 
+      wx:for="{{testResults}}" 
+      wx:key="index"
+      class="result-item {{item.passed ? 'passed' : 'failed'}}"
+    >
+      <view class="result-header">
+        <text class="result-icon">{{item.passed ? '✓' : '✗'}}</text>
+        <text class="result-name">{{item.name}}</text>
+        <text class="result-time">{{item.time}}</text>
+      </view>
+      <text class="result-message">{{item.message}}</text>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:if="{{testResults.length === 0 && !testing}}" class="empty">
+    <text class="empty-icon">🧪</text>
+    <text class="empty-text">点击"运行所有测试"开始测试</text>
+  </view>
+</view>

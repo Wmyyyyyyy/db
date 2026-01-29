@@ -26,7 +26,7 @@ export function sanitizeHtml(html) {
     ],
     ALLOWED_ATTR: [
       'href', 'title', 'target', 'rel',
-      'src', 'alt', 'width', 'height',
+      'src', 'alt', 'width', 'height', 'loading',  // 添加 loading 属性
       'class'
     ],
     ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
@@ -41,7 +41,7 @@ export function sanitizeHtml(html) {
 }
 
 /**
- * 为外部链接添加安全属性
+ * 为外部链接添加安全属性，并为图片添加懒加载
  * 
  * @param {string} html - HTML内容
  * @returns {string} - 处理后的HTML内容
@@ -54,10 +54,11 @@ export function sanitizeHtmlWithLinks(html) {
   // 先清理HTML
   let cleanHtml = sanitizeHtml(html)
 
-  // 为外部链接添加 rel="noopener noreferrer" 和 target="_blank"
+  // 创建临时DOM元素
   const div = document.createElement('div')
   div.innerHTML = cleanHtml
 
+  // 为外部链接添加 rel="noopener noreferrer" 和 target="_blank"
   const links = div.querySelectorAll('a[href]')
   links.forEach(link => {
     const href = link.getAttribute('href')
@@ -65,6 +66,18 @@ export function sanitizeHtmlWithLinks(html) {
     if (href && !href.startsWith('/') && !href.startsWith('#')) {
       link.setAttribute('rel', 'noopener noreferrer')
       link.setAttribute('target', '_blank')
+    }
+  })
+
+  // 为图片添加懒加载属性
+  const images = div.querySelectorAll('img')
+  images.forEach(img => {
+    // 添加 loading="lazy" 属性实现原生懒加载
+    img.setAttribute('loading', 'lazy')
+    
+    // 如果图片没有 alt 属性，添加一个空的 alt（提升无障碍性）
+    if (!img.hasAttribute('alt')) {
+      img.setAttribute('alt', '')
     }
   })
 

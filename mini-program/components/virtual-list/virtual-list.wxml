@@ -1,0 +1,60 @@
+<!-- 虚拟列表容器 -->
+<scroll-view
+  class="virtual-list-container"
+  scroll-y
+  scroll-top="{{scrollTop}}"
+  bindscroll="onScroll"
+  bindscrolltolower="onScrollToLower"
+  lower-threshold="100"
+>
+  <!-- 上方占位 -->
+  <view 
+    class="placeholder-top" 
+    style="height: {{topPlaceholderHeight}}px;"
+  ></view>
+  
+  <!-- 可见项列表 -->
+  <view class="visible-items">
+    <view
+      wx:for="{{visibleItems}}"
+      wx:key="_index"
+      id="item-{{item._index}}"
+      class="virtual-list-item"
+    >
+      <!-- 博客卡片 -->
+      <blog-card 
+        wx:if="{{item.content_type === 'blog'}}"
+        blog="{{item}}"
+      />
+      
+      <!-- 问答卡片 -->
+      <question-card 
+        wx:if="{{item.content_type === 'question'}}"
+        question="{{item}}"
+      />
+      
+      <!-- 专栏卡片 -->
+      <column-card 
+        wx:if="{{item.content_type === 'column'}}"
+        column="{{item}}"
+      />
+      
+      <!-- 动态卡片 -->
+      <dynamic-card 
+        wx:if="{{item.content_type === 'dynamic'}}"
+        dynamic="{{item}}"
+      />
+    </view>
+  </view>
+  
+  <!-- 下方占位 -->
+  <view 
+    class="placeholder-bottom" 
+    style="height: {{bottomPlaceholderHeight}}px;"
+  ></view>
+  
+  <!-- 空状态 -->
+  <view wx:if="{{items.length === 0}}" class="empty-state">
+    <text class="empty-text">暂无数据</text>
+  </view>
+</scroll-view>

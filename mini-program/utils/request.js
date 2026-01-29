@@ -70,12 +70,14 @@ function request(options) {
     
     // 如果启用缓存且是GET请求，先尝试从缓存获取
     if (enableCache && method === 'GET') {
-      const { getCache, setCache } = require('./cache')
+      const { cacheManager } = require('./cache-manager')
       const cacheKey = `request_${url}_${JSON.stringify(data)}`
-      const cachedData = getCache(cacheKey)
+      const cachedData = cacheManager.get(cacheKey)
       
       if (cachedData) {
-        console.log('从缓存获取数据:', url)
+        console.log('[Request] 从缓存获取数据:', url)
+        // 性能监控：缓存命中
+        performanceMonitor.measure(`${requestId}_cache_hit`, requestId)
         resolve(cachedData)
         return
       }
@@ -139,9 +141,23 @@ function request(options) {
         if (res.statusCode === 200 || res.statusCode === 201) {
           // 如果启用缓存，保存到缓存
           if (enableCache && method === 'GET') {
-            const { setCache } = require('./cache')
+            const { cacheManager } = require('./cache-manager')
             const cacheKey = `request_${url}_${JSON.stringify(data)}`
-            setCache(cacheKey, res.data, cacheTime)
+            
+            // 根据URL判断缓存策略
+            let strategy = 'list'
+            if (url.includes('/detail/') || url.includes('/info/')) {
+              strategy = 'detail'
+            } else if (url.includes('/search/')) {
+              strategy = 'search'
+            } else if (url.includes('/stats/') || url.includes('/statistics/')) {
+              strategy = 'stats'
+            }
+            
+            cacheManager.set(cacheKey, res.data, {
+              strategy: strategy,
+              expireTime: cacheTime
+            })
           }
           
           resolve(res.data)

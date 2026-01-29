@@ -39,6 +39,43 @@ Page({
         wx.navigateBack()
       }, 1500)
     }
+    
+    // 初始化资源引用
+    this.timers = []
+    this.eventHandlers = []
+  },
+
+  /**
+   * 生命周期函数--监听页面卸载
+   */
+  onUnload() {
+    console.log('博客详情页onUnload - 清理资源')
+    
+    // 清理所有定时器
+    if (this.timers && this.timers.length > 0) {
+      this.timers.forEach(timer => {
+        clearTimeout(timer)
+        clearInterval(timer)
+      })
+      this.timers = []
+    }
+    
+    // 移除所有事件监听器
+    if (this.eventHandlers && this.eventHandlers.length > 0) {
+      this.eventHandlers.forEach(handler => {
+        if (handler.off) {
+          handler.off()
+        }
+      })
+      this.eventHandlers = []
+    }
+    
+    // 清理数据引用
+    this.setData({
+      blog: null
+    })
+    
+    console.log('博客详情页资源清理完成')
   },
 
   /**
@@ -293,14 +330,27 @@ Page({
   },
 
   /**
-   * 评论
+   * 评论数变化
    */
-  handleComment() {
-    // TODO: 跳转到评论页面或显示评论列表
+  handleCommentCountChange(e) {
+    this.setData({
+      commentCount: e.detail.count
+    })
+  },
+
+  /**
+   * 需要登录
+   */
+  handleNeedLogin(e) {
     wx.showToast({
-      title: '评论功能开发中',
+      title: '请先登录',
       icon: 'none'
     })
+    setTimeout(() => {
+      wx.navigateTo({
+        url: '/pages/auth/login/login'
+      })
+    }, 1500)
   },
 
   /**

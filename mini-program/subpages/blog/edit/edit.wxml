@@ -48,11 +48,22 @@
         <text>标签</text>
         <text class="tag-count">已选择 {{selectedTags.length}}/5</text>
       </view>
+      <wxs module="utils">
+        function isSelected(list, id) {
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].id === id) return true;
+          }
+          return false;
+        }
+        module.exports = {
+          isSelected: isSelected
+        };
+      </wxs>
       <view class="tags-container">
         <view 
           wx:for="{{availableTags}}" 
           wx:key="id"
-          class="tag-item {{selectedTags.some(t => t.id === item.id) ? 'selected' : ''}}"
+          class="tag-item {{utils.isSelected(selectedTags, item.id) ? 'selected' : ''}}"
           data-tag-id="{{item.id}}"
           bindtap="onTagSelect"
         >

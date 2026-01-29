@@ -1,0 +1,24 @@
+<!--
+  Empty 空状态组件
+  支持无数据、网络错误和搜索无结果三种状态
+-->
+
+<view class="empty-container">
+  <!-- 图标 -->
+  <view class="empty-icon empty-icon-{{type}}">
+    <text wx:if="{{type === 'no-data'}}" class="icon">📭</text>
+    <text wx:elif="{{type === 'network-error'}}" class="icon">📡</text>
+    <text wx:elif="{{type === 'no-result'}}" class="icon">🔍</text>
+  </view>
+
+  <!-- 消息 -->
+  <text class="empty-message">{{message || defaultMessage}}</text>
+
+  <!-- 描述 -->
+  <text wx:if="{{description}}" class="empty-description">{{description}}</text>
+
+  <!-- 操作按钮 -->
+  <view wx:if="{{showButton}}" class="empty-button" bindtap="handleButtonTap">
+    <text>{{buttonText}}</text>
+  </view>
+</view>

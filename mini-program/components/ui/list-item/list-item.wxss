@@ -1,0 +1,79 @@
+/* List-Item 列表项组件样式 */
+
+.list-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 32rpx;
+  background: #ffffff;
+  border-bottom: 1rpx solid #e8e5dd;
+  transition: background 0.3s ease;
+}
+
+.list-item:active {
+  background: #f5f3ef;
+}
+
+.list-item:last-child {
+  border-bottom: none;
+}
+
+/* 左侧图标 */
+.list-item-icon {
+  width: 48rpx;
+  height: 48rpx;
+  margin-right: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.list-item-icon .icon {
+  font-size: 40rpx;
+}
+
+/* 内容区域 */
+.list-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-item-title {
+  font-size: 32rpx;
+  color: #2c2c2c;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-item-subtitle {
+  font-size: 28rpx;
+  color: #6a6a5a;
+  line-height: 1.5;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右侧区域 */
+.list-item-right {
+  display: flex;
+  align-items: center;
+  margin-left: 16rpx;
+  flex-shrink: 0;
+}
+
+.list-item-right-text {
+  font-size: 28rpx;
+  color: #6a6a5a;
+  margin-right: 8rpx;
+}
+
+.list-item-arrow {
+  font-size: 48rpx;
+  color: #9a9a8a;
+  line-height: 1;
+  font-weight: 300;
+}

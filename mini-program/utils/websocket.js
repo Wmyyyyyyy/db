@@ -16,6 +16,34 @@ class WebSocketClient {
     this.token = null
     this.heartbeatTimer = null
     this.heartbeatInterval = 30000 // 30秒心跳
+    
+    // 开发环境检测：禁用WebSocket以避免阻塞
+    this.isDevelopment = this.checkDevelopmentEnvironment()
+    this.isEnabled = !this.isDevelopment // 开发环境禁用
+    
+    if (this.isDevelopment) {
+      console.log('🔧 开发环境检测到，WebSocket功能已禁用（避免连接超时阻塞）')
+      console.log('💡 生产环境将自动启用WebSocket实时通知')
+    }
+  }
+  
+  /**
+   * 检测是否为开发环境
+   * @returns {boolean}
+   */
+  checkDevelopmentEnvironment() {
+    try {
+      const accountInfo = wx.getAccountInfoSync()
+      const envVersion = accountInfo.miniProgram.envVersion
+      // 开发版或体验版视为开发环境
+      const isDev = envVersion === 'develop' || envVersion === 'trial'
+      console.log(`📱 小程序环境: ${envVersion} (${isDev ? '开发' : '生产'})`)
+      return isDev
+    } catch (e) {
+      // 无法获取环境信息，默认为开发环境（安全策略）
+      console.warn('⚠️ 无法获取环境信息，默认为开发环境')
+      return true
+    }
   }
 
   /**
@@ -24,6 +52,12 @@ class WebSocketClient {
    * @param {string} endpoint - WebSocket 端点 (默认: notifications)
    */
   connect(token, endpoint = 'notifications') {
+    // 开发环境跳过连接，避免超时阻塞
+    if (!this.isEnabled) {
+      console.log('⏭️ 开发环境已跳过WebSocket连接')
+      return
+    }
+    
     if (this.isConnecting || (this.socketTask && this.socketTask.readyState === 1)) {
       console.log('WebSocket 已连接或正在连接中')
       return
@@ -33,8 +67,12 @@ class WebSocketClient {
     this.isManualClose = false
     this.token = token
 
-    // 构建 WebSocket URL
-    const wsUrl = `ws://localhost:8000/ws/${endpoint}/?token=${token}`
+    // 从配置中心获取 WebSocket URL
+    const app = getApp()
+    const wsBaseUrl = app && app.globalData && app.globalData.wsBaseUrl
+      ? app.globalData.wsBaseUrl
+      : 'ws://localhost:8000'
+    const wsUrl = `${wsBaseUrl}/ws/${endpoint}/?token=${token}`
 
     console.log('正在连接 WebSocket:', wsUrl)
 
@@ -249,6 +287,10 @@ class WebSocketClient {
    * @returns {boolean}
    */
   isConnected() {
+    // 开发环境始终返回false
+    if (!this.isEnabled) {
+      return false
+    }
     return this.socketTask && this.socketTask.readyState === 1
   }
 }

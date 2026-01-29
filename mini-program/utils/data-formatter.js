@@ -5,76 +5,22 @@
 
 const { getUserAvatarUrl, getImageUrl } = require('./image')
 
-/**
- * 格式化时间
- * @param {String} dateString - 时间字符串
- * @param {String} format - 格式类型 (relative, absolute, short)
- * @returns {String} 格式化后的时间
- */
-function formatTime(dateString, format = 'relative') {
-  if (!dateString) return ''
-  
-  const date = new Date(dateString)
-  const now = new Date()
-  const diff = now.getTime() - date.getTime()
-  
-  // 相对时间格式
-  if (format === 'relative') {
-    const seconds = Math.floor(diff / 1000)
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    const days = Math.floor(hours / 24)
-    const months = Math.floor(days / 30)
-    const years = Math.floor(months / 12)
-    
-    if (years > 0) return `${years}年前`
-    if (months > 0) return `${months}个月前`
-    if (days > 0) return `${days}天前`
-    if (hours > 0) return `${hours}小时前`
-    if (minutes > 0) return `${minutes}分钟前`
-    return '刚刚'
-  }
-  
-  // 绝对时间格式
-  if (format === 'absolute') {
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    const hour = String(date.getHours()).padStart(2, '0')
-    const minute = String(date.getMinutes()).padStart(2, '0')
-    
-    return `${year}-${month}-${day} ${hour}:${minute}`
-  }
-  
-  // 短格式
-  if (format === 'short') {
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hour = date.getHours()
-    const minute = String(date.getMinutes()).padStart(2, '0')
-    
-    return `${month}月${day}日 ${hour}:${minute}`
-  }
-  
-  return dateString
-}
+// 导入统一的格式化工具
+const { formatTime, formatLargeNumber } = require('./format')
 
 /**
- * 格式化数字
+ * 格式化数字（兼容旧接口）
  * @param {Number} num - 数字
  * @param {String} type - 格式类型 (compact, full)
  * @returns {String} 格式化后的数字
+ * @deprecated 请直接使用 format.js 中的 formatLargeNumber
  */
 function formatNumber(num, type = 'compact') {
   if (typeof num !== 'number' || isNaN(num)) return '0'
   
   if (type === 'compact') {
-    if (num >= 10000) {
-      return `${(num / 10000).toFixed(1)}万`
-    }
-    if (num >= 1000) {
-      return `${(num / 1000).toFixed(1)}k`
-    }
+    // 使用统一的格式化函数
+    return formatLargeNumber(num)
   }
   
   return num.toString()
@@ -469,8 +415,7 @@ function formatStats(stats) {
 }
 
 module.exports = {
-  formatTime,
-  formatNumber,
+  formatNumber, // 保留兼容性，但建议使用 format.js
   formatUser,
   formatBlog,
   formatQuestion,

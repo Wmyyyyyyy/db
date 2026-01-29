@@ -58,7 +58,7 @@ function getComments(contentType, contentId, params) {
     method: 'GET',
     data: {
       content_type: contentType,
-      object_id: contentId,
+      content_id: contentId,  // 修复：改为 content_id 与后端一致
       ...params
     }
   })

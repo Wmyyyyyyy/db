@@ -1,40 +1,32 @@
 /**
- * 评论输入框组件
+ * 评论输入组件
+ * 负责评论输入和提交
  */
-
-const { createComment } = require('../../api/interaction')
-const { isSuccess, getErrorMessage } = require('../../utils/response')
-const { isLoggedIn } = require('../../utils/auth')
 
 Component({
   /**
    * 组件属性
    */
   properties: {
-    // 是否显示
-    show: {
+    // 占位符
+    placeholder: {
+      type: String,
+      value: '写下你的评论...'
+    },
+    // 回复对象
+    replyTo: {
+      type: Object,
+      value: null
+    },
+    // 提交状态
+    submitting: {
       type: Boolean,
       value: false
     },
-    // 内容类型: 'blog', 'question', 'dynamic'
-    contentType: {
-      type: String,
-      required: true
-    },
-    // 内容ID
-    contentId: {
+    // 最大长度
+    maxLength: {
       type: Number,
-      required: true
-    },
-    // 回复的评论ID（可选）
-    parentId: {
-      type: Number,
-      value: null
-    },
-    // 回复的用户名（可选）
-    replyTo: {
-      type: String,
-      value: ''
+      value: 500
     }
   },
 
@@ -43,8 +35,25 @@ Component({
    */
   data: {
     content: '',
-    submitting: false,
-    placeholder: '写下你的评论...'
+    contentLength: 0,
+    focused: false
+  },
+
+  /**
+   * 数据监听器
+   */
+  observers: {
+    'replyTo': function(replyTo) {
+      if (replyTo) {
+        this.setData({
+          placeholder: `回复 @${replyTo.author.username}:`
+        })
+      } else {
+        this.setData({
+          placeholder: '写下你的评论...'
+        })
+      }
+    }
   },
 
   /**
@@ -52,18 +61,34 @@ Component({
    */
   methods: {
     /**
-     * 处理输入
+     * 输入内容
      */
     handleInput(e) {
+      const content = e.detail.value
       this.setData({
-        content: e.detail.value
+        content: content,
+        contentLength: content.length
       })
+    },
+
+    /**
+     * 获得焦点
+     */
+    handleFocus() {
+      this.setData({ focused: true })
+    },
+
+    /**
+     * 失去焦点
+     */
+    handleBlur() {
+      this.setData({ focused: false })
     },
 
     /**
      * 提交评论
      */
-    async handleSubmit() {
+    handleSubmit() {
       const content = this.data.content.trim()
 
       // 验证内容
@@ -75,72 +100,38 @@ Component({
         return
       }
 
-      // 检查登录状态
-      if (!isLoggedIn()) {
-        this.triggerEvent('needlogin', { action: 'comment' })
+      if (content.length > this.data.maxLength) {
+        wx.showToast({
+          title: `评论内容不能超过${this.data.maxLength}字`,
+          icon: 'none'
+        })
         return
       }
 
-      this.setData({ submitting: true })
-
-      try {
-        const response = await createComment({
-          content_type: this.properties.contentType,
-          object_id: this.properties.contentId,
-          content: content,
-          parent_id: this.properties.parentId
-        })
-
-        if (isSuccess(response)) {
-          wx.showToast({
-            title: '评论成功',
-            icon: 'success'
-          })
-
-          // 清空输入
-          this.setData({ content: '' })
-
-          // 触发成功事件
-          this.triggerEvent('success')
-
-          // 关闭输入框
-          this.handleClose()
-        } else {
-          wx.showToast({
-            title: getErrorMessage(response),
-            icon: 'none'
-          })
-        }
-      } catch (error) {
-        console.error('提交评论失败:', error)
-        wx.showToast({
-          title: '评论失败',
-          icon: 'none'
-        })
-      } finally {
-        this.setData({ submitting: false })
-      }
+      // 触发提交事件
+      this.triggerEvent('submit', { content })
     },
 
     /**
-     * 关闭输入框
+     * 取消输入
      */
-    handleClose() {
-      this.triggerEvent('close')
+    handleCancel() {
+      this.setData({
+        content: '',
+        contentLength: 0
+      })
+      this.triggerEvent('cancel')
     },
 
     /**
-     * 取消回复
+     * 清空内容（供外部调用）
      */
-    handleCancelReply() {
-      this.triggerEvent('cancelreply')
-    },
-
-    /**
-     * 阻止遮罩层滚动穿透
-     */
-    preventMove() {
-      return false
+    clear() {
+      this.setData({
+        content: '',
+        contentLength: 0,
+        focused: false
+      })
     }
   }
 })

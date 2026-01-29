@@ -3,7 +3,7 @@
  * 用于三端数据同步
  */
 
-import axios from 'axios'
+import request from './request'
 import { useAuthStore } from '@/stores/auth'
 
 class UserSyncManager {
@@ -79,12 +79,12 @@ class UserSyncManager {
     this.isSyncing = true
 
     try {
-      const response = await axios.post('/api/v1/users/sync/', {
+      const response = await request.post('/users/sync/', {
         version: this.localVersion
       })
 
-      if (response.data.code === 200) {
-        const { message, data } = response.data
+      if (response.code === 200) {
+        const { message, data } = response
 
         if (message === 'sync_required') {
           // 需要同步
@@ -99,11 +99,11 @@ class UserSyncManager {
     } catch (error) {
       console.error('[UserSync] 同步失败:', error)
       
-      // 如果是401错误，说明token失效
+      // 如果是401错误，说明token失效，已在request.js中处理
+      // 这里不需要再次调用logout
       if (error.response?.status === 401) {
         console.log('[UserSync] Token失效，停止同步')
         this.stopAutoSync()
-        authStore.logout()
       }
     } finally {
       this.isSyncing = false
@@ -142,9 +142,9 @@ class UserSyncManager {
    */
   async getSessions() {
     try {
-      const response = await axios.get('/api/v1/users/sessions/')
-      if (response.data.code === 200) {
-        return response.data.data.sessions
+      const response = await request.get('/users/sessions/')
+      if (response.code === 200) {
+        return response.data.sessions
       }
       return []
     } catch (error) {
@@ -158,8 +158,8 @@ class UserSyncManager {
    */
   async revokeSession(sessionId) {
     try {
-      const response = await axios.post(`/api/v1/users/sessions/${sessionId}/revoke/`)
-      return response.data.code === 200
+      const response = await request.post(`/users/sessions/${sessionId}/revoke/`)
+      return response.code === 200
     } catch (error) {
       console.error('[UserSync] 撤销会话失败:', error)
       return false
@@ -171,8 +171,8 @@ class UserSyncManager {
    */
   async revokeAllSessions() {
     try {
-      const response = await axios.post('/api/v1/users/sessions/revoke-all/')
-      return response.data.code === 200
+      const response = await request.post('/users/sessions/revoke-all/')
+      return response.code === 200
     } catch (error) {
       console.error('[UserSync] 撤销所有会话失败:', error)
       return false

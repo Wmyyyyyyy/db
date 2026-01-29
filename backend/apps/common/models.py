@@ -211,3 +211,52 @@ class ImageCompressionSettings(models.Model):
         if self.is_default:
             ImageCompressionSettings.objects.filter(is_default=True).update(is_default=False)
         super().save(*args, **kwargs)
+
+
+class SearchHistory(models.Model):
+    """搜索历史"""
+    
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='search_history', verbose_name='用户')
+    keyword = models.CharField(max_length=100, db_index=True, verbose_name='搜索关键词')
+    search_type = models.CharField(max_length=20, default='all', verbose_name='搜索类型')
+    search_time = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='搜索时间')
+    
+    class Meta:
+        db_table = 'search_history'
+        verbose_name = '搜索历史'
+        verbose_name_plural = '搜索历史'
+        ordering = ['-search_time']
+        indexes = [
+            models.Index(fields=['user', '-search_time']),
+            models.Index(fields=['keyword']),
+        ]
+    
+    def __str__(self):
+        return f"{self.user.username} - {self.keyword}"
+
+
+class HotKeyword(models.Model):
+    """热门搜索词"""
+    
+    TREND_CHOICES = [
+        ('up', '上升'),
+        ('down', '下降'),
+        ('stable', '稳定'),
+    ]
+    
+    keyword = models.CharField(max_length=100, unique=True, db_index=True, verbose_name='关键词')
+    count = models.IntegerField(default=0, db_index=True, verbose_name='搜索次数')
+    trend = models.CharField(max_length=10, choices=TREND_CHOICES, default='stable', verbose_name='趋势')
+    last_updated = models.DateTimeField(auto_now=True, verbose_name='最后更新时间')
+    
+    class Meta:
+        db_table = 'hot_keywords'
+        verbose_name = '热门搜索词'
+        verbose_name_plural = '热门搜索词'
+        ordering = ['-count']
+        indexes = [
+            models.Index(fields=['-count']),
+        ]
+    
+    def __str__(self):
+        return f"{self.keyword} ({self.count}次)"

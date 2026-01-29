@@ -43,7 +43,7 @@ export const commonApi = {
    * 搜索建议
    * @param {Object} params - 查询参数 { q: 关键词 }
    */
-  searchSuggestions(params) {
+  getSearchSuggestions(params) {
     return request({
       url: '/search/suggestions/',
       method: 'get',

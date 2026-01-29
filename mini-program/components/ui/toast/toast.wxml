@@ -1,0 +1,20 @@
+<!--
+  Toast 提示组件
+  支持成功、错误、警告和信息四种提示类型
+-->
+
+<view wx:if="{{show}}" class="toast-container">
+  <view class="toast-mask" bindtap="handleMaskTap"></view>
+  <view class="toast-content toast-{{type}}">
+    <!-- 图标 -->
+    <view class="toast-icon">
+      <text wx:if="{{type === 'success'}}" class="icon">✓</text>
+      <text wx:elif="{{type === 'error'}}" class="icon">✕</text>
+      <text wx:elif="{{type === 'warning'}}" class="icon">!</text>
+      <text wx:elif="{{type === 'info'}}" class="icon">i</text>
+    </view>
+    
+    <!-- 消息 -->
+    <text class="toast-message">{{message}}</text>
+  </view>
+</view>

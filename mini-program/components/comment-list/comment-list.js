@@ -1,27 +1,37 @@
 /**
  * 评论列表组件
+ * 负责渲染评论列表和处理列表交互
  */
-
-const { getComments, likeComment } = require('../../api/interaction')
-const { isSuccess, getData, getErrorMessage, getPaginationData } = require('../../utils/response')
-const { isLoggedIn } = require('../../utils/auth')
-const { formatTime } = require('../../utils/format')
-const { getUserAvatarUrl } = require('../../utils/image')
 
 Component({
   /**
    * 组件属性
    */
   properties: {
-    // 内容类型: 'blog', 'question', 'dynamic'
-    contentType: {
-      type: String,
-      required: true
+    // 评论列表
+    comments: {
+      type: Array,
+      value: []
     },
-    // 内容ID
-    contentId: {
+    // 加载状态
+    loading: {
+      type: Boolean,
+      value: false
+    },
+    // 是否还有更多
+    hasMore: {
+      type: Boolean,
+      value: true
+    },
+    // 当前用户ID
+    currentUserId: {
       type: Number,
-      required: true
+      value: null
+    },
+    // 总数
+    total: {
+      type: Number,
+      value: 0
     }
   },
 
@@ -29,20 +39,17 @@ Component({
    * 组件数据
    */
   data: {
-    comments: [],
-    total: 0,
-    page: 1,
-    pageSize: 20,
-    hasMore: true,
-    loading: false
+    isEmpty: true
   },
 
   /**
-   * 组件生命周期
+   * 数据监听器
    */
-  lifetimes: {
-    attached() {
-      this.loadComments()
+  observers: {
+    'comments': function(comments) {
+      this.setData({
+        isEmpty: !comments || comments.length === 0
+      })
     }
   },
 
@@ -51,144 +58,34 @@ Component({
    */
   methods: {
     /**
-     * 加载评论列表
-     */
-    async loadComments(refresh = false) {
-      if (this.data.loading) return
-
-      // 如果是刷新，重置页码
-      if (refresh) {
-        this.setData({
-          page: 1,
-          comments: [],
-          hasMore: true
-        })
-      }
-
-      this.setData({ loading: true })
-
-      try {
-        const response = await getComments(
-          this.properties.contentType,
-          this.properties.contentId,
-          {
-            page: this.data.page,
-            page_size: this.data.pageSize
-          }
-        )
-
-        if (isSuccess(response)) {
-          const paginationData = getPaginationData(response)
-          const newComments = paginationData.items.map(comment => ({
-            ...comment,
-            created_at: formatTime(comment.created_at),
-            authorAvatarUrl: getUserAvatarUrl(comment.author)
-          }))
-
-          this.setData({
-            comments: refresh ? newComments : [...this.data.comments, ...newComments],
-            total: paginationData.total,
-            hasMore: this.data.comments.length + newComments.length < paginationData.total
-          })
-
-          // 通知父组件评论数变化
-          this.triggerEvent('commentcountchange', { count: paginationData.total })
-        } else {
-          wx.showToast({
-            title: getErrorMessage(response),
-            icon: 'none'
-          })
-        }
-      } catch (error) {
-        console.error('加载评论失败:', error)
-        wx.showToast({
-          title: '加载评论失败',
-          icon: 'none'
-        })
-      } finally {
-        this.setData({ loading: false })
-      }
-    },
-
-    /**
-     * 加载更多评论
+     * 加载更多
      */
     handleLoadMore() {
-      if (!this.data.hasMore || this.data.loading) return
-
-      this.setData({
-        page: this.data.page + 1
-      })
-      this.loadComments()
-    },
-
-    /**
-     * 点赞评论
-     */
-    async handleLikeComment(e) {
-      const { id, liked } = e.currentTarget.dataset
-
-      // 检查登录状态
-      if (!isLoggedIn()) {
-        this.triggerEvent('needlogin', { action: 'like_comment' })
+      if (!this.data.hasMore || this.data.loading) {
         return
       }
-
-      try {
-        const response = await likeComment(id)
-
-        if (isSuccess(response)) {
-          // 更新评论点赞状态
-          const comments = this.data.comments.map(comment => {
-            if (comment.id === id) {
-              return {
-                ...comment,
-                is_liked: !liked,
-                like_count: liked ? comment.like_count - 1 : comment.like_count + 1
-              }
-            }
-            return comment
-          })
-
-          this.setData({ comments })
-
-          wx.showToast({
-            title: liked ? '取消点赞' : '点赞成功',
-            icon: 'success'
-          })
-        } else {
-          wx.showToast({
-            title: getErrorMessage(response),
-            icon: 'none'
-          })
-        }
-      } catch (error) {
-        console.error('点赞评论失败:', error)
-        wx.showToast({
-          title: '操作失败',
-          icon: 'none'
-        })
-      }
+      this.triggerEvent('loadmore')
     },
 
     /**
      * 回复评论
      */
     handleReply(e) {
-      const { id, username } = e.currentTarget.dataset
-      
-      // 触发回复事件
-      this.triggerEvent('reply', {
-        commentId: id,
-        username: username
-      })
+      this.triggerEvent('reply', e.detail)
     },
 
     /**
-     * 刷新评论列表（供外部调用）
+     * 删除评论
      */
-    refresh() {
-      this.loadComments(true)
+    handleDelete(e) {
+      this.triggerEvent('delete', e.detail)
+    },
+
+    /**
+     * 点赞评论
+     */
+    handleLike(e) {
+      this.triggerEvent('like', e.detail)
     }
   }
 })

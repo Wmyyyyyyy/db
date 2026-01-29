@@ -221,71 +221,27 @@ Page({
     })
   },
 
-  // 提交评论
-  async handleCommentSubmit(e) {
-    const content = e.detail.content
-
-    if (!content || !content.trim()) {
-      wx.showToast({
-        title: '请输入评论内容',
-        icon: 'none'
-      })
-      return
-    }
-
-    if (!isLoggedIn()) {
-      wx.showToast({
-        title: '请先登录',
-        icon: 'none'
-      })
-      return
-    }
-
-    wx.showLoading({ title: '发送中...' })
-
-    try {
-      const response = await commentDynamic(this.data.dynamicId, {
-        content: content.trim()
-      })
-
-      if (isSuccess(response)) {
-        wx.hideLoading()
-        wx.showToast({
-          title: '评论成功',
-          icon: 'success'
-        })
-
-        // 更新评论数
-        this.setData({
-          'dynamic.comment_count': this.data.dynamic.comment_count + 1
-        })
-
-        // 重新加载评论列表
-        this.loadComments()
-      } else {
-        wx.hideLoading()
-        wx.showToast({
-          title: getErrorMessage(response),
-          icon: 'none'
-        })
-      }
-    } catch (error) {
-      wx.hideLoading()
-      wx.showToast({
-        title: '评论失败',
-        icon: 'none'
-      })
-    }
+  /**
+   * 评论数变化
+   */
+  handleCommentCountChange(e) {
+    this.setData({
+      'dynamic.comment_count': e.detail.count
+    })
   },
 
-  // 处理评论删除
-  handleCommentDelete(e) {
-    // 更新评论数
-    this.setData({
-      'dynamic.comment_count': Math.max(0, this.data.dynamic.comment_count - 1)
+  /**
+   * 需要登录
+   */
+  handleNeedLogin(e) {
+    wx.showToast({
+      title: '请先登录',
+      icon: 'none'
     })
-
-    // 重新加载评论列表
-    this.loadComments()
+    setTimeout(() => {
+      wx.navigateTo({
+        url: '/pages/auth/login/login'
+      })
+    }, 1500)
   }
 })

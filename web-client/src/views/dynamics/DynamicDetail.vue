@@ -117,6 +117,15 @@
         </el-empty>
       </div>
     </div>
+
+    <!-- 图片预览 -->
+    <el-image-viewer
+      v-if="showImageViewer"
+      :url-list="dynamicImages"
+      :initial-index="currentImageIndex"
+      :hide-on-click-modal="true"
+      @close="closeImageViewer"
+    />
   </div>
 </template>
 
@@ -124,7 +133,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { ElMessage, ElMessageBox, ElImageViewer } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Star, StarFilled } from '@element-plus/icons-vue'
 import UserInfo from '@/components/common/UserInfo.vue'
 import ShareButton from '@/components/common/ShareButton.vue'
@@ -234,13 +243,17 @@ const handleDeleteDynamic = async () => {
   }
 }
 
+// 图片预览相关
+const showImageViewer = ref(false)
+const currentImageIndex = ref(0)
+
 const handleImagePreview = (index) => {
-  // 使用Element Plus的图片预览
-  const viewer = ElImageViewer({
-    urlList: dynamicImages.value,
-    initialIndex: index,
-    hideOnClickModal: true
-  })
+  currentImageIndex.value = index
+  showImageViewer.value = true
+}
+
+const closeImageViewer = () => {
+  showImageViewer.value = false
 }
 
 const goBack = () => {

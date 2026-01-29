@@ -45,14 +45,15 @@
       <template v-if="dynamic.type === 'status'">
         <p class="text-content">{{ dynamic.content }}</p>
         <div v-if="dynamicImages.length > 0" class="image-grid" :class="`grid-${dynamicImages.length}`" @click.stop>
-          <el-image
+          <OptimizedImage
             v-for="(img, index) in dynamicImages"
             :key="index"
             :src="img"
-            fit="cover"
-            :preview-src-list="dynamicImages"
-            :initial-index="index"
+            sizes="(max-width: 768px) 100vw, 300px"
+            :lazy-load="true"
+            :alt="`动态图片${index + 1}`"
             class="grid-image"
+            @click="handleImagePreview(index)"
           />
         </div>
       </template>
@@ -63,10 +64,12 @@
         <div class="content-card" @click="goToBlog(dynamic.content_object_data.id)">
           <div class="card-title">{{ dynamic.content_object_data.title }}</div>
           <div class="card-summary">{{ dynamic.content_object_data.summary }}</div>
-          <el-image
+          <OptimizedImage
             v-if="dynamic.content_object_data.cover_image"
             :src="dynamic.content_object_data.cover_image"
-            fit="cover"
+            sizes="(max-width: 768px) 100vw, 500px"
+            :lazy-load="true"
+            :alt="dynamic.content_object_data.title"
             class="card-cover"
           />
         </div>
@@ -162,6 +165,14 @@
         </div>
       </div>
     </el-dialog>
+
+    <!-- 图片预览 -->
+    <el-image-viewer
+      v-if="showImageViewer"
+      :url-list="dynamicImages"
+      :initial-index="imageViewerIndex"
+      @close="closeImageViewer"
+    />
   </div>
 </template>
 
@@ -169,13 +180,14 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, ElImageViewer } from 'element-plus'
 import { Star, StarFilled, ChatDotRound, Share, MoreFilled } from '@element-plus/icons-vue'
 import { likeDynamic, commentDynamic, deleteDynamic, getDynamicComments } from '@/api/dynamic'
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
 import ReportDialog from '@/components/common/ReportDialog.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
+import OptimizedImage from '@/components/common/OptimizedImage.vue'
 
 const props = defineProps({
   dynamic: {
@@ -194,6 +206,8 @@ const showReportDialog = ref(false)
 const commentContent = ref('')
 const commenting = ref(false)
 const allComments = ref([])
+const showImageViewer = ref(false)
+const imageViewerIndex = ref(0)
 
 const isOwner = computed(() => {
   return authStore.user && authStore.user.id === props.dynamic.user.id
@@ -338,6 +352,17 @@ const handleDialogOpen = () => {
     loadComments()
   }
 }
+
+// 处理图片预览
+const handleImagePreview = (index) => {
+  imageViewerIndex.value = index
+  showImageViewer.value = true
+}
+
+// 关闭图片预览
+const closeImageViewer = () => {
+  showImageViewer.value = false
+}
 </script>
 
 <style scoped lang="scss">
@@ -453,6 +478,7 @@ const handleDialogOpen = () => {
         border-radius: var(--radius-md);
         cursor: pointer;
         overflow: hidden;
+        object-fit: cover;
       }
     }
 
@@ -509,6 +535,7 @@ const handleDialogOpen = () => {
         height: 200px;
         border-radius: var(--radius-md);
         margin-top: 12px;
+        object-fit: cover;
       }
     }
   }

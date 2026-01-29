@@ -158,13 +158,16 @@
 
 /* 博客正文 */
 .blog-body {
-  margin-bottom: 40rpx;
+  margin-bottom: 60rpx;
 }
 
 .blog-body rich-text {
-  font-size: 32rpx;
+  font-size: 34rpx;
   line-height: 1.8;
-  color: #2c2c2c;
+  color: #1a1a1a;
+  letter-spacing: 1rpx;
+  text-align: justify;
+  word-break: break-all;
 }
 
 /* 标签列表 */

@@ -5,6 +5,7 @@ const { getQuestionList } = require('../../api/question')
 const { getColumnList } = require('../../api/column')
 const { getDynamicFeed } = require('../../api/dynamic')
 const { isSuccess, getData, getErrorMessage } = require('../../utils/response')
+const { createVirtualListTester } = require('../../utils/virtual-list-tester')
 
 Page({
   data: {
@@ -42,7 +43,16 @@ Page({
     isFirstLoad: true,
     
     // 性能优化：限制渲染数量
-    maxRenderItems: 50
+    maxRenderItems: 50,
+    
+    // 虚拟列表开关（可通过配置控制）
+    useVirtualList: true,
+    
+    // 虚拟列表配置
+    virtualListConfig: {
+      estimatedItemHeight: 200, // 估计的卡片高度
+      bufferSize: 3 // 缓冲区大小
+    }
   },
 
   onLoad(options) {
@@ -53,6 +63,13 @@ Page({
     // 记录首屏加载开始时间
     this.firstLoadStartTime = Date.now()
     
+    // 初始化定时器引用
+    this.timers = []
+    this.eventHandlers = []
+    
+    // 初始化测试器
+    this.virtualListTester = createVirtualListTester(this)
+    
     // 检查页面数据完整性
     console.log('页面完整数据:', this.data)
     
@@ -61,6 +78,47 @@ Page({
     
     // 异步加载最新内容
     this.loadContent()
+  },
+
+  /**
+   * 页面卸载时清理资源
+   */
+  onUnload() {
+    console.log('首页onUnload - 清理资源')
+    
+    // 清理所有定时器
+    if (this.timers && this.timers.length > 0) {
+      this.timers.forEach(timer => {
+        clearTimeout(timer)
+        clearInterval(timer)
+      })
+      this.timers = []
+      console.log('已清理定时器')
+    }
+    
+    // 移除所有事件监听器
+    if (this.eventHandlers && this.eventHandlers.length > 0) {
+      this.eventHandlers.forEach(handler => {
+        if (handler.off) {
+          handler.off()
+        }
+      })
+      this.eventHandlers = []
+      console.log('已移除事件监听器')
+    }
+    
+    // 清理首屏加载计时器
+    if (this.firstLoadStartTime) {
+      this.firstLoadStartTime = null
+    }
+    
+    // 清理缓存的数据引用
+    this.setData({
+      items: [],
+      tags: []
+    })
+    
+    console.log('首页资源清理完成')
   },
 
   /**
@@ -172,6 +230,68 @@ Page({
     console.log('跳转到测试页面')
     wx.navigateTo({
       url: '/pages/test-events/test-events'
+    })
+  },
+
+  /**
+   * 运行图片处理测试
+   */
+  runImageTests() {
+    console.log('开始运行图片处理测试...')
+    
+    // 显示提示
+    wx.showModal({
+      title: '图片处理测试',
+      content: '即将开始测试，请按照提示操作：\n1. 第一次提示：选择一张测试图片\n2. 第二次提示：点击"取消"\n\n测试完成后会显示结果。',
+      confirmText: '开始测试',
+      cancelText: '取消',
+      success: (res) => {
+        if (res.confirm) {
+          try {
+            // 方式1: 通过 getApp() 获取
+            const app = getApp()
+            if (app && app.testRunner) {
+              console.log('通过 getApp() 找到 testRunner')
+              app.testRunner.runAll()
+              return
+            }
+            
+            // 方式2: 通过 wx 全局对象获取
+            if (typeof wx !== 'undefined' && wx.testRunner) {
+              console.log('通过 wx 全局对象找到 testRunner')
+              wx.testRunner.runAll()
+              return
+            }
+            
+            // 方式3: 直接引入
+            console.log('尝试直接引入 testRunner')
+            const testRunner = require('../../utils/test-runner')
+            if (testRunner) {
+              testRunner.runAll()
+              return
+            }
+            
+            // 如果都失败了
+            throw new Error('无法找到 testRunner')
+          } catch (error) {
+            console.error('运行测试失败:', error)
+            wx.showToast({
+              title: '测试工具未加载',
+              icon: 'none',
+              duration: 2000
+            })
+            
+            // 显示详细错误信息
+            setTimeout(() => {
+              wx.showModal({
+                title: '错误详情',
+                content: `错误: ${error.message}\n\n请尝试：\n1. 重新编译小程序\n2. 使用控制台命令: testRunner.runAll()`,
+                showCancel: false
+              })
+            }, 2000)
+          }
+        }
+      }
     })
   },
 
@@ -447,5 +567,104 @@ Page({
       showRetry: false
     })
     this.loadContent()
+  },
+
+  /**
+   * 虚拟列表加载更多
+   */
+  handleVirtualListLoadMore() {
+    // 虚拟列表触发的加载更多
+    this.onReachBottom()
+  },
+
+  /**
+   * 运行虚拟列表自动化测试
+   */
+  async runVirtualListTests() {
+    console.log('开始运行虚拟列表自动化测试')
+    
+    if (!this.virtualListTester) {
+      wx.showToast({
+        title: '测试器未初始化',
+        icon: 'none'
+      })
+      return
+    }
+    
+    // 确认开始测试
+    wx.showModal({
+      title: '虚拟列表自动化测试',
+      content: '即将开始测试，包括：\n1. 功能测试（7项）\n2. 性能测试（4项）\n3. 对比测试（1项）\n\n测试需要约30秒，期间请勿操作。',
+      confirmText: '开始测试',
+      cancelText: '取消',
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            await this.virtualListTester.runAllTests()
+          } catch (error) {
+            console.error('测试执行失败:', error)
+            wx.showToast({
+              title: '测试执行失败',
+              icon: 'none'
+            })
+          }
+        }
+      }
+    })
+  },
+
+  /**
+   * 快速性能测试
+   */
+  async quickPerformanceTest() {
+    console.log('开始快速性能测试')
+    
+    wx.showLoading({ title: '测试中...', mask: true })
+    
+    try {
+      const results = []
+      
+      // 1. 测试首屏渲染
+      const renderStart = Date.now()
+      this.setData({ items: [] })
+      await this.wait(100)
+      await this.loadContent()
+      const renderTime = Date.now() - renderStart
+      results.push(`首屏渲染: ${renderTime}ms`)
+      
+      // 2. 测试DOM节点数
+      const query = wx.createSelectorQuery().in(this)
+      query.selectAll('.virtual-list-item').boundingClientRect()
+      const nodeCount = await new Promise(resolve => {
+        query.exec((res) => {
+          resolve(res[0] ? res[0].length : 0)
+        })
+      })
+      results.push(`DOM节点: ${nodeCount}个`)
+      
+      // 3. 测试数据量
+      results.push(`数据量: ${this.data.items.length}项`)
+      
+      wx.hideLoading()
+      
+      wx.showModal({
+        title: '快速性能测试',
+        content: results.join('\n'),
+        showCancel: false
+      })
+    } catch (error) {
+      wx.hideLoading()
+      wx.showToast({
+        title: '测试失败',
+        icon: 'none'
+      })
+    }
+  },
+
+  /**
+   * 等待辅助函数
+   */
+  wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms))
   }
 })

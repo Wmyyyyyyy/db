@@ -38,7 +38,7 @@ class WebSocketClient {
 
     // 构建 WebSocket URL
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const host = process.env.VUE_APP_WS_HOST || window.location.host
+    const host = import.meta.env.VITE_WS_HOST || window.location.host
     const wsUrl = `${protocol}//${host}/ws/${endpoint}/?token=${token}`
 
     console.log('正在连接 WebSocket:', wsUrl)

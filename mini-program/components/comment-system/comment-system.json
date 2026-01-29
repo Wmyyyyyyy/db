@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "usingComponents": {
+    "comment-list": "../comment-list/comment-list",
+    "comment-input": "../comment-input/comment-input",
+    "comment-item": "../comment-item/comment-item"
+  }
+}

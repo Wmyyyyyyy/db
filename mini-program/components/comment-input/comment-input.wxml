@@ -1,48 +1,52 @@
-<!--
-  评论输入框组件
--->
-<view class="comment-input-wrapper">
-  <!-- 遮罩层 -->
-  <view 
-    class="mask {{show ? 'show' : ''}}" 
-    bindtap="handleClose"
-    catchtouchmove="preventMove"
-  ></view>
-
-  <!-- 输入框容器 -->
-  <view class="comment-input-container {{show ? 'show' : ''}}">
-    <!-- 回复提示 -->
-    <view class="reply-tip" wx:if="{{replyTo}}">
-      <text class="tip-text">回复 @{{replyTo}}</text>
-      <image 
-        class="close-icon" 
-        src="/assets/icons/close.png" 
-        mode="aspectFit"
-        bindtap="handleCancelReply"
-      />
+<!--评论输入组件-->
+<view class="comment-input {{focused ? 'focused' : ''}}">
+  <!-- 回复提示 -->
+  <view wx:if="{{replyTo}}" class="reply-hint">
+    <text class="reply-text">回复 @{{replyTo.author.username}}</text>
+    <view class="cancel-reply" bindtap="handleCancel">
+      <text>✕</text>
     </view>
+  </view>
 
-    <!-- 输入区域 -->
-    <view class="input-area">
-      <textarea
-        class="input"
-        placeholder="{{placeholder}}"
-        value="{{content}}"
-        bindinput="handleInput"
-        focus="{{show}}"
-        auto-height
-        maxlength="500"
-        show-confirm-bar="{{false}}"
-      />
-      
-      <view class="input-footer">
-        <text class="char-count">{{content.length}}/500</text>
-        <button 
-          class="submit-btn {{content.trim() ? 'active' : ''}}" 
-          bindtap="handleSubmit"
-          disabled="{{!content.trim() || submitting}}"
+  <!-- 输入区域 -->
+  <view class="input-container">
+    <textarea
+      class="input-textarea"
+      placeholder="{{placeholder}}"
+      value="{{content}}"
+      maxlength="{{maxLength}}"
+      auto-height
+      bindinput="handleInput"
+      bindfocus="handleFocus"
+      bindblur="handleBlur"
+      disabled="{{submitting}}"
+    />
+
+    <!-- 字数统计 -->
+    <view class="input-footer">
+      <text class="char-count {{contentLength > maxLength * 0.9 ? 'warning' : ''}}">
+        {{contentLength}}/{{maxLength}}
+      </text>
+
+      <!-- 操作按钮 -->
+      <view class="action-buttons">
+        <button
+          class="cancel-btn"
+          size="mini"
+          bindtap="handleCancel"
+          disabled="{{submitting}}"
         >
-          {{submitting ? '发送中...' : '发送'}}
+          取消
+        </button>
+        <button
+          class="submit-btn"
+          size="mini"
+          type="primary"
+          bindtap="handleSubmit"
+          disabled="{{submitting || !content}}"
+          loading="{{submitting}}"
+        >
+          {{submitting ? '提交中...' : '发表'}}
         </button>
       </view>
     </view>

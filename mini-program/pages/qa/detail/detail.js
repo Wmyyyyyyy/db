@@ -255,59 +255,26 @@ Page({
   },
 
   /**
-   * 采纳答案
+   * 评论数变化
    */
-  async handleAcceptAnswer(e) {
-    const answerId = e.currentTarget.dataset.answerId
-    
-    if (!answerId) return
+  handleCommentCountChange(e) {
+    // 可以更新问题的评论数
+    console.log('评论数变化:', e.detail.count)
+  },
 
-    // 确认对话框
-    wx.showModal({
-      title: '采纳答案',
-      content: '确定要采纳这个答案吗？采纳后问题将标记为已解决。',
-      success: async (res) => {
-        if (res.confirm) {
-          wx.showLoading({ title: '处理中...' })
-          
-          try {
-            const response = await acceptAnswer(this.data.questionId, answerId)
-            
-            if (isSuccess(response)) {
-              wx.showToast({
-                title: '采纳成功',
-                icon: 'success'
-              })
-              
-              // 刷新页面数据
-              this.setData({
-                answersPage: 1,
-                answers: [],
-                answersHasMore: true
-              })
-              
-              await Promise.all([
-                this.loadQuestionDetail(),
-                this.loadAnswers()
-              ])
-            } else {
-              wx.showToast({
-                title: getErrorMessage(response),
-                icon: 'none'
-              })
-            }
-          } catch (error) {
-            console.error('采纳答案失败:', error)
-            wx.showToast({
-              title: '操作失败',
-              icon: 'none'
-            })
-          } finally {
-            wx.hideLoading()
-          }
-        }
-      }
+  /**
+   * 需要登录
+   */
+  handleNeedLogin(e) {
+    wx.showToast({
+      title: '请先登录',
+      icon: 'none'
     })
+    setTimeout(() => {
+      wx.navigateTo({
+        url: '/pages/auth/login/login'
+      })
+    }, 1500)
   },
 
   /**

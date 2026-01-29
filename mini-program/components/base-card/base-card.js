@@ -14,87 +14,87 @@ Component({
       value: {},
       observer: 'onItemChange'
     },
-    
+
     // 卡片样式类
     cardClass: {
       type: String,
       value: ''
     },
-    
+
     // 显示配置
     showHeader: {
       type: Boolean,
       value: true
     },
-    
+
     showFooter: {
       type: Boolean,
       value: true
     },
-    
+
     showMenu: {
       type: Boolean,
       value: false
     },
-    
+
     showCover: {
       type: Boolean,
       value: true
     },
-    
+
     showTags: {
       type: Boolean,
       value: true
     },
-    
+
     showActions: {
       type: Boolean,
       value: true
     },
-    
+
     showTypeLabel: {
       type: Boolean,
       value: false
     },
-    
+
     // 按钮显示配置
     showLikeButton: {
       type: Boolean,
       value: true
     },
-    
+
     showCommentButton: {
       type: Boolean,
       value: true
     },
-    
+
     showShareButton: {
       type: Boolean,
       value: true
     },
-    
+
     // 尺寸配置
     avatarSize: {
       type: String,
       value: '80rpx'
     },
-    
+
     coverHeight: {
       type: String,
       value: '300rpx'
     },
-    
+
     // 限制配置
     maxImages: {
       type: Number,
       value: 3
     },
-    
+
     maxTags: {
       type: Number,
       value: 3
     },
-    
+
     // 是否可点击
     clickable: {
       type: Boolean,
@@ -141,13 +141,13 @@ Component({
 
       // 格式化数据
       const formattedItem = formatItem(item)
-      
+
       // 获取类型显示名称
       const typeDisplayName = this.getTypeDisplayName(formattedItem.contentType)
-      
+
       // 设置卡片样式类
       const cardClass = `${this.properties.cardClass} ${formattedItem.contentType}-card`.trim()
-      
+
       this.setData({
         formattedItem,
         typeDisplayName,
@@ -167,7 +167,7 @@ Component({
         user: '用户',
         comment: '评论'
       }
-      
+
       return nameMap[type] || '内容'
     },
 
@@ -184,8 +184,10 @@ Component({
         return
       }
 
-      // 阻止事件冒泡
-      e.stopPropagation()
+      // 安全地阻止事件冒泡（兼容不同环境）
+      if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation()
+      }
 
       // 跳转到详情页
       navigateToItemDetail(item)
@@ -201,9 +203,11 @@ Component({
      * 用户头像点击事件
      */
     onUserTap(e) {
-      e.stopPropagation()
-      
-      const userId = e.currentTarget.dataset.userId
+      if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation()
+      }
+
+      const userId = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.userId : null
       if (!userId) {
         return
       }
@@ -222,10 +226,12 @@ Component({
      * 菜单点击事件
      */
     onMenuTap(e) {
-      e.stopPropagation()
-      
+      if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation()
+      }
+
       const item = this.data.formattedItem
-      
+
       // 触发自定义事件
       this.triggerEvent('menutap', {
         item,
@@ -237,11 +243,14 @@ Component({
      * 点赞按钮点击事件
      */
     onLikeTap(e) {
-      e.stopPropagation()
-      
-      const { id, type } = e.currentTarget.dataset
+      if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation()
+      }
+
+      const dataset = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset : {}
+      const { id, type } = dataset
       const item = this.data.formattedItem
-      
+
       // 触发自定义事件
       this.triggerEvent('like', {
         id,
@@ -255,11 +264,14 @@ Component({
      * 评论按钮点击事件
      */
     onCommentTap(e) {
-      e.stopPropagation()
-      
-      const { id, type } = e.currentTarget.dataset
+      if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation()
+      }
+
+      const dataset = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset : {}
+      const { id, type } = dataset
       const item = this.data.formattedItem
-      
+
       // 触发自定义事件
       this.triggerEvent('comment', {
         id,
@@ -272,14 +284,17 @@ Component({
      * 分享按钮点击事件
      */
     onShareTap(e) {
-      e.stopPropagation()
-      
-      const { id, type } = e.currentTarget.dataset
+      if (e && typeof e.stopPropagation === 'function') {
+        e.stopPropagation()
+      }
+
+      const dataset = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset : {}
+      const { id, type } = dataset
       const item = this.data.formattedItem
-      
+
       // 生成分享配置
       const shareConfig = generateShareConfig(item)
-      
+
       // 复制链接到剪贴板
       wx.setClipboardData({
         data: shareConfig.path,
@@ -290,7 +305,7 @@ Component({
           })
         }
       })
-      
+
       // 触发自定义事件
       this.triggerEvent('share', {
         id,
@@ -311,7 +326,7 @@ Component({
         isLiked,
         likeCount: typeof likeCount === 'number' ? likeCount : this.data.formattedItem.likeCount
       }
-      
+
       this.setData({ formattedItem })
     },
 
@@ -324,7 +339,7 @@ Component({
         ...this.data.formattedItem,
         ...stats
       }
-      
+
       this.setData({ formattedItem })
     }
   }

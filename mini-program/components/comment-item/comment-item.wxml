@@ -1,0 +1,77 @@
+<view class="comment-item">
+  <!-- 评论主体 -->
+  <view class="comment-main">
+    <!-- 用户头像 -->
+    <image
+      class="avatar"
+      src="{{comment.author.avatar_url || '/assets/images/default-avatar.png'}}"
+      mode="aspectFill"
+    />
+
+    <!-- 评论内容 -->
+    <view class="comment-body">
+      <!-- 用户名和时间 -->
+      <view class="comment-header">
+        <text class="username">{{comment.author.display_name || comment.author.username}}</text>
+        <text class="time">{{comment.created_at}}</text>
+      </view>
+
+      <!-- 评论文本 -->
+      <view class="comment-content">
+        <!-- 回复提示 -->
+        <text wx:if="{{comment.reply_to}}" class="reply-to">
+          回复 @{{comment.reply_to.username}}:
+        </text>
+        <text class="content-text">{{comment.content}}</text>
+      </view>
+
+      <!-- 评论操作 -->
+      <view class="comment-actions">
+        <!-- 点赞 -->
+        <view
+          class="action-item {{comment.is_liked ? 'liked' : ''}}"
+          bindtap="handleLike"
+        >
+          <text class="icon">{{comment.is_liked ? '❤️' : '🤍'}}</text>
+          <text class="count" wx:if="{{comment.like_count > 0}}">{{comment.like_count}}</text>
+        </view>
+
+        <!-- 回复 -->
+        <view class="action-item" bindtap="handleReply">
+          <text class="icon">💬</text>
+          <text class="text">回复</text>
+        </view>
+
+        <!-- 删除（仅作者可见） -->
+        <view
+          wx:if="{{currentUser && comment.author.id === currentUser.id}}"
+          class="action-item delete"
+          bindtap="handleDelete"
+        >
+          <text class="icon">🗑️</text>
+          <text class="text">删除</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 子评论（递归渲染，限制最大层级） -->
+  <view wx:if="{{level < maxLevel && comment.replies && comment.replies.length > 0}}" class="comment-replies">
+    <comment-item
+      wx:for="{{comment.replies}}"
+      wx:key="id"
+      comment="{{item}}"
+      current-user="{{currentUser}}"
+      level="{{level + 1}}"
+      max-level="{{maxLevel}}"
+      bind:reply="handleReplyBubble"
+      bind:like="handleLikeBubble"
+      bind:delete="handleDeleteBubble"
+    />
+  </view>
+
+  <!-- 达到最大层级时显示提示 -->
+  <view wx:if="{{level >= maxLevel && comment.replies && comment.replies.length > 0}}" class="more-replies-hint">
+    <text class="hint-text">还有 {{comment.replies.length}} 条回复</text>
+  </view>
+</view>

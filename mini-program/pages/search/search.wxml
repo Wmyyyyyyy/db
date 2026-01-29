@@ -10,19 +10,13 @@
         value="{{keyword}}"
         bindinput="onInput"
         bindconfirm="handleSearch"
-        focus="{{!keyword}}"
+        confirm-type="search"
       />
-      <icon 
-        wx:if="{{keyword}}" 
-        class="clear-icon" 
-        type="clear" 
-        size="16" 
-        color="#999"
-        bindtap="onInput"
-        data-value=""
-      />
+      <view wx:if="{{keyword}}" class="clear-btn" bindtap="clearKeyword">
+        <icon type="clear" size="14" color="#999" />
+      </view>
     </view>
-    <button class="search-btn" bindtap="handleSearch">搜索</button>
+    <view class="search-btn" bindtap="handleSearch">搜索</view>
   </view>
   
   <!-- 搜索建议 -->
@@ -34,257 +28,182 @@
       data-keyword="{{item.text}}"
       bindtap="selectSuggestion"
     >
-      <icon class="suggestion-icon" type="{{item.type === 'history' ? 'info' : 'success'}}" size="16" />
-      <text class="suggestion-text">{{item.text}}</text>
-      <text wx:if="{{item.count > 0}}" class="suggestion-count">{{item.count}}</text>
+      <icon class="icon" type="{{item.type === 'history' ? 'info' : 'success'}}" size="16" />
+      <text class="text">{{item.text}}</text>
+      <text wx:if="{{item.count > 0}}" class="count">{{item.count}}</text>
     </view>
   </view>
   
-  <!-- 搜索前：热门搜索和历史 -->
-  <view wx:if="{{!keyword && !searching}}" class="search-before">
-    <!-- 搜索历史 -->
-    <view wx:if="{{searchHistory.length > 0}}" class="history-section">
-      <view class="section-header">
-        <text class="section-title">搜索历史</text>
-        <text class="clear-btn" bindtap="clearHistory">清空</text>
-      </view>
-      <view class="keyword-list">
-        <view
-          wx:for="{{searchHistory}}"
-          wx:key="index"
-          class="keyword-item"
-          data-keyword="{{item}}"
-          bindtap="selectKeyword"
-        >
-          {{item}}
-        </view>
-      </view>
-    </view>
-    
-    <!-- 热门搜索 -->
-    <view wx:if="{{hotKeywords.length > 0}}" class="hot-section">
-      <view class="section-header">
-        <text class="section-title">热门搜索</text>
-      </view>
-      <view class="keyword-list">
-        <view
-          wx:for="{{hotKeywords}}"
-          wx:key="keyword"
-          class="keyword-item hot"
-          data-keyword="{{item.keyword}}"
-          bindtap="selectKeyword"
-        >
-          <text class="keyword-text">{{item.keyword}}</text>
-          <text wx:if="{{item.trend === 'up'}}" class="trend-icon">🔥</text>
-        </view>
-      </view>
-    </view>
-  </view>
-  
-  <!-- 搜索中 -->
-  <view wx:if="{{searching}}" class="loading-container">
-    <text class="loading-text">搜索中...</text>
-  </view>
-  
-  <!-- 搜索结果 -->
-  <view wx:if="{{keyword && !searching}}" class="search-results">
-    <!-- 类型切换 -->
-    <scroll-view class="type-tabs" scroll-x>
+  <!-- 热门搜索 -->
+  <view wx:if="{{!keyword && hotKeywords.length > 0}}" class="hot-keywords">
+    <view class="section-title">热门搜索</view>
+    <view class="keyword-list">
       <view
-        wx:for="{{typeList}}"
-        wx:key="key"
-        class="tab {{activeType === item.key ? 'active' : ''}}"
-        data-type="{{item.key}}"
-        bindtap="switchType"
+        wx:for="{{hotKeywords}}"
+        wx:key="keyword"
+        class="keyword-item"
+        data-keyword="{{item.keyword}}"
+        bindtap="selectHotKeyword"
       >
-        {{item.label}}
-        <text wx:if="{{item.key !== 'all' && totalCounts[item.key + 's']}}" class="count">
-          ({{totalCounts[item.key + 's']}})
-        </text>
+        <text class="rank {{index < 3 ? 'top' : ''}}">{{index + 1}}</text>
+        <text class="text">{{item.keyword}}</text>
       </view>
-    </scroll-view>
-    
-    <!-- 全部结果 -->
-    <view wx:if="{{activeType === 'all'}}" class="all-results">
-      <!-- 博客结果 -->
-      <view wx:if="{{allResults.blogs.length > 0}}" class="result-section">
-        <view class="section-header">
-          <text class="title">博客</text>
-          <text class="more" data-type="blog" bindtap="viewMore">查看更多 ></text>
-        </view>
-        <view 
-          wx:for="{{allResults.blogs}}" 
-          wx:key="id"
-          class="result-item"
-          data-type="blog"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <view class="item-title">{{item.title}}</view>
-          <view class="item-summary">{{item.summary}}</view>
-          <view class="item-meta">
-            <text class="author">{{item.author.username}}</text>
-            <text class="stats">👁️ {{item.view_count}} ❤️ {{item.like_count}}</text>
-          </view>
-        </view>
+    </view>
+  </view>
+  
+  <!-- 类型切换 -->
+  <view wx:if="{{keyword}}" class="type-tabs">
+    <view
+      class="tab {{activeType === 'all' ? 'active' : ''}}"
+      data-type="all"
+      bindtap="switchType"
+    >
+      全部
+    </view>
+    <view
+      class="tab {{activeType === 'blog' ? 'active' : ''}}"
+      data-type="blog"
+      bindtap="switchType"
+    >
+      博客 ({{totalCounts.blogs || 0}})
+    </view>
+    <view
+      class="tab {{activeType === 'question' ? 'active' : ''}}"
+      data-type="question"
+      bindtap="switchType"
+    >
+      问答 ({{totalCounts.questions || 0}})
+    </view>
+    <view
+      class="tab {{activeType === 'column' ? 'active' : ''}}"
+      data-type="column"
+      bindtap="switchType"
+    >
+      专栏 ({{totalCounts.columns || 0}})
+    </view>
+    <view
+      class="tab {{activeType === 'user' ? 'active' : ''}}"
+      data-type="user"
+      bindtap="switchType"
+    >
+      用户 ({{totalCounts.users || 0}})
+    </view>
+  </view>
+  
+  <!-- 全部结果 -->
+  <view wx:if="{{activeType === 'all' && keyword}}" class="all-results">
+    <!-- 博客结果 -->
+    <view wx:if="{{allResults.blogs.length > 0}}" class="result-section">
+      <view class="section-header">
+        <text class="title">博客</text>
+        <text class="more" data-type="blog" bindtap="viewMore">查看更多 ></text>
       </view>
-      
-      <!-- 问答结果 -->
-      <view wx:if="{{allResults.questions.length > 0}}" class="result-section">
-        <view class="section-header">
-          <text class="title">问答</text>
-          <text class="more" data-type="question" bindtap="viewMore">查看更多 ></text>
-        </view>
-        <view 
-          wx:for="{{allResults.questions}}" 
-          wx:key="id"
-          class="result-item"
-          data-type="question"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <view class="item-title">{{item.title}}</view>
-          <view class="item-summary">{{item.content}}</view>
-          <view class="item-meta">
-            <text class="author">{{item.author.username}}</text>
-            <text class="stats">💬 {{item.answer_count}} 回答</text>
-          </view>
-        </view>
-      </view>
-      
-      <!-- 专栏结果 -->
-      <view wx:if="{{allResults.columns.length > 0}}" class="result-section">
-        <view class="section-header">
-          <text class="title">专栏</text>
-          <text class="more" data-type="column" bindtap="viewMore">查看更多 ></text>
-        </view>
-        <view 
-          wx:for="{{allResults.columns}}" 
-          wx:key="id"
-          class="result-item"
-          data-type="column"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <view class="item-title">{{item.name}}</view>
-          <view class="item-summary">{{item.description}}</view>
-          <view class="item-meta">
-            <text class="author">{{item.creator.username}}</text>
-            <text class="stats">📚 {{item.article_count}} 篇文章</text>
-          </view>
-        </view>
-      </view>
-      
-      <!-- 用户结果 -->
-      <view wx:if="{{allResults.users.length > 0}}" class="result-section">
-        <view class="section-header">
-          <text class="title">用户</text>
-          <text class="more" data-type="user" bindtap="viewMore">查看更多 ></text>
-        </view>
-        <view 
-          wx:for="{{allResults.users}}" 
-          wx:key="id"
-          class="result-item user-item"
-          data-type="user"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <image class="user-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
-          <view class="user-info">
-            <view class="user-name">{{item.username}}</view>
-            <view class="user-bio">{{item.bio || '这个人很懒，什么都没写'}}</view>
-          </view>
+      <view
+        wx:for="{{allResults.blogs}}"
+        wx:key="id"
+        class="blog-item"
+        data-id="{{item.id}}"
+        bindtap="goToBlogDetail"
+      >
+        <view class="blog-title">{{item.title}}</view>
+        <view class="blog-summary">{{item.summary}}</view>
+        <view class="blog-meta">
+          <text class="author">{{item.author.username}}</text>
+          <text class="dot">·</text>
+          <text class="time">{{item.created_at}}</text>
         </view>
       </view>
     </view>
     
-    <!-- 单类型结果 -->
-    <view wx:else class="type-results">
-      <!-- 博客列表 -->
-      <view wx:if="{{activeType === 'blog'}}">
-        <view 
-          wx:for="{{items}}" 
-          wx:key="id"
-          class="result-item"
-          data-type="blog"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <view class="item-title">{{item.title}}</view>
-          <view class="item-summary">{{item.summary}}</view>
-          <view class="item-meta">
-            <text class="author">{{item.author.username}}</text>
-            <text class="stats">👁️ {{item.view_count}} ❤️ {{item.like_count}}</text>
-          </view>
+    <!-- 问答结果 -->
+    <view wx:if="{{allResults.questions.length > 0}}" class="result-section">
+      <view class="section-header">
+        <text class="title">问答</text>
+        <text class="more" data-type="question" bindtap="viewMore">查看更多 ></text>
+      </view>
+      <view
+        wx:for="{{allResults.questions}}"
+        wx:key="id"
+        class="question-item"
+        data-id="{{item.id}}"
+        bindtap="goToQuestionDetail"
+      >
+        <view class="question-title">{{item.title}}</view>
+        <view class="question-meta">
+          <text class="author">{{item.author.username}}</text>
+          <text class="dot">·</text>
+          <text class="answers">{{item.answer_count || 0}} 回答</text>
         </view>
       </view>
-      
-      <!-- 问答列表 -->
-      <view wx:if="{{activeType === 'question'}}">
-        <view 
-          wx:for="{{items}}" 
-          wx:key="id"
-          class="result-item"
-          data-type="question"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <view class="item-title">{{item.title}}</view>
-          <view class="item-summary">{{item.content}}</view>
-          <view class="item-meta">
-            <text class="author">{{item.author.username}}</text>
-            <text class="stats">💬 {{item.answer_count}} 回答</text>
-          </view>
-        </view>
-      </view>
-      
-      <!-- 专栏列表 -->
-      <view wx:if="{{activeType === 'column'}}">
-        <view 
-          wx:for="{{items}}" 
-          wx:key="id"
-          class="result-item"
-          data-type="column"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <view class="item-title">{{item.name}}</view>
-          <view class="item-summary">{{item.description}}</view>
-          <view class="item-meta">
-            <text class="author">{{item.creator.username}}</text>
-            <text class="stats">📚 {{item.article_count}} 篇文章</text>
-          </view>
-        </view>
-      </view>
-      
-      <!-- 用户列表 -->
-      <view wx:if="{{activeType === 'user'}}">
-        <view 
-          wx:for="{{items}}" 
-          wx:key="id"
-          class="result-item user-item"
-          data-type="user"
-          data-id="{{item.id}}"
-          bindtap="navigateToDetail"
-        >
-          <image class="user-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
-          <view class="user-info">
-            <view class="user-name">{{item.username}}</view>
-            <view class="user-bio">{{item.bio || '这个人很懒，什么都没写'}}</view>
-          </view>
-        </view>
-      </view>
-      
-      <!-- 加载更多 -->
-      <view wx:if="{{loading}}" class="loading-more">加载中...</view>
-      <view wx:if="{{!hasMore && items.length > 0}}" class="no-more">没有更多了</view>
     </view>
     
     <!-- 空状态 -->
-    <view wx:if="{{showEmpty}}" class="empty-state">
-      <text class="empty-icon">🔍</text>
-      <text class="empty-text">{{emptyText}}</text>
-      <text class="empty-hint">换个关键词试试吧</text>
+    <view wx:if="{{allResults.blogs.length === 0 && allResults.questions.length === 0 && allResults.columns.length === 0 && allResults.users.length === 0}}" class="empty">
+      <text>暂无搜索结果</text>
+    </view>
+  </view>
+  
+  <!-- 单类型结果 -->
+  <view wx:if="{{activeType !== 'all' && keyword}}" class="type-results">
+    <!-- 排序选项 -->
+    <view class="sort-bar">
+      <view
+        wx:for="{{sortOptions[activeType]}}"
+        wx:key="value"
+        class="sort-item {{sortType === item.value ? 'active' : ''}}"
+        data-sort="{{item.value}}"
+        bindtap="changeSort"
+      >
+        {{item.label}}
+      </view>
+    </view>
+    
+    <!-- 博客列表 -->
+    <view wx:if="{{activeType === 'blog'}}" class="result-list">
+      <view
+        wx:for="{{items}}"
+        wx:key="id"
+        class="blog-item"
+        data-id="{{item.id}}"
+        bindtap="goToBlogDetail"
+      >
+        <view class="blog-title">{{item.title}}</view>
+        <view class="blog-summary">{{item.summary}}</view>
+        <view class="blog-meta">
+          <text class="author">{{item.author.username}}</text>
+          <text class="dot">·</text>
+          <text class="time">{{item.created_at}}</text>
+          <text class="dot">·</text>
+          <text class="views">{{item.view_count}} 浏览</text>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 问答列表 -->
+    <view wx:if="{{activeType === 'question'}}" class="result-list">
+      <view
+        wx:for="{{items}}"
+        wx:key="id"
+        class="question-item"
+        data-id="{{item.id}}"
+        bindtap="goToQuestionDetail"
+      >
+        <view class="question-title">{{item.title}}</view>
+        <view class="question-meta">
+          <text class="author">{{item.author.username}}</text>
+          <text class="dot">·</text>
+          <text class="answers">{{item.answer_count || 0}} 回答</text>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 加载状态 -->
+    <view wx:if="{{loading}}" class="loading">加载中...</view>
+    <view wx:if="{{!hasMore && items.length > 0}}" class="no-more">没有更多了</view>
+    
+    <!-- 空状态 -->
+    <view wx:if="{{!loading && items.length === 0}}" class="empty">
+      <text>暂无搜索结果</text>
     </view>
   </view>
 </view>

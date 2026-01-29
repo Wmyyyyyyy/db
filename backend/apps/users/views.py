@@ -177,12 +177,17 @@ class LoginView(APIView):
         # 返回用户信息和令牌
         user_data = UserSerializer(user).data
         
+        # 计算token过期时间（秒）
+        from django.conf import settings
+        expires_in = settings.JWT_EXPIRATION_HOURS * 3600
+        
         return Response({
             'code': 200,
             'message': '登录成功',
             'data': {
                 'user': user_data,
-                'token': token
+                'token': token,
+                'expires_in': expires_in  # 添加过期时间（秒）
             }
         }, status=status.HTTP_200_OK)
 
@@ -237,11 +242,16 @@ class RefreshTokenView(APIView):
                 'message': '令牌刷新失败'
             }, status=status.HTTP_401_UNAUTHORIZED)
         
+        # 计算token过期时间（秒）
+        from django.conf import settings
+        expires_in = settings.JWT_EXPIRATION_HOURS * 3600
+        
         return Response({
             'code': 200,
             'message': '刷新成功',
             'data': {
-                'token': new_token
+                'token': new_token,
+                'expires_in': expires_in  # 添加过期时间（秒）
             }
         }, status=status.HTTP_200_OK)
 

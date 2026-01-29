@@ -59,33 +59,40 @@ function updateUserInfo(data) {
  * @param {String} filePath - 本地文件路径
  * @returns {Promise} API响应
  */
-function uploadAvatar(filePath) {
-  return new Promise((resolve, reject) => {
-    const token = wx.getStorageSync('token')
-    const app = getApp()
+async function uploadAvatar(filePath) {
+  try {
+    // 导入图片处理工具
+    const { ImageCompressor, ImageUploader } = require('../utils/image')
     
-    wx.uploadFile({
-      url: `${app.globalData.apiBaseUrl}/users/me/avatar/`,
-      filePath: filePath,
-      name: 'file',  // 后端接收的字段名是 'file'
-      header: {
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      success: (res) => {
-        try {
-          const data = JSON.parse(res.data)
-          resolve(data)
-        } catch (error) {
-          console.error('解析响应失败:', error)
-          reject(error)
-        }
-      },
-      fail: (err) => {
-        console.error('上传失败:', err)
-        reject(err)
-      }
+    // 先压缩图片（头像使用较小尺寸）
+    const compressedPath = await ImageCompressor.compressImage(filePath, {
+      quality: 80,
+      compressedWidth: 300,   // 头像最大宽度
+      compressedHeight: 300   // 头像最大高度
     })
-  })
+    
+    // 上传压缩后的图片
+    const result = await ImageUploader.uploadImage(compressedPath, {
+      type: 'avatar',         // 头像类型
+      quality: 80,            // 固定80%
+      generate_sizes: true    // 生成多尺寸
+    })
+    
+    // 返回标准响应格式
+    return {
+      code: 200,
+      message: 'success',
+      data: {
+        url: result.compressed_url || result.original_url,
+        compressed_url: result.compressed_url,
+        original_url: result.original_url,
+        size_variants: result.size_variants
+      }
+    }
+  } catch (error) {
+    console.error('上传头像失败:', error)
+    throw error
+  }
 }
 
 /**
@@ -182,6 +189,40 @@ function getFollowersList(userId, params) {
   })
 }
 
+/**
+ * 获取用户会话列表
+ * @returns {Promise} API响应
+ */
+function getUserSessions() {
+  return request({
+    url: '/users/sessions/',
+    method: 'GET'
+  })
+}
+
+/**
+ * 撤销指定会话
+ * @param {Number} sessionId - 会话ID
+ * @returns {Promise} API响应
+ */
+function revokeSession(sessionId) {
+  return request({
+    url: `/users/sessions/${sessionId}/`,
+    method: 'DELETE'
+  })
+}
+
+/**
+ * 撤销所有其他会话
+ * @returns {Promise} API响应
+ */
+function revokeAllSessions() {
+  return request({
+    url: '/users/sessions/revoke-all/',
+    method: 'DELETE'
+  })
+}
+
 module.exports = {
   getUserInfo,
   getUserProfile,
@@ -194,5 +235,8 @@ module.exports = {
   followUser,
   unfollowUser,
   getFollowingList,
-  getFollowersList
+  getFollowersList,
+  getUserSessions,
+  revokeSession,
+  revokeAllSessions
 }

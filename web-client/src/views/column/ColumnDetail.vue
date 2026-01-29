@@ -291,12 +291,14 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { columnApi } from '@/api/column'
 import { blogApi } from '@/api/blog'
 import { useAuthStore } from '@/stores/auth'
 import { isSuccess, getData, getPaginatedData } from '@/utils/response'
 import { getUserAvatarUrl, getImageUrl, getDefaultAvatar } from '@/utils/image'
+import { generateColumnSEO } from '@/utils/seo'
 import ReportButton from '@/components/common/ReportButton.vue'
 
 const route = useRoute()
@@ -311,6 +313,10 @@ const loadingBlogs = ref(false)
 const isSubscribed = ref(false)
 const subscribing = ref(false)
 const blogCount = ref(0) // 实际文章数量
+
+// 动态 SEO
+const seoData = computed(() => generateColumnSEO(column.value))
+useHead(seoData)
 
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)

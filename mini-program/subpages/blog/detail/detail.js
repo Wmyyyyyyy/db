@@ -1,6 +1,8 @@
 // subpages/blog/detail/detail.js
 const { getBlogDetail, likeBlog, collectBlog } = require('../../../api/blog')
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
+const { requireAuth } = require('../../../utils/auth')
+const { getCurrentPageUrl } = require('../../../utils/navigation')
 
 Page({
   /**
@@ -9,32 +11,32 @@ Page({
   data: {
     // 博客数据
     blog: null,
-    
+
     // 加载状态
     loading: true,
-    
+
     // 错误状态
     error: null,
-    
+
     // 交互状态
     isLiking: false,
     isCollecting: false,
-    
+
     // 用户交互状态
     isLiked: false,
     isCollected: false,
-    
+
     // 统计数据
     likeCount: 0,
     collectCount: 0,
     viewCount: 0,
-    
+
     // 作者信息
     author: null,
-    
+
     // 标签列表
     tags: [],
-    
+
     // 相关推荐
     relatedBlogs: []
   },
@@ -45,7 +47,7 @@ Page({
   onLoad(options) {
     console.log('=== 博客详情页 onLoad 被调用 ===')
     console.log('接收到的参数:', options)
-    
+
     const blogId = options.id
     if (!blogId) {
       console.error('博客ID为空')
@@ -55,10 +57,10 @@ Page({
       })
       return
     }
-    
+
     console.log('博客ID:', blogId)
     this.blogId = blogId
-    
+
     console.log('准备加载博客详情')
     this.loadBlogDetail()
   },
@@ -70,8 +72,8 @@ Page({
     // 设置页面标题
     if (this.data.blog && this.data.blog.title) {
       wx.setNavigationBarTitle({
-        title: this.data.blog.title.length > 10 
-          ? this.data.blog.title.substring(0, 10) + '...' 
+        title: this.data.blog.title.length > 10
+          ? this.data.blog.title.substring(0, 10) + '...'
           : this.data.blog.title
       })
     }
@@ -90,18 +92,18 @@ Page({
   async loadBlogDetail() {
     console.log('=== loadBlogDetail 开始执行 ===')
     console.log('博客ID:', this.blogId)
-    
+
     try {
       this.setData({ loading: true, error: null })
-      
+
       console.log('准备调用 getBlogDetail API')
       const response = await getBlogDetail(this.blogId)
       console.log('API 响应:', response)
-      
+
       if (isSuccess(response)) {
         const blog = getData(response)
         console.log('博客数据:', blog)
-        
+
         this.setData({
           blog: blog,
           author: blog.author,
@@ -113,21 +115,21 @@ Page({
           isCollected: blog.is_collected || false,
           loading: false
         })
-        
+
         console.log('博客数据设置完成')
-        
+
         // 设置页面标题
         if (blog.title) {
           wx.setNavigationBarTitle({
-            title: blog.title.length > 10 
-              ? blog.title.substring(0, 10) + '...' 
+            title: blog.title.length > 10
+              ? blog.title.substring(0, 10) + '...'
               : blog.title
           })
         }
-        
+
         // 加载相关推荐（可选）
         this.loadRelatedBlogs()
-        
+
       } else {
         console.error('API 响应失败:', response)
         this.setData({
@@ -157,23 +159,28 @@ Page({
    */
   async handleLike() {
     if (this.data.isLiking) return
-    
+
+    // 检查登录状态
+    if (!requireAuth(getCurrentPageUrl())) {
+      return
+    }
+
     try {
       this.setData({ isLiking: true })
-      
+
       const response = await likeBlog(this.blogId)
-      
+
       if (isSuccess(response)) {
         const newIsLiked = !this.data.isLiked
-        const newLikeCount = newIsLiked 
-          ? this.data.likeCount + 1 
+        const newLikeCount = newIsLiked
+          ? this.data.likeCount + 1
           : this.data.likeCount - 1
-        
+
         this.setData({
           isLiked: newIsLiked,
           likeCount: newLikeCount
         })
-        
+
         wx.showToast({
           title: newIsLiked ? '点赞成功' : '取消点赞',
           icon: 'success'
@@ -200,23 +207,28 @@ Page({
    */
   async handleCollect() {
     if (this.data.isCollecting) return
-    
+
+    // 检查登录状态
+    if (!requireAuth(getCurrentPageUrl())) {
+      return
+    }
+
     try {
       this.setData({ isCollecting: true })
-      
+
       const response = await collectBlog(this.blogId)
-      
+
       if (isSuccess(response)) {
         const newIsCollected = !this.data.isCollected
-        const newCollectCount = newIsCollected 
-          ? this.data.collectCount + 1 
+        const newCollectCount = newIsCollected
+          ? this.data.collectCount + 1
           : this.data.collectCount - 1
-        
+
         this.setData({
           isCollected: newIsCollected,
           collectCount: newCollectCount
         })
-        
+
         wx.showToast({
           title: newIsCollected ? '收藏成功' : '取消收藏',
           icon: 'success'

@@ -3,6 +3,7 @@
     "pages/index/index",
     "pages/test-events/test-events",
     "pages/test-debug/test-debug",
+    "pages/test-search/test-search",
     "pages/discover/discover",
     "pages/auth/login/login",
     "pages/auth/register/register",

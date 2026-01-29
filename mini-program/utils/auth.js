@@ -24,17 +24,18 @@ async function wechatLogin() {
     if (!loginRes.code) {
       throw new Error('获取微信登录code失败')
     }
-    
+
     // 2. 发送code到后端
     const request = getRequest()
     const response = await request({
       url: '/users/wechat/login/',
       method: 'POST',
       data: {
-        code: loginRes.code
+        code: loginRes.code,
+        device_type: 'miniprogram'  // 标识为小程序设备
       }
     })
-    
+
     if (isSuccess(response)) {
       const data = getData(response)
       // 保存token和用户信息
@@ -56,7 +57,7 @@ async function wechatLogin() {
  */
 async function login(code) {
   const request = getRequest()
-  
+
   // 开发环境特殊处理：如果是开发工具且没有真实AppID，使用测试code
   if (typeof __wxConfig !== 'undefined' && __wxConfig.envVersion === 'develop') {
     // 检查是否是测试环境
@@ -65,11 +66,11 @@ async function login(code) {
         url: '/users/wechat/config-test/',
         method: 'GET'
       })
-      
+
       if (isSuccess(testResponse)) {
         const config = getData(testResponse)
         console.log('微信配置检查:', config)
-        
+
         // 如果AppID未配置或是测试AppID，使用测试code
         if (!config.appid || config.appid === 'NOT_SET' || config.appid.startsWith('wx473b8c')) {
           console.log('使用开发环境测试登录')
@@ -80,11 +81,14 @@ async function login(code) {
       console.log('配置检查失败，使用原始code:', error)
     }
   }
-  
+
   return await request({
     url: '/users/wechat/login/',
     method: 'POST',
-    data: { code }
+    data: { 
+      code,
+      device_type: 'miniprogram'  // 标识为小程序设备
+    }
   })
 }
 
@@ -105,17 +109,17 @@ async function bindAccount(username, password) {
         password
       }
     })
-    
+
     if (isSuccess(response)) {
       const data = getData(response)
       // 更新token和用户信息
       saveAuth(data.token, data.user)
-      
+
       // 同步到全局数据
       const app = getApp()
       app.globalData.token = data.token
       app.globalData.userInfo = data.user
-      
+
       return { success: true, data }
     } else {
       return { success: false, message: response.message }
@@ -133,11 +137,11 @@ async function bindAccount(username, password) {
  */
 function saveAuth(token, user) {
   const app = getApp()
-  
+
   // 保存到全局数据
   app.globalData.token = token
   app.globalData.userInfo = user
-  
+
   // 保存到本地存储
   wx.setStorageSync('token', token)
   wx.setStorageSync('userInfo', user)
@@ -148,11 +152,11 @@ function saveAuth(token, user) {
  */
 function clearAuth() {
   const app = getApp()
-  
+
   // 清除全局数据
   app.globalData.token = null
   app.globalData.userInfo = null
-  
+
   // 清除本地存储
   wx.removeStorageSync('token')
   wx.removeStorageSync('userInfo')
@@ -163,12 +167,12 @@ function clearAuth() {
  */
 function logout() {
   clearAuth()
-  
+
   // 跳转到首页
   wx.reLaunch({
     url: '/pages/index/index'
   })
-  
+
   wx.showToast({
     title: '已退出登录',
     icon: 'success'
@@ -184,13 +188,13 @@ function isLoggedIn() {
     // 优先从 storage 读取，避免 getApp() 未初始化的问题
     const token = wx.getStorageSync('token')
     if (token) return true
-    
+
     // 尝试从 globalData 读取
     const app = getApp()
     if (app && app.globalData && app.globalData.token) {
       return true
     }
-    
+
     return false
   } catch (error) {
     console.error('检查登录状态失败:', error)
@@ -207,13 +211,13 @@ function getCurrentUser() {
     // 优先从 storage 读取
     const userInfo = wx.getStorageSync('userInfo')
     if (userInfo) return userInfo
-    
+
     // 尝试从 globalData 读取
     const app = getApp()
     if (app && app.globalData && app.globalData.userInfo) {
       return app.globalData.userInfo
     }
-    
+
     return null
   } catch (error) {
     console.error('获取用户信息失败:', error)
@@ -228,7 +232,7 @@ function getCurrentUser() {
 function isTokenExpired() {
   const token = wx.getStorageSync('token')
   if (!token) return true
-  
+
   try {
     // 解析JWT token（简单解析，不验证签名）
     const payload = JSON.parse(
@@ -238,7 +242,7 @@ function isTokenExpired() {
         )
       )
     )
-    
+
     // 检查过期时间
     const exp = payload.exp * 1000 // 转换为毫秒
     return Date.now() >= exp
@@ -259,7 +263,7 @@ async function refreshToken() {
       url: '/users/token/refresh/',
       method: 'POST'
     })
-    
+
     if (isSuccess(response)) {
       const data = getData(response)
       saveAuth(data.token, data.user)
@@ -282,7 +286,7 @@ async function refreshToken() {
  */
 function navigateToLogin(redirectUrl) {
   wx.navigateTo({
-    url: `/pages/auth/login?redirect=${encodeURIComponent(redirectUrl || '')}`
+    url: `/pages/auth/login/login?redirect=${encodeURIComponent(redirectUrl || '')}`
   })
 }
 

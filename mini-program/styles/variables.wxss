@@ -1,0 +1,137 @@
+/**
+ * 全局样式变量定义
+ * 
+ * 定义了颜色、间距、字体等全局变量，确保整个小程序的样式统一
+ */
+
+/* ==================== 颜色系统 ==================== */
+
+/* 主色调 */
+page {
+  --color-primary: #5a7d6e;           /* 禅意绿 - 主色 */
+  --color-primary-light: #7a9d8e;     /* 浅绿 */
+  --color-primary-dark: #3a5d4e;      /* 深绿 */
+  --color-primary-lighter: #e8f0ed;   /* 极浅绿 */
+
+  /* 辅助色 */
+  --color-secondary: #8a8a7a;         /* 温润灰 */
+  --color-secondary-light: #aaa99a;   /* 浅灰 */
+  --color-secondary-dark: #6a6a5a;    /* 深灰 */
+
+  /* 背景色 */
+  --color-background: #fdfcf9;        /* 温暖米白 */
+  --color-background-light: #f9f6f0;  /* 浅米 */
+  --color-background-dark: #f0ede5;   /* 深米 */
+  --color-card: #ffffff;              /* 卡片背景 */
+
+  /* 文字色 */
+  --color-text: #2c2c2c;              /* 主要文字 - 深墨 */
+  --color-text-secondary: #4a4a3a;    /* 次要文字 - 深灰 */
+  --color-text-tertiary: #6a6a5a;     /* 辅助文字 - 中灰 */
+  --color-text-disabled: #9a9a8a;     /* 禁用文字 - 浅灰 */
+
+  /* 边框色 */
+  --color-border: #e8e5dd;            /* 主边框 - 米色 */
+  --color-border-light: #f0ede5;      /* 浅边框 */
+  --color-border-dark: #d8d5cd;       /* 深边框 */
+
+  /* 功能色 */
+  --color-success: #5a9d7a;           /* 成功 - 翠绿 */
+  --color-success-bg: #e8f5ed;        /* 成功背景 */
+  --color-warning: #d9a961;           /* 警告 - 琥珀 */
+  --color-warning-bg: #faf3e7;        /* 警告背景 */
+  --color-error: #d97a6a;             /* 错误 - 朱红 */
+  --color-error-bg: #fae8e5;          /* 错误背景 */
+  --color-info: #6a8d9d;              /* 信息 - 青蓝 */
+  --color-info-bg: #e8f0f3;           /* 信息背景 */
+
+  /* 强调色 */
+  --color-cta: #c9a961;               /* 行动召唤 - 雅致金 */
+  --color-cta-light: #d9b981;         /* 浅金 */
+  --color-cta-dark: #a98941;          /* 深金 */
+}
+
+/* ==================== 间距系统 ==================== */
+
+page {
+  /* 基础单位: 4rpx */
+  --spacing-xs: 4rpx;     /* 紧密元素 */
+  --spacing-sm: 8rpx;     /* 相关元素 */
+  --spacing-md: 16rpx;    /* 组件内部 */
+  --spacing-lg: 24rpx;    /* 组件之间 */
+  --spacing-xl: 32rpx;    /* 区块之间 */
+  --spacing-xxl: 48rpx;   /* 大区块 */
+  --spacing-xxxl: 64rpx;  /* 页面区域 */
+}
+
+/* ==================== 字体系统 ==================== */
+
+page {
+  /* 字号 */
+  --font-size-xs: 24rpx;    /* 辅助文字 */
+  --font-size-sm: 28rpx;    /* 正文小 */
+  --font-size-md: 32rpx;    /* 正文标准 */
+  --font-size-lg: 36rpx;    /* 正文大 */
+  --font-size-xl: 40rpx;    /* 四级标题 */
+  --font-size-xxl: 48rpx;   /* 三级标题 */
+  --font-size-xxxl: 60rpx;  /* 二级标题 */
+  --font-size-huge: 72rpx;  /* 一级标题 */
+
+  /* 行高 */
+  --line-height-tight: 1.2;   /* 紧凑 */
+  --line-height-normal: 1.5;  /* 正常 */
+  --line-height-relaxed: 1.8; /* 宽松 */
+
+  /* 字重 */
+  --font-weight-light: 300;   /* 细体 */
+  --font-weight-normal: 400;  /* 常规 */
+  --font-weight-medium: 500;  /* 中等 */
+  --font-weight-semibold: 600;/* 半粗 */
+  --font-weight-bold: 700;    /* 粗体 */
+}
+
+/* ==================== 圆角系统 ==================== */
+
+page {
+  --radius-xs: 4rpx;    /* 极小圆角 */
+  --radius-sm: 8rpx;    /* 小圆角 */
+  --radius-md: 12rpx;   /* 中等圆角 */
+  --radius-lg: 16rpx;   /* 大圆角 */
+  --radius-xl: 24rpx;   /* 超大圆角 */
+  --radius-round: 50%;  /* 圆形 */
+}
+
+/* ==================== 阴影系统 ==================== */
+
+page {
+  --shadow-sm: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);    /* 小阴影 */
+  --shadow-md: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);    /* 中等阴影 */
+  --shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.15);   /* 大阴影 */
+  --shadow-xl: 0 12rpx 32rpx rgba(0, 0, 0, 0.2);   /* 超大阴影 */
+}
+
+/* ==================== 过渡动画 ==================== */
+
+page {
+  --transition-fast: 0.15s;     /* 快速 */
+  --transition-normal: 0.3s;    /* 正常 */
+  --transition-slow: 0.5s;      /* 缓慢 */
+  
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);      /* 两端慢中间快 */
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);           /* 从慢到快 */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);            /* 从快到慢 */
+}
+
+/* ==================== Z-Index 层级 ==================== */
+
+page {
+  --z-index-dropdown: 1000;     /* 下拉菜单 */
+  --z-index-sticky: 1020;       /* 吸顶元素 */
+  --z-index-fixed: 1030;        /* 固定元素 */
+  --z-index-modal-backdrop: 1040; /* 模态框背景 */
+  --z-index-modal: 1050;        /* 模态框 */
+  --z-index-popover: 1060;      /* 弹出层 */
+  --z-index-tooltip: 1070;      /* 提示框 */
+  --z-index-toast: 9998;        /* 提示消息 */
+  --z-index-loading: 9999;      /* 加载层 */
+}

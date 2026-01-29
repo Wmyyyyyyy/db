@@ -144,6 +144,12 @@
   padding-bottom: 0;
 }
 
+/* 评论区域 */
+.comments-section {
+  margin-top: 16rpx;
+  padding-bottom: 120rpx;
+}
+
 .answer-author {
   display: flex;
   align-items: center;

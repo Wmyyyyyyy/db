@@ -8,7 +8,7 @@ from .base import *
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0']
+ALLOWED_HOSTS = ['*']
 
 # 开发环境数据库配置
 # 如果设置了 USE_SQLITE 环境变量，使用 SQLite，否则使用 PostgreSQL

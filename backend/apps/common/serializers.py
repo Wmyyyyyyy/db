@@ -157,3 +157,49 @@ class BatchCompressionSerializer(serializers.Serializer):
         default='WEBP',
         help_text='输出格式'
     )
+
+
+class TagSerializer(serializers.ModelSerializer):
+    """标签序列化器"""
+    
+    class Meta:
+        model = None  # 将在导入时设置
+        fields = ['id', 'name', 'usage_count', 'created_at']
+        read_only_fields = ['id', 'usage_count', 'created_at']
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # 动态导入Tag模型以避免循环导入
+        if self.Meta.model is None:
+            from apps.common.models import Tag
+            self.Meta.model = Tag
+
+
+class SearchHistorySerializer(serializers.ModelSerializer):
+    """搜索历史序列化器"""
+    
+    class Meta:
+        model = None  # 将在导入时设置
+        fields = ['id', 'keyword', 'search_type', 'search_time']
+        read_only_fields = ['id', 'search_time']
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.Meta.model is None:
+            from apps.common.models import SearchHistory
+            self.Meta.model = SearchHistory
+
+
+class HotKeywordSerializer(serializers.ModelSerializer):
+    """热门搜索词序列化器"""
+    
+    class Meta:
+        model = None  # 将在导入时设置
+        fields = ['id', 'keyword', 'count', 'trend', 'last_updated']
+        read_only_fields = ['id', 'count', 'trend', 'last_updated']
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.Meta.model is None:
+            from apps.common.models import HotKeyword
+            self.Meta.model = HotKeyword

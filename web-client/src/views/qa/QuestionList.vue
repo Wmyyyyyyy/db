@@ -91,12 +91,22 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import QuestionCard from '@/components/qa/QuestionCard.vue'
 import { qaApi } from '@/api/qa'
 import { useAuthStore } from '@/stores/auth'
 import { getPaginatedData, isSuccess } from '@/utils/response'
+import { useSEO } from '@/utils/seo'
+
+// SEO 配置
+useHead(useSEO({
+  title: '问答社区',
+  description: '在静心启慧提问和回答关于传统文化的问题。心静能通万事理，心平能愈三千疾。',
+  keywords: '问答,提问,回答,传统文化,社区',
+  url: '/qa',
+}))
 
 const router = useRouter()
 const authStore = useAuthStore()

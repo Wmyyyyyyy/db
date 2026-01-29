@@ -143,6 +143,12 @@
   color: #6a6a5a;
 }
 
+/* 评论区域 */
+.comments-section {
+  margin-top: 32rpx;
+  padding-bottom: 120rpx;
+}
+
 /* 底部互动栏 */
 .interaction-bar {
   position: fixed;

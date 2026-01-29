@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { userApi } from '@/api/user'
+import { authApi } from '@/api/auth'
 
 // LocalStorage 键名常量
 const TOKEN_KEY = 'token'
@@ -104,14 +105,51 @@ export const useAuthStore = defineStore('auth', () => {
         return false
       }
       
-      // 如果 token 即将过期（剩余时间少于 1 小时），发出警告
+      // 如果 token 即将过期（剩余时间少于 1 小时），尝试自动刷新
       const remainingTime = expiry - now
       if (remainingTime < 60 * 60 * 1000) {
         console.warn('Token 即将过期，剩余时间:', Math.floor(remainingTime / 60000), '分钟')
+        // 异步刷新token，不阻塞当前请求
+        refreshToken().catch(err => {
+          console.error('自动刷新token失败:', err)
+        })
       }
     }
     
     return true
+  }
+
+  /**
+   * 刷新 token
+   * @returns {Promise<boolean>} - 刷新是否成功
+   */
+  async function refreshToken() {
+    if (!token.value) {
+      return false
+    }
+
+    try {
+      console.log('正在刷新token...')
+      const response = await authApi.refreshToken()
+      
+      if (response.code === 200 && response.data) {
+        const newToken = response.data.token
+        const expiresIn = response.data.expires_in 
+          ? response.data.expires_in * 1000 
+          : 24 * 60 * 60 * 1000
+        
+        setToken(newToken, expiresIn)
+        console.log('Token刷新成功')
+        return true
+      }
+      
+      return false
+    } catch (error) {
+      console.error('刷新token失败:', error)
+      // 如果刷新失败，登出用户
+      logout()
+      return false
+    }
   }
 
   /**
@@ -173,6 +211,7 @@ export const useAuthStore = defineStore('auth', () => {
     setToken,
     setUser,
     checkTokenExpiry,
+    refreshToken,
     fetchCurrentUser,
     initAuth,
     logout,

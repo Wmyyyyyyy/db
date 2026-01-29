@@ -5,6 +5,7 @@
     "brand-header": "/components/brand-header/brand-header",
     "search-bar": "/components/search-bar/search-bar",
     "tag-scroller": "/components/tag-scroller/tag-scroller",
+    "virtual-list": "/components/virtual-list/virtual-list",
     "blog-card": "/components/blog-card/blog-card",
     "question-card": "/components/question-card/question-card",
     "column-card": "/components/column-card/column-card",

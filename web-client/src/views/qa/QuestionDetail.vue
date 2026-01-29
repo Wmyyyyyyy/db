@@ -114,6 +114,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useHead } from '@vueuse/head'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { View, ChatDotRound, Star, StarFilled } from '@element-plus/icons-vue'
 import CommentList from '@/components/comment/CommentList.vue'
@@ -125,6 +126,7 @@ import { interactionApi } from '@/api/interaction'
 import { sanitizeHTML } from '@/utils/sanitize'
 import { useAuthStore } from '@/stores/auth'
 import { isSuccess, getData, getCreatedId } from '@/utils/response'
+import { generateQuestionSEO } from '@/utils/seo'
 import websocket from '@/utils/websocket'
 
 const route = useRoute()
@@ -134,6 +136,10 @@ const authStore = useAuthStore()
 // 数据
 const loading = ref(false)
 const question = ref(null)
+
+// 动态 SEO
+const seoData = computed(() => generateQuestionSEO(question.value))
+useHead(seoData)
 
 // 计算属性
 const isAuthor = computed(() => {

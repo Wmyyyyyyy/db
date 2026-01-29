@@ -13,11 +13,12 @@
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
         <div class="flex flex-col md:flex-row items-start md:items-center gap-6">
           <!-- 头像 -->
-          <img
-            :src="getUserAvatarUrl(userProfile)"
-            :alt="userProfile.username"
-            @error="(e) => handleImageError(e, userProfile.username?.charAt(0))"
-            class="w-24 h-24 rounded-full object-cover border-4 border-slate-100"
+          <UserAvatar
+            :user="userProfile"
+            size="2xl"
+            bordered
+            border-color="slate-100"
+            :clickable="false"
           />
 
           <!-- 用户信息 -->
@@ -186,15 +187,17 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { Calendar, Edit, View, ChatDotRound, Star, Loading } from '@element-plus/icons-vue'
 import { userApi } from '@/api/user'
 import { interactionApi } from '@/api/interaction'
 import { useAuthStore } from '@/stores/auth'
-import { getUserAvatarUrl, handleImageError } from '@/utils/image'
+import UserAvatar from '@/components/common/UserAvatar.vue'
 import DynamicCard from '@/components/dynamic/DynamicCard.vue'
 import { getUserDynamics } from '@/api/dynamic'
 import { isSuccess, getData } from '@/utils/response'
+import { generateUserSEO } from '@/utils/seo'
 import request from '@/utils/request'
 
 const route = useRoute()
@@ -212,6 +215,10 @@ const pageSize = ref(20)
 const totalBlogs = ref(0)
 const followLoading = ref(false)
 const isFollowing = ref(false)
+
+// 动态 SEO
+const seoData = computed(() => generateUserSEO(userProfile.value))
+useHead(seoData)
 
 // 动态相关状态
 const dynamics = ref([])

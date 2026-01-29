@@ -24,8 +24,16 @@ export function getImageUrl(imageUrl, defaultImage = null) {
     return imageUrl
   }
   
-  // 如果是相对路径，拼接后端地址
-  // 注意：后端返回的 /media/ 路径不需要加 /api/v1 前缀
+  // 确保路径以 / 开头
+  const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`
+  
+  // 开发环境：直接返回相对路径，让Vite代理处理
+  // 这样 /media/xxx 会被代理到 http://localhost:8000/media/xxx
+  if (import.meta.env.DEV) {
+    return path
+  }
+  
+  // 生产环境：拼接完整URL
   const baseURL = import.meta.env.VITE_API_BASE_URL
   
   if (!baseURL) {
@@ -35,9 +43,6 @@ export function getImageUrl(imageUrl, defaultImage = null) {
   
   // 移除 API base URL 中的 /api/v1 部分（如果存在）
   const serverURL = baseURL.replace(/\/api\/v1\/?$/, '')
-  
-  // 确保路径以 / 开头
-  const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`
   
   return `${serverURL}${path}`
 }

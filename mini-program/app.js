@@ -4,27 +4,36 @@ const { updateTabBarBadge } = require('./utils/notification')
 const { isLoggedIn } = require('./utils/auth')
 const { userSyncManager } = require('./utils/user-sync')
 const websocket = require('./utils/websocket')
+const { setupGlobalErrorHandler } = require('./utils/error-boundary')
 
 App({
   globalData: {
     userInfo: null,
     token: null,
     apiBaseUrl: config.apiBaseUrl,
-    imageBaseUrl: config.imageBaseUrl,  // 添加图片基础URL
-    isInitialized: false  // 添加初始化标志
+    imageBaseUrl: config.imageBaseUrl,
+    wsBaseUrl: config.wsBaseUrl,       // WebSocket 基础URL
+    env: config.env,                    // 当前环境标识
+    isInitialized: false
   },
-  
+
   onLaunch() {
     // 小程序启动时执行
     try {
       console.log('小程序启动')
-      
+
+      // 设置全局错误处理器（最优先）
+      setupGlobalErrorHandler()
+
       // 标记应用已初始化
       this.globalData.isInitialized = true
-      
+
+      // 挂载测试工具到全局（仅开发环境）
+      this.mountTestRunner()
+
       // 安全地初始化用户数据
       this.initializeUserData()
-      
+
       // 如果已登录，延迟启动用户服务
       if (isLoggedIn()) {
         this.initializeUserServices()
@@ -36,15 +45,15 @@ App({
       this.fallbackInitialization()
     }
   },
-  
+
   onShow() {
     // 小程序显示时执行
     console.log('小程序进入前台')
-    
+
     // 如果已登录，更新未读通知数
     if (isLoggedIn()) {
       this.updateNotificationBadge()
-      
+
       // 重新连接 WebSocket
       const token = wx.getStorageSync('token')
       if (token && !websocket.isConnected()) {
@@ -53,11 +62,11 @@ App({
       }
     }
   },
-  
+
   onHide() {
     // 小程序隐藏时执行
     console.log('小程序进入后台')
-    
+
     // 断开 WebSocket 连接以节省资源
     if (websocket.isConnected()) {
       console.log('断开 WebSocket 连接')
@@ -67,11 +76,38 @@ App({
 
   onError(error) {
     console.error('小程序全局错误:', error)
-    
+
     // 如果是 webapi_getwxaasyncsecinfo 错误，尝试重新初始化
     if (error.includes && error.includes('webapi_getwxaasyncsecinfo')) {
       console.log('检测到安全信息获取失败，尝试重新初始化...')
       this.retryInitialization()
+    }
+  },
+
+  /**
+   * 挂载测试工具到全局
+   */
+  mountTestRunner() {
+    try {
+      // 动态引入测试工具（避免启动时的引入问题）
+      const testRunnerModule = require('./utils/test-runner')
+      
+      // 将测试工具挂载到全局对象
+      this.testRunner = testRunnerModule
+      
+      // 同时挂载到 wx 对象，方便在控制台使用
+      if (typeof wx !== 'undefined') {
+        wx.testRunner = testRunnerModule
+      }
+
+      console.log('✅ 测试工具已挂载到全局')
+      console.log('💡 使用方法:')
+      console.log('   testRunner.runAll()      - 运行所有测试')
+      console.log('   testRunner.viewReport()  - 查看测试报告')
+      console.log('   testRunner.help()        - 显示帮助信息')
+    } catch (error) {
+      console.error('测试工具挂载失败:', error)
+      console.error('错误详情:', error.message)
     }
   },
 
@@ -82,12 +118,12 @@ App({
     try {
       const token = wx.getStorageSync('token')
       const userInfo = wx.getStorageSync('userInfo')
-      
+
       if (token) {
         this.globalData.token = token
         console.log('已加载token到globalData')
       }
-      
+
       if (userInfo) {
         this.globalData.userInfo = userInfo
         console.log('已加载用户信息到globalData')
@@ -107,7 +143,7 @@ App({
         // 初始化并启动用户同步
         userSyncManager.init()
         userSyncManager.startAutoSync()
-        
+
         // 更新未读通知数
         this.updateNotificationBadge()
       } catch (error) {
@@ -125,14 +161,14 @@ App({
       if (token) {
         console.log('初始化 WebSocket 连接')
         websocket.connect(token, 'notifications')
-        
+
         // 监听通知消息
         websocket.on('notification.new', (data) => {
           console.log('收到新通知:', data)
-          
+
           // 更新未读通知数
           this.updateNotificationBadge()
-          
+
           // 显示通知提示
           if (data.title) {
             wx.showToast({
@@ -142,11 +178,11 @@ App({
             })
           }
         })
-        
+
         // 监听未读数更新
         websocket.on('notification.count', (data) => {
           console.log('未读通知数更新:', data.unread_count)
-          
+
           // 更新 TabBar 徽标
           if (data.unread_count > 0) {
             wx.setTabBarBadge({

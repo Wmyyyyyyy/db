@@ -13,8 +13,10 @@
       <article class="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
         <!-- 封面图 -->
         <div v-if="blog.cover_image" class="aspect-[21/9] overflow-hidden">
-          <img
+          <OptimizedImage
             :src="blog.cover_image"
+            sizes="(max-width: 768px) 100vw, 1200px"
+            :lazy-load="false"
             :alt="blog.title"
             class="w-full h-full object-cover"
           />
@@ -163,16 +165,19 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
-import { View, ChatDotRound, Star, StarFilled, Collection, Loading, Share, ArrowRight } from '@element-plus/icons-vue'
+import { View, ChatDotRound, Star, StarFilled, Collection, Loading, ArrowRight } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import CommentList from '@/components/comment/CommentList.vue'
 import UserInfo from '@/components/common/UserInfo.vue'
 import ReportButton from '@/components/common/ReportButton.vue'
 import ShareButton from '@/components/common/ShareButton.vue'
+import OptimizedImage from '@/components/common/OptimizedImage.vue'
 import { blogApi } from '@/api/blog'
 import { interactionApi } from '@/api/interaction'
 import { sanitizeHtmlWithLinks } from '@/utils/sanitize'
+import { generateBlogSEO } from '@/utils/seo'
 import websocket from '@/utils/websocket'
 
 const router = useRouter()
@@ -187,6 +192,10 @@ const showRawHtml = ref(false)
 
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)
+
+// 动态设置 SEO
+const seoData = computed(() => generateBlogSEO(blog.value))
+useHead(seoData)
 
 // 清理后的HTML内容
 const sanitizedContent = computed(() => {
@@ -415,6 +424,7 @@ onUnmounted(() => {
   margin: 2em auto;
   display: block;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  /* 图片懒加载通过 HTML 属性实现，见 sanitizeHtmlWithLinks 函数 */
 }
 
 .prose :deep(code) {
