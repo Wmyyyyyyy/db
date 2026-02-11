@@ -149,14 +149,6 @@ class Report(models.Model):
                 from apps.blogs.models import BlogPost
                 blog = BlogPost.objects.get(id=self.content_id)
                 return blog.title
-            elif self.content_type == 'question':
-                from apps.qa.models import Question
-                question = Question.objects.get(id=self.content_id)
-                return question.title
-            elif self.content_type == 'answer':
-                from apps.qa.models import Answer
-                answer = Answer.objects.get(id=self.content_id)
-                return f'回答 #{self.content_id}'
             elif self.content_type == 'comment':
                 from apps.comments.models import Comment
                 comment = Comment.objects.get(id=self.content_id)
@@ -206,6 +198,78 @@ class Announcement(models.Model):
     
     class Meta:
         db_table = 'announcements'
+
+
+class Feedback(models.Model):
+    """反馈建议模型"""
+    
+    TYPE_CHOICES = [
+        ('suggestion', '功能建议'),
+        ('bug', '程序错误'),
+        ('complaint', '内容投诉'),
+        ('other', '其他'),
+    ]
+    
+    STATUS_CHOICES = [
+        ('pending', '待处理'),
+        ('reviewing', '处理中'),
+        ('resolved', '已处理'),
+        ('ignored', '已忽略'),
+    ]
+    
+    # 反馈人信息（可选，支持匿名反馈）
+    user = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='feedbacks',
+        verbose_name='反馈用户'
+    )
+    email = models.EmailField(blank=True, verbose_name='联系邮箱')
+    
+    # 反馈内容
+    type = models.CharField(
+        max_length=20,
+        choices=TYPE_CHOICES,
+        default='suggestion',
+        verbose_name='反馈类型'
+    )
+    content = models.TextField(verbose_name='详细内容')
+    
+    # 状态
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending',
+        db_index=True,
+        verbose_name='处理状态'
+    )
+    
+    # 处理信息
+    handler = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='handled_feedbacks',
+        verbose_name='处理人'
+    )
+    handle_note = models.TextField(blank=True, verbose_name='处理说明')
+    handled_at = models.DateTimeField(null=True, blank=True, verbose_name='处理时间')
+    
+    # 时间戳
+    created_at = models.DateTimeField(default=timezone.now, db_index=True, verbose_name='创建时间')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')
+    
+    class Meta:
+        db_table = 'feedbacks'
+        verbose_name = '反馈建议'
+        verbose_name_plural = '反馈建议'
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f'Feedback {self.id} - {self.get_type_display()}'
         verbose_name = '公告'
         verbose_name_plural = '公告'
         ordering = ['-created_at']

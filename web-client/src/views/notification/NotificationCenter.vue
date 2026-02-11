@@ -1,6 +1,6 @@
 <template>
   <div class="notification-center min-h-screen bg-background pt-16">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+    <div class="container-responsive py-8 md:py-10">
       <!-- 页面标题 -->
       <div class="flex justify-between items-center mb-8">
         <div>
@@ -8,25 +8,22 @@
           <p class="text-lg text-muted-foreground">及时了解最新动态</p>
         </div>
         <div class="flex gap-3">
-          <el-button
-            v-if="notifications.length > 0"
-            @click="handleMarkAllRead"
-          >
+          <el-button v-if="notifications.length > 0" @click="handleMarkAllRead">
             全部已读
           </el-button>
-          <el-button
-            v-if="notifications.length > 0"
-            type="danger"
-            plain
-            @click="handleClearAll"
-          >
+          <el-button v-if="notifications.length > 0"
+type="danger"
+plain
+@click="handleClearAll">
             清空通知
           </el-button>
         </div>
       </div>
 
       <!-- 筛选标签 -->
-      <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+      <div
+        class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
         <el-tabs v-model="activeTab" @tab-change="handleTabChange">
           <el-tab-pane label="全部" name="all" />
           <el-tab-pane label="未读" name="unread" />
@@ -45,7 +42,7 @@
           class="notification-card bg-card rounded-xl shadow-sm border transition-all duration-300 ease-in-out cursor-pointer hover:shadow-lg"
           :class="{
             'border-primary bg-primary/5': notification.status === 'unread',
-            'border-border hover:border-primary/30': notification.status === 'read'
+            'border-border hover:border-primary/30': notification.status === 'read',
           }"
           @click="handleNotificationClick(notification)"
         >
@@ -60,7 +57,10 @@
               >
                 {{ notification.sender.username[0] }}
               </el-avatar>
-              <el-avatar v-else :size="48" :icon="Bell" class="ring-2 ring-border" />
+              <el-avatar v-else
+:size="48"
+:icon="Bell"
+class="ring-2 ring-border" />
             </div>
 
             <!-- 内容 -->
@@ -70,12 +70,18 @@
                   <h3 class="text-base font-medium text-foreground mb-1">
                     {{ notification.title }}
                   </h3>
-                  <p v-if="notification.content" class="text-sm text-muted-foreground mb-2 line-clamp-2">
+                  <p
+                    v-if="notification.content"
+                    class="text-sm text-muted-foreground mb-2 line-clamp-2"
+                  >
                     {{ notification.content }}
                   </p>
                   <div class="flex items-center gap-3 text-xs text-muted-foreground">
                     <span>{{ formatTime(notification.created_at) }}</span>
-                    <span v-if="notification.status === 'unread'" class="inline-flex items-center px-2 py-0.5 bg-primary text-primary-foreground rounded-full font-medium">
+                    <span
+                      v-if="notification.status === 'unread'"
+                      class="inline-flex items-center px-2 py-0.5 bg-primary text-primary-foreground rounded-full font-medium"
+                    >
                       未读
                     </span>
                   </div>
@@ -108,7 +114,10 @@
         </div>
 
         <!-- 空状态 -->
-        <div v-if="notifications.length === 0 && !loading" class="bg-card rounded-xl shadow-sm border border-border p-12">
+        <div
+          v-if="notifications.length === 0 && !loading"
+          class="bg-card rounded-xl shadow-sm border border-border p-12"
+        >
           <el-empty description="暂无通知" />
         </div>
 
@@ -137,18 +146,20 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bell, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
 import {
   getNotifications,
   markAsRead,
   markAllAsRead,
   deleteNotification,
-  clearAllNotifications
+  clearAllNotifications,
 } from '@/api/notification'
-import { isSuccess, getData, getErrorMessage, getPaginatedData } from '@/utils/response'
+import { isSuccess, getErrorMessage, getPaginatedData } from '@/utils/response'
 import { formatDistanceToNow } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 
 const router = useRouter()
+const authStore = useAuthStore()
 
 const activeTab = ref('all')
 const notifications = ref([])
@@ -160,20 +171,20 @@ const total = ref(0)
 // 加载通知列表
 const loadNotifications = async () => {
   loading.value = true
-  
+
   try {
     const params = {
       page: currentPage.value,
-      page_size: pageSize.value
+      page_size: pageSize.value,
     }
-    
+
     // 添加筛选条件
     if (activeTab.value === 'unread') {
       params.status = 'unread'
     } else if (activeTab.value !== 'all') {
       params.type = activeTab.value
     }
-    
+
     const response = await getNotifications(params)
     if (isSuccess(response)) {
       const data = getPaginatedData(response)
@@ -183,7 +194,10 @@ const loadNotifications = async () => {
       ElMessage.error(getErrorMessage(response))
     }
   } catch (error) {
-    console.error('加载通知失败:', error)
+    // 请求被中止时不输出错误日志（如页面跳转时）
+    if (!error.message?.includes('ERR_ABORTED')) {
+      console.error('加载通知失败:', error)
+    }
   } finally {
     loading.value = false
   }
@@ -202,7 +216,7 @@ const handlePageChange = () => {
 }
 
 // 点击通知
-const handleNotificationClick = async (notification) => {
+const handleNotificationClick = async notification => {
   // 标记为已读
   if (notification.status === 'unread') {
     await handleMarkRead(notification)
@@ -218,7 +232,7 @@ const handleNotificationClick = async (notification) => {
 }
 
 // 标记为已读
-const handleMarkRead = async (notification) => {
+const handleMarkRead = async notification => {
   try {
     const response = await markAsRead(notification.id)
     if (isSuccess(response)) {
@@ -247,12 +261,12 @@ const handleMarkAllRead = async () => {
 }
 
 // 删除通知
-const handleDelete = async (notificationId) => {
+const handleDelete = async notificationId => {
   try {
     await ElMessageBox.confirm('确定要删除这条通知吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning',
     })
 
     const response = await deleteNotification(notificationId)
@@ -276,7 +290,7 @@ const handleClearAll = async () => {
     await ElMessageBox.confirm('确定要清空所有通知吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning',
     })
 
     const response = await clearAllNotifications()
@@ -295,7 +309,7 @@ const handleClearAll = async () => {
 }
 
 // 格式化时间
-const formatTime = (time) => {
+const formatTime = time => {
   try {
     return formatDistanceToNow(new Date(time), { addSuffix: true, locale: zhCN })
   } catch (error) {
@@ -304,20 +318,25 @@ const formatTime = (time) => {
 }
 
 onMounted(() => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
   loadNotifications()
 })
 </script>
 
 <style scoped>
-/* 响应式调整 */
-@media (max-width: 768px) {
-  .notification-card .flex {
-    flex-direction: column;
+  /* 响应式调整 */
+  @media (max-width: 768px) {
+    .notification-card .flex {
+      flex-direction: column;
+    }
+
+    .notification-card .notification-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
   }
-  
-  .notification-card .notification-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-}
 </style>

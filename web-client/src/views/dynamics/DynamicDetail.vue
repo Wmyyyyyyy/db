@@ -2,7 +2,10 @@
   <div class="dynamic-detail-page min-h-screen bg-background pt-20">
     <div v-loading="loading" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- 动态内容 -->
-      <div v-if="dynamic" class="bg-card rounded-xl shadow-sm border border-border p-8 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+      <div
+        v-if="dynamic"
+        class="bg-card rounded-xl shadow-sm border border-border p-8 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
         <!-- 返回按钮 -->
         <div class="mb-4">
           <el-button @click="goBack" text>
@@ -12,9 +15,11 @@
         </div>
 
         <!-- 用户信息 -->
-        <div class="flex items-center gap-6 text-sm text-muted-foreground mb-6 pb-6 border-b border-border">
-          <UserInfo 
-            :user="dynamic.user" 
+        <div
+          class="flex items-center gap-6 text-sm text-muted-foreground mb-6 pb-6 border-b border-border"
+        >
+          <UserInfo
+            :user="dynamic.user"
             avatar-size="md"
             name-size="base"
             name-class="text-card-foreground font-medium"
@@ -25,30 +30,28 @@
 
         <!-- 动态内容 -->
         <div class="prose prose-slate max-w-none mb-6">
-          <p class="text-lg text-foreground leading-relaxed whitespace-pre-wrap">{{ dynamic.content }}</p>
+          <p class="text-lg text-foreground leading-relaxed whitespace-pre-wrap">
+            {{ dynamic.content }}
+          </p>
         </div>
 
         <!-- 动态图片 -->
         <div v-if="dynamicImages.length > 0" class="mb-6">
-          <div 
+          <div
             class="grid gap-2"
             :class="{
               'grid-cols-1 max-w-md': dynamicImages.length === 1,
               'grid-cols-2 max-w-lg': dynamicImages.length === 2,
-              'grid-cols-3 max-w-xl': dynamicImages.length >= 3
+              'grid-cols-3 max-w-xl': dynamicImages.length >= 3,
             }"
           >
-            <div 
-              v-for="(image, index) in dynamicImages" 
+            <div
+              v-for="(image, index) in dynamicImages"
               :key="index"
               class="relative aspect-square overflow-hidden rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
               @click="handleImagePreview(index)"
             >
-              <img 
-                :src="image" 
-                :alt="`图片${index + 1}`"
-                class="w-full h-full object-cover"
-              />
+              <img :src="image" :alt="`图片${index + 1}`" class="w-full h-full object-cover" />
             </div>
           </div>
         </div>
@@ -67,7 +70,7 @@
                 ({{ dynamic.like_count }})
               </span>
             </el-button>
-            
+
             <el-button
               v-if="isAuthor"
               type="danger"
@@ -77,7 +80,7 @@
             >
               删除
             </el-button>
-            
+
             <!-- 举报按钮 -->
             <ReportButton
               v-if="dynamic"
@@ -86,32 +89,34 @@
               :author-id="dynamic.user?.id"
             />
           </div>
-          
+
           <!-- 分享按钮 -->
-          <ShareButton
-            v-if="dynamic"
-            :content-type="'dynamic'"
-            :content-id="dynamic.id"
-          />
+          <ShareButton v-if="dynamic" :content-type="'dynamic'" :content-id="dynamic.id" />
         </div>
       </div>
 
       <!-- 评论区 -->
-      <div v-if="dynamic" class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+      <div
+        v-if="dynamic"
+        class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
         <DynamicCommentList
           :dynamic-id="dynamic.id"
           @comment-added="handleCommentAdded"
           @comment-deleted="handleCommentDeleted"
         />
       </div>
-      
+
       <!-- 加载中 -->
       <div v-if="loading" class="bg-card rounded-xl shadow-sm border border-border p-8">
         <el-skeleton :rows="10" animated />
       </div>
-      
+
       <!-- 未找到 -->
-      <div v-if="!loading && !dynamic" class="bg-card rounded-xl shadow-sm border border-border p-16 text-center">
+      <div
+        v-if="!loading && !dynamic"
+        class="bg-card rounded-xl shadow-sm border border-border p-16 text-center"
+      >
         <el-empty description="动态不存在或已被删除">
           <el-button type="primary" @click="router.push('/dynamics')">返回动态广场</el-button>
         </el-empty>
@@ -227,7 +232,7 @@ const handleDeleteDynamic = async () => {
     await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning',
     })
 
     const response = await deleteDynamic(dynamic.value.id)
@@ -247,7 +252,7 @@ const handleDeleteDynamic = async () => {
 const showImageViewer = ref(false)
 const currentImageIndex = ref(0)
 
-const handleImagePreview = (index) => {
+const handleImagePreview = index => {
   currentImageIndex.value = index
   showImageViewer.value = true
 }
@@ -260,17 +265,17 @@ const goBack = () => {
   router.back()
 }
 
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   const now = new Date()
   const diff = now - date
-  
+
   if (diff < 60000) return '刚刚'
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
   if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
-  
+
   return date.toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: 'long',
@@ -282,30 +287,30 @@ const formatDate = (dateString) => {
 </script>
 
 <style scoped>
-/* Prose样式 */
-.prose {
-  color: var(--foreground);
-  line-height: 1.8;
-}
+  /* Prose样式 */
+  .prose {
+    color: var(--foreground);
+    line-height: 1.8;
+  }
 
-.prose :deep(p) {
-  margin-bottom: 1em;
-}
+  .prose :deep(p) {
+    margin-bottom: 1em;
+  }
 
-.prose :deep(a) {
-  color: var(--primary);
-  text-decoration: none;
-  transition: opacity 0.3s ease-in-out;
-}
+  .prose :deep(a) {
+    color: var(--primary);
+    text-decoration: none;
+    transition: opacity 0.3s ease-in-out;
+  }
 
-.prose :deep(a:hover) {
-  opacity: 0.8;
-  text-decoration: underline;
-}
+  .prose :deep(a:hover) {
+    opacity: 0.8;
+    text-decoration: underline;
+  }
 
-.prose :deep(img) {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius-md);
-}
+  .prose :deep(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
 </style>

@@ -52,13 +52,7 @@
             >
               关注
             </el-button>
-            <el-button
-              v-else
-              @click="handleUnfollow"
-              :loading="followLoading"
-            >
-              已关注
-            </el-button>
+            <el-button v-else @click="handleUnfollow" :loading="followLoading"> 已关注 </el-button>
           </div>
 
           <!-- 编辑按钮（如果是当前用户） -->
@@ -236,7 +230,7 @@ const isCurrentUser = computed(() => {
 })
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN', {
@@ -251,10 +245,10 @@ const loadUserProfile = async () => {
   try {
     loading.value = true
     console.log('[Profile] 开始加载用户信息, userId:', userId.value)
-    
+
     const response = await userApi.getUserProfile(userId.value)
     console.log('[Profile] 用户信息响应:', response)
-    
+
     userProfile.value = response.data
     // 从后端响应中获取关注状态
     isFollowing.value = response.data.is_following || false
@@ -289,7 +283,7 @@ const loadUserBlogs = async () => {
 }
 
 // 处理分页
-const handlePageChange = (page) => {
+const handlePageChange = page => {
   currentPage.value = page
   loadUserBlogs()
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -326,13 +320,13 @@ const handleUnfollow = async () => {
     // 需要先获取follow_id，然后调用取消关注接口
     // 由于后端返回的关注数据中包含follow_id，我们需要在关注时保存它
     // 或者使用users应用的关注接口，它会自动处理关注/取消关注
-    
+
     // 使用users应用的关注接口（POST同一个接口会自动切换关注/取消关注）
     const response = await request({
       url: `/users/${userId.value}/follow/`,
       method: 'post',
     })
-    
+
     isFollowing.value = false
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count--
@@ -352,7 +346,7 @@ const goToSettings = () => {
 }
 
 // 跳转到博客详情
-const goToBlog = (blogId) => {
+const goToBlog = blogId => {
   router.push({ name: 'BlogDetail', params: { id: blogId } })
 }
 
@@ -368,18 +362,18 @@ const loadUserDynamics = async (isLoadMore = false) => {
   try {
     const response = await getUserDynamics(userId.value, {
       page: dynamicsPage.value,
-      page_size: dynamicsPageSize.value
+      page_size: dynamicsPageSize.value,
     })
 
     if (isSuccess(response)) {
       const data = getData(response)
-      
+
       if (isLoadMore) {
         dynamics.value.push(...data.items)
       } else {
         dynamics.value = data.items
       }
-      
+
       totalDynamics.value = data.total
       hasMoreDynamics.value = dynamics.value.length < data.total
     }
@@ -398,23 +392,31 @@ const loadMoreDynamics = () => {
 }
 
 // 处理动态删除
-const handleDynamicDelete = (dynamicId) => {
+const handleDynamicDelete = dynamicId => {
   dynamics.value = dynamics.value.filter(d => d.id !== dynamicId)
   totalDynamics.value--
 }
 
 // 显示粉丝列表
 const showFollowers = () => {
-  router.push({ name: 'UserFollowing', params: { id: userId.value }, query: { tab: 'followers' } })
+  router.push({
+    name: 'UserFollowing',
+    params: { id: userId.value },
+    query: { tab: 'followers' },
+  })
 }
 
 // 显示关注列表
 const showFollowing = () => {
-  router.push({ name: 'UserFollowing', params: { id: userId.value }, query: { tab: 'following' } })
+  router.push({
+    name: 'UserFollowing',
+    params: { id: userId.value },
+    query: { tab: 'following' },
+  })
 }
 
 // 监听标签页切换
-watch(activeTab, (newTab) => {
+watch(activeTab, newTab => {
   if (newTab === 'blogs' && blogs.value.length === 0) {
     loadUserBlogs()
   } else if (newTab === 'dynamics' && dynamics.value.length === 0) {
@@ -428,28 +430,28 @@ onMounted(async () => {
   if (!authStore.user && authStore.token) {
     await authStore.fetchCurrentUser()
   }
-  
+
   loadUserProfile()
   loadUserBlogs()
 })
 </script>
 
 <style scoped>
-.profile-tabs :deep(.el-tabs__nav-wrap::after) {
-  display: none;
-}
+  .profile-tabs :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
 
-.profile-tabs :deep(.el-tabs__item) {
-  font-size: 16px;
-  font-weight: 500;
-  color: #64748b;
-}
+  .profile-tabs :deep(.el-tabs__item) {
+    font-size: 16px;
+    font-weight: 500;
+    color: #64748b;
+  }
 
-.profile-tabs :deep(.el-tabs__item.is-active) {
-  color: #3b82f6;
-}
+  .profile-tabs :deep(.el-tabs__item.is-active) {
+    color: #3b82f6;
+  }
 
-.profile-tabs :deep(.el-tabs__active-bar) {
-  background-color: #3b82f6;
-}
+  .profile-tabs :deep(.el-tabs__active-bar) {
+    background-color: #3b82f6;
+  }
 </style>

@@ -16,7 +16,7 @@ export default {
    */
   getBlogList(params) {
     return request({
-      url: '/admin/blogs',
+      url: '/admin/blogs/',
       method: 'get',
       params,
     })
@@ -29,7 +29,7 @@ export default {
    */
   deleteBlog(blogId) {
     return request({
-      url: `/admin/blogs/${blogId}`,
+      url: `/admin/blogs/${blogId}/`,
       method: 'delete',
     })
   },
@@ -41,7 +41,7 @@ export default {
    */
   restoreBlog(blogId) {
     return request({
-      url: `/admin/blogs/${blogId}/restore`,
+      url: `/admin/blogs/${blogId}/restore/`,
       method: 'post',
     })
   },
@@ -54,7 +54,7 @@ export default {
    */
   getQuestionList(params) {
     return request({
-      url: '/admin/questions',
+      url: '/admin/questions/',
       method: 'get',
       params,
     })
@@ -67,7 +67,7 @@ export default {
    */
   deleteQuestion(questionId) {
     return request({
-      url: `/admin/questions/${questionId}`,
+      url: `/admin/questions/${questionId}/`,
       method: 'delete',
     })
   },
@@ -80,7 +80,7 @@ export default {
    */
   getCommentList(params) {
     return request({
-      url: '/admin/comments',
+      url: '/admin/comments/',
       method: 'get',
       params,
     })
@@ -93,7 +93,7 @@ export default {
    */
   deleteComment(commentId) {
     return request({
-      url: `/admin/comments/${commentId}`,
+      url: `/admin/comments/${commentId}/`,
       method: 'delete',
     })
   },

@@ -7,7 +7,7 @@ export const commentApi = {
   /**
    * 获取评论列表
    * @param {Object} params - 查询参数
-   * @param {string} params.content_type - 内容类型 (blog/question/answer)
+   * @param {string} params.content_type - 内容类型 (blog)
    * @param {number} params.content_id - 内容ID
    */
   getComments(params) {

@@ -10,7 +10,7 @@ export const reportApi = {
    */
   createReport(data) {
     return request({
-      url: '/reports/',
+      url: 'reports/',
       method: 'post',
       data,
     })
@@ -22,7 +22,7 @@ export const reportApi = {
    */
   getMyReports(params) {
     return request({
-      url: '/reports/my-reports/',
+      url: 'reports/my-reports/',
       method: 'get',
       params,
     })
@@ -34,7 +34,7 @@ export const reportApi = {
    */
   checkReport(params) {
     return request({
-      url: '/reports/check/',
+      url: 'reports/check/',
       method: 'get',
       params,
     })
@@ -48,7 +48,7 @@ export const reportApi = {
    */
   getReports(params) {
     return request({
-      url: '/reports/admin/',
+      url: 'reports/admin/',
       method: 'get',
       params,
     })
@@ -60,7 +60,7 @@ export const reportApi = {
    */
   getReportDetail(reportId) {
     return request({
-      url: `/reports/admin/${reportId}/`,
+      url: `reports/admin/${reportId}/`,
       method: 'get',
     })
   },
@@ -72,7 +72,7 @@ export const reportApi = {
    */
   handleReport(reportId, data) {
     return request({
-      url: `/reports/admin/${reportId}/handle/`,
+      url: `reports/admin/${reportId}/handle/`,
       method: 'post',
       data,
     })
@@ -83,7 +83,7 @@ export const reportApi = {
    */
   getReportStats() {
     return request({
-      url: '/reports/admin/stats/',
+      url: 'reports/admin/stats/',
       method: 'get',
     })
   },

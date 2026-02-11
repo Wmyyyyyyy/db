@@ -14,7 +14,7 @@ export default {
    */
   getOverview() {
     return request({
-      url: '/admin/statistics/overview',
+      url: '/admin/statistics/overview/',
       method: 'get',
     })
   },
@@ -27,7 +27,7 @@ export default {
    */
   getUserGrowth(params) {
     return request({
-      url: '/admin/statistics/user-growth',
+      url: '/admin/statistics/user-growth/',
       method: 'get',
       params,
     })
@@ -41,7 +41,7 @@ export default {
    */
   getContentGrowth(params) {
     return request({
-      url: '/admin/statistics/content-growth',
+      url: '/admin/statistics/content-growth/',
       method: 'get',
       params,
     })
@@ -55,7 +55,7 @@ export default {
    */
   getActiveUsers(params) {
     return request({
-      url: '/admin/statistics/active-users',
+      url: '/admin/statistics/active-users/',
       method: 'get',
       params,
     })
@@ -70,7 +70,7 @@ export default {
    */
   getHotContent(params) {
     return request({
-      url: '/admin/statistics/hot-content',
+      url: '/admin/statistics/hot-content/',
       method: 'get',
       params,
     })

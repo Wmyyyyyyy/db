@@ -2,11 +2,9 @@
   <button
     :class="[
       'interaction-button flex items-center gap-1 transition-all duration-300',
-      isActive 
-        ? activeClass 
-        : inactiveClass,
-      { 'animating': isAnimating },
-      customClass
+      isActive ? activeClass : inactiveClass,
+      { animating: isAnimating },
+      customClass,
     ]"
     :disabled="disabled || loading"
     @click="handleClick"
@@ -22,15 +20,15 @@
 
 <script setup>
 import { computed } from 'vue'
-import { 
-  Promotion, 
-  Collection, 
+import {
+  Promotion,
+  Collection,
   CollectionTag,
-  Delete, 
+  Delete,
   Warning,
   Share,
   ChatDotRound,
-  View
+  View,
 } from '@element-plus/icons-vue'
 
 const props = defineProps({
@@ -38,7 +36,8 @@ const props = defineProps({
   type: {
     type: String,
     required: true,
-    validator: (value) => ['like', 'collect', 'comment', 'share', 'view', 'delete', 'report'].includes(value),
+    validator: value =>
+      ['like', 'collect', 'comment', 'share', 'view', 'delete', 'report'].includes(value),
   },
   // 是否激活状态
   isActive: {
@@ -180,37 +179,37 @@ const handleClick = () => {
 </script>
 
 <style scoped>
-.interaction-button {
-  position: relative;
-  cursor: pointer;
-}
-
-.interaction-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.interaction-button.animating {
-  animation: interactionScale 0.3s ease-in-out;
-}
-
-@keyframes interactionScale {
-  0% {
-    transform: scale(1);
+  .interaction-button {
+    position: relative;
+    cursor: pointer;
   }
-  50% {
-    transform: scale(1.2);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
 
-.interaction-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
+  .interaction-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
 
-.interaction-button:active:not(:disabled) {
-  transform: translateY(0) scale(0.95);
-}
+  .interaction-button.animating {
+    animation: interactionScale 0.3s ease-in-out;
+  }
+
+  @keyframes interactionScale {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.2);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .interaction-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .interaction-button:active:not(:disabled) {
+    transform: translateY(0) scale(0.95);
+  }
 </style>

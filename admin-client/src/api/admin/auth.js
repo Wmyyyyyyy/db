@@ -33,4 +33,27 @@ export default {
       method: 'post',
     })
   },
+
+  /**
+   * Refresh admin token
+   * @returns {Promise} Response with new token
+   */
+  refreshToken() {
+    return request({
+      url: 'admin/auth/refresh/',
+      method: 'post',
+    })
+  },
+
+  /**
+   * Get current admin profile
+   * 用于 Cookie 模式下恢复会话
+   * @returns {Promise} Response with user info
+   */
+  getProfile() {
+    return request({
+      url: 'users/me/',
+      method: 'get',
+    })
+  },
 }

@@ -38,7 +38,6 @@
             <span>内容管理</span>
           </template>
           <el-menu-item index="/content/blogs">博客管理</el-menu-item>
-          <el-menu-item index="/content/questions">问题管理</el-menu-item>
           <el-menu-item index="/content/comments">评论管理</el-menu-item>
         </el-sub-menu>
         
@@ -86,6 +85,12 @@
         <el-menu-item index="/notifications">
           <el-icon><ChatDotRound /></el-icon>
           <template #title>通知中心</template>
+        </el-menu-item>
+
+        <!-- System Monitoring -->
+        <el-menu-item index="/monitoring">
+          <el-icon><Monitor /></el-icon>
+          <template #title>系统监控</template>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -153,9 +158,12 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAdminStore } from '@/stores/admin'
+import { useAppStore } from '@/stores/app'
+import adminAuthAPI from '@/api/admin/auth'
+import websocket from '@/utils/websocket'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import {
   House,
@@ -179,11 +187,12 @@ import {
 const router = useRouter()
 const route = useRoute()
 const adminStore = useAdminStore()
+const appStore = useAppStore()
 
-// Sidebar collapse state
-const isCollapse = ref(false)
+// 侧边栏折叠状态
+const isCollapse = computed(() => appStore.sidebarCollapse)
 
-// Admin user info
+// 管理员信息
 const adminUser = computed(() => adminStore.adminUser)
 
 // Active menu item
@@ -191,6 +200,13 @@ const activeMenu = computed(() => {
   const { path } = route
   return path
 })
+
+// 初始化时获取用户信息 (针对 Cookie 模式或刷新页面)
+if (adminStore.authMode === 'cookie' && !adminStore.isAuthenticated) {
+  adminStore.fetchAdminUser().catch(() => {
+    // 错误处理由 store/router 处理，此处静默
+  })
+}
 
 // Breadcrumbs
 const breadcrumbs = computed(() => {
@@ -211,16 +227,34 @@ const breadcrumbs = computed(() => {
   return breadcrumbList
 })
 
-// Toggle sidebar collapse
+// 初始化 WebSocket 连接
+const initWebSocket = () => {
+  const token = adminStore.token
+  // 在 cookie 模式下，即便 token 为空也可以连接（后端从 cookie 中获取身份）
+  if (token || adminStore.authMode === 'cookie') {
+    websocket.connect(token, 'notifications')
+    
+    // 监听全局通知
+    websocket.on('system.notification', (data) => {
+      ElMessage({
+        message: data.message,
+        type: data.type || 'info',
+        duration: 5000
+      })
+    })
+  }
+}
+
+// 切换侧边栏折叠状态
 const toggleCollapse = () => {
-  isCollapse.value = !isCollapse.value
+  appStore.toggleSidebar()
 }
 
 // Handle dropdown commands
 const handleCommand = (command) => {
   switch (command) {
     case 'profile':
-      ElMessage.info('个人信息功能待实现')
+      router.push('/profile')
       break
     case 'sessions':
       router.push('/users/sessions')
@@ -238,15 +272,32 @@ const handleLogout = () => {
     cancelButtonText: '取消',
     type: 'warning',
   })
-    .then(() => {
-      adminStore.logout()
-      router.push('/login')
-      ElMessage.success('已退出登录')
+    .then(async () => {
+      try {
+        // 【安全加固 P4】在 cookie 模式下，必须调用后端退出接口以清除 HttpOnly Cookie
+        await adminAuthAPI.logout()
+      } catch (error) {
+        console.error('退出登录失败:', error)
+      } finally {
+        // 无论后端清除是否成功，前端状态都要清空并跳转
+        adminStore.logout()
+        websocket.disconnect() // 退出时断开 WebSocket
+        router.push('/login')
+        ElMessage.success('已退出登录')
+      }
     })
     .catch(() => {
       // User cancelled
     })
 }
+
+onMounted(() => {
+  initWebSocket()
+})
+
+onUnmounted(() => {
+  websocket.disconnect()
+})
 </script>
 
 <style scoped>

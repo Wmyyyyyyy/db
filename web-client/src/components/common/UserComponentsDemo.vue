@@ -1,15 +1,11 @@
 <template>
   <div class="max-w-4xl mx-auto p-8 space-y-12">
-    <h1 class="text-3xl font-bold font-serif text-slate-800 mb-8">
-      用户信息组件示例
-    </h1>
+    <h1 class="text-3xl font-bold font-serif text-slate-800 mb-8">用户信息组件示例</h1>
 
     <!-- UserAvatar 示例 -->
     <section class="space-y-4">
-      <h2 class="text-2xl font-semibold font-serif text-slate-700">
-        UserAvatar - 用户头像
-      </h2>
-      
+      <h2 class="text-2xl font-semibold font-serif text-slate-700">UserAvatar - 用户头像</h2>
+
       <div class="bg-white p-6 rounded-xl shadow-sm space-y-6">
         <!-- 不同尺寸 -->
         <div>
@@ -47,31 +43,33 @@
           <h3 class="text-lg font-medium mb-3">带边框</h3>
           <div class="flex items-center gap-4">
             <UserAvatar :user="demoUser" size="lg" bordered />
-            <UserAvatar :user="demoUser" size="lg" bordered border-color="blue-200" />
-            <UserAvatar :user="demoUser" size="lg" bordered border-color="green-200" />
+            <UserAvatar :user="demoUser"
+size="lg"
+bordered
+border-color="blue-200" />
+            <UserAvatar :user="demoUser"
+size="lg"
+bordered
+border-color="green-200" />
           </div>
         </div>
 
         <!-- 可点击 -->
         <div>
           <h3 class="text-lg font-medium mb-3">可点击（hover效果）</h3>
-          <UserAvatar 
-            :user="demoUser" 
-            size="lg" 
-            clickable 
-            bordered
-            @click="handleAvatarClick"
-          />
+          <UserAvatar :user="demoUser"
+size="lg"
+clickable
+bordered
+@click="handleAvatarClick" />
         </div>
       </div>
     </section>
 
     <!-- UserName 示例 -->
     <section class="space-y-4">
-      <h2 class="text-2xl font-semibold font-serif text-slate-700">
-        UserName - 用户名
-      </h2>
-      
+      <h2 class="text-2xl font-semibold font-serif text-slate-700">UserName - 用户名</h2>
+
       <div class="bg-white p-6 rounded-xl shadow-sm space-y-6">
         <!-- 不同显示类型 -->
         <div>
@@ -132,21 +130,15 @@
         <!-- 可点击 -->
         <div>
           <h3 class="text-lg font-medium mb-3">可点击</h3>
-          <UserName 
-            :user="demoUser" 
-            clickable 
-            @click="handleNameClick"
-          />
+          <UserName :user="demoUser" clickable @click="handleNameClick" />
         </div>
       </div>
     </section>
 
     <!-- UserInfo 示例 -->
     <section class="space-y-4">
-      <h2 class="text-2xl font-semibold font-serif text-slate-700">
-        UserInfo - 用户信息组合
-      </h2>
-      
+      <h2 class="text-2xl font-semibold font-serif text-slate-700">UserInfo - 用户信息组合</h2>
+
       <div class="bg-white p-6 rounded-xl shadow-sm space-y-8">
         <!-- 基础用法 -->
         <div>
@@ -163,12 +155,10 @@
         <!-- 大尺寸 -->
         <div>
           <h3 class="text-lg font-medium mb-3">大尺寸头像 + 粗体名称</h3>
-          <UserInfo 
-            :user="demoUser" 
-            avatar-size="xl"
-            name-size="lg"
-            name-weight="bold"
-          />
+          <UserInfo :user="demoUser"
+avatar-size="xl"
+name-size="lg"
+name-weight="bold" />
         </div>
 
         <!-- 带额外信息 -->
@@ -190,7 +180,9 @@
           <h3 class="text-lg font-medium mb-3">带操作按钮</h3>
           <UserInfo :user="demoUser">
             <template #actions>
-              <button class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+              <button
+                class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              >
                 关注
               </button>
             </template>
@@ -200,28 +192,22 @@
         <!-- 可点击 -->
         <div>
           <h3 class="text-lg font-medium mb-3">可点击（整体）</h3>
-          <UserInfo 
-            :user="demoUser" 
-            clickable
-            @click="handleUserClick"
-          />
+          <UserInfo :user="demoUser" clickable @click="handleUserClick" />
         </div>
       </div>
     </section>
 
     <!-- 实际应用场景 -->
     <section class="space-y-4">
-      <h2 class="text-2xl font-semibold font-serif text-slate-700">
-        实际应用场景
-      </h2>
-      
+      <h2 class="text-2xl font-semibold font-serif text-slate-700">实际应用场景</h2>
+
       <div class="space-y-6">
         <!-- 博客卡片中的作者 -->
         <div class="bg-white p-6 rounded-xl shadow-sm">
           <h3 class="text-lg font-medium mb-4">博客卡片中的作者信息</h3>
           <div class="border-t pt-4">
-            <UserInfo 
-              :user="demoUser" 
+            <UserInfo
+              :user="demoUser"
               avatar-size="sm"
               name-size="sm"
               name-weight="medium"
@@ -279,20 +265,38 @@ const demoUser = ref({
   username: 'zhangsan',
   nickname: '张三',
   avatar_url: '/default-avatar.png',
-  bio: '热爱传统文化的创作者'
+  bio: '热爱传统文化的创作者',
 })
 
 const longNameUser = ref({
   id: 2,
   username: 'verylongusernamethatshouldbetruncat',
   nickname: '这是一个非常非常长的昵称需要被截断',
-  avatar_url: '/default-avatar.png'
+  avatar_url: '/default-avatar.png',
 })
 
 const activeAuthors = ref([
-  { id: 1, username: 'author1', nickname: '作者一', avatar_url: '/default-avatar.png', blog_count: 25 },
-  { id: 2, username: 'author2', nickname: '作者二', avatar_url: '/default-avatar.png', blog_count: 18 },
-  { id: 3, username: 'author3', nickname: '作者三', avatar_url: '/default-avatar.png', blog_count: 32 }
+  {
+    id: 1,
+    username: 'author1',
+    nickname: '作者一',
+    avatar_url: '/default-avatar.png',
+    blog_count: 25,
+  },
+  {
+    id: 2,
+    username: 'author2',
+    nickname: '作者二',
+    avatar_url: '/default-avatar.png',
+    blog_count: 18,
+  },
+  {
+    id: 3,
+    username: 'author3',
+    nickname: '作者三',
+    avatar_url: '/default-avatar.png',
+    blog_count: 32,
+  },
 ])
 
 // 事件处理
@@ -304,7 +308,7 @@ const handleNameClick = () => {
   alert('用户名被点击了！')
 }
 
-const handleUserClick = (user) => {
+const handleUserClick = user => {
   alert(`用户信息被点击了：${user.username}`)
 }
 </script>

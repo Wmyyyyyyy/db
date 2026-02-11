@@ -50,11 +50,10 @@ Component({
         return
       }
 
-      // 格式化博客数据
-      const formattedBlog = formatBlog(blog)
-      
+      // 数据已经在首页格式化过了，直接使用
+      // 不再重复调用formatBlog，避免数据丢失
       this.setData({
-        formattedBlog
+        formattedBlog: blog
       })
     },
 
@@ -124,6 +123,27 @@ Component({
       this.triggerEvent('share', {
         blogId: id,
         shareConfig,
+        blog: this.data.formattedBlog
+      })
+    },
+
+    /**
+     * 收藏事件
+     */
+    onCollect(e) {
+      const { isCollected, count } = e.detail
+      
+      // 更新本地数据
+      this.setData({
+        'formattedBlog.is_collected': isCollected,
+        'formattedBlog.collect_count': count
+      })
+      
+      // 触发父组件事件
+      this.triggerEvent('collect', {
+        blogId: this.data.formattedBlog.id,
+        isCollected,
+        count,
         blog: this.data.formattedBlog
       })
     }

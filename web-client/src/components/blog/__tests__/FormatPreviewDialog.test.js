@@ -6,35 +6,35 @@ import { ElDialog, ElButton, ElSelect, ElCheckbox, ElTag } from 'element-plus'
 // Mock dependencies
 vi.mock('marked', () => ({
   marked: {
-    parse: vi.fn((content) => `<p>${content}</p>`)
-  }
+    parse: vi.fn(content => `<p>${content}</p>`),
+  },
 }))
 
 vi.mock('dompurify', () => ({
   default: {
-    sanitize: vi.fn((html) => html)
-  }
+    sanitize: vi.fn(html => html),
+  },
 }))
 
 vi.mock('@/utils/vditor-formatter', () => ({
   AutoFormatEngine: vi.fn().mockImplementation(() => ({
-    format: vi.fn((content) => `# Formatted\n\n${content}`),
+    format: vi.fn(content => `# Formatted\n\n${content}`),
     detectContentLoss: vi.fn(() => ({ hasLoss: false, lossPercentage: 0 })),
     getFormatStats: vi.fn(() => ({
       originalLength: 100,
       formattedLength: 120,
       originalLines: 10,
-      formattedLines: 12
-    }))
-  }))
+      formattedLines: 12,
+    })),
+  })),
 }))
 
 vi.mock('@/config/format-templates', () => ({
   getAllTemplates: vi.fn(() => [
     { name: '简约', icon: '📖', description: '极简风格' },
     { name: '商务', icon: '💼', description: '专业严谨' },
-    { name: '文艺', icon: '✨', description: '优雅舒适' }
-  ])
+    { name: '文艺', icon: '✨', description: '优雅舒适' },
+  ]),
 }))
 
 describe('FormatPreviewDialog', () => {
@@ -43,7 +43,7 @@ describe('FormatPreviewDialog', () => {
   const defaultProps = {
     modelValue: true,
     originalContent: '# Test Content\n\nThis is a test.',
-    defaultTemplate: '简约'
+    defaultTemplate: '简约',
   }
 
   beforeEach(() => {
@@ -55,14 +55,14 @@ describe('FormatPreviewDialog', () => {
           ElButton,
           ElSelect,
           ElCheckbox,
-          ElTag
+          ElTag,
         },
         stubs: {
           ElDialog: {
-            template: '<div><slot /></div>'
-          }
-        }
-      }
+            template: '<div><slot /></div>',
+          },
+        },
+      },
     })
   })
 
@@ -90,10 +90,8 @@ describe('FormatPreviewDialog', () => {
   })
 
   it('emits apply event when apply button is clicked', async () => {
-    const applyButton = wrapper.findAll('button').find(btn => 
-      btn.text().includes('应用排版')
-    )
-    
+    const applyButton = wrapper.findAll('button').find(btn => btn.text().includes('应用排版'))
+
     if (applyButton) {
       await applyButton.trigger('click')
       expect(wrapper.emitted('apply')).toBeTruthy()
@@ -101,10 +99,8 @@ describe('FormatPreviewDialog', () => {
   })
 
   it('emits cancel event when cancel button is clicked', async () => {
-    const cancelButton = wrapper.findAll('button').find(btn => 
-      btn.text().includes('取消')
-    )
-    
+    const cancelButton = wrapper.findAll('button').find(btn => btn.text().includes('取消'))
+
     if (cancelButton) {
       await cancelButton.trigger('click')
       expect(wrapper.emitted('cancel')).toBeTruthy()

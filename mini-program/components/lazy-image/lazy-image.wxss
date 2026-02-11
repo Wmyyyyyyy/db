@@ -3,46 +3,22 @@
 .lazy-image-container {
   position: relative;
   overflow: hidden;
-  background-color: #f5f5f5;
+  background-color: var(--color-background-light);
   border-radius: 8rpx;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* 占位状态 - 显示加载图标 */
-.lazy-image-container.loading::before {
-  content: '📷';
-  font-size: 48rpx;
-  color: #cccccc;
+/* 占位图标容器 */
+.placeholder-icon {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 1;
-}
-
-/* 错误状态 - 显示错误图标 */
-.lazy-image-container.error::before {
-  content: '🚫';
-  font-size: 48rpx;
-  color: #ff6b6b;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1;
-}
-
-/* 空状态 - 显示默认图标 */
-.lazy-image-container.empty::before {
-  content: '🖼️';
-  font-size: 48rpx;
-  color: #cccccc;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  width: 64rpx;
+  height: 64rpx;
+  opacity: 0.3;
   z-index: 1;
 }
 
@@ -78,7 +54,7 @@
   width: 40rpx;
   height: 40rpx;
   border: 4rpx solid #e0e0e0;
-  border-top: 4rpx solid #5a7d6e;
+  border-top: 4rpx solid var(--color-primary);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }

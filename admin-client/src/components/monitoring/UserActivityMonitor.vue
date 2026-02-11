@@ -70,9 +70,9 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { User } from '@element-plus/icons-vue'
 import websocket from '@/utils/websocket'
-import { useAuthStore } from '@/stores/auth'
+import { useAdminStore } from '@/stores/admin'
 
-const authStore = useAuthStore()
+const adminStore = useAdminStore()
 
 // 状态
 const isConnected = ref(false)
@@ -130,8 +130,8 @@ const formatTime = (timestamp) => {
 
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
-  const token = authStore.token
-  if (!token) return
+  const token = adminStore.token
+  if (!token && adminStore.authMode !== 'cookie') return
 
   // 连接到管理后台监控频道
   websocket.connect(token, 'admin/monitoring')

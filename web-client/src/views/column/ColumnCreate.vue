@@ -3,9 +3,7 @@
     <div class="max-w-3xl mx-auto px-4">
       <!-- 页面头部 -->
       <div class="mb-6">
-        <h1 class="text-3xl font-bold font-serif text-slate-800 mb-2">
-          创建专栏
-        </h1>
+        <h1 class="text-3xl font-bold font-serif text-slate-800 mb-2">创建专栏</h1>
         <p class="text-slate-600">创建一个专栏来组织你的文章</p>
       </div>
 
@@ -14,10 +12,7 @@
         <form @submit.prevent="handleSubmit">
           <!-- 专栏名称 -->
           <div class="mb-6">
-            <label
-              for="name"
-              class="block text-sm font-medium text-slate-700 mb-2"
-            >
+            <label for="name" class="block text-sm font-medium text-slate-700 mb-2">
               专栏名称 <span class="text-red-500">*</span>
             </label>
             <input
@@ -29,17 +24,12 @@
               placeholder="请输入专栏名称"
               class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200 text-base text-slate-800 placeholder:text-slate-400"
             />
-            <p class="text-xs text-slate-500 mt-1">
-              {{ formData.name.length }}/100
-            </p>
+            <p class="text-xs text-slate-500 mt-1">{{ formData.name.length }}/100</p>
           </div>
 
           <!-- 专栏描述 -->
           <div class="mb-6">
-            <label
-              for="description"
-              class="block text-sm font-medium text-slate-700 mb-2"
-            >
+            <label for="description" class="block text-sm font-medium text-slate-700 mb-2">
               专栏描述
             </label>
             <textarea
@@ -50,16 +40,12 @@
               placeholder="请输入专栏描述"
               class="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all duration-200 text-base text-slate-800 placeholder:text-slate-400 resize-none"
             ></textarea>
-            <p class="text-xs text-slate-500 mt-1">
-              {{ formData.description.length }}/500
-            </p>
+            <p class="text-xs text-slate-500 mt-1">{{ formData.description.length }}/500</p>
           </div>
 
           <!-- 封面图 -->
           <div class="mb-6">
-            <label class="block text-sm font-medium text-slate-700 mb-2">
-              封面图
-            </label>
+            <label class="block text-sm font-medium text-slate-700 mb-2"> 封面图 </label>
             <div
               v-if="!coverImagePreview"
               class="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors duration-200"
@@ -90,9 +76,7 @@
                   />
                 </svg>
                 <span class="text-sm text-slate-600">点击上传封面图</span>
-                <span class="text-xs text-slate-500 mt-1">
-                  支持 JPG、PNG、GIF 格式，最大 5MB
-                </span>
+                <span class="text-xs text-slate-500 mt-1"> 支持 JPG、PNG、GIF 格式，最大 5MB </span>
               </button>
             </div>
             <div v-else class="relative">
@@ -106,12 +90,10 @@
                 @click="handleRemoveImage"
                 class="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors duration-200"
               >
-                <svg
-                  class="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
+                <svg class="w-5 h-5"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
                   <path
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -150,14 +132,16 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
 import { columnApi } from '@/api/column'
 import { uploadApi } from '@/api/upload'
 import { isSuccess, getData, getCreatedId } from '@/utils/response'
 
 const router = useRouter()
+const authStore = useAuthStore()
 
 // 表单数据
 const formData = reactive({
@@ -174,7 +158,7 @@ const uploadError = ref('')
 const fileInput = ref(null)
 
 // 处理文件选择
-const handleFileChange = (event) => {
+const handleFileChange = event => {
   const file = event.target.files[0]
   if (!file) return
 
@@ -196,7 +180,7 @@ const handleFileChange = (event) => {
 
   // 预览图片
   const reader = new FileReader()
-  reader.onload = (e) => {
+  reader.onload = e => {
     coverImagePreview.value = e.target.result
   }
   reader.readAsDataURL(file)
@@ -220,7 +204,7 @@ const uploadCoverImage = async () => {
 
   try {
     const formData = new FormData()
-    formData.append('image', coverImageFile.value)  // 后端接收的字段名是 'image'
+    formData.append('image', coverImageFile.value) // 后端接收的字段名是 'image'
 
     const response = await uploadApi.uploadImage(formData)
     if (isSuccess(response)) {
@@ -274,4 +258,13 @@ const handleSubmit = async () => {
 const handleCancel = () => {
   router.back()
 }
+
+// 初始化
+onMounted(() => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+})
 </script>

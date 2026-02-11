@@ -3,23 +3,28 @@
 ## 🚀 立即开始
 
 ### 1. 安装依赖
+
 ```bash
 cd web-client
 npm install
 ```
 
 ### 2. 测试开发环境
+
 ```bash
 npm run dev
 ```
+
 打开浏览器 → F12 → Elements → 查看 `<head>` 标签
 
 ### 3. 构建生产版本
+
 ```bash
 npm run build
 ```
 
 ### 4. 验证效果
+
 ```bash
 cat dist/index.html | grep "<title>"
 npm run preview
@@ -33,15 +38,17 @@ npm run preview
 
 ```vue
 <script setup>
-import { useHead } from '@vueuse/head'
-import { useSEO } from '@/utils/seo'
+  import { useHead } from '@vueuse/head'
+  import { useSEO } from '@/utils/seo'
 
-useHead(useSEO({
-  title: '页面标题',
-  description: '页面描述（120-160字符）',
-  keywords: '关键词1,关键词2,关键词3',
-  url: '/page-url',
-}))
+  useHead(
+    useSEO({
+      title: '页面标题',
+      description: '页面描述（120-160字符）',
+      keywords: '关键词1,关键词2,关键词3',
+      url: '/page-url',
+    })
+  )
 </script>
 ```
 
@@ -49,21 +56,21 @@ useHead(useSEO({
 
 ```vue
 <script setup>
-import { ref, computed } from 'vue'
-import { useHead } from '@vueuse/head'
-import { generateBlogSEO } from '@/utils/seo'
+  import { ref, computed } from 'vue'
+  import { useHead } from '@vueuse/head'
+  import { generateBlogSEO } from '@/utils/seo'
 
-const blog = ref(null)
+  const blog = ref(null)
 
-// 动态 SEO
-const seoData = computed(() => generateBlogSEO(blog.value))
-useHead(seoData)
+  // 动态 SEO
+  const seoData = computed(() => generateBlogSEO(blog.value))
+  useHead(seoData)
 
-// 加载数据
-const loadBlog = async () => {
-  // ... 加载逻辑
-  blog.value = response.data
-}
+  // 加载数据
+  const loadBlog = async () => {
+    // ... 加载逻辑
+    blog.value = response.data
+  }
 </script>
 ```
 
@@ -72,10 +79,12 @@ const loadBlog = async () => {
 ## 🎯 需要添加 SEO 的页面
 
 ### ✅ 已完成
+
 - [x] 首页 (`Home.vue`)
 - [x] 博客详情页 (`BlogDetail.vue`)
 
 ### ⏳ 待完成（推荐）
+
 - [ ] 博客列表页 (`BlogList.vue`)
 - [ ] 问答列表页 (`QuestionList.vue`)
 - [ ] 专栏列表页 (`ColumnList.vue`)
@@ -84,6 +93,7 @@ const loadBlog = async () => {
 - [ ] 用户主页 (`Profile.vue`)
 
 ### ❌ 不需要
+
 - 登录页
 - 注册页
 - 设置页
@@ -94,6 +104,7 @@ const loadBlog = async () => {
 ## 🔧 可用的 SEO 函数
 
 ### 基础函数
+
 ```javascript
 import { useSEO } from '@/utils/seo'
 
@@ -107,13 +118,14 @@ useSEO({
 ```
 
 ### 专用函数
+
 ```javascript
 import {
-  generateBlogSEO,      // 博客 SEO
-  generateQuestionSEO,  // 问答 SEO
-  generateColumnSEO,    // 专栏 SEO
-  generateUserSEO,      // 用户 SEO
-  generateSearchSEO,    // 搜索 SEO
+  generateBlogSEO, // 博客 SEO
+  generateQuestionSEO, // 问答 SEO
+  generateColumnSEO, // 专栏 SEO
+  generateUserSEO, // 用户 SEO
+  generateSearchSEO, // 搜索 SEO
 } from '@/utils/seo'
 
 // 使用示例
@@ -126,6 +138,7 @@ useHead(seoData)
 ## 📊 验证工具
 
 ### 在线工具
+
 1. **Google Rich Results Test**
    https://search.google.com/test/rich-results
 
@@ -139,6 +152,7 @@ useHead(seoData)
    https://pagespeed.web.dev/
 
 ### 命令行
+
 ```bash
 # 查看 HTML 源码
 cat dist/index.html | grep "<title>"
@@ -153,6 +167,7 @@ curl -A "Googlebot" http://localhost:4173/
 ## 🎓 SEO 最佳实践
 
 ### 标题
+
 - ✅ 长度: 50-60 字符
 - ✅ 包含关键词和品牌名
 - ✅ 描述性强
@@ -166,6 +181,7 @@ title: '文章详情'
 ```
 
 ### 描述
+
 - ✅ 长度: 120-160 字符
 - ✅ 包含关键词
 - ✅ 吸引点击
@@ -179,6 +195,7 @@ description: '文章内容'
 ```
 
 ### 关键词
+
 - ✅ 3-5 个相关关键词
 - ✅ 与内容相关
 - ✅ 包含长尾关键词
@@ -196,10 +213,13 @@ keywords: '文章,内容,详情'
 ## 🐛 常见问题
 
 ### Q: 开发环境看不到 meta 标签？
+
 **A**: 打开浏览器开发者工具 → Elements → 查看 `<head>`
 
 ### Q: npm install 失败？
-**A**: 
+
+**A**:
+
 ```bash
 # 关闭占用文件的程序，然后重试
 npm install
@@ -209,7 +229,9 @@ npm install --force
 ```
 
 ### Q: sitemap.xml 没有生成？
-**A**: 
+
+**A**:
+
 ```bash
 # 手动运行生成脚本
 node scripts/generate-sitemap.js

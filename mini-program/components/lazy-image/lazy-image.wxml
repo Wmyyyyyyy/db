@@ -3,6 +3,14 @@
   class="lazy-image-container {{loading ? 'loading' : ''}} {{error ? 'error' : ''}} {{!actualSrc ? 'empty' : ''}}" 
   style="width: {{width}}; height: {{height}};"
 >
+  <!-- 占位图标（错误或空状态时显示） -->
+  <image 
+    wx:if="{{error || !actualSrc}}"
+    class="placeholder-icon"
+    src="{{error ? '/assets/icons/notification.png' : '/assets/icons/blog.png'}}"
+    mode="aspectFit"
+  />
+  
   <!-- 实际图片 -->
   <image 
     wx:if="{{actualSrc && !error}}"

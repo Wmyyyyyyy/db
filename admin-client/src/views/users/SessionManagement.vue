@@ -1,24 +1,18 @@
 <template>
-  <div class="session-management">
-    <el-card class="page-header">
-      <div class="header-content">
-        <div>
-          <h1 class="page-title">登录设备管理</h1>
-          <p class="page-description">管理您在不同设备上的登录会话</p>
-        </div>
-        <el-button
-          v-if="sessions.length > 1"
-          type="danger"
-          @click="handleRevokeAll"
-        >
-          撤销所有其他设备
-        </el-button>
-      </div>
-    </el-card>
+  <PageContainer title="登录设备管理" description="管理您在不同设备上的登录会话">
+    <template #actions>
+      <el-button
+        v-if="sessions.length > 1"
+        type="danger"
+        @click="handleRevokeAll"
+      >
+        撤销所有其他设备
+      </el-button>
+    </template>
 
     <!-- 会话列表 -->
-    <el-card v-loading="loading" class="session-list-card">
-      <div v-if="!loading && sessions.length > 0" class="session-list">
+    <div v-loading="loading" class="session-container">
+      <div v-if="sessions.length > 0" class="session-list">
         <div
           v-for="session in sessions"
           :key="session.id"
@@ -26,7 +20,7 @@
           :class="{ 'current-session': session.is_current }"
         >
           <div class="session-icon">
-            <el-icon :size="32">
+            <el-icon :size="24">
               <Monitor v-if="session.device_type === 'web'" />
               <Setting v-else-if="session.device_type === 'admin'" />
               <Iphone v-else />
@@ -37,7 +31,7 @@
             <div class="session-header">
               <h3 class="session-device">
                 {{ session.device_name }}
-                <el-tag v-if="session.is_current" type="success" size="small">
+                <el-tag v-if="session.is_current" type="success" size="small" effect="plain">
                   当前设备
                 </el-tag>
               </h3>
@@ -46,7 +40,7 @@
             <div class="session-details">
               <div class="detail-item">
                 <el-icon><Location /></el-icon>
-                <span>{{ session.ip_address }}</span>
+                <span>IP: {{ session.ip_address }}</span>
               </div>
               <div class="detail-item">
                 <el-icon><Clock /></el-icon>
@@ -67,7 +61,7 @@
               plain
               @click="handleRevoke(session.id)"
             >
-              撤销
+              撤销会话
             </el-button>
           </div>
         </div>
@@ -75,11 +69,11 @@
 
       <!-- 空状态 -->
       <el-empty
-        v-if="!loading && sessions.length === 0"
+        v-else-if="!loading"
         description="暂无登录会话"
       />
-    </el-card>
-  </div>
+    </div>
+  </PageContainer>
 </template>
 
 <script setup>
@@ -94,7 +88,8 @@ import {
   Calendar,
 } from '@element-plus/icons-vue'
 import { userApi } from '@/api/admin/user'
-import { isSuccess, getData, getErrorMessage } from '@/utils/response'
+// 导入通用组件
+import PageContainer from '@/components/common/PageContainer.vue'
 
 const sessions = ref([])
 const loading = ref(false)
@@ -110,15 +105,10 @@ async function loadSessions() {
   loading.value = true
   try {
     const response = await userApi.getSessions()
-    if (isSuccess(response)) {
-      const data = getData(response)
-      sessions.value = data.sessions
-    } else {
-      ElMessage.error(getErrorMessage(response))
-    }
+    sessions.value = response.sessions || []
   } catch (error) {
     console.error('加载会话列表失败:', error)
-    ElMessage.error('加载失败')
+    ElMessage.error(error.message || '加载失败')
   } finally {
     loading.value = false
   }
@@ -139,17 +129,13 @@ async function handleRevoke(sessionId) {
       }
     )
 
-    const response = await userApi.revokeSession(sessionId)
-    if (isSuccess(response)) {
-      ElMessage.success('撤销成功')
-      loadSessions()
-    } else {
-      ElMessage.error(getErrorMessage(response))
-    }
+    await userApi.revokeSession(sessionId)
+    ElMessage.success('撤销成功')
+    loadSessions()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('撤销会话失败:', error)
-      ElMessage.error('撤销失败')
+      ElMessage.error(error.message || '撤销失败')
     }
   }
 }
@@ -170,17 +156,12 @@ async function handleRevokeAll() {
     )
 
     const response = await userApi.revokeAllSessions()
-    if (isSuccess(response)) {
-      const data = getData(response)
-      ElMessage.success(`已撤销 ${data.revoked_count} 个会话`)
-      loadSessions()
-    } else {
-      ElMessage.error(getErrorMessage(response))
-    }
+    ElMessage.success(`已撤销 ${response.revoked_count} 个会话`)
+    loadSessions()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('撤销所有会话失败:', error)
-      ElMessage.error('撤销失败')
+      ElMessage.error(error.message || '撤销失败')
     }
   }
 }
@@ -211,62 +192,35 @@ function formatTime(dateStr) {
 </script>
 
 <style scoped>
-.session-management {
-  padding: 20px;
-}
-
-.page-header {
-  margin-bottom: 20px;
-}
-
-.header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #303133;
-  margin: 0 0 8px 0;
-}
-
-.page-description {
-  font-size: 14px;
-  color: #909399;
-  margin: 0;
-}
-
-.session-list-card {
+.session-container {
   min-height: 400px;
 }
 
 .session-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
 }
 
 .session-item {
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  padding: 20px;
-  background: #f5f7fa;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
   transition: all 0.3s ease;
 }
 
 .session-item:hover {
-  border-color: #409eff;
-  box-shadow: 0 2px 12px rgba(64, 158, 255, 0.1);
+  border-color: #3b82f6;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
 }
 
 .session-item.current-session {
-  border-color: #67c23a;
-  background: #f0f9ff;
+  border-color: #10b981;
+  background: #f0fdf4;
 }
 
 .session-icon {
@@ -276,9 +230,14 @@ function formatTime(dateStr) {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
-  border-radius: 8px;
-  color: #409eff;
+  background: #f1f5f9;
+  border-radius: 10px;
+  color: #3b82f6;
+}
+
+.current-session .session-icon {
+  background: #dcfce7;
+  color: #10b981;
 }
 
 .session-info {
@@ -287,16 +246,13 @@ function formatTime(dateStr) {
 }
 
 .session-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-bottom: 12px;
 }
 
 .session-device {
   font-size: 16px;
-  font-weight: 500;
-  color: #303133;
+  font-weight: 600;
+  color: #1e293b;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -306,49 +262,34 @@ function formatTime(dateStr) {
 .session-details {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .detail-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 13px;
-  color: #606266;
+  color: #64748b;
 }
 
 .detail-item .el-icon {
   font-size: 14px;
-  color: #909399;
 }
 
 .session-actions {
   flex-shrink: 0;
+  align-self: center;
 }
 
 /* 响应式 */
 @media (max-width: 768px) {
-  .session-management {
-    padding: 12px;
-  }
-
-  .header-content {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+  .session-list {
+    grid-template-columns: 1fr;
   }
 
   .session-item {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .session-actions {
-    width: 100%;
-  }
-
-  .session-actions .el-button {
-    width: 100%;
+    padding: 16px;
   }
 }
 </style>

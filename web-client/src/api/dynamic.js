@@ -7,7 +7,7 @@ export function getDynamicFeed(params) {
   return request({
     url: '/dynamics/feed/',
     method: 'get',
-    params
+    params,
   })
 }
 
@@ -18,7 +18,7 @@ export function getUserDynamics(userId, params) {
   return request({
     url: `/dynamics/user/${userId}/`,
     method: 'get',
-    params
+    params,
   })
 }
 
@@ -28,7 +28,7 @@ export function getUserDynamics(userId, params) {
 export function getDynamicDetail(dynamicId) {
   return request({
     url: `/dynamics/${dynamicId}/`,
-    method: 'get'
+    method: 'get',
   })
 }
 
@@ -39,7 +39,7 @@ export function createStatus(data) {
   return request({
     url: '/dynamics/status/',
     method: 'post',
-    data
+    data,
   })
 }
 
@@ -49,7 +49,7 @@ export function createStatus(data) {
 export function deleteDynamic(dynamicId) {
   return request({
     url: `/dynamics/${dynamicId}/delete/`,
-    method: 'delete'
+    method: 'delete',
   })
 }
 
@@ -59,7 +59,7 @@ export function deleteDynamic(dynamicId) {
 export function likeDynamic(dynamicId) {
   return request({
     url: `/dynamics/${dynamicId}/like/`,
-    method: 'post'
+    method: 'post',
   })
 }
 
@@ -70,7 +70,7 @@ export function commentDynamic(dynamicId, data) {
   return request({
     url: `/dynamics/${dynamicId}/comment/`,
     method: 'post',
-    data
+    data,
   })
 }
 
@@ -81,7 +81,7 @@ export function getDynamicComments(dynamicId, params) {
   return request({
     url: `/dynamics/${dynamicId}/comments/`,
     method: 'get',
-    params
+    params,
   })
 }
 
@@ -91,7 +91,7 @@ export function getDynamicComments(dynamicId, params) {
 export function deleteComment(commentId) {
   return request({
     url: `/dynamics/comments/${commentId}/delete/`,
-    method: 'delete'
+    method: 'delete',
   })
 }
 
@@ -104,5 +104,5 @@ export default {
   likeDynamic,
   commentDynamic,
   getDynamicComments,
-  deleteComment
+  deleteComment,
 }

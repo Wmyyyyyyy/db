@@ -21,7 +21,7 @@ export default {
    */
   getOperationLogs(params) {
     return request({
-      url: '/admin/logs',
+      url: '/admin/logs/',
       method: 'get',
       params,
     })
@@ -34,7 +34,7 @@ export default {
    */
   getOperationLogDetail(logId) {
     return request({
-      url: `/admin/logs/${logId}`,
+      url: `/admin/logs/${logId}/`,
       method: 'get',
     })
   },
@@ -46,7 +46,7 @@ export default {
    */
   exportOperationLogs(params) {
     return request({
-      url: '/admin/logs/export',
+      url: '/admin/logs/export/',
       method: 'get',
       params,
       responseType: 'blob',

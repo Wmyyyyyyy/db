@@ -3,13 +3,12 @@
   <!-- 头像 -->
   <view class="section">
     <view class="section-title">头像</view>
-    <view class="avatar-container" bindtap="chooseAvatar">
-      <image class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
-      <view class="avatar-mask">
-        <text class="icon">📷</text>
-        <text class="text">更换头像</text>
-      </view>
-    </view>
+    <image-uploader
+      type="avatar"
+      max-count="{{1}}"
+      value="{{avatarImages}}"
+      bind:change="handleAvatarChange"
+    />
   </view>
   
   <!-- 昵称 -->

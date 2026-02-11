@@ -1,4 +1,7 @@
 {
   "component": true,
-  "usingComponents": {}
+  "usingComponents": {
+    "user-avatar": "/components/ui/user-avatar/user-avatar",
+    "optimized-image": "/components/ui/optimized-image/optimized-image"
+  }
 }

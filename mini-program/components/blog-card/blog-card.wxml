@@ -15,12 +15,23 @@
   bind:share="onShare"
 >
   <!-- 自定义内容插槽 -->
-  <view slot="content" wx:if="{{blog.excerpt && blog.excerpt !== blog.summary}}" class="blog-excerpt">
-    <text>{{blog.excerpt}}</text>
+  <view slot="content" wx:if="{{formattedBlog.excerpt && formattedBlog.excerpt !== formattedBlog.summary}}" class="blog-excerpt">
+    <text>{{formattedBlog.excerpt}}</text>
   </view>
   
   <!-- 自定义底部插槽 -->
-  <view slot="footer" wx:if="{{blog.reading_time}}" class="reading-time">
-    <text class="reading-time-text">预计阅读 {{blog.reading_time}} 分钟</text>
+  <view slot="footer" class="blog-card-footer">
+    <view wx:if="{{formattedBlog.reading_time}}" class="reading-time">
+      <text class="reading-time-text">预计阅读 {{formattedBlog.reading_time}} 分钟</text>
+    </view>
+    <collect-button
+      contentType="blog"
+      contentId="{{formattedBlog.id}}"
+      isCollected="{{formattedBlog.is_collected}}"
+      count="{{formattedBlog.collect_count || 0}}"
+      size="small"
+      showText="{{false}}"
+      bind:collect="onCollect"
+    />
   </view>
 </base-card>

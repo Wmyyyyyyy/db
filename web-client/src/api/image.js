@@ -14,8 +14,8 @@ export const imageApi = {
       method: 'POST',
       data: formData,
       headers: {
-        'Content-Type': 'multipart/form-data'
-      }
+        'Content-Type': 'multipart/form-data',
+      },
     })
   },
 
@@ -26,7 +26,7 @@ export const imageApi = {
     return request({
       url: '/common/images/',
       method: 'GET',
-      params
+      params,
     })
   },
 
@@ -36,7 +36,7 @@ export const imageApi = {
   getImageDetail(imageId) {
     return request({
       url: `/common/images/${imageId}/`,
-      method: 'GET'
+      method: 'GET',
     })
   },
 
@@ -46,7 +46,7 @@ export const imageApi = {
   deleteImage(imageId) {
     return request({
       url: `/common/images/${imageId}/delete/`,
-      method: 'DELETE'
+      method: 'DELETE',
     })
   },
 
@@ -57,7 +57,7 @@ export const imageApi = {
     return request({
       url: '/common/images/batch-compress/',
       method: 'POST',
-      data
+      data,
     })
   },
 
@@ -67,7 +67,7 @@ export const imageApi = {
   getCompressionSettings() {
     return request({
       url: '/common/compression-settings/',
-      method: 'GET'
+      method: 'GET',
     })
   },
 
@@ -77,7 +77,7 @@ export const imageApi = {
   getImageStatistics() {
     return request({
       url: '/common/images/statistics/',
-      method: 'GET'
+      method: 'GET',
     })
-  }
+  },
 }

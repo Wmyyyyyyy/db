@@ -4,7 +4,6 @@ from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
 from apps.common.response_utils import APIResponse
 from apps.blogs.models import BlogPost
-from apps.qa.models import Question
 from apps.columns.models import Column
 from apps.users.models import User
 from .models import ShareRecord
@@ -47,31 +46,6 @@ def get_share_info(request, content_type, content_id):
         share_text = f'【{title}】\n\n{description}\n\n来自静心启慧社区'
         
         url = f'/blogs/{content_id}'
-        
-    elif content_type == 'question':
-        obj = get_object_or_404(Question, id=content_id)
-        
-        # 优化标题
-        title = obj.title
-        if len(title) > 50:
-            title = title[:50] + '...'
-        
-        # 优化描述
-        import re
-        content = re.sub(r'[#*`\[\]()]', '', obj.content_markdown)
-        description = content[:150]
-        if len(description) > 150:
-            description = description[:150] + '...'
-        
-        # 添加问题统计
-        description = f'{description}\n\n{obj.answer_count}个回答 · {obj.view_count}次浏览'
-        
-        image = ''
-        
-        # 分享文案
-        share_text = f'【问答】{title}\n\n{description}\n\n来自静心启慧社区'
-        
-        url = f'/questions/{content_id}'
         
     elif content_type == 'column':
         obj = get_object_or_404(Column, id=content_id)
@@ -167,8 +141,8 @@ def record_share(request):
     if not all([content_type, content_id, platform]):
         return APIResponse.error(message='缺少必要参数', code=400)
     
-    # 验证内容类型
-    valid_types = ['blog', 'question', 'column','dynamics', 'user']
+    # 验证内容类型（移除question）
+    valid_types = ['blog', 'column', 'dynamics', 'user']
     if content_type not in valid_types:
         return APIResponse.error(message='不支持的内容类型', code=400)
     
@@ -217,10 +191,6 @@ def generate_share_qrcode_view(request, content_type, content_id):
         obj = get_object_or_404(BlogPost, id=content_id, status='published')
         title = obj.title
         description = obj.summary or ''
-    elif content_type == 'question':
-        obj = get_object_or_404(Question, id=content_id)
-        title = obj.title
-        description = '问答'
     elif content_type == 'column':
         obj = get_object_or_404(Column, id=content_id)
         title = obj.name
@@ -236,8 +206,6 @@ def generate_share_qrcode_view(request, content_type, content_id):
     base_url = request.build_absolute_uri('/')[:-1]
     if content_type == 'blog':
         url = f'{base_url}/blogs/{content_id}'
-    elif content_type == 'question':
-        url = f'{base_url}/questions/{content_id}'
     elif content_type == 'column':
         url = f'{base_url}/columns/{content_id}'
     elif content_type == 'user':

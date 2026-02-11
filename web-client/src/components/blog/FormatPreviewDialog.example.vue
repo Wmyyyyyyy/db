@@ -1,15 +1,13 @@
 <template>
   <div class="format-preview-example">
     <h1>排版预览对话框 - 使用示例</h1>
-    
+
     <div class="example-section">
       <h2>基础用法</h2>
       <p>点击按钮打开排版预览对话框</p>
-      
-      <el-button type="primary" @click="showPreview">
-        打开排版预览
-      </el-button>
-      
+
+      <el-button type="primary" @click="showPreview"> 打开排版预览 </el-button>
+
       <div class="example-content">
         <h3>原始内容</h3>
         <el-input
@@ -19,13 +17,13 @@
           placeholder="输入 Markdown 内容..."
         />
       </div>
-      
+
       <div v-if="formattedResult" class="example-result">
         <h3>排版结果</h3>
         <pre>{{ formattedResult }}</pre>
       </div>
     </div>
-    
+
     <!-- 排版预览对话框 -->
     <FormatPreviewDialog
       v-model="dialogVisible"
@@ -90,7 +88,7 @@ const showPreview = () => {
 }
 
 // 应用排版
-const handleApply = (result) => {
+const handleApply = result => {
   formattedResult.value = result.formatted
   ElMessage.success(`已应用 ${result.template} 模板排版`)
   console.log('排版统计:', result.stats)
@@ -103,69 +101,69 @@ const handleCancel = () => {
 </script>
 
 <style lang="scss" scoped>
-.format-preview-example {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
-  
-  h1 {
-    font-size: 28px;
-    font-weight: 600;
-    margin-bottom: 24px;
-    color: #1E293B;
-  }
-  
-  .example-section {
-    margin-bottom: 32px;
-    
-    h2 {
-      font-size: 20px;
+  .format-preview-example {
+    padding: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+
+    h1 {
+      font-size: 28px;
       font-weight: 600;
-      margin-bottom: 16px;
-      color: #1E293B;
+      margin-bottom: 24px;
+      color: #1e293b;
     }
-    
-    p {
-      margin-bottom: 16px;
-      color: #475569;
+
+    .example-section {
+      margin-bottom: 32px;
+
+      h2 {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        color: #1e293b;
+      }
+
+      p {
+        margin-bottom: 16px;
+        color: #475569;
+      }
+    }
+
+    .example-content {
+      margin-top: 24px;
+
+      h3 {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        color: #1e293b;
+      }
+    }
+
+    .example-result {
+      margin-top: 24px;
+      padding: 16px;
+      background-color: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+
+      h3 {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 12px;
+        color: #1e293b;
+      }
+
+      pre {
+        margin: 0;
+        padding: 12px;
+        background-color: #ffffff;
+        border-radius: 4px;
+        overflow-x: auto;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #1e293b;
+      }
     }
   }
-  
-  .example-content {
-    margin-top: 24px;
-    
-    h3 {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 12px;
-      color: #1E293B;
-    }
-  }
-  
-  .example-result {
-    margin-top: 24px;
-    padding: 16px;
-    background-color: #F8FAFC;
-    border-radius: 8px;
-    border: 1px solid #E2E8F0;
-    
-    h3 {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 12px;
-      color: #1E293B;
-    }
-    
-    pre {
-      margin: 0;
-      padding: 12px;
-      background-color: #FFFFFF;
-      border-radius: 4px;
-      overflow-x: auto;
-      font-size: 14px;
-      line-height: 1.6;
-      color: #1E293B;
-    }
-  }
-}
 </style>

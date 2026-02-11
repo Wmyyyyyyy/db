@@ -5,11 +5,10 @@ from rest_framework import serializers
 from apps.users.models import User
 from apps.users.serializers import UserPublicSerializer
 from apps.blogs.models import BlogPost
-from apps.qa.models import Question, Answer
 from apps.comments.models import Comment
 from apps.columns.models import Column
-from apps.common.models import Tag, BlogPostTag, QuestionTag
-from .models import SystemConfig, Announcement, Report
+from apps.common.models import Tag, BlogPostTag
+from .models import SystemConfig, Announcement, Report, Feedback
 
 
 class AdminUserListSerializer(serializers.ModelSerializer):
@@ -28,8 +27,6 @@ class AdminUserDetailSerializer(serializers.ModelSerializer):
     
     # 统计信息
     post_count = serializers.SerializerMethodField()
-    question_count = serializers.SerializerMethodField()
-    answer_count = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
     follower_count = serializers.SerializerMethodField()
     following_count = serializers.SerializerMethodField()
@@ -39,21 +36,13 @@ class AdminUserDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'username', 'email', 'nickname', 'bio', 'avatar_url',
             'role', 'status', 'created_at', 'updated_at',
-            'post_count', 'question_count', 'answer_count', 'comment_count',
+            'post_count', 'comment_count',
             'follower_count', 'following_count'
         ]
     
     def get_post_count(self, obj):
         """获取用户发布的博客数量"""
         return BlogPost.objects.filter(author=obj, status__in=['published', 'draft']).count()
-    
-    def get_question_count(self, obj):
-        """获取用户提出的问题数量"""
-        return Question.objects.filter(author=obj, status='active').count()
-    
-    def get_answer_count(self, obj):
-        """获取用户回答的问题数量"""
-        return Answer.objects.filter(author=obj, status='active').count()
     
     def get_comment_count(self, obj):
         """获取用户发表的评论数量"""
@@ -119,38 +108,28 @@ class AdminBlogListSerializer(serializers.ModelSerializer):
         ]
 
 
-class AdminQuestionListSerializer(serializers.ModelSerializer):
-    """管理员问题列表序列化器"""
-    
-    author_username = serializers.CharField(source='author.username', read_only=True)
-    
-    class Meta:
-        model = Question
-        fields = [
-            'id', 'title', 'author_username', 'answer_count', 'view_count',
-            'collection_count', 'has_accepted_answer', 'status',
-            'created_at', 'updated_at'
-        ]
-
-
 class AdminCommentListSerializer(serializers.ModelSerializer):
     """管理员评论列表序列化器"""
     
-    author_username = serializers.CharField(source='author.username', read_only=True)
-    content_preview = serializers.SerializerMethodField()
+    author = serializers.SerializerMethodField()
+    content = serializers.CharField(read_only=True)
     
     class Meta:
         model = Comment
         fields = [
-            'id', 'author_username', 'content_type', 'content_id',
-            'content_preview', 'status', 'created_at', 'updated_at'
+            'id', 'author', 'content_type', 'content_id',
+            'content', 'status', 'created_at', 'updated_at'
         ]
     
-    def get_content_preview(self, obj):
-        """获取评论内容预览（前50个字符）"""
-        if len(obj.content) > 50:
-            return obj.content[:50] + '...'
-        return obj.content
+    def get_author(self, obj):
+        """获取作者信息"""
+        if obj.author:
+            return {
+                'id': obj.author.id,
+                'username': obj.author.username,
+                'email': obj.author.email
+            }
+        return None
 
 
 class AdminColumnListSerializer(serializers.ModelSerializer):
@@ -170,46 +149,35 @@ class AdminTagListSerializer(serializers.ModelSerializer):
     """管理员标签列表序列化器"""
     
     blog_count = serializers.SerializerMethodField()
-    question_count = serializers.SerializerMethodField()
     
     class Meta:
         model = Tag
         fields = [
-            'id', 'name', 'usage_count', 'blog_count', 'question_count',
+            'id', 'name', 'usage_count', 'blog_count',
             'created_at'
         ]
     
     def get_blog_count(self, obj):
         """获取标签关联的博客数量"""
         return BlogPostTag.objects.filter(tag=obj).count()
-    
-    def get_question_count(self, obj):
-        """获取标签关联的问题数量"""
-        return QuestionTag.objects.filter(tag=obj).count()
 
 
 class AdminTagDetailSerializer(serializers.ModelSerializer):
     """管理员标签详情序列化器"""
     
     blog_count = serializers.SerializerMethodField()
-    question_count = serializers.SerializerMethodField()
     recent_blogs = serializers.SerializerMethodField()
-    recent_questions = serializers.SerializerMethodField()
     
     class Meta:
         model = Tag
         fields = [
-            'id', 'name', 'usage_count', 'blog_count', 'question_count',
-            'recent_blogs', 'recent_questions', 'created_at'
+            'id', 'name', 'usage_count', 'blog_count',
+            'recent_blogs', 'created_at'
         ]
     
     def get_blog_count(self, obj):
         """获取标签关联的博客数量"""
         return BlogPostTag.objects.filter(tag=obj).count()
-    
-    def get_question_count(self, obj):
-        """获取标签关联的问题数量"""
-        return QuestionTag.objects.filter(tag=obj).count()
     
     def get_recent_blogs(self, obj):
         """获取最近使用该标签的博客（最多5个）"""
@@ -222,19 +190,6 @@ class AdminTagDetailSerializer(serializers.ModelSerializer):
                 'created_at': bt.created_at.isoformat()
             }
             for bt in blog_tags
-        ]
-    
-    def get_recent_questions(self, obj):
-        """获取最近使用该标签的问题（最多5个）"""
-        question_tags = QuestionTag.objects.filter(tag=obj).select_related('question', 'question__author').order_by('-created_at')[:5]
-        return [
-            {
-                'id': qt.question.id,
-                'title': qt.question.title,
-                'author': qt.question.author.username,
-                'created_at': qt.created_at.isoformat()
-            }
-            for qt in question_tags
         ]
 
 
@@ -309,6 +264,51 @@ class AdminTagMergeSerializer(serializers.Serializer):
             raise serializers.ValidationError('不能将标签合并到自己')
         
         return value
+
+
+class FeedbackCreateSerializer(serializers.ModelSerializer):
+    """创建反馈序列化器"""
+    
+    class Meta:
+        model = Feedback
+        fields = ['type', 'content', 'email']
+    
+    def validate_content(self, value):
+        """验证反馈内容"""
+        if not value.strip():
+            raise serializers.ValidationError('反馈内容不能为空')
+        if len(value.strip()) < 5:
+            raise serializers.ValidationError('反馈内容太短，请详细描述您的问题')
+        return value.strip()
+
+
+class AdminFeedbackListSerializer(serializers.ModelSerializer):
+    """管理员反馈列表序列化器"""
+    
+    user_nickname = serializers.CharField(source='user.nickname', read_only=True)
+    user_username = serializers.CharField(source='user.username', read_only=True)
+    
+    class Meta:
+        model = Feedback
+        fields = [
+            'id', 'type', 'content', 'user_nickname', 'user_username',
+            'email', 'status', 'created_at'
+        ]
+
+
+class AdminFeedbackDetailSerializer(serializers.ModelSerializer):
+    """管理员反馈详情序列化器"""
+    
+    user = UserPublicSerializer(read_only=True)
+    handler_name = serializers.CharField(source='handler.username', read_only=True)
+    
+    class Meta:
+        model = Feedback
+        fields = [
+            'id', 'type', 'content', 'user', 'email',
+            'status', 'handler_name', 'handle_note',
+            'handled_at', 'created_at', 'updated_at'
+        ]
 
 
 class AdminSystemConfigSerializer(serializers.ModelSerializer):
@@ -518,14 +518,6 @@ class ReportCreateSerializer(serializers.ModelSerializer):
                 from apps.blogs.models import BlogPost
                 blog = BlogPost.objects.get(id=content_id)
                 content_author = blog.author
-            elif content_type == 'question':
-                from apps.qa.models import Question
-                question = Question.objects.get(id=content_id)
-                content_author = question.author
-            elif content_type == 'answer':
-                from apps.qa.models import Answer
-                answer = Answer.objects.get(id=content_id)
-                content_author = answer.author
             elif content_type == 'comment':
                 from apps.comments.models import Comment
                 comment = Comment.objects.get(id=content_id)
@@ -574,14 +566,6 @@ class ReportCreateSerializer(serializers.ModelSerializer):
                 from apps.blogs.models import BlogPost
                 blog = BlogPost.objects.get(id=content_id)
                 content_author = blog.author
-            elif content_type == 'question':
-                from apps.qa.models import Question
-                question = Question.objects.get(id=content_id)
-                content_author = question.author
-            elif content_type == 'answer':
-                from apps.qa.models import Answer
-                answer = Answer.objects.get(id=content_id)
-                content_author = answer.author
             elif content_type == 'comment':
                 from apps.comments.models import Comment
                 comment = Comment.objects.get(id=content_id)

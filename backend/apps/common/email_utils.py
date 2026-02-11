@@ -1,0 +1,74 @@
+"""
+邮箱工具类
+"""
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.conf import settings
+from .redis_verification import create_verification_code, verify_verification_code
+
+
+class EmailVerificationService:
+    """
+    邮箱验证服务类
+    """
+
+    @staticmethod
+    def send_verification_email(email, purpose='register'):
+        """
+        发送邮箱验证码
+        """
+        # 创建验证码（使用Redis存储）
+        code = create_verification_code(email, purpose)
+
+        # 准备邮件内容
+        subject = ""
+        if purpose == 'register':
+            subject = "欢迎注册我们的博客平台 - 验证码"
+        elif purpose == 'reset_password':
+            subject = "重置密码验证码"
+        elif purpose == 'change_email':
+            subject = "更改邮箱验证码"
+        else:
+            subject = "验证码"
+
+        # 邮件内容
+        context = {
+            'code': code,
+            'expiry_minutes': getattr(settings, 'EMAIL_VERIFICATION_CODE_EXPIRY', 10),
+            'purpose': purpose
+        }
+
+        # 渲染HTML内容
+        html_message = render_to_string(
+            'emails/verification_code.html', context)
+        plain_message = f"您的验证码是: {code}，有效期{getattr(settings, 'EMAIL_VERIFICATION_CODE_EXPIRY', 10)}分钟。"
+
+        # 发送邮件
+        try:
+            send_mail(
+                subject=subject,
+                message=plain_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
+                html_message=html_message,
+                fail_silently=False
+            )
+            return True
+        except Exception as e:
+            print(f"发送邮件失败: {str(e)}")
+            return False
+
+    @staticmethod
+    def verify_email_code(email, code, purpose='register'):
+        """
+        验证邮箱验证码
+        """
+        return verify_verification_code(email, code, purpose)
+
+
+def send_verification_code_email(email, purpose='register'):
+    """
+    发送验证码邮件的便捷函数
+    """
+    service = EmailVerificationService()
+    return service.send_verification_email(email, purpose)

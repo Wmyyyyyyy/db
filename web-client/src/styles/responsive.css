@@ -1,0 +1,195 @@
+/**
+ * 响应式样式工具类
+ * 
+ * 定义项目统一的响应式样式类
+ * 注意：CSS断点值需与BREAKPOINTS配置保持一致
+ */
+
+/* 容器宽度 */
+.container-responsive {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* md断点: 768px - 移动端转平板端 */
+@media (min-width: 768px) {
+  .container-responsive {
+    max-width: 768px;
+    padding: 0 1.5rem;
+  }
+}
+
+/* lg断点: 1024px - 平板端转桌面端 */
+@media (min-width: 1024px) {
+  .container-responsive {
+    max-width: 1024px;
+    padding: 0 2rem;
+  }
+}
+
+/* xl断点: 1280px - 桌面端大屏 */
+@media (min-width: 1280px) {
+  .container-responsive {
+    max-width: 1280px;
+  }
+}
+
+/* 响应式间距 */
+.spacing-responsive {
+  padding: 1rem;
+}
+
+@media (min-width: 768px) {
+  .spacing-responsive {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .spacing-responsive {
+    padding: 2rem;
+  }
+}
+
+/* 响应式字体 */
+.text-responsive-sm {
+  font-size: 0.875rem;
+}
+
+@media (min-width: 768px) {
+  .text-responsive-sm {
+    font-size: 1rem;
+  }
+}
+
+.text-responsive-base {
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  .text-responsive-base {
+    font-size: 1.125rem;
+  }
+}
+
+.text-responsive-lg {
+  font-size: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .text-responsive-lg {
+    font-size: 1.5rem;
+  }
+}
+
+/* 触摸优化 */
+.touch-optimized {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 平板端网格布局优化 */
+.grid-cols-tablet-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* md-lg区间: 768px-1023px - 平板端 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .grid-cols-tablet-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 平板端内容布局 */
+.content-layout-tablet {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .content-layout-tablet {
+    flex-direction: row;
+    gap: 1.5rem;
+  }
+  
+  .content-main-tablet {
+    flex: 3;
+  }
+  
+  .content-sidebar-tablet {
+    flex: 1;
+  }
+}
+
+/* 移动端侧边栏内容优化 */
+.sidebar-mobile {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sidebar-mobile {
+    display: block;
+  }
+}
+
+/* 平板端隐藏类 */
+.hidden-tablet {
+  display: block;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hidden-tablet {
+    display: none;
+  }
+}
+
+/* 平板端显示类 */
+.block-tablet {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .block-tablet {
+    display: block;
+  }
+}
+
+/* 平板端按钮优化 */
+.btn-tablet-responsive {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .btn-tablet-responsive {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+  }
+}
+
+/* 卡片布局响应式优化 */
+.card-responsive {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .card-responsive {
+    margin-bottom: 1.5rem;
+  }
+}
+
+/* 表单响应式优化 */
+.form-item-responsive {
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .form-item-responsive {
+    margin-bottom: 1.25rem;
+  }
+}

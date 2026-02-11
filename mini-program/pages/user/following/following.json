@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "关注列表",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "user-avatar": "/components/ui/user-avatar/user-avatar"
+  }
 }

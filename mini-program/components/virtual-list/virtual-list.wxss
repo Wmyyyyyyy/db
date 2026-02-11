@@ -1,7 +1,8 @@
 /* 虚拟列表容器 */
 .virtual-list-container {
   width: 100%;
-  height: 100%;
+  height: 100vh; /* 使用视口高度 */
+  min-height: 600px; /* 最小高度 */
   position: relative;
 }
 
@@ -21,6 +22,38 @@
 .virtual-list-item {
   width: 100%;
   box-sizing: border-box;
+}
+
+/* 调试信息 */
+.debug-info {
+  width: 100%;
+  padding: 10rpx;
+  background: #ff6b6b;
+  color: #fff;
+  font-size: 24rpx;
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 10rpx;
+}
+
+.debug-info text {
+  font-weight: bold;
+}
+
+/* 调试项 */
+.debug-item {
+  width: 100%;
+  padding: 20rpx;
+  background: #ffd700;
+  border: 2rpx solid #ff6b6b;
+  margin-bottom: 10rpx;
+}
+
+.debug-item text {
+  display: block;
+  font-size: 24rpx;
+  color: #333;
+  margin-bottom: 5rpx;
 }
 
 /* 空状态 */

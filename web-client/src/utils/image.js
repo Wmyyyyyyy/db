@@ -9,41 +9,34 @@
  * @returns {string} 完整的图片URL
  */
 export function getImageUrl(imageUrl, defaultImage = null) {
-  // 如果没有图片URL，返回默认图片
   if (!imageUrl) {
     return defaultImage || getDefaultAvatar()
   }
-  
-  // 如果是完整URL（http/https开头），直接返回
+
   if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
     return imageUrl
   }
-  
-  // 如果是 data URL，直接返回
+
   if (imageUrl.startsWith('data:')) {
     return imageUrl
   }
-  
-  // 确保路径以 / 开头
-  const path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`
-  
-  // 开发环境：直接返回相对路径，让Vite代理处理
-  // 这样 /media/xxx 会被代理到 http://localhost:8000/media/xxx
+
+  let path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`
+
   if (import.meta.env.DEV) {
     return path
   }
-  
-  // 生产环境：拼接完整URL
+
   const baseURL = import.meta.env.VITE_API_BASE_URL
-  
+
   if (!baseURL) {
     console.error('VITE_API_BASE_URL is not configured. Please check your environment variables.')
     return defaultImage || getDefaultAvatar()
   }
-  
-  // 移除 API base URL 中的 /api/v1 部分（如果存在）
+
   const serverURL = baseURL.replace(/\/api\/v1\/?$/, '')
-  
+
+  // 拼接完整URL
   return `${serverURL}${path}`
 }
 
@@ -68,7 +61,7 @@ export function getDefaultAvatar(text = '用') {
       >${text}</text>
     </svg>
   `
-  
+
   // 转换为 Base64
   const base64 = btoa(unescape(encodeURIComponent(svg)))
   return `data:image/svg+xml;base64,${base64}`
@@ -83,12 +76,12 @@ export function getUserAvatarUrl(user) {
   if (!user) {
     return getDefaultAvatar()
   }
-  
+
   // 如果有头像URL，使用头像URL
   if (user.avatar_url) {
     return getImageUrl(user.avatar_url)
   }
-  
+
   // 否则使用用户名首字符作为默认头像
   const firstChar = user.username ? user.username.charAt(0).toUpperCase() : '用'
   return getDefaultAvatar(firstChar)
@@ -128,6 +121,6 @@ export async function getImageSize(url) {
   const img = await preloadImage(url)
   return {
     width: img.naturalWidth,
-    height: img.naturalHeight
+    height: img.naturalHeight,
   }
 }

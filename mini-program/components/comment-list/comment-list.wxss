@@ -96,7 +96,9 @@
 }
 
 .empty-icon {
-  font-size: 80rpx;
+  /* 空状态图标尺寸：与其他图标保持一致的视觉规格 */
+  width: 64rpx;
+  height: 64rpx;
 }
 
 .empty-text {

@@ -2,10 +2,11 @@
   <!-- 评论主体 -->
   <view class="comment-main">
     <!-- 用户头像 -->
-    <image
+    <user-avatar 
+      user="{{comment.author}}" 
+      size="sm" 
+      clickable="{{false}}"
       class="avatar"
-      src="{{comment.author.avatar_url || '/assets/images/default-avatar.png'}}"
-      mode="aspectFill"
     />
 
     <!-- 评论内容 -->
@@ -32,13 +33,13 @@
           class="action-item {{comment.is_liked ? 'liked' : ''}}"
           bindtap="handleLike"
         >
-          <text class="icon">{{comment.is_liked ? '❤️' : '🤍'}}</text>
+          <image class="icon-image" src="{{comment.is_liked ? '/assets/icons/heart-filled.png' : '/assets/icons/heart.png'}}" mode="aspectFit" />
           <text class="count" wx:if="{{comment.like_count > 0}}">{{comment.like_count}}</text>
         </view>
 
         <!-- 回复 -->
         <view class="action-item" bindtap="handleReply">
-          <text class="icon">💬</text>
+          <image class="icon-image" src="/assets/icons/reply.png" mode="aspectFit" />
           <text class="text">回复</text>
         </view>
 
@@ -48,7 +49,6 @@
           class="action-item delete"
           bindtap="handleDelete"
         >
-          <text class="icon">🗑️</text>
           <text class="text">删除</text>
         </view>
       </view>

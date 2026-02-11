@@ -70,9 +70,12 @@ def get_client_ip(request):
 # 预定义的速率限制配置
 RATE_LIMITS = {
     # 认证相关接口 - 适应负载测试的限制
-    'auth_login': '100/m',    # 登录：每分钟100次（负载测试友好）
-    'auth_register': '100/h', # 注册：每小时100次（负载测试友好）
+    'auth_login': '100/m',    # 登录：每分钟10次（负载测试友好）
+    'auth_register': '100/h', # 注册：每小时10次（负载测试友好）
     'auth_refresh': '100/m',  # 刷新令牌：每分钟100次
+    'send_email_code': '1/m', # 发送验证码：每分钟5次
+    'reset_password': '5/h',  # 重置密码：每小时5次
+    'change_password': '10/h', # 修改密码：每小时10次
     
     # 内容创建接口 - 中等限制
     'content_create': '20/h', # 创建内容：每小时20次
@@ -85,7 +88,7 @@ RATE_LIMITS = {
     'file_upload': '10/h',    # 文件上传：每小时10次
     
     # 评论接口 - 中等限制
-    'comment_create': '30/h', # 创建评论：每小时30次
+    'comment_create': '100/h', # 创建评论：每小时30次
     
     # 搜索接口 - 中等限制
     'search': '100/h',        # 搜索：每小时100次

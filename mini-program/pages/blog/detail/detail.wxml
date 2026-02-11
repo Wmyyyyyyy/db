@@ -1,9 +1,10 @@
 <!--pages/blog/detail/detail.wxml-->
 <view class="blog-detail-page">
-  <!-- 加载中 -->
-  <view class="loading" wx:if="{{loading}}">
-    <text>加载中...</text>
-  </view>
+  <!-- 加载中 - 使用新的loading组件 -->
+  <ui-loading wx:if="{{loading}}" mode="fullscreen" text="加载中..." />
+
+  <!-- Toast组件 -->
+  <ui-toast id="toast" />
 
   <!-- 博客内容 -->
   <view class="blog-content" wx:if="{{!loading && blog}}">
@@ -21,7 +22,13 @@
     <!-- 作者信息 -->
     <view class="blog-meta">
       <view class="author-info">
-        <image class="avatar" src="{{authorAvatarUrl}}" mode="aspectFill" />
+        <user-avatar 
+          user="{{blog.author}}" 
+          size="md" 
+          show-name="{{false}}"
+          clickable="{{true}}"
+          class="avatar"
+        />
         <view class="author-details">
           <text class="author-name">{{blog.author.username}}</text>
           <text class="publish-time">{{blog.created_at}}</text>
@@ -65,13 +72,12 @@
   <!-- 底部互动栏 -->
   <view class="interaction-bar" wx:if="{{!loading && blog}}">
     <button class="interaction-btn {{isLiked ? 'active' : ''}}" bindtap="handleLike">
-      <text class="icon">{{isLiked ? '❤️' : '🤍'}}</text>
+      <image class="icon" src="{{isLiked ? '/assets/icons/heart-filled.png' : '/assets/icons/heart.png'}}" mode="aspectFit" />
       <text class="text">{{likeCount}}</text>
     </button>
     <button class="interaction-btn {{isCollected ? 'active' : ''}}" bindtap="handleCollect">
-      <text class="icon">{{isCollected ? '⭐' : '☆'}}</text>
+      <image class="icon" src="{{isCollected ? '/assets/icons/star-filled.png' : '/assets/icons/star.png'}}" mode="aspectFit" />
       <text class="text">{{collectCount}}</text>
     </button>
   </view>
 </view>
-

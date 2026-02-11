@@ -16,4 +16,8 @@ websocket_urlpatterns = [
     # ws://localhost:8000/ws/content/<content_type>/<content_id>/?token=<JWT_TOKEN>
     # 示例: ws://localhost:8000/ws/content/blog/123/?token=<JWT_TOKEN>
     path('ws/content/<str:content_type>/<int:content_id>/', consumers.ContentConsumer.as_asgi()),
+    
+    # 管理员监控频道
+    # ws://localhost:8000/ws/admin/monitoring/?token=<JWT_TOKEN>
+    path('ws/admin/monitoring/', consumers.AdminMonitoringConsumer.as_asgi()),
 ]

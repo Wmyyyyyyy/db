@@ -13,7 +13,7 @@ export function truncateText(text, maxLength, suffix = '...') {
   if (!text) return ''
   if (maxLength <= 0) return text
   if (text.length <= maxLength) return text
-  
+
   return text.slice(0, maxLength) + suffix
 }
 
@@ -27,23 +27,23 @@ export function truncateText(text, maxLength, suffix = '...') {
 export function truncateTextByWidth(text, maxWidth, suffix = '...') {
   if (!text) return ''
   if (maxWidth <= 0) return text
-  
+
   let width = 0
   let result = ''
-  
+
   for (let i = 0; i < text.length; i++) {
     const char = text[i]
     // 中文字符、全角字符算2个宽度
     const charWidth = /[\u4e00-\u9fa5\uff00-\uffff]/.test(char) ? 2 : 1
-    
+
     if (width + charWidth > maxWidth) {
       return result + suffix
     }
-    
+
     width += charWidth
     result += char
   }
-  
+
   return result
 }
 
@@ -56,7 +56,7 @@ export function truncateTextByWidth(text, maxWidth, suffix = '...') {
  */
 export function highlightKeyword(text, keyword, className = 'highlight') {
   if (!text || !keyword) return text
-  
+
   const regex = new RegExp(`(${escapeRegExp(keyword)})`, 'gi')
   return text.replace(regex, `<span class="${className}">$1</span>`)
 }
@@ -87,7 +87,7 @@ export function formatNumber(num) {
  */
 export function formatLargeNumber(num) {
   if (typeof num !== 'number') return '0'
-  
+
   if (num < 1000) return num.toString()
   if (num < 1000000) return (num / 1000).toFixed(1) + 'k'
   if (num < 1000000000) return (num / 1000000).toFixed(1) + 'M'
@@ -112,13 +112,13 @@ export function stripHtml(html) {
  */
 export function extractSummary(content, maxLength = 200) {
   if (!content) return ''
-  
+
   // 移除HTML标签
   const text = stripHtml(content)
-  
+
   // 移除多余空白
   const cleaned = text.replace(/\s+/g, ' ').trim()
-  
+
   // 截断
   return truncateText(cleaned, maxLength)
 }

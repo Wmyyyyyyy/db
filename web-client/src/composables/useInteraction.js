@@ -1,7 +1,7 @@
 /**
  * 统一交互系统 Composable
  * 统一处理点赞、收藏、删除、举报、关注、分享等所有交互操作
- * 
+ *
  * 核心特性：
  * 1. 统一的API调用封装
  * 2. 统一的认证检查
@@ -55,27 +55,27 @@ export function useInteraction() {
     const {
       // 认证相关
       requireAuth = true,
-      
+
       // 确认对话框
       needConfirm = false,
       confirmTitle = '确认操作',
       confirmMessage = '确定要执行此操作吗？',
       confirmType = 'warning',
-      
+
       // 动画效果
       withAnimation = false,
       animationDuration = 300,
-      
+
       // 消息提示
       showSuccessMessage = false,
       successMessage = '操作成功',
       showErrorMessage = true,
       errorMessage = '操作失败',
-      
+
       // 乐观更新
       optimisticUpdate = null,
       rollbackUpdate = null,
-      
+
       // 回调函数
       onBefore = null,
       onSuccess = null,
@@ -154,7 +154,6 @@ export function useInteraction() {
       }
 
       return { success: true, data, response }
-
     } catch (error) {
       // 回滚乐观更新
       if (rollbackUpdate) {
@@ -162,7 +161,7 @@ export function useInteraction() {
       }
 
       console.error('Interaction failed:', error)
-      
+
       if (showErrorMessage) {
         ElMessage.error(errorMessage)
       }
@@ -172,7 +171,6 @@ export function useInteraction() {
       }
 
       return { success: false, error }
-
     } finally {
       if (onFinally) {
         onFinally()
@@ -303,14 +301,14 @@ export function useInteraction() {
   return {
     // 状态
     isAnimating,
-    
+
     // 工具方法
     checkAuth,
     triggerAnimation,
-    
+
     // 通用处理器
     handleInteraction,
-    
+
     // 具体操作
     handleLike,
     handleCollect,

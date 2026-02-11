@@ -1,10 +1,8 @@
 <template>
-  <div class="dashboard">
-    <h1 class="page-title">仪表盘</h1>
-    
+  <PageContainer title="仪表盘">
     <!-- Overview Statistics -->
     <el-row :gutter="20" class="stats-row">
-      <el-col :xs="24" :sm="12" :lg="6">
+      <el-col :xs="24" :sm="12" :lg="8">
         <el-card class="stat-card" shadow="hover">
           <div class="stat-content">
             <div class="stat-icon user-icon">
@@ -21,7 +19,7 @@
         </el-card>
       </el-col>
       
-      <el-col :xs="24" :sm="12" :lg="6">
+      <el-col :xs="24" :sm="12" :lg="8">
         <el-card class="stat-card" shadow="hover">
           <div class="stat-content">
             <div class="stat-icon blog-icon">
@@ -38,24 +36,7 @@
         </el-card>
       </el-col>
       
-      <el-col :xs="24" :sm="12" :lg="6">
-        <el-card class="stat-card" shadow="hover">
-          <div class="stat-content">
-            <div class="stat-icon question-icon">
-              <el-icon><QuestionFilled /></el-icon>
-            </div>
-            <div class="stat-info">
-              <p class="stat-label">总问题数</p>
-              <h3 class="stat-value">{{ overview.total_questions || 0 }}</h3>
-              <p class="stat-change">
-                今日新增: <span class="increase">+{{ overview.today_new_questions || 0 }}</span>
-              </p>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-      
-      <el-col :xs="24" :sm="12" :lg="6">
+      <el-col :xs="24" :sm="12" :lg="8">
         <el-card class="stat-card" shadow="hover">
           <div class="stat-content">
             <div class="stat-icon comment-icon">
@@ -144,7 +125,7 @@
         </el-card>
       </el-col>
     </el-row>
-  </div>
+  </PageContainer>
 </template>
 
 <script setup>
@@ -153,11 +134,12 @@ import { ElMessage } from 'element-plus'
 import {
   User,
   Document,
-  QuestionFilled,
   ChatDotRound,
 } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import statisticsAPI from '@/api/admin/statistics'
+// 导入通用组件
+import PageContainer from '@/components/common/PageContainer.vue'
 
 // Refs
 const userChartRef = ref(null)
@@ -182,9 +164,7 @@ let contentChart = null
 const loadOverview = async () => {
   try {
     const response = await statisticsAPI.getOverview()
-    if (response.code === 200) {
-      overview.value = response.data
-    }
+    overview.value = response
   } catch (error) {
     console.error('Failed to load overview:', error)
     ElMessage.error('加载统计数据失败')
@@ -197,10 +177,9 @@ const loadOverview = async () => {
 const loadUserGrowthChart = async () => {
   try {
     const response = await statisticsAPI.getUserGrowth({ days: 30 })
-    if (response.code === 200) {
-      const data = response.data
-      initUserChart(data)
-    }
+    // response is directly the data payload
+    const data = response
+    initUserChart(data)
   } catch (error) {
     console.error('Failed to load user growth:', error)
   }
@@ -212,10 +191,8 @@ const loadUserGrowthChart = async () => {
 const loadContentGrowthChart = async () => {
   try {
     const response = await statisticsAPI.getContentGrowth({ days: 30 })
-    if (response.code === 200) {
-      const data = response.data
-      initContentChart(data)
-    }
+    const data = response
+    initContentChart(data)
   } catch (error) {
     console.error('Failed to load content growth:', error)
   }
@@ -228,10 +205,8 @@ const loadActiveUsers = async () => {
   loadingActiveUsers.value = true
   try {
     const response = await statisticsAPI.getActiveUsers({ limit: 10 })
-    if (response.code === 200) {
-      // 后端返回的数据在 data.users 中
-      activeUsers.value = response.data?.users || []
-    }
+    // 后端返回的数据在 response.users 中
+    activeUsers.value = response.users || []
   } catch (error) {
     console.error('Failed to load active users:', error)
     activeUsers.value = []
@@ -247,10 +222,8 @@ const loadHotContent = async () => {
   loadingHotContent.value = true
   try {
     const response = await statisticsAPI.getHotContent({ limit: 10, type: 'blog' })
-    if (response.code === 200) {
-      // 后端返回的数据在 data.content 中
-      hotContent.value = response.data?.content || []
-    }
+    // 后端返回的数据在 response.content 中
+    hotContent.value = response.content || []
   } catch (error) {
     console.error('Failed to load hot content:', error)
     hotContent.value = []
@@ -321,7 +294,7 @@ const initContentChart = (data) => {
       trigger: 'axis',
     },
     legend: {
-      data: ['博客', '问题'],
+      data: ['博客'],
     },
     xAxis: {
       type: 'category',
@@ -339,15 +312,6 @@ const initContentChart = (data) => {
         smooth: true,
         itemStyle: {
           color: '#3b82f6',
-        },
-      },
-      {
-        name: '问题',
-        type: 'line',
-        data: data.question_counts || [],
-        smooth: true,
-        itemStyle: {
-          color: '#10b981',
         },
       },
     ],
@@ -383,18 +347,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.dashboard {
-  padding: 24px;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0 0 24px 0;
-  font-family: 'Noto Serif TC', serif;
-}
-
 /* Stats Row */
 .stats-row {
   margin-bottom: 24px;
@@ -432,10 +384,6 @@ onUnmounted(() => {
 
 .blog-icon {
   background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-}
-
-.question-icon {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
 }
 
 .comment-icon {
@@ -507,15 +455,6 @@ onUnmounted(() => {
 
 /* Responsive */
 @media (max-width: 768px) {
-  .dashboard {
-    padding: 16px;
-  }
-  
-  .page-title {
-    font-size: 20px;
-    margin-bottom: 16px;
-  }
-  
   .stat-value {
     font-size: 24px;
   }

@@ -58,30 +58,42 @@ export default defineConfig(({ mode }) => {
       // 3. 静态资源存放目录（默认 assets，按类型分类）
       assetsDir: 'assets',
 
-      // 4. _chunk 大小警告限制（默认 500kB，调整为 1000kB 减少警告）
-      chunkSizeWarningLimit: 1000,
+      // 4. _chunk 大小警告限制（降低阈值，更严格控制包大小）
+      chunkSizeWarningLimit: 500,
 
-      // 5. Rollup 打包优化（分包策略、文件名配置）
+      // 5. Rollup 打包优化（更细粒度的分包策略）
       rollupOptions: {
         output: {
-          // 手动分包策略（减小单个文件体积，提升加载速度）
+          // 手动分包策略（更细致的分包，提升缓存效率）
           manualChunks: {
-            // Vue 生态核心依赖打包在一起
-            'vue-vendor': ['vue', 'vue-router', 'pinia'],
-            // Element Plus UI 库单独分包
-            'element-plus': ['element-plus'],
-            // Element Plus 图标单独分包
+            // Vue 核心运行时
+            'vue-runtime': ['vue'],
+            // Vue 路由
+            'vue-router': ['vue-router'],
+            // 状态管理
+            pinia: ['pinia'],
+            // Element Plus UI 框架核心
+            'element-plus-core': ['element-plus'],
+            // Element Plus 图标库
             'element-icons': ['@element-plus/icons-vue'],
-            // 富文本编辑器单独分包
-            'editor': ['vditor'],
-            // 工具类库单独分包
-            'utils': ['axios', 'dompurify'],
+            // 富文本编辑器
+            vditor: ['vditor'],
+            // Markdown 解析器
+            marked: ['marked'],
+            // HTTP 客户端
+            axios: ['axios'],
+            // 日期处理库
+            'date-fns': ['date-fns'],
+            // XSS 防护
+            dompurify: ['dompurify'],
+            // SEO 管理
+            'vueuse-head': ['@vueuse/head'],
           },
 
           // 打包后的文件名配置（添加 hash 防止浏览器缓存）
           chunkFileNames: 'js/[name]-[hash].js', // 分包文件名
           entryFileNames: 'js/[name]-[hash].js', // 入口文件名
-          assetFileNames: (assetInfo) => {
+          assetFileNames: assetInfo => {
             // 静态资源按类型分类存放（更清晰的目录结构）
             const info = assetInfo.name.split('.')
             const extType = info[info.length - 1]
@@ -109,11 +121,28 @@ export default defineConfig(({ mode }) => {
           drop_console: true, // 移除所有 console 语句
           drop_debugger: true, // 移除所有 debugger 语句
           pure_funcs: ['console.log', 'console.warn'], // 精准移除指定 console 方法
+          passes: 2, // 多轮压缩优化
+        },
+        mangle: {
+          properties: {
+            regex: /^__/,
+          },
+        },
+        format: {
+          comments: false, // 移除注释
         },
       },
 
-      // 8. 可选：小于此大小的静态资源内联为 Base64（减少 HTTP 请求，默认 4096 Bytes）
-      assetsInlineLimit: 4096,
+      // 8. 启用 brotli 压缩（比 gzip 更好）
+      brotliSize: true,
+
+      // 9. 预加载关键资源
+      modulePreload: {
+        polyfill: true,
+      },
+
+      // 10. 优化静态资源内联策略
+      assetsInlineLimit: 2048, // 降低阈值，减少内联资源大小
     },
 
     // 9. 依赖预构建优化（提升打包速度，生产/开发环境共用）
@@ -125,7 +154,13 @@ export default defineConfig(({ mode }) => {
         'axios',
         'element-plus',
         '@element-plus/icons-vue',
+        'marked',
+        'date-fns',
+        'dompurify',
+        '@vueuse/head',
       ],
+      // 排除不需要预构建的依赖
+      // exclude: ['vditor'],
     },
 
     // 10. CSS 预处理器配置（生产/开发环境共用）
@@ -142,5 +177,13 @@ export default defineConfig(({ mode }) => {
 
     // 11. 生产环境基础路径（关键！若站点部署在根目录，设为 '/'；若部署在子目录，设为 '/subdir/'）
     base: '/',
+
+    // 12. 构建报告
+    reportCompressedSize: true,
+
+    // 13. 启用模块预加载
+    modulePreload: {
+      polyfill: true,
+    },
   }
 })

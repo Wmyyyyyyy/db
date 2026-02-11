@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "我的收藏",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "light",
+  "usingComponents": {
+    "skeleton": "/components/skeleton/skeleton",
+    "optimized-image": "/components/ui/optimized-image/optimized-image",
+    "progress-bar": "/components/ui/progress-bar/progress-bar"
+  }
+}

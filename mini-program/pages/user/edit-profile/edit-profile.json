@@ -2,5 +2,8 @@
   "navigationBarTitleText": "编辑资料",
   "navigationBarBackgroundColor": "#fdfcf9",
   "navigationBarTextStyle": "black",
-  "backgroundColor": "#fdfcf9"
+  "backgroundColor": "#fdfcf9",
+  "usingComponents": {
+    "image-uploader": "/components/ui/image-uploader/image-uploader"
+  }
 }

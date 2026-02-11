@@ -19,6 +19,12 @@ const routes = [
     component: () => import('@/views/auth/Register.vue'),
     meta: { requiresGuest: true },
   },
+  {
+    path: '/forgot-password',
+    name: 'ForgotPassword',
+    component: () => import('@/views/auth/ForgotPassword.vue'),
+    meta: { requiresGuest: true },
+  },
   // 用户相关路由
   {
     path: '/user/:id',
@@ -106,23 +112,6 @@ const routes = [
     component: () => import('@/views/column/ColumnEdit.vue'),
     meta: { requiresAuth: true },
   },
-  // 问答相关路由
-  {
-    path: '/questions',
-    name: 'QuestionList',
-    component: () => import('@/views/qa/QuestionList.vue'),
-  },
-  {
-    path: '/qa/create',
-    name: 'QuestionCreate',
-    component: () => import('@/views/qa/QuestionCreate.vue'),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: '/qa/:id',
-    name: 'QuestionDetail',
-    component: () => import('@/views/qa/QuestionDetail.vue'),
-  },
   // 搜索路由
   {
     path: '/search',
@@ -148,6 +137,30 @@ const routes = [
     component: () => import('@/views/notification/NotificationCenter.vue'),
     meta: { requiresAuth: true },
   },
+  // 静态信息路由
+  {
+    path: '/help',
+    name: 'Help',
+    component: () => import('@/views/info/Help.vue'),
+  },
+  {
+    path: '/terms',
+    name: 'Terms',
+    component: () => import('@/views/info/Legal.vue'),
+    meta: { scrollTo: 'terms' },
+  },
+  {
+    path: '/privacy',
+    name: 'Privacy',
+    component: () => import('@/views/info/Legal.vue'),
+    meta: { scrollTo: 'privacy' },
+  },
+  {
+    path: '/copyright',
+    name: 'Copyright',
+    component: () => import('@/views/info/Legal.vue'),
+    meta: { scrollTo: 'copyright' },
+  },
   // More routes will be added in later tasks
 ]
 
@@ -157,23 +170,33 @@ const router = createRouter({
 })
 
 // Navigation guard for authentication
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresGuest = to.matched.some(record => record.meta.requiresGuest)
-  
+
+  // 对于移动端设备，增加额外的状态同步检查
+  const isMobile = window.innerWidth < 768
+  if (isMobile && authStore.token && !authStore.user) {
+    try {
+      await authStore.fetchCurrentUser()
+    } catch (error) {
+      console.error('移动端用户数据同步失败:', error)
+    }
+  }
+
   // 检查 token 是否过期
   if (authStore.token && !authStore.checkTokenExpiry()) {
     // Token 已过期，自动登出
     authStore.logout()
-    
+
     // 如果目标页面需要认证，重定向到登录页
     if (requiresAuth) {
       next({ name: 'Login', query: { redirect: to.fullPath } })
       return
     }
   }
-  
+
   if (requiresAuth && !authStore.isAuthenticated) {
     // 需要认证但未登录，重定向到登录页
     next({ name: 'Login', query: { redirect: to.fullPath } })
@@ -183,6 +206,14 @@ router.beforeEach((to, from, next) => {
   } else {
     next()
   }
+})
+
+// 路由切换后焦点移至主内容区，便于键盘与读屏用户
+router.afterEach(() => {
+  setTimeout(() => {
+    const main = document.getElementById('main-content')
+    if (main) main.focus({ preventScroll: true })
+  }, 0)
 })
 
 export default router

@@ -411,7 +411,6 @@ def get_statistics_overview(request):
         "data": {
             "total_users": 1000,
             "total_blogs": 5000,
-            "total_questions": 2000,
             "total_columns": 100,
             "total_views": 100000,
             "total_likes": 50000
@@ -420,7 +419,6 @@ def get_statistics_overview(request):
     """
     from apps.users.models import User
     from apps.blogs.models import BlogPost
-    from apps.qa.models import Question
     from apps.columns.models import Column
     from django.db.models import Sum
     
@@ -429,7 +427,6 @@ def get_statistics_overview(request):
         stats = {
             'total_users': User.objects.filter(status='active').count(),
             'total_blogs': BlogPost.objects.filter(status='published').count(),
-            'total_questions': Question.objects.filter(status='active').count(),
             'total_columns': Column.objects.filter(status='active').count(),
         }
         
@@ -548,7 +545,7 @@ def get_tag_detail(request, tag_id):
         }
     }
     """
-    from apps.common.models import Tag, BlogPostTag, QuestionTag
+    from apps.common.models import Tag, BlogPostTag
     from apps.common.serializers import TagSerializer
     
     try:
@@ -561,10 +558,8 @@ def get_tag_detail(request, tag_id):
         
         # 添加内容统计
         blog_count = BlogPostTag.objects.filter(tag=tag).count()
-        question_count = QuestionTag.objects.filter(tag=tag).count()
-        data['total_content'] = blog_count + question_count
+        data['total_content'] = blog_count
         data['blog_count'] = blog_count
-        data['question_count'] = question_count
         
         return APIResponse.success(data=data)
         
@@ -630,12 +625,10 @@ def search_global(request):
         # 全局搜索（不分页，返回每种类型前5条）
         result = {
             'blogs': [],
-            'questions': [],
             'columns': [],
             'users': [],
             'total': {
                 'blogs': 0,
-                'questions': 0,
                 'columns': 0,
                 'users': 0
             }
@@ -662,26 +655,6 @@ def search_global(request):
             ).count()
         except Exception as e:
             logger.warning(f'搜索博客失败: {str(e)}')
-        
-        # 搜索问题
-        try:
-            from apps.qa.models import Question
-            from apps.qa.serializers import QuestionListSerializer
-            
-            questions = Question.objects.filter(
-                Q(title__icontains=query) |
-                Q(content_markdown__icontains=query),
-                status='active'
-            ).select_related('author').order_by('-created_at')[:5]
-            
-            result['questions'] = QuestionListSerializer(questions, many=True).data
-            result['total']['questions'] = Question.objects.filter(
-                Q(title__icontains=query) |
-                Q(content_markdown__icontains=query),
-                status='active'
-            ).count()
-        except Exception as e:
-            logger.warning(f'搜索问题失败: {str(e)}')
         
         # 搜索专栏
         try:
@@ -786,26 +759,6 @@ def search_by_type(request, query, search_type):
                 queryset = queryset.order_by('-created_at')
             
             serializer_class = BlogPostListSerializer
-            
-        elif search_type == 'question':
-            from apps.qa.models import Question
-            from apps.qa.serializers import QuestionListSerializer
-            
-            queryset = Question.objects.filter(
-                Q(title__icontains=query) |
-                Q(content_markdown__icontains=query),
-                status='active'
-            ).select_related('author')
-            
-            # 排序
-            if sort == 'time':
-                queryset = queryset.order_by('-created_at')
-            elif sort == 'answers':
-                queryset = queryset.order_by('-answer_count')
-            else:  # relevance
-                queryset = queryset.order_by('-created_at')
-            
-            serializer_class = QuestionListSerializer
             
         elif search_type == 'column':
             from apps.columns.models import Column

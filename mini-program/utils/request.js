@@ -3,8 +3,10 @@
  * 统一处理HTTP请求
  */
 
+const { logSensitive } = require('./sanitizer')
 const { isTokenExpired, refreshToken, clearAuth } = require('./auth')
 const { performanceMonitor } = require('./performance')
+const { sanitizeHeaders, sanitizeUrl } = require('./sanitizer')
 
 /**
  * 发送HTTP请求
@@ -31,8 +33,7 @@ function request(options) {
     cacheTime = 5 * 60 * 1000
   } = options
   
-  console.log('=== request 函数被调用 ===')
-  console.log('请求配置:', { url, method, data })
+  logSensitive('request', '请求配置:', { url, method, data })
   
   return new Promise(async (resolve, reject) => {
     // 等待app初始化（最多等待3秒）
@@ -50,8 +51,8 @@ function request(options) {
     
     const app = getApp()
     
-    console.log('App 实例:', app)
-    console.log('App globalData:', app ? app.globalData : 'app为null')
+    logSensitive('App', 'App 实例:', app)
+    logSensitive('App', 'App globalData:', app ? app.globalData : 'app为null')
     
     // 检查 app 是否初始化
     if (!app || !app.globalData) {
@@ -119,8 +120,10 @@ function request(options) {
     
     // 发送请求
     const fullUrl = `${app.globalData.apiBaseUrl}${url}`
-    console.log('完整请求URL:', fullUrl)
-    console.log('请求头:', requestHeader)
+    const sanitizedHeaders = sanitizeHeaders(requestHeader)
+    const sanitizedUrl = sanitizeUrl(fullUrl)
+    logSensitive('request', '请求URL（脱敏）:', sanitizedUrl)
+    logSensitive('request', '请求头（脱敏）:', sanitizedHeaders)
     
     wx.request({
       url: fullUrl,

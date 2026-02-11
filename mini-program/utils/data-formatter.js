@@ -52,7 +52,9 @@ function formatUser(user) {
     isVerified: user.is_verified || false,
     role: user.role || 'user',
     followersCount: formatNumber(user.followers_count || 0),
-    followingCount: formatNumber(user.following_count || 0)
+    followingCount: formatNumber(user.following_count || 0),
+    contentType: 'user',
+    content_type: 'user'
   }
 }
 
@@ -64,8 +66,11 @@ function formatUser(user) {
 function formatBlog(blog) {
   if (!blog) return null
   
+  // 保留所有原始字段，同时添加格式化后的字段
   return {
-    id: blog.id,
+    ...blog,
+    
+    // 格式化后的字段（覆盖原始字段）
     title: blog.title || '无标题',
     summary: blog.summary || blog.excerpt || '',
     content: blog.content_html || blog.content || '',
@@ -99,9 +104,10 @@ function formatBlog(blog) {
     
     // 内容类型标识
     contentType: 'blog',
+    content_type: 'blog',
     
-    // 唯一键
-    uniqueKey: `blog_${blog.id}_${Date.now()}`
+    // 唯一键（使用稳定的ID，避免重复渲染）
+    uniqueKey: `blog_${blog.id}`
   }
 }
 
@@ -113,8 +119,11 @@ function formatBlog(blog) {
 function formatQuestion(question) {
   if (!question) return null
   
+  // 保留所有原始字段，同时添加格式化后的字段
   return {
-    id: question.id,
+    ...question,
+    
+    // 格式化后的字段（覆盖原始字段）
     title: question.title || '无标题',
     content: question.content_html || question.content || '',
     contentMarkdown: question.content_markdown || '',
@@ -148,9 +157,10 @@ function formatQuestion(question) {
     
     // 内容类型标识
     contentType: 'question',
+    content_type: 'question',
     
-    // 唯一键
-    uniqueKey: `question_${question.id}_${Date.now()}`
+    // 唯一键（使用稳定的ID，避免重复渲染）
+    uniqueKey: `question_${question.id}`
   }
 }
 
@@ -162,8 +172,11 @@ function formatQuestion(question) {
 function formatColumn(column) {
   if (!column) return null
   
+  // 保留所有原始字段，同时添加格式化后的字段
   return {
-    id: column.id,
+    ...column,
+    
+    // 格式化后的字段（覆盖原始字段）
     name: column.name || column.title || '无标题',
     title: column.name || column.title || '无标题',
     description: column.description || column.summary || '',
@@ -194,9 +207,10 @@ function formatColumn(column) {
     
     // 内容类型标识
     contentType: 'column',
+    content_type: 'column',
     
-    // 唯一键
-    uniqueKey: `column_${column.id}_${Date.now()}`
+    // 唯一键（使用稳定的ID，避免重复渲染）
+    uniqueKey: `column_${column.id}`
   }
 }
 
@@ -208,8 +222,11 @@ function formatColumn(column) {
 function formatDynamic(dynamic) {
   if (!dynamic) return null
   
+  // 保留所有原始字段，同时添加格式化后的字段
   return {
-    id: dynamic.id,
+    ...dynamic,
+    
+    // 格式化后的字段（覆盖原始字段）
     content: dynamic.content || '',
     images: dynamic.images || [],
     user: formatUser(dynamic.user),
@@ -240,9 +257,10 @@ function formatDynamic(dynamic) {
     
     // 内容类型标识
     contentType: 'dynamic',
+    content_type: 'dynamic',
     
-    // 唯一键
-    uniqueKey: `dynamic_${dynamic.id}_${Date.now()}`
+    // 唯一键（使用稳定的ID，避免重复渲染）
+    uniqueKey: `dynamic_${dynamic.id}`
   }
 }
 
@@ -282,9 +300,10 @@ function formatComment(comment) {
     
     // 内容类型标识
     contentType: 'comment',
+    content_type: 'comment',
     
-    // 唯一键
-    uniqueKey: `comment_${comment.id}_${Date.now()}`
+    // 唯一键（使用稳定的ID，避免重复渲染）
+    uniqueKey: `comment_${comment.id}`
   }
 }
 

@@ -83,6 +83,63 @@ def notify_reporter_about_result(report):
         return False
 
 
+def notify_admin_about_feedback(feedback):
+    """
+    通知管理员收到新的反馈建议
+    
+    Args:
+        feedback: 反馈建议对象
+    
+    Returns:
+        bool: 是否发送成功
+    """
+    try:
+        subject = f'收到新的反馈建议 - {feedback.get_type_display()}'
+        
+        message = f"""
+尊敬的管理员：
+
+您好！
+
+系统收到了一条新的反馈建议。
+
+反馈详情：
+-----------------------------------------
+反馈用户：{feedback.user.username if feedback.user else '匿名用户'}
+联系邮箱：{feedback.email or '无'}
+反馈类型：{feedback.get_type_display()}
+提交时间：{feedback.created_at.strftime('%Y-%m-%d %H:%M:%S')}
+
+反馈内容：
+{feedback.content}
+-----------------------------------------
+
+请登录后台管理系统及时处理。
+
+此致
+系统通知
+        """
+        
+        # 目标管理员邮箱
+        admin_email = '1127606459@qq.com'
+        
+        # 实际发送邮件
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[admin_email],
+            fail_silently=False,
+        )
+        
+        print(f"[通知] 已向管理员发送反馈通知: {admin_email}")
+        return True
+        
+    except Exception as e:
+        print(f"发送管理员反馈通知失败: {str(e)}")
+        return False
+
+
 def notify_reporter_via_system_message(report):
     """
     通过站内消息通知举报者

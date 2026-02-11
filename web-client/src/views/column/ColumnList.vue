@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-background pt-16">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+    <div class="container-responsive py-8 md:py-10">
       <!-- 页面标题 -->
       <div class="mb-8">
         <h1 class="text-4xl font-bold font-serif text-foreground mb-2">专栏广场</h1>
@@ -24,12 +24,10 @@
           </div>
 
           <!-- 创建专栏按钮 -->
-          <el-button
-            v-if="isAuthenticated"
-            type="primary"
-            :icon="Plus"
-            @click="handleCreateColumn"
-          >
+          <el-button v-if="isAuthenticated"
+type="primary"
+:icon="Plus"
+@click="handleCreateColumn">
             创建专栏
           </el-button>
         </div>
@@ -56,10 +54,7 @@
       </div>
 
       <!-- 空状态 -->
-      <div
-        v-else
-        class="bg-card rounded-xl shadow-sm border border-border p-16 text-center"
-      >
+      <div v-else class="bg-card rounded-xl shadow-sm border border-border p-16 text-center">
         <svg
           class="w-20 h-20 mx-auto text-slate-300 mb-4"
           fill="none"
@@ -99,8 +94,16 @@
                 : 'bg-card text-card-foreground hover:bg-muted border border-border shadow-sm',
             ]"
           >
-            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            <svg class="w-4 h-4 mr-1"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 19l-7-7 7-7"
+              />
             </svg>
             上一页
           </button>
@@ -130,8 +133,16 @@
             ]"
           >
             下一页
-            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            <svg class="w-4 h-4 ml-1"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7"
+              />
             </svg>
           </button>
         </nav>
@@ -153,12 +164,14 @@ import { getPaginatedData, isSuccess } from '@/utils/response'
 import { useSEO } from '@/utils/seo'
 
 // SEO 配置
-useHead(useSEO({
-  title: '专栏广场',
-  description: '浏览静心启慧的精选专栏，深入学习传统文化。高高山顶立，深深海底行。',
-  keywords: '专栏,系列文章,传统文化,深度学习',
-  url: '/columns',
-}))
+useHead(
+  useSEO({
+    title: '专栏广场',
+    description: '浏览静心启慧的精选专栏，深入学习传统文化。高高山顶立，深深海底行。',
+    keywords: '专栏,系列文章,传统文化,深度学习',
+    url: '/columns',
+  }),
+)
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -223,7 +236,7 @@ const fetchColumns = async () => {
 }
 
 // 处理排序变化
-const handleSortChange = (sort) => {
+const handleSortChange = sort => {
   if (currentSort.value !== sort) {
     currentSort.value = sort
     currentPage.value = 1
@@ -232,7 +245,7 @@ const handleSortChange = (sort) => {
 }
 
 // 处理页码变化
-const handlePageChange = (page) => {
+const handlePageChange = page => {
   if (page >= 1 && page <= totalPages.value) {
     currentPage.value = page
     fetchColumns()
@@ -241,7 +254,7 @@ const handlePageChange = (page) => {
 }
 
 // 处理专栏点击
-const handleColumnClick = (column) => {
+const handleColumnClick = column => {
   router.push(`/columns/${column.id}`)
 }
 

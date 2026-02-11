@@ -81,8 +81,14 @@
         <view class="post-meta">
           <text class="post-date">{{item.created_at}}</text>
           <view class="post-stats">
-            <text class="stat">👁 {{item.view_count}}</text>
-            <text class="stat">❤️ {{item.like_count}}</text>
+            <view class="stat">
+              <image class="stat-icon" src="/assets/icons/discover.png" mode="aspectFit" />
+              <text>{{item.view_count}}</text>
+            </view>
+            <view class="stat">
+              <image class="stat-icon" src="/assets/icons/heart.png" mode="aspectFit" />
+              <text>{{item.like_count}}</text>
+            </view>
           </view>
         </view>
       </view>
@@ -100,7 +106,7 @@
     
     <!-- 空状态 -->
     <view class="empty-state" wx:if="{{!loading && posts.length === 0}}">
-      <text class="empty-icon">📝</text>
+      <image class="empty-icon" src="/assets/icons/blog.png" mode="aspectFit" />
       <text class="empty-text">暂无文章</text>
     </view>
   </view>

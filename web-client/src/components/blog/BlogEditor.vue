@@ -1,7 +1,7 @@
 <template>
   <div class="blog-editor">
     <div ref="editorRef" class="vditor-container"></div>
-    
+
     <!-- 格式化预览对话框 -->
     <FormatPreviewDialog
       v-model="showFormatPreview"
@@ -64,29 +64,29 @@ const initEditor = () => {
     theme: 'classic',
     icon: 'ant',
     mode: 'ir', // 即时渲染模式
-    
+
     // 大纲配置（禁用以避免getElementById警告）
     outline: {
       enable: false,
     },
-    
+
     // 自动保存配置（禁用以避免getElementById警告）
     cache: {
       enable: false,
     },
-    
+
     // 字数统计
     counter: {
       enable: true,
       type: 'markdown',
     },
-    
+
     // 调整大小
     resize: {
       enable: true,
       position: 'bottom',
     },
-    
+
     // 预览配置
     preview: {
       delay: 300,
@@ -96,10 +96,28 @@ const initEditor = () => {
         lineNumber: true,
         style: 'github',
         langs: [
-          'python', 'javascript', 'typescript', 'java', 'go', 
-          'rust', 'c', 'cpp', 'csharp', 'php', 'ruby', 
-          'sql', 'bash', 'shell', 'json', 'yaml', 'xml',
-          'html', 'css', 'scss', 'markdown', 'vue'
+          'python',
+          'javascript',
+          'typescript',
+          'java',
+          'go',
+          'rust',
+          'c',
+          'cpp',
+          'csharp',
+          'php',
+          'ruby',
+          'sql',
+          'bash',
+          'shell',
+          'json',
+          'yaml',
+          'xml',
+          'html',
+          'css',
+          'scss',
+          'markdown',
+          'vue',
         ],
       },
       markdown: {
@@ -109,129 +127,267 @@ const initEditor = () => {
         autoSpace: true,
       },
     },
-    
+
     // 提示配置（丰富的表情包）
     hint: {
       delay: 200,
       emoji: {
         // 基础表情
-        '+1': '👍', '-1': '👎', 'smile': '😄', 'laughing': '😆',
-        'blush': '😊', 'heart': '❤️', 'heart_eyes': '😍',
-        'kissing_heart': '😘', 'relaxed': '☺️', 'grin': '😁',
-        'wink': '😉', 'stuck_out_tongue_winking_eye': '😜',
-        'stuck_out_tongue': '😛', 'sleeping': '😴', 'worried': '😟',
-        'expressionless': '😑', 'sweat_smile': '😅', 'cold_sweat': '😰',
-        'joy': '😂', 'sob': '😭', 'angry': '😠', 'rage': '😡',
-        'mask': '😷', 'scream': '😱', 'sunglasses': '😎',
-        'confused': '😕', 'neutral_face': '😐', 'flushed': '😳',
-        'dizzy_face': '😵', 'astonished': '😲', 'zipper_mouth_face': '🤐',
-        'thinking_face': '🤔', 'face_with_raised_eyebrow': '🤨',
-        'exploding_head': '🤯', 'face_with_monocle': '🧐',
-        
+        '+1': '👍',
+        '-1': '👎',
+        smile: '😄',
+        laughing: '😆',
+        blush: '😊',
+        heart: '❤️',
+        heart_eyes: '😍',
+        kissing_heart: '😘',
+        relaxed: '☺️',
+        grin: '😁',
+        wink: '😉',
+        stuck_out_tongue_winking_eye: '😜',
+        stuck_out_tongue: '😛',
+        sleeping: '😴',
+        worried: '😟',
+        expressionless: '😑',
+        sweat_smile: '😅',
+        cold_sweat: '😰',
+        joy: '😂',
+        sob: '😭',
+        angry: '😠',
+        rage: '😡',
+        mask: '😷',
+        scream: '😱',
+        sunglasses: '😎',
+        confused: '😕',
+        neutral_face: '😐',
+        flushed: '😳',
+        dizzy_face: '😵',
+        astonished: '😲',
+        zipper_mouth_face: '🤐',
+        thinking_face: '🤔',
+        face_with_raised_eyebrow: '🤨',
+        exploding_head: '🤯',
+        face_with_monocle: '🧐',
+
         // 手势
-        'thumbsup': '👍', 'thumbsdown': '👎', 'ok_hand': '👌',
-        'punch': '👊', 'fist': '✊', 'v': '✌️', 'wave': '👋',
-        'hand': '✋', 'raised_hand': '🙋', 'pray': '🙏',
-        'point_up': '☝️', 'point_down': '👇', 'point_left': '👈',
-        'point_right': '👉', 'clap': '👏', 'muscle': '💪',
-        'handshake': '🤝', 'crossed_fingers': '🤞',
-        
+        thumbsup: '👍',
+        thumbsdown: '👎',
+        ok_hand: '👌',
+        punch: '👊',
+        fist: '✊',
+        v: '✌️',
+        wave: '👋',
+        hand: '✋',
+        raised_hand: '🙋',
+        pray: '🙏',
+        point_up: '☝️',
+        point_down: '👇',
+        point_left: '👈',
+        point_right: '👉',
+        clap: '👏',
+        muscle: '💪',
+        handshake: '🤝',
+        crossed_fingers: '🤞',
+
         // 符号和物品
-        'rocket': '🚀', 'tada': '🎉', 'gift': '🎁', 'fire': '🔥',
-        'star': '⭐', 'sparkles': '✨', 'zap': '⚡', 'boom': '💥',
-        'bulb': '💡', 'crown': '👑', 'trophy': '🏆', 'medal': '🏅',
-        'gem': '💎', 'ring': '💍', 'bomb': '💣', 'hourglass': '⏳',
-        'alarm_clock': '⏰', 'stopwatch': '⏱️', 'timer_clock': '⏲️',
-        
+        rocket: '🚀',
+        tada: '🎉',
+        gift: '🎁',
+        fire: '🔥',
+        star: '⭐',
+        sparkles: '✨',
+        zap: '⚡',
+        boom: '💥',
+        bulb: '💡',
+        crown: '👑',
+        trophy: '🏆',
+        medal: '🏅',
+        gem: '💎',
+        ring: '💍',
+        bomb: '💣',
+        hourglass: '⏳',
+        alarm_clock: '⏰',
+        stopwatch: '⏱️',
+        timer_clock: '⏲️',
+
         // 食物和饮料
-        'coffee': '☕', 'tea': '🍵', 'beer': '🍺', 'wine_glass': '🍷',
-        'cake': '🍰', 'pizza': '🍕', 'hamburger': '🍔', 'fries': '🍟',
-        'apple': '🍎', 'banana': '🍌', 'watermelon': '🍉',
-        'grapes': '🍇', 'strawberry': '🍓', 'peach': '🍑',
-        'rice': '🍚', 'ramen': '🍜', 'sushi': '🍣', 'bento': '🍱',
-        'dumpling': '🥟', 'moon_cake': '🥮',
-        
+        coffee: '☕',
+        tea: '🍵',
+        beer: '🍺',
+        wine_glass: '🍷',
+        cake: '🍰',
+        pizza: '🍕',
+        hamburger: '🍔',
+        fries: '🍟',
+        apple: '🍎',
+        banana: '🍌',
+        watermelon: '🍉',
+        grapes: '🍇',
+        strawberry: '🍓',
+        peach: '🍑',
+        rice: '🍚',
+        ramen: '🍜',
+        sushi: '🍣',
+        bento: '🍱',
+        dumpling: '🥟',
+        moon_cake: '🥮',
+
         // 学习和工作
-        'book': '📖', 'books': '📚', 'pencil': '✏️', 'memo': '📝',
-        'graduation': '🎓', 'school': '🏫', 'mortar_board': '🎓',
-        'briefcase': '💼', 'chart_with_upwards_trend': '📈',
-        'chart_with_downwards_trend': '📉', 'bar_chart': '📊',
-        'clipboard': '📋', 'pushpin': '📌', 'paperclip': '📎',
-        
+        book: '📖',
+        books: '📚',
+        pencil: '✏️',
+        memo: '📝',
+        graduation: '🎓',
+        school: '🏫',
+        mortar_board: '🎓',
+        briefcase: '💼',
+        chart_with_upwards_trend: '📈',
+        chart_with_downwards_trend: '📉',
+        bar_chart: '📊',
+        clipboard: '📋',
+        pushpin: '📌',
+        paperclip: '📎',
+
         // 科技
-        'computer': '💻', 'keyboard': '⌨️', 'mouse': '🖱️',
-        'iphone': '📱', 'calling': '📲', 'email': '📧',
-        'inbox_tray': '📥', 'outbox_tray': '📤',
-        'bell': '🔔', 'no_bell': '🔕', 'loudspeaker': '📢',
-        'lock': '🔒', 'unlock': '🔓', 'key': '🔑',
-        'mag': '🔍', 'mag_right': '🔎', 'link': '🔗',
-        'battery': '🔋', 'electric_plug': '🔌',
-        
+        computer: '💻',
+        keyboard: '⌨️',
+        mouse: '🖱️',
+        iphone: '📱',
+        calling: '📲',
+        email: '📧',
+        inbox_tray: '📥',
+        outbox_tray: '📤',
+        bell: '🔔',
+        no_bell: '🔕',
+        loudspeaker: '📢',
+        lock: '🔒',
+        unlock: '🔓',
+        key: '🔑',
+        mag: '🔍',
+        mag_right: '🔎',
+        link: '🔗',
+        battery: '🔋',
+        electric_plug: '🔌',
+
         // 状态和标记
-        'warning': '⚠️', 'no_entry': '⛔', 'white_check_mark': '✅',
-        'x': '❌', 'o': '⭕', 'question': '❓', 'grey_question': '❔',
-        'exclamation': '❗', 'grey_exclamation': '❕',
-        'heavy_plus_sign': '➕', 'heavy_minus_sign': '➖',
-        'heavy_multiplication_x': '✖️', 'heavy_division_sign': '➗',
-        'arrow_right': '➡️', 'arrow_left': '⬅️',
-        'arrow_up': '⬆️', 'arrow_down': '⬇️',
-        
+        warning: '⚠️',
+        no_entry: '⛔',
+        white_check_mark: '✅',
+        x: '❌',
+        o: '⭕',
+        question: '❓',
+        grey_question: '❔',
+        exclamation: '❗',
+        grey_exclamation: '❕',
+        heavy_plus_sign: '➕',
+        heavy_minus_sign: '➖',
+        heavy_multiplication_x: '✖️',
+        heavy_division_sign: '➗',
+        arrow_right: '➡️',
+        arrow_left: '⬅️',
+        arrow_up: '⬆️',
+        arrow_down: '⬇️',
+
         // 中国传统文化
-        'dragon': '🐉', 'dragon_face': '🐲', 'panda': '🐼',
-        'bamboo': '🎋', 'tanabata_tree': '🎋',
-        'lantern': '🏮', 'izakaya_lantern': '🏮',
-        'fireworks': '🎆', 'sparkler': '🎇',
-        'yin_yang': '☯️', 'om': '🕉️',
-        
+        dragon: '🐉',
+        dragon_face: '🐲',
+        panda: '🐼',
+        bamboo: '🎋',
+        tanabata_tree: '🎋',
+        lantern: '🏮',
+        izakaya_lantern: '🏮',
+        fireworks: '🎆',
+        sparkler: '🎇',
+        yin_yang: '☯️',
+        om: '🕉️',
+
         // 自然和天气
-        'sunny': '☀️', 'cloud': '☁️', 'partly_sunny': '⛅',
-        'umbrella': '☂️', 'umbrella_with_rain_drops': '☔',
-        'snowflake': '❄️', 'snowman': '⛄', 'comet': '☄️',
-        'rainbow': '🌈', 'ocean': '🌊', 'droplet': '💧',
-        'mountain': '⛰️', 'mountain_snow': '🏔️',
-        'tree': '🌲', 'evergreen_tree': '🌲', 'deciduous_tree': '🌳',
-        'flower': '🌸', 'blossom': '🌼', 'sunflower': '🌻',
-        'rose': '🌹', 'tulip': '🌷', 'cherry_blossom': '🌸',
-        'hibiscus': '🌺', 'four_leaf_clover': '🍀',
-        
+        sunny: '☀️',
+        cloud: '☁️',
+        partly_sunny: '⛅',
+        umbrella: '☂️',
+        umbrella_with_rain_drops: '☔',
+        snowflake: '❄️',
+        snowman: '⛄',
+        comet: '☄️',
+        rainbow: '🌈',
+        ocean: '🌊',
+        droplet: '💧',
+        mountain: '⛰️',
+        mountain_snow: '🏔️',
+        tree: '🌲',
+        evergreen_tree: '🌲',
+        deciduous_tree: '🌳',
+        flower: '🌸',
+        blossom: '🌼',
+        sunflower: '🌻',
+        rose: '🌹',
+        tulip: '🌷',
+        cherry_blossom: '🌸',
+        hibiscus: '🌺',
+        four_leaf_clover: '🍀',
+
         // 动物
-        'dog': '🐶', 'cat': '🐱', 'mouse': '🐭', 'hamster': '🐹',
-        'rabbit': '🐰', 'fox_face': '🦊', 'bear': '🐻',
-        'koala': '🐨', 'tiger': '🐯', 'lion': '🦁',
-        'cow': '🐮', 'pig': '🐷', 'frog': '🐸',
-        'monkey_face': '🐵', 'see_no_evil': '🙈',
-        'hear_no_evil': '🙉', 'speak_no_evil': '🙊',
-        'bird': '🐦', 'penguin': '🐧', 'eagle': '🦅',
-        'duck': '🦆', 'owl': '🦉', 'bat': '🦇',
-        'wolf': '🐺', 'unicorn': '🦄', 'bee': '🐝',
-        'bug': '🐛', 'butterfly': '🦋', 'snail': '🐌',
-        'shell': '🐚', 'fish': '🐟', 'dolphin': '🐬',
-        'whale': '🐋', 'octopus': '🐙', 'crab': '🦀',
+        dog: '🐶',
+        cat: '🐱',
+        mouse: '🐭',
+        hamster: '🐹',
+        rabbit: '🐰',
+        fox_face: '🦊',
+        bear: '🐻',
+        koala: '🐨',
+        tiger: '🐯',
+        lion: '🦁',
+        cow: '🐮',
+        pig: '🐷',
+        frog: '🐸',
+        monkey_face: '🐵',
+        see_no_evil: '🙈',
+        hear_no_evil: '🙉',
+        speak_no_evil: '🙊',
+        bird: '🐦',
+        penguin: '🐧',
+        eagle: '🦅',
+        duck: '🦆',
+        owl: '🦉',
+        bat: '🦇',
+        wolf: '🐺',
+        unicorn: '🦄',
+        bee: '🐝',
+        bug: '🐛',
+        butterfly: '🦋',
+        snail: '🐌',
+        shell: '🐚',
+        fish: '🐟',
+        dolphin: '🐬',
+        whale: '🐋',
+        octopus: '🐙',
+        crab: '🦀',
       },
     },
     upload: {
       accept: 'image/*',
       max: 5 * 1024 * 1024, // 5MB
-      handler: async (files) => {
+      handler: async files => {
         const file = files[0]
         if (!file) {
           console.warn('没有选择文件')
           return null
         }
-        
+
         console.log('开始上传图片:', file.name)
-        
+
         try {
           // 使用异步上传
           const response = await uploadApi.uploadImage(file)
           console.log('上传响应:', response)
-          
+
           if (isSuccess(response)) {
             const data = getData(response)
             const imageUrl = data?.url
-            
+
             console.log('获取到图片URL:', imageUrl)
-            
+
             if (imageUrl) {
               // 构建完整URL - 使用后端服务器地址
               let fullUrl
@@ -241,15 +397,17 @@ const initEditor = () => {
                 // 图片在后端服务器，从API_BASE_URL提取基础URL
                 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
                 if (!apiBaseUrl) {
-                  console.error('VITE_API_BASE_URL is not configured. Please check your environment variables.')
+                  console.error(
+                    'VITE_API_BASE_URL is not configured. Please check your environment variables.',
+                  )
                   return
                 }
                 const backendUrl = apiBaseUrl.replace(/\/api\/v1$/, '')
                 fullUrl = `${backendUrl}${imageUrl}`
               }
-              
+
               console.log('完整URL:', fullUrl)
-              
+
               // 手动插入图片到编辑器
               if (vditor) {
                 const markdown = `![${file.name}](${fullUrl})\n`
@@ -260,7 +418,7 @@ const initEditor = () => {
                 console.error('vditor实例不存在')
                 ElMessage.error('编辑器未初始化')
               }
-              
+
               // 返回null表示已手动处理
               return null
             } else {
@@ -276,7 +434,7 @@ const initEditor = () => {
           console.error('图片上传异常:', error)
           ElMessage.error(`图片上传失败：${error.message || '未知错误'}`)
         }
-        
+
         return null
       },
     },
@@ -348,14 +506,14 @@ const initEditor = () => {
       if (props.modelValue) {
         vditor.setValue(props.modelValue)
       }
-      
+
       // 初始化撤销/重做按钮状态
       updateUndoRedoState()
-      
+
       // 添加键盘导航支持
       setupToolbarAccessibility()
     },
-    input: (value) => {
+    input: value => {
       // 更新v-model
       emit('update:modelValue', value)
       emit('change', value)
@@ -366,11 +524,11 @@ const initEditor = () => {
 // 监听modelValue变化
 watch(
   () => props.modelValue,
-  (newValue) => {
+  newValue => {
     if (vditor && vditor.getValue() !== newValue) {
       vditor.setValue(newValue || '')
     }
-  }
+  },
 )
 
 // 获取编辑器内容
@@ -384,7 +542,7 @@ const getHTML = () => {
 }
 
 // 设置编辑器内容
-const setValue = (value) => {
+const setValue = value => {
   if (vditor) {
     vditor.setValue(value || '')
   }
@@ -400,17 +558,17 @@ const clear = () => {
 // 一键排版功能
 const handleAutoFormat = () => {
   if (!vditor) return
-  
+
   const content = vditor.getValue()
   if (!content || content.trim().length === 0) {
     ElMessage.warning('编辑器内容为空，无需排版')
     return
   }
-  
+
   try {
     // 保存原始内容
     originalContent.value = content
-    
+
     // 显示预览对话框（FormatPreviewDialog会自己进行格式化）
     showFormatPreview.value = true
   } catch (error) {
@@ -420,25 +578,25 @@ const handleAutoFormat = () => {
 }
 
 // 应用排版结果
-const applyFormat = (result) => {
+const applyFormat = result => {
   if (vditor && result && result.formatted) {
     // 保存到历史记录
     formatHistory.push({
       original: originalContent.value,
       formatted: result.formatted,
       template: result.template || 'default',
-      timestamp: new Date()
+      timestamp: new Date(),
     })
-    
+
     // 应用排版
     vditor.setValue(result.formatted)
-    
+
     // 更新撤销/重做状态
     updateUndoRedoState()
-    
+
     ElMessage.success('排版已应用')
     showFormatPreview.value = false
-    
+
     // 清空临时内容
     originalContent.value = ''
   }
@@ -453,12 +611,12 @@ const cancelFormat = () => {
 // 撤销排版
 const handleUndoFormat = () => {
   if (!vditor) return
-  
+
   if (!formatHistory.canUndo()) {
     ElMessage.warning('没有可撤销的排版操作')
     return
   }
-  
+
   try {
     const record = formatHistory.undo()
     if (record) {
@@ -475,12 +633,12 @@ const handleUndoFormat = () => {
 // 重做排版
 const handleRedoFormat = () => {
   if (!vditor) return
-  
+
   if (!formatHistory.canRedo()) {
     ElMessage.warning('没有可重做的排版操作')
     return
   }
-  
+
   try {
     const record = formatHistory.redo()
     if (record) {
@@ -498,12 +656,12 @@ const handleRedoFormat = () => {
 const updateUndoRedoState = () => {
   canUndoFormat.value = formatHistory.canUndo()
   canRedoFormat.value = formatHistory.canRedo()
-  
+
   // 更新工具栏按钮的禁用状态
   if (vditor) {
     const undoBtn = document.querySelector('.vditor-toolbar__item--undo-format')
     const redoBtn = document.querySelector('.vditor-toolbar__item--redo-format')
-    
+
     if (undoBtn) {
       if (canUndoFormat.value) {
         undoBtn.classList.remove('vditor-toolbar__item--disabled')
@@ -513,7 +671,7 @@ const updateUndoRedoState = () => {
         undoBtn.setAttribute('aria-disabled', 'true')
       }
     }
-    
+
     if (redoBtn) {
       if (canRedoFormat.value) {
         redoBtn.classList.remove('vditor-toolbar__item--disabled')
@@ -528,28 +686,28 @@ const updateUndoRedoState = () => {
 
 // 快捷键支持
 const setupKeyboardShortcuts = () => {
-  const handleKeyDown = (e) => {
+  const handleKeyDown = e => {
     // Ctrl+Shift+F (Windows) 或 Cmd+Shift+F (Mac) - 一键排版
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'F') {
       e.preventDefault()
       handleAutoFormat()
     }
-    
+
     // Ctrl+Alt+Z (Windows) 或 Cmd+Alt+Z (Mac) - 撤销排版
     if ((e.ctrlKey || e.metaKey) && e.altKey && e.key === 'z') {
       e.preventDefault()
       handleUndoFormat()
     }
-    
+
     // Ctrl+Alt+Y (Windows) 或 Cmd+Alt+Y (Mac) - 重做排版
     if ((e.ctrlKey || e.metaKey) && e.altKey && e.key === 'y') {
       e.preventDefault()
       handleRedoFormat()
     }
   }
-  
+
   document.addEventListener('keydown', handleKeyDown)
-  
+
   return () => {
     document.removeEventListener('keydown', handleKeyDown)
   }
@@ -561,7 +719,7 @@ const setupToolbarAccessibility = () => {
   const autoFormatBtn = document.querySelector('.vditor-toolbar__item--auto-format')
   const undoFormatBtn = document.querySelector('.vditor-toolbar__item--undo-format')
   const redoFormatBtn = document.querySelector('.vditor-toolbar__item--redo-format')
-  
+
   if (autoFormatBtn) {
     // 添加 tabindex 使按钮可通过 Tab 键聚焦
     autoFormatBtn.setAttribute('tabindex', '0')
@@ -569,9 +727,9 @@ const setupToolbarAccessibility = () => {
     autoFormatBtn.setAttribute('aria-label', '一键排版 (Ctrl+Shift+F)')
     // 添加 role 属性
     autoFormatBtn.setAttribute('role', 'button')
-    
+
     // 添加键盘事件监听
-    autoFormatBtn.addEventListener('keydown', (e) => {
+    autoFormatBtn.addEventListener('keydown', e => {
       // Enter 或 Space 键触发点击
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
@@ -579,28 +737,28 @@ const setupToolbarAccessibility = () => {
       }
     })
   }
-  
+
   if (undoFormatBtn) {
     undoFormatBtn.setAttribute('tabindex', '0')
     undoFormatBtn.setAttribute('aria-label', '撤销排版 (Ctrl+Alt+Z)')
     undoFormatBtn.setAttribute('role', 'button')
     undoFormatBtn.setAttribute('aria-disabled', !canUndoFormat.value)
-    
-    undoFormatBtn.addEventListener('keydown', (e) => {
+
+    undoFormatBtn.addEventListener('keydown', e => {
       if ((e.key === 'Enter' || e.key === ' ') && canUndoFormat.value) {
         e.preventDefault()
         handleUndoFormat()
       }
     })
   }
-  
+
   if (redoFormatBtn) {
     redoFormatBtn.setAttribute('tabindex', '0')
     redoFormatBtn.setAttribute('aria-label', '重做排版 (Ctrl+Alt+Y)')
     redoFormatBtn.setAttribute('role', 'button')
     redoFormatBtn.setAttribute('aria-disabled', !canRedoFormat.value)
-    
-    redoFormatBtn.addEventListener('keydown', (e) => {
+
+    redoFormatBtn.addEventListener('keydown', e => {
       if ((e.key === 'Enter' || e.key === ' ') && canRedoFormat.value) {
         e.preventDefault()
         handleRedoFormat()
@@ -623,7 +781,7 @@ onMounted(() => {
   initEditor()
   // 设置快捷键
   const cleanupShortcuts = setupKeyboardShortcuts()
-  
+
   // 组件卸载时清理
   onBeforeUnmount(() => {
     cleanupShortcuts()
@@ -639,137 +797,137 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.blog-editor {
-  width: 100%;
-}
+  .blog-editor {
+    width: 100%;
+  }
 
-.vditor-container {
-  border-radius: 8px;
-  overflow: hidden;
-}
+  .vditor-container {
+    border-radius: 8px;
+    overflow: hidden;
+  }
 
-/* 自定义Vditor样式 */
-:deep(.vditor) {
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-}
+  /* 自定义Vditor样式 */
+  :deep(.vditor) {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
 
-:deep(.vditor-toolbar) {
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-}
+  :deep(.vditor-toolbar) {
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+  }
 
-:deep(.vditor-toolbar__item) {
-  color: #475569;
-}
+  :deep(.vditor-toolbar__item) {
+    color: #475569;
+  }
 
-:deep(.vditor-toolbar__item:hover) {
-  background-color: #e2e8f0;
-}
+  :deep(.vditor-toolbar__item:hover) {
+    background-color: #e2e8f0;
+  }
 
-:deep(.vditor-ir) {
-  font-family: 'Noto Sans SC', sans-serif;
-}
+  :deep(.vditor-ir) {
+    font-family: 'Noto Sans SC', sans-serif;
+  }
 
-:deep(.vditor-ir pre.vditor-reset) {
-  font-family: 'Noto Serif SC', serif;
-  line-height: 1.8;
-  color: #1e293b;
-}
+  :deep(.vditor-ir pre.vditor-reset) {
+    font-family: 'Noto Serif SC', serif;
+    line-height: 1.8;
+    color: #1e293b;
+  }
 
-/* 自定义排版按钮样式 - 更醒目 */
-:deep(.vditor-toolbar__item--auto-format) {
-  color: #f97316; /* 使用橙色（点睛橙）更醒目 */
-  background-color: #fff7ed; /* 浅橙色背景 */
-  border-radius: 4px;
-  margin: 0 2px;
-  position: relative;
-}
+  /* 自定义排版按钮样式 - 更醒目 */
+  :deep(.vditor-toolbar__item--auto-format) {
+    color: #f97316; /* 使用橙色（点睛橙）更醒目 */
+    background-color: #fff7ed; /* 浅橙色背景 */
+    border-radius: 4px;
+    margin: 0 2px;
+    position: relative;
+  }
 
-:deep(.vditor-toolbar__item--auto-format:hover) {
-  background-color: #ffedd5;
-  color: #ea580c;
-  transform: scale(1.05); /* 悬停时轻微放大 */
-  transition: all 0.2s ease;
-}
+  :deep(.vditor-toolbar__item--auto-format:hover) {
+    background-color: #ffedd5;
+    color: #ea580c;
+    transform: scale(1.05); /* 悬停时轻微放大 */
+    transition: all 0.2s ease;
+  }
 
-:deep(.vditor-toolbar__item--auto-format:focus) {
-  outline: 2px solid #f97316;
-  outline-offset: 2px;
-  background-color: #ffedd5;
-}
+  :deep(.vditor-toolbar__item--auto-format:focus) {
+    outline: 2px solid #f97316;
+    outline-offset: 2px;
+    background-color: #ffedd5;
+  }
 
-:deep(.vditor-toolbar__item--auto-format svg) {
-  fill: currentColor;
-  width: 18px;
-  height: 18px;
-}
+  :deep(.vditor-toolbar__item--auto-format svg) {
+    fill: currentColor;
+    width: 18px;
+    height: 18px;
+  }
 
-/* 为所有工具栏按钮添加统一的 tooltip 样式 */
-:deep(.vditor-toolbar__item) {
-  position: relative;
-}
+  /* 为所有工具栏按钮添加统一的 tooltip 样式 */
+  :deep(.vditor-toolbar__item) {
+    position: relative;
+  }
 
-/* 使用 Vditor 自带的 tooltip 机制，只需要确保样式统一 */
-:deep(.vditor-tooltipped) {
-  position: relative;
-}
+  /* 使用 Vditor 自带的 tooltip 机制，只需要确保样式统一 */
+  :deep(.vditor-tooltipped) {
+    position: relative;
+  }
 
-/* 自定义 Vditor tooltip 样式 */
-:deep(.vditor-tooltipped::after) {
-  background-color: #1e293b !important;
-  color: #fff !important;
-  padding: 4px 8px !important;
-  border-radius: 4px !important;
-  font-size: 12px !important;
-  white-space: nowrap !important;
-  z-index: 1000 !important;
-}
+  /* 自定义 Vditor tooltip 样式 */
+  :deep(.vditor-tooltipped::after) {
+    background-color: #1e293b !important;
+    color: #fff !important;
+    padding: 4px 8px !important;
+    border-radius: 4px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    z-index: 1000 !important;
+  }
 
-:deep(.vditor-tooltipped::before) {
-  border-bottom-color: #1e293b !important;
-  z-index: 1001 !important;
-}
+  :deep(.vditor-tooltipped::before) {
+    border-bottom-color: #1e293b !important;
+    z-index: 1001 !important;
+  }
 
-/* 撤销排版按钮样式 */
-:deep(.vditor-toolbar__item--undo-format) {
-  color: #64748b;
-}
+  /* 撤销排版按钮样式 */
+  :deep(.vditor-toolbar__item--undo-format) {
+    color: #64748b;
+  }
 
-:deep(.vditor-toolbar__item--undo-format:hover:not(.vditor-toolbar__item--disabled)) {
-  background-color: #f1f5f9;
-  color: #475569;
-}
+  :deep(.vditor-toolbar__item--undo-format:hover:not(.vditor-toolbar__item--disabled)) {
+    background-color: #f1f5f9;
+    color: #475569;
+  }
 
-:deep(.vditor-toolbar__item--undo-format:focus:not(.vditor-toolbar__item--disabled)) {
-  outline: 2px solid #64748b;
-  outline-offset: 2px;
-  background-color: #f1f5f9;
-}
+  :deep(.vditor-toolbar__item--undo-format:focus:not(.vditor-toolbar__item--disabled)) {
+    outline: 2px solid #64748b;
+    outline-offset: 2px;
+    background-color: #f1f5f9;
+  }
 
-:deep(.vditor-toolbar__item--undo-format.vditor-toolbar__item--disabled) {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+  :deep(.vditor-toolbar__item--undo-format.vditor-toolbar__item--disabled) {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
 
-/* 重做排版按钮样式 */
-:deep(.vditor-toolbar__item--redo-format) {
-  color: #64748b;
-}
+  /* 重做排版按钮样式 */
+  :deep(.vditor-toolbar__item--redo-format) {
+    color: #64748b;
+  }
 
-:deep(.vditor-toolbar__item--redo-format:hover:not(.vditor-toolbar__item--disabled)) {
-  background-color: #f1f5f9;
-  color: #475569;
-}
+  :deep(.vditor-toolbar__item--redo-format:hover:not(.vditor-toolbar__item--disabled)) {
+    background-color: #f1f5f9;
+    color: #475569;
+  }
 
-:deep(.vditor-toolbar__item--redo-format:focus:not(.vditor-toolbar__item--disabled)) {
-  outline: 2px solid #64748b;
-  outline-offset: 2px;
-  background-color: #f1f5f9;
-}
+  :deep(.vditor-toolbar__item--redo-format:focus:not(.vditor-toolbar__item--disabled)) {
+    outline: 2px solid #64748b;
+    outline-offset: 2px;
+    background-color: #f1f5f9;
+  }
 
-:deep(.vditor-toolbar__item--redo-format.vditor-toolbar__item--disabled) {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+  :deep(.vditor-toolbar__item--redo-format.vditor-toolbar__item--disabled) {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
 </style>

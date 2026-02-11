@@ -139,14 +139,15 @@ Component({
         return
       }
 
-      // 格式化数据
-      const formattedItem = formatItem(item)
+      // 数据已经在首页格式化过了，直接使用
+      // 不再重复调用formatItem，避免数据丢失
+      const formattedItem = item
 
       // 获取类型显示名称
-      const typeDisplayName = this.getTypeDisplayName(formattedItem.contentType)
+      const typeDisplayName = this.getTypeDisplayName(formattedItem.content_type)
 
       // 设置卡片样式类
-      const cardClass = `${this.properties.cardClass} ${formattedItem.contentType}-card`.trim()
+      const cardClass = `${this.properties.cardClass} ${formattedItem.content_type}-card`.trim()
 
       this.setData({
         formattedItem,

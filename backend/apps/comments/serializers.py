@@ -6,18 +6,17 @@ from rest_framework import serializers
 from .models import Comment
 from apps.users.serializers import UserPublicSerializer
 from apps.blogs.models import BlogPost
-from apps.qa.models import Question, Answer
 
 
 class CommentCreateSerializer(serializers.Serializer):
     """创建评论序列化器"""
     
     content_type = serializers.ChoiceField(
-        choices=['blog', 'question', 'answer'],
+        choices=['blog'],
         required=True,
         error_messages={
             'required': '内容类型不能为空',
-            'invalid_choice': '内容类型必须是blog、question或answer之一'
+            'invalid_choice': '内容类型必须是blog'
         }
     )
     content_id = serializers.IntegerField(
@@ -72,16 +71,10 @@ class CommentCreateSerializer(serializers.Serializer):
         content_type = attrs['content_type']
         content_id = attrs['content_id']
         
-        # 验证目标内容是否存在
+        # 验证目标内容是否存在（只支持blog）
         if content_type == 'blog':
             if not BlogPost.objects.filter(id=content_id, status='published').exists():
                 raise serializers.ValidationError({'content_id': '博客文章不存在或未发布'})
-        elif content_type == 'question':
-            if not Question.objects.filter(id=content_id, status='active').exists():
-                raise serializers.ValidationError({'content_id': '问题不存在'})
-        elif content_type == 'answer':
-            if not Answer.objects.filter(id=content_id, status='active').exists():
-                raise serializers.ValidationError({'content_id': '答案不存在'})
         
         # 验证父评论是否存在（如果提供了parent_id）
         parent_id = attrs.get('parent_id')

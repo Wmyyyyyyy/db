@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>验证码</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .code {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            letter-spacing: 5px;
+            text-align: center;
+            padding: 20px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .info {
+            color: #7f8c8d;
+            text-align: center;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>验证码</h2>
+        {% if purpose == 'register' %}
+            <p>感谢您注册我们的博客平台！</p>
+        {% elif purpose == 'reset_password' %}
+            <p>您正在重置密码！</p>
+        {% elif purpose == 'change_email' %}
+            <p>您正在更改邮箱！</p>
+        {% else %}
+            <p>您收到的验证码：</p>
+        {% endif %}
+        
+        <div class="code">{{ code }}</div>
+        
+        <p class="info">
+            该验证码将在 {{ expiry_minutes }} 分钟内有效<br>
+            请勿将此验证码分享给他人
+        </p>
+        
+        <hr style="margin: 30px 0;">
+        <p style="font-size: 12px; color: #95a5a6; text-align: center;">
+            如非本人操作，请忽略此邮件
+        </p>
+    </div>
+</body>
+</html>

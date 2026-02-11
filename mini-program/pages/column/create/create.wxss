@@ -2,22 +2,22 @@
 
 .create-page {
   min-height: 100vh;
-  background: #f5f3ef;
+  background: var(--color-background-light);
   padding-bottom: 120rpx;
 }
 
 /* 页面标题 */
 .page-header {
-  background: #fff;
+  background: var(--color-card);
   padding: 40rpx 30rpx 30rpx;
-  border-bottom: 1rpx solid #e8e5dd;
+  border-bottom: 1rpx solid var(--color-border);
 }
 
 .page-title {
   display: block;
   font-size: 48rpx;
   font-weight: 700;
-  color: #2c2c2c;
+  color: var(--color-text);
   font-family: serif;
   margin-bottom: 10rpx;
 }
@@ -25,7 +25,7 @@
 .page-subtitle {
   display: block;
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
 }
 
 /* 表单容器 */
@@ -35,7 +35,7 @@
 
 /* 表单项 */
 .form-item {
-  background: #fff;
+  background: var(--color-card);
   border-radius: 16rpx;
   padding: 30rpx;
   margin-bottom: 20rpx;
@@ -47,18 +47,18 @@
   align-items: center;
   font-size: 28rpx;
   font-weight: 500;
-  color: #2c2c2c;
+  color: var(--color-text);
   margin-bottom: 20rpx;
 }
 
 .required {
-  color: #d97a6a;
+  color: var(--color-error);
   margin-left: 4rpx;
 }
 
 .optional {
   font-size: 24rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
   font-weight: 400;
   margin-left: 8rpx;
 }
@@ -68,17 +68,17 @@
   width: 100%;
   height: 80rpx;
   font-size: 32rpx;
-  color: #2c2c2c;
+  color: var(--color-text);
   padding: 20rpx;
-  background: #f9f6f0;
+  background: var(--color-background-light);
   border-radius: 12rpx;
   border: 2rpx solid transparent;
   transition: all 0.3s;
 }
 
 .name-input:focus {
-  background: #fff;
-  border-color: #5a7d6e;
+  background: var(--color-card);
+  border-color: var(--color-primary);
 }
 
 /* 描述输入 */
@@ -86,25 +86,25 @@
   width: 100%;
   min-height: 200rpx;
   font-size: 28rpx;
-  color: #2c2c2c;
+  color: var(--color-text);
   line-height: 1.8;
   padding: 20rpx;
-  background: #f9f6f0;
+  background: var(--color-background-light);
   border-radius: 12rpx;
   border: 2rpx solid transparent;
   transition: all 0.3s;
 }
 
 .description-input:focus {
-  background: #fff;
-  border-color: #5a7d6e;
+  background: var(--color-card);
+  border-color: var(--color-primary);
 }
 
 /* 字数统计 */
 .char-count {
   text-align: right;
   font-size: 24rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
   margin-top: 10rpx;
 }
 
@@ -147,8 +147,8 @@
 .cover-placeholder {
   width: 100%;
   height: 300rpx;
-  background: #f9f6f0;
-  border: 2rpx dashed #d8d5cd;
+  background: var(--color-background-light);
+  border: 2rpx dashed var(--color-border-dark);
   border-radius: 12rpx;
   display: flex;
   flex-direction: column;
@@ -158,7 +158,7 @@
 }
 
 .cover-placeholder:active {
-  background: #f0ede5;
+  background: var(--color-background-dark);
 }
 
 .cover-placeholder .icon {
@@ -168,33 +168,41 @@
 
 .cover-placeholder .text {
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   margin-bottom: 10rpx;
 }
 
 .cover-placeholder .hint {
   font-size: 24rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
 }
 
 /* 提示框 */
 .tips-box {
-  background: #e8f0ed;
+  background: var(--color-primary-lighter);
   border-radius: 16rpx;
   padding: 30rpx;
   margin-top: 20rpx;
 }
 
 .tips-title {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
   font-size: 28rpx;
   font-weight: 500;
-  color: #5a7d6e;
+  color: var(--color-primary);
   margin-bottom: 20rpx;
+}
+
+.tips-icon {
+  width: 32rpx;
+  height: 32rpx;
 }
 
 .tips-item {
   font-size: 26rpx;
-  color: #4a4a3a;
+  color: var(--color-text-secondary);
   line-height: 1.8;
   margin-bottom: 10rpx;
 }

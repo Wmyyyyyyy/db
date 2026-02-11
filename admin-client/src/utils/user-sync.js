@@ -5,7 +5,12 @@
 
 import { userApi } from '../api/admin/user'
 import { useAdminStore } from '../stores/admin'
-import { isSuccess, getData } from './response'
+
+// 同步状态常量
+export const SYNC_STATUS = {
+  REQUIRED: 'sync_required',
+  NOT_NEEDED: 'no_sync_needed'
+}
 
 class UserSyncManager {
   constructor() {
@@ -55,8 +60,8 @@ class UserSyncManager {
   loadCurrentVersion() {
     try {
       const adminStore = useAdminStore()
-      if (adminStore.user && adminStore.user.updated_at) {
-        this.currentVersion = new Date(adminStore.user.updated_at).getTime() / 1000
+      if (adminStore.adminUser && adminStore.adminUser.updated_at) {
+        this.currentVersion = new Date(adminStore.adminUser.updated_at).getTime() / 1000
       }
     } catch (error) {
       console.error('[UserSync] 加载版本号失败:', error)
@@ -83,25 +88,23 @@ class UserSyncManager {
       this.isSyncing = true
 
       // 调用同步API
+      // 由于 syncUser 配置了 returnOriginalResponse: true，这里返回的是完整响应对象
       const response = await userApi.syncUser(this.currentVersion)
 
-      if (isSuccess(response)) {
-        const data = getData(response)
+      if (response && response.message === SYNC_STATUS.REQUIRED) {
+        console.log('[UserSync] 检测到用户信息更新，正在同步...')
+        
+        const data = response.data
 
-        // 检查是否需要同步
-        if (response.message === 'sync_required') {
-          console.log('[UserSync] 检测到用户信息更新，正在同步...')
+        // 更新本地用户信息
+        adminStore.setAdminUser(data.user)
 
-          // 更新本地用户信息
-          adminStore.setUser(data.user)
+        // 更新版本号
+        this.currentVersion = data.version
 
-          // 更新版本号
-          this.currentVersion = data.version
-
-          console.log('[UserSync] 用户信息同步完成')
-        } else {
-          console.log('[UserSync] 用户信息已是最新')
-        }
+        console.log('[UserSync] 用户信息同步完成')
+      } else {
+        console.log('[UserSync] 用户信息已是最新')
       }
     } catch (error) {
       console.error('[UserSync] 同步检查失败:', error)

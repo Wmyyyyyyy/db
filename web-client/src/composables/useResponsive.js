@@ -1,33 +1,26 @@
 import { ref, onMounted, onUnmounted } from 'vue'
+import { BREAKPOINTS } from '@/config/breakpoints'
 
 /**
  * 响应式断点 Composable
  * 提供响应式断点检测和屏幕尺寸信息
  */
 export function useResponsive() {
-  // 断点定义（与 Tailwind 保持一致）
-  const breakpoints = {
-    sm: 640,
-    md: 768,
-    lg: 1024,
-    xl: 1280,
-    '2xl': 1536
-  }
+  // 断点定义（与统一配置保持一致）
+  const breakpoints = BREAKPOINTS
 
   // 当前屏幕宽度
   const windowWidth = ref(window.innerWidth)
-  
+
   // 当前屏幕高度
   const windowHeight = ref(window.innerHeight)
 
   // 是否为移动设备
   const isMobile = ref(windowWidth.value < breakpoints.md)
-  
+
   // 是否为平板设备
-  const isTablet = ref(
-    windowWidth.value >= breakpoints.md && windowWidth.value < breakpoints.lg
-  )
-  
+  const isTablet = ref(windowWidth.value >= breakpoints.md && windowWidth.value < breakpoints.lg)
+
   // 是否为桌面设备
   const isDesktop = ref(windowWidth.value >= breakpoints.lg)
 
@@ -38,15 +31,13 @@ export function useResponsive() {
   const isExtraLargeScreen = ref(windowWidth.value >= breakpoints['2xl'])
 
   // 是否为触摸设备
-  const isTouchDevice = ref(
-    'ontouchstart' in window || navigator.maxTouchPoints > 0
-  )
+  const isTouchDevice = ref('ontouchstart' in window || navigator.maxTouchPoints > 0)
 
   // 更新屏幕信息
   const updateScreenInfo = () => {
     windowWidth.value = window.innerWidth
     windowHeight.value = window.innerHeight
-    
+
     isMobile.value = windowWidth.value < breakpoints.md
     isTablet.value = windowWidth.value >= breakpoints.md && windowWidth.value < breakpoints.lg
     isDesktop.value = windowWidth.value >= breakpoints.lg
@@ -79,12 +70,12 @@ export function useResponsive() {
   })
 
   // 检查是否大于等于指定断点
-  const isGreaterOrEqual = (breakpoint) => {
+  const isGreaterOrEqual = breakpoint => {
     return windowWidth.value >= breakpoints[breakpoint]
   }
 
   // 检查是否小于指定断点
-  const isLessThan = (breakpoint) => {
+  const isLessThan = breakpoint => {
     return windowWidth.value < breakpoints[breakpoint]
   }
 
@@ -102,7 +93,7 @@ export function useResponsive() {
     // 屏幕尺寸
     windowWidth,
     windowHeight,
-    
+
     // 设备类型
     isMobile,
     isTablet,
@@ -110,14 +101,14 @@ export function useResponsive() {
     isSmallScreen,
     isExtraLargeScreen,
     isTouchDevice,
-    
+
     // 工具方法
     isGreaterOrEqual,
     isLessThan,
     getCurrentBreakpoint,
-    
+
     // 断点常量
-    breakpoints
+    breakpoints,
   }
 }
 
@@ -157,6 +148,6 @@ export function useMobileMenu() {
     isMenuOpen,
     openMenu,
     closeMenu,
-    toggleMenu
+    toggleMenu,
   }
 }

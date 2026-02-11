@@ -422,7 +422,7 @@ class LikeCountCache(BaseCacheManager):
     """
     
     # 支持的内容类型
-    SUPPORTED_TYPES = ['blog', 'question', 'answer', 'comment', 'dynamic']
+    SUPPORTED_TYPES = ['blog', 'comment', 'dynamic']
     
     # 默认过期时间：7天
     DEFAULT_TIMEOUT = 7 * 24 * 60 * 60
@@ -656,14 +656,6 @@ class LikeCountCache(BaseCacheManager):
                 from apps.blogs.models import BlogPost
                 BlogPost.objects.filter(id=content_id).update(like_count=count)
                 
-            elif content_type == 'question':
-                from apps.qa.models import Question
-                Question.objects.filter(id=content_id).update(like_count=count)
-                
-            elif content_type == 'answer':
-                from apps.qa.models import Answer
-                Answer.objects.filter(id=content_id).update(like_count=count)
-                
             elif content_type == 'comment':
                 from apps.comments.models import Comment
                 Comment.objects.filter(id=content_id).update(like_count=count)
@@ -740,7 +732,7 @@ class HotContentCache(BaseCacheManager):
     """
     
     # 支持的内容类型
-    SUPPORTED_TYPES = ['blogs', 'questions', 'tags']
+    SUPPORTED_TYPES = ['blogs', 'tags']
     
     # 默认过期时间：1小时
     DEFAULT_TIMEOUT = 3600
@@ -848,78 +840,6 @@ class HotContentCache(BaseCacheManager):
             return False
     
     @classmethod
-    def get_hot_questions(cls, limit: int = 10) -> list:
-        """
-        获取热门问答列表
-        
-        Args:
-            limit: 返回数量限制（默认10）
-            
-        Returns:
-            list: 热门问答列表，每项包含 {id, title, score, ...}
-            
-        Examples:
-            >>> questions = HotContentCache.get_hot_questions(limit=5)
-            >>> len(questions) <= 5
-            True
-        """
-        if not cls.validate_content_type('questions'):
-            logger.error('不支持的内容类型: questions')
-            return []
-        
-        key = cls.get_key('questions')
-        
-        try:
-            # 从缓存获取
-            questions = cls.get(key, default=[])
-            
-            if questions:
-                logger.debug(f'热门问答缓存命中: {key}, count={len(questions)}')
-                return questions[:limit]
-            
-            logger.debug(f'热门问答缓存未命中: {key}')
-            return []
-            
-        except Exception as e:
-            logger.error(f'获取热门问答失败: {key}, error={e}')
-            return []
-    
-    @classmethod
-    def set_hot_questions(cls, questions: list, timeout: int = 3600) -> bool:
-        """
-        设置热门问答列表
-        
-        Args:
-            questions: 问答列表，每项应包含必要字段
-            timeout: 缓存过期时间（秒），默认1小时
-            
-        Returns:
-            bool: 是否设置成功
-            
-        Examples:
-            >>> questions = [{'id': 1, 'title': 'Test', 'score': 100}]
-            >>> HotContentCache.set_hot_questions(questions)
-            True
-        """
-        if not cls.validate_content_type('questions'):
-            logger.error('不支持的内容类型: questions')
-            return False
-        
-        key = cls.get_key('questions')
-        
-        try:
-            success = cls.set(key, questions, timeout)
-            
-            if success:
-                logger.info(f'热门问答已缓存: {key}, count={len(questions)}, timeout={timeout}s')
-            
-            return success
-            
-        except Exception as e:
-            logger.error(f'设置热门问答失败: {key}, error={e}')
-            return False
-    
-    @classmethod
     def get_hot_tags(cls, limit: int = 20) -> list:
         """
         获取热门标签列表
@@ -1000,7 +920,7 @@ class HotContentCache(BaseCacheManager):
         热度计算公式：浏览量 + 点赞数 * 2 + 评论数 * 3
         
         Args:
-            content_type: 内容类型（blogs, questions, tags）
+            content_type: 内容类型（blogs, tags）
             
         Returns:
             bool: 是否刷新成功
@@ -1016,8 +936,6 @@ class HotContentCache(BaseCacheManager):
         try:
             if content_type == 'blogs':
                 return cls._refresh_hot_blogs()
-            elif content_type == 'questions':
-                return cls._refresh_hot_questions()
             elif content_type == 'tags':
                 return cls._refresh_hot_tags()
             else:
@@ -1078,55 +996,6 @@ class HotContentCache(BaseCacheManager):
             return False
     
     @classmethod
-    def _refresh_hot_questions(cls) -> bool:
-        """
-        刷新热门问答
-        
-        从数据库查询热门问答并更新缓存
-        
-        Returns:
-            bool: 是否刷新成功
-        """
-        try:
-            from apps.qa.models import Question
-            from django.db.models import F
-            
-            # 计算热度分数并排序
-            hot_questions = Question.objects.filter(
-                status='active'
-            ).annotate(
-                score=F('view_count') + F('like_count') * 2 + F('answer_count') * 3
-            ).order_by('-score')[:50]
-            
-            # 序列化为字典列表
-            questions_data = []
-            for question in hot_questions:
-                questions_data.append({
-                    'id': question.id,
-                    'title': question.title,
-                    'content': question.content[:200] if question.content else '',  # 截取前200字符
-                    'author_id': question.author_id,
-                    'author_username': question.author.username if question.author else '',
-                    'view_count': question.view_count,
-                    'like_count': question.like_count,
-                    'answer_count': question.answer_count,
-                    'score': question.view_count + question.like_count * 2 + question.answer_count * 3,
-                    'created_at': question.created_at.isoformat() if question.created_at else None,
-                })
-            
-            # 更新缓存
-            success = cls.set_hot_questions(questions_data, timeout=cls.DEFAULT_TIMEOUT)
-            
-            if success:
-                logger.info(f'热门问答已刷新: count={len(questions_data)}')
-            
-            return success
-            
-        except Exception as e:
-            logger.error(f'刷新热门问答失败: {e}')
-            return False
-    
-    @classmethod
     def _refresh_hot_tags(cls) -> bool:
         """
         刷新热门标签
@@ -1142,7 +1011,7 @@ class HotContentCache(BaseCacheManager):
             
             # 统计标签使用次数并排序
             hot_tags = Tag.objects.annotate(
-                usage_count=Count('blogpost') + Count('question')
+                usage_count=Count('blogpost')
             ).order_by('-usage_count')[:50]
             
             # 序列化为字典列表

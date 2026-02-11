@@ -1,10 +1,8 @@
 <template>
-  <el-popover
-    placement="bottom"
-    :width="400"
-    trigger="click"
-    @show="handleShow"
-  >
+  <el-popover placement="bottom"
+:width="400"
+trigger="click"
+@show="handleShow">
     <template #reference>
       <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="notification-badge">
         <el-button :icon="Bell" circle />
@@ -54,9 +52,7 @@
 
       <!-- 底部 -->
       <div class="notification-footer">
-        <el-button text @click="goToNotificationCenter">
-          查看全部通知
-        </el-button>
+        <el-button text @click="goToNotificationCenter"> 查看全部通知 </el-button>
       </div>
     </div>
   </el-popover>
@@ -67,7 +63,13 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bell, Delete } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { getNotifications, getUnreadCount, markAsRead, markAllAsRead, deleteNotification } from '@/api/notification'
+import {
+  getNotifications,
+  getUnreadCount,
+  markAsRead,
+  markAllAsRead,
+  deleteNotification,
+} from '@/api/notification'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 import { formatDistanceToNow } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
@@ -100,7 +102,10 @@ const loadNotifications = async () => {
       unreadCount.value = data.unread_count
     }
   } catch (error) {
-    console.error('加载通知失败:', error)
+    // 请求被中止时不输出错误日志（如页面跳转时）
+    if (!error.message?.includes('ERR_ABORTED')) {
+      console.error('加载通知失败:', error)
+    }
   }
 }
 
@@ -110,7 +115,7 @@ const handleShow = () => {
 }
 
 // 点击通知
-const handleNotificationClick = async (notification) => {
+const handleNotificationClick = async notification => {
   // 标记为已读
   if (notification.status === 'unread') {
     await markAsRead(notification.id)
@@ -147,7 +152,7 @@ const handleMarkAllRead = async () => {
 }
 
 // 删除通知
-const handleDelete = async (notificationId) => {
+const handleDelete = async notificationId => {
   try {
     const response = await deleteNotification(notificationId)
     if (isSuccess(response)) {
@@ -167,7 +172,7 @@ const goToNotificationCenter = () => {
 }
 
 // 格式化时间
-const formatTime = (time) => {
+const formatTime = time => {
   return formatDistanceToNow(new Date(time), { addSuffix: true, locale: zhCN })
 }
 
@@ -177,7 +182,7 @@ let pollingTimer = null
 // 开始轮询
 const startPolling = () => {
   if (pollingTimer) return
-  
+
   // 定期刷新未读数量（每60秒）
   pollingTimer = setInterval(loadUnreadCount, 60000)
 }
@@ -205,7 +210,7 @@ const handleVisibilityChange = () => {
 onMounted(() => {
   loadUnreadCount()
   startPolling()
-  
+
   // 监听页面可见性变化
   document.addEventListener('visibilitychange', handleVisibilityChange)
 })
@@ -218,88 +223,88 @@ onUnmounted(() => {
 
 // 暴露方法供外部调用
 defineExpose({
-  refresh: loadUnreadCount
+  refresh: loadUnreadCount,
 })
 </script>
 
 <style scoped>
-.notification-badge {
-  cursor: pointer;
-}
+  .notification-badge {
+    cursor: pointer;
+  }
 
-.notification-popover {
-  padding: 0;
-}
+  .notification-popover {
+    padding: 0;
+  }
 
-.notification-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border);
-}
+  .notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border);
+  }
 
-.notification-header .title {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-foreground);
-}
+  .notification-header .title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-foreground);
+  }
 
-.notification-list {
-  max-height: 400px;
-  overflow-y: auto;
-}
+  .notification-list {
+    max-height: 400px;
+    overflow-y: auto;
+  }
 
-.notification-item {
-  display: flex;
-  align-items: flex-start;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border);
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
+  .notification-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-border);
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
 
-.notification-item:hover {
-  background-color: var(--color-muted);
-}
+  .notification-item:hover {
+    background-color: var(--color-muted);
+  }
 
-.notification-item.unread {
-  background-color: var(--color-accent);
-}
+  .notification-item.unread {
+    background-color: var(--color-accent);
+  }
 
-.notification-content {
-  flex: 1;
-  min-width: 0;
-}
+  .notification-content {
+    flex: 1;
+    min-width: 0;
+  }
 
-.notification-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-foreground);
-  margin-bottom: 4px;
-}
+  .notification-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-foreground);
+    margin-bottom: 4px;
+  }
 
-.notification-text {
-  font-size: 13px;
-  color: var(--color-muted-foreground);
-  margin-bottom: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  .notification-text {
+    font-size: 13px;
+    color: var(--color-muted-foreground);
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.notification-time {
-  font-size: 12px;
-  color: var(--color-muted-foreground);
-}
+  .notification-time {
+    font-size: 12px;
+    color: var(--color-muted-foreground);
+  }
 
-.empty-state {
-  padding: 40px 0;
-}
+  .empty-state {
+    padding: 40px 0;
+  }
 
-.notification-footer {
-  padding: 12px 16px;
-  border-top: 1px solid var(--color-border);
-  text-align: center;
-}
+  .notification-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+  }
 </style>

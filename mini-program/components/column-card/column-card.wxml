@@ -1,10 +1,12 @@
 <view class="column-card" bindtap="handleTap">
   <!-- 封面图 -->
-  <image 
+  <optimized-image 
     class="cover-image" 
     src="{{column.cover_image}}" 
+    preferred-size="medium"
     mode="aspectFill"
     lazy-load="{{true}}"
+    default-image="/assets/images/default-cover.png"
   />
   
   <!-- 专栏信息 -->
@@ -19,18 +21,25 @@
     <view class="column-footer">
       <!-- 作者信息 -->
       <view class="author-info" wx:if="{{column.author}}">
-        <image 
-          class="author-avatar" 
-          src="{{authorAvatarUrl}}" 
-          mode="aspectFill"
+        <user-avatar 
+          user="{{column.author}}" 
+          size="sm" 
+          clickable="{{false}}"
+          class="author-avatar"
         />
         <text class="author-name">{{column.author.display_name}}</text>
       </view>
       
       <!-- 统计信息 -->
       <view class="stats">
-        <text class="stat-item">📝 {{column.post_count}}篇</text>
-        <text class="stat-item">👥 {{column.subscriber_count}}订阅</text>
+        <view class="stat-item">
+          <image class="stat-icon" src="/assets/icons/blog.png" mode="aspectFit" />
+          <text>{{column.post_count}}篇</text>
+        </view>
+        <view class="stat-item">
+          <image class="stat-icon" src="/assets/icons/user.png" mode="aspectFit" />
+          <text>{{column.subscriber_count}}订阅</text>
+        </view>
       </view>
     </view>
     

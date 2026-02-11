@@ -91,10 +91,14 @@ function getTags(params = {}) {
  * @returns {Promise} API响应
  */
 function getHotTags(params = {}) {
+  // 使用现有的 /tags/ 接口，按使用次数排序
   return request({
-    url: '/hot-tags/',
+    url: '/tags/',
     method: 'GET',
-    data: params
+    data: {
+      sort: 'popular',  // 按使用次数排序
+      page_size: params.limit || 20  // 使用 page_size 参数
+    }
   })
 }
 
@@ -106,4 +110,27 @@ module.exports = {
   getHotKeywords,
   getTags,
   getHotTags
+}
+
+
+/**
+ * 获取网站统计概览
+ * @returns {Promise} API响应
+ */
+function getStatisticsOverview() {
+  return request({
+    url: '/statistics/overview/',
+    method: 'GET'
+  })
+}
+
+module.exports = {
+  getFeed,
+  getHomeFeed,
+  search,
+  getSuggestions,
+  getHotKeywords,
+  getTags,
+  getHotTags,
+  getStatisticsOverview
 }

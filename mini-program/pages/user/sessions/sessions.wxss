@@ -2,33 +2,33 @@
 
 .sessions-page {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: var(--color-background);
   padding: 20rpx;
   padding-bottom: 40rpx;
 }
 
 /* 页面头部 */
 .page-header {
-  background: #fff;
+  background: var(--color-card);
   padding: 40rpx 30rpx;
   margin-bottom: 20rpx;
-  border-radius: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .page-title {
   display: block;
   font-size: 40rpx;
-  font-weight: bold;
-  color: #2c2c2c;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
   margin-bottom: 12rpx;
 }
 
 .page-desc {
   display: block;
   font-size: 28rpx;
-  color: #999;
-  line-height: 1.6;
+  color: var(--color-text-tertiary);
+  line-height: var(--line-height-normal);
 }
 
 /* 会话列表 */
@@ -40,27 +40,27 @@
 
 /* 会话卡片 */
 .session-card {
-  background: #fff;
-  border-radius: 16rpx;
+  background: var(--color-card);
+  border-radius: var(--radius-lg);
   padding: 30rpx;
   display: flex;
   align-items: flex-start;
   gap: 24rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-normal) var(--ease-in-out);
 }
 
 .session-card.current {
-  border: 2rpx solid #5a7d6e;
-  background: linear-gradient(135deg, #ffffff 0%, #f8faf9 100%);
+  border: 2rpx solid var(--color-primary);
+  background: linear-gradient(135deg, var(--color-card) 0%, var(--color-background-light) 100%);
 }
 
 /* 设备图标 */
 .session-icon {
   width: 88rpx;
   height: 88rpx;
-  background: linear-gradient(135deg, #f0f0f0 0%, #e8e8e8 100%);
-  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-background-dark) 0%, var(--color-border-light) 100%);
+  border-radius: var(--radius-round);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -68,11 +68,13 @@
 }
 
 .session-card.current .session-icon {
-  background: linear-gradient(135deg, #e8f0ed 0%, #d4e4da 100%);
+  background: linear-gradient(135deg, var(--color-primary-lighter) 0%, var(--color-success-bg) 100%);
 }
 
 .session-icon .icon {
-  font-size: 48rpx;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary-dark);
 }
 
 /* 会话信息 */
@@ -91,17 +93,17 @@
 
 .device-name {
   font-size: 32rpx;
-  font-weight: bold;
-  color: #2c2c2c;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
 }
 
 .current-tag {
   font-size: 22rpx;
-  color: #5a7d6e;
-  background: #e8f0ed;
+  color: var(--color-primary);
+  background: var(--color-primary-lighter);
   padding: 6rpx 16rpx;
   border-radius: 12rpx;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 /* 详细信息 */
@@ -116,12 +118,21 @@
   align-items: center;
   gap: 10rpx;
   font-size: 26rpx;
-  color: #666;
-  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  line-height: var(--line-height-normal);
 }
 
 .detail-icon {
-  font-size: 28rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36rpx;
+  height: 36rpx;
+  font-size: 20rpx;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  background: var(--color-background-dark);
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
@@ -139,13 +150,13 @@
 
 .revoke-btn {
   font-size: 26rpx;
-  color: #ff4d4f;
-  background: #fff;
-  border: 2rpx solid #ff4d4f;
+  color: var(--color-error);
+  background: var(--color-card);
+  border: 2rpx solid var(--color-error);
   padding: 12rpx 24rpx;
   border-radius: 12rpx;
   line-height: 1.4;
-  transition: all 0.3s ease;
+  transition: all var(--transition-normal) var(--ease-in-out);
 }
 
 .revoke-btn::after {
@@ -153,55 +164,63 @@
 }
 
 .revoke-btn:active {
-  background: #fff1f0;
+  background: var(--color-error-bg);
   transform: scale(0.95);
 }
 
 /* 空状态 */
 .empty-state {
-  background: #fff;
+  background: var(--color-card);
   padding: 120rpx 40rpx;
   text-align: center;
-  border-radius: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .empty-icon {
-  display: block;
-  font-size: 120rpx;
-  margin-bottom: 24rpx;
-  opacity: 0.6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 120rpx;
+  height: 120rpx;
+  margin: 0 auto 24rpx;
+  font-size: 44rpx;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-tertiary);
+  background: var(--color-background-light);
+  border: 2rpx solid var(--color-border);
+  border-radius: var(--radius-round);
 }
 
 .empty-text {
   display: block;
   font-size: 32rpx;
-  color: #666;
+  color: var(--color-text-secondary);
   margin-bottom: 12rpx;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .empty-hint {
   display: block;
   font-size: 26rpx;
-  color: #999;
+  color: var(--color-text-tertiary);
 }
 
 /* 加载状态 */
 .loading-state {
-  background: #fff;
+  background: var(--color-card);
   padding: 120rpx 40rpx;
   text-align: center;
-  border-radius: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .loading-spinner {
   width: 80rpx;
   height: 80rpx;
   margin: 0 auto 24rpx;
-  border: 6rpx solid #f0f0f0;
-  border-top-color: #5a7d6e;
+  border: 6rpx solid var(--color-border-light);
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -215,7 +234,7 @@
 .loading-text {
   display: block;
   font-size: 28rpx;
-  color: #999;
+  color: var(--color-text-tertiary);
 }
 
 /* 批量操作 */
@@ -226,15 +245,15 @@
 
 .revoke-all-btn {
   width: 100%;
-  background: linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%);
+  background: var(--color-error);
   color: #fff;
   font-size: 32rpx;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   padding: 28rpx;
-  border-radius: 16rpx;
+  border-radius: var(--radius-lg);
   border: none;
-  box-shadow: 0 4rpx 12rpx rgba(255, 77, 79, 0.3);
-  transition: all 0.3s ease;
+  box-shadow: 0 4rpx 12rpx rgba(217, 122, 106, 0.3);
+  transition: all var(--transition-normal) var(--ease-in-out);
 }
 
 .revoke-all-btn::after {
@@ -249,10 +268,10 @@
 /* 安全提示 */
 .security-tips {
   margin-top: 30rpx;
-  background: #fff;
+  background: var(--color-card);
   padding: 30rpx;
-  border-radius: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .tips-title {
@@ -263,13 +282,22 @@
 }
 
 .tips-icon {
-  font-size: 32rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40rpx;
+  height: 40rpx;
+  font-size: 22rpx;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  background: var(--color-background-dark);
+  border-radius: var(--radius-sm);
 }
 
 .tips-title-text {
   font-size: 30rpx;
-  font-weight: bold;
-  color: #2c2c2c;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
 }
 
 .tips-content {
@@ -281,8 +309,8 @@
 .tips-item {
   display: block;
   font-size: 26rpx;
-  color: #666;
-  line-height: 1.6;
+  color: var(--color-text-tertiary);
+  line-height: var(--line-height-normal);
   padding-left: 8rpx;
 }
 

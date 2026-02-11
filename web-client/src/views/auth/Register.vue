@@ -25,6 +25,16 @@
           />
         </el-form-item>
 
+        <el-form-item prop="realName">
+          <el-input
+            v-model="registerForm.realName"
+            placeholder="为了安全，请您填写真实姓名"
+            size="large"
+            :prefix-icon="User"
+            clearable
+          />
+        </el-form-item>
+
         <el-form-item prop="email">
           <el-input
             v-model="registerForm.email"
@@ -33,6 +43,29 @@
             :prefix-icon="Message"
             clearable
           />
+        </el-form-item>
+
+        <el-form-item prop="verificationCode">
+          <div style="display: flex; gap: 10px; width: 100%;">
+            <el-input
+              v-model="registerForm.verificationCode"
+              placeholder="邮箱验证码"
+              size="large"
+              :prefix-icon="Lock"
+              clearable
+              style="flex: 1;"
+            />
+            <el-button
+              type="primary"
+              size="large"
+              :disabled="countdown > 0 || !registerForm.email"
+              :loading="sendingCode"
+              style="width: 140px; flex-shrink: 0;"
+              @click="sendVerificationCode"
+            >
+              {{ countdown > 0 ? `${countdown}秒后重试` : '发送验证码' }}
+            </el-button>
+          </div>
         </el-form-item>
 
         <el-form-item prop="password">
@@ -99,10 +132,16 @@ const loading = ref(false)
 // Register form data
 const registerForm = reactive({
   username: '',
+  realName: '',
   email: '',
+  verificationCode: '',
   password: '',
   confirmPassword: '',
 })
+
+const countdown = ref(0)
+const sendingCode = ref(false)
+let countdownTimer = null
 
 // Custom validator for confirm password
 const validateConfirmPassword = (rule, value, callback) => {
@@ -143,19 +182,57 @@ const validateUsername = (rule, value, callback) => {
 
 // Form validation rules
 const registerRules = {
-  username: [
-    { required: true, validator: validateUsername, trigger: 'blur' },
-  ],
-  email: [
-    { required: true, validator: validateEmail, trigger: 'blur' },
-  ],
+  username: [{ required: true, validator: validateUsername, trigger: 'blur' }],
+  realName: [{ required: true, message: '请填写真实姓名', trigger: 'blur' }],
+  email: [{ required: true, validator: validateEmail, trigger: 'blur' }],
+  verificationCode: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 3, message: '密码长度至少 3 个字符', trigger: 'blur' },
   ],
-  confirmPassword: [
-    { required: true, validator: validateConfirmPassword, trigger: 'blur' },
-  ],
+  confirmPassword: [{ required: true, validator: validateConfirmPassword, trigger: 'blur' }],
+}
+
+// Send verification code
+const sendVerificationCode = async () => {
+  if (!registerForm.email) {
+    ElMessage.warning('请先输入邮箱地址')
+    return
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(registerForm.email)) {
+    ElMessage.warning('请输入有效的邮箱地址')
+    return
+  }
+
+  try {
+    sendingCode.value = true
+    await authApi.sendVerificationCode({
+      email: registerForm.email,
+      purpose: 'register',
+    })
+    ElMessage.success('验证码已发送，请查收邮箱')
+
+    // Start countdown
+    countdown.value = 60
+    countdownTimer = setInterval(() => {
+      countdown.value--
+      if (countdown.value <= 0) {
+        clearInterval(countdownTimer)
+        countdownTimer = null
+      }
+    }, 1000)
+  } catch (error) {
+    console.error('Send verification code error:', error)
+    if (error.response?.data?.message) {
+      ElMessage.error(error.response.data.message)
+    } else {
+      ElMessage.error('发送验证码失败，请稍后重试')
+    }
+  } finally {
+    sendingCode.value = false
+  }
 }
 
 // Handle register
@@ -171,7 +248,9 @@ const handleRegister = async () => {
     // Call register API
     const response = await authApi.register({
       username: registerForm.username,
+      real_name: registerForm.realName,
       email: registerForm.email,
+      verification_code: registerForm.verificationCode,
       password: registerForm.password,
     })
 
@@ -187,16 +266,16 @@ const handleRegister = async () => {
     }, 500)
   } catch (error) {
     console.error('Register error:', error)
-    if (error.response?.data?.message) {
-      ElMessage.error(error.response.data.message)
-    } else if (error.response?.data?.errors) {
-      // Handle field-specific errors
+    // 只处理 API 错误，表单验证错误会自动显示在输入框下方
+    if (error.response?.data?.errors) {
       const errors = error.response.data.errors
       const firstError = Object.values(errors)[0]
       ElMessage.error(Array.isArray(firstError) ? firstError[0] : firstError)
-    } else {
-      ElMessage.error('注册失败，请稍后重试')
+    } else if (error.response?.data?.message && typeof error.response.data.message === 'string') {
+      ElMessage.error(error.response.data.message)
     }
+    // 表单验证错误不显示 ElMessage，因为已经显示在输入框下方了
+    // 其他错误也不显示，因为 request.js 会统一处理
   } finally {
     loading.value = false
   }
@@ -204,66 +283,66 @@ const handleRegister = async () => {
 </script>
 
 <style scoped>
-.register-container {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
-  padding: 1rem;
-}
+  .register-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
+    padding: 1rem;
+  }
 
-.register-card {
-  width: 100%;
-  max-width: 420px;
-  background: var(--card);
-  border-radius: var(--radius-xl);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  border: 1px solid var(--border);
-  padding: 3rem 2.5rem;
-  transition: all 0.3s ease-in-out;
-}
-
-.register-card:hover {
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-  transform: translateY(-2px);
-}
-
-.register-header {
-  text-align: center;
-  margin-bottom: 2.5rem;
-}
-
-.register-form {
-  margin-bottom: 1.5rem;
-}
-
-.register-button {
-  width: 100%;
-  height: 48px;
-  font-size: 1rem;
-  font-weight: 500;
-  transition: all 0.3s ease-in-out;
-}
-
-.register-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(90, 125, 110, 0.3);
-}
-
-.login-link {
-  text-align: center;
-  font-size: 0.875rem;
-}
-
-/* 响应式 */
-@media (max-width: 640px) {
   .register-card {
-    padding: 2rem 1.5rem;
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border);
+    padding: 3rem 2.5rem;
+    transition: all 0.3s ease-in-out;
   }
 
-  .register-header h1 {
-    font-size: 2rem;
+  .register-card:hover {
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
   }
-}
+
+  .register-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .register-form {
+    margin-bottom: 1.5rem;
+  }
+
+  .register-button {
+    width: 100%;
+    height: 48px;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: all 0.3s ease-in-out;
+  }
+
+  .register-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(90, 125, 110, 0.3);
+  }
+
+  .login-link {
+    text-align: center;
+    font-size: 0.875rem;
+  }
+
+  /* 响应式 */
+  @media (max-width: 767px) {
+    .register-card {
+      padding: 2rem 1.5rem;
+    }
+
+    .register-header h1 {
+      font-size: 2rem;
+    }
+  }
 </style>

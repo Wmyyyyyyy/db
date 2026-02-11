@@ -7,10 +7,13 @@
     "tag-scroller": "/components/tag-scroller/tag-scroller",
     "virtual-list": "/components/virtual-list/virtual-list",
     "blog-card": "/components/blog-card/blog-card",
-    "question-card": "/components/question-card/question-card",
     "column-card": "/components/column-card/column-card",
     "dynamic-card": "/components/dynamic-card/dynamic-card",
-    "skeleton-card": "/components/skeleton-card/skeleton-card"
+    "skeleton": "/components/skeleton/skeleton",
+    "skeleton-card": "/components/skeleton-card/skeleton-card",
+    "ui-loading": "/components/ui/loading/loading",
+    "ui-empty": "/components/ui/empty/empty",
+    "progress-bar": "/components/ui/progress-bar/progress-bar"
   },
   "enablePullDownRefresh": true
 }

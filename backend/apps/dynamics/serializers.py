@@ -81,19 +81,6 @@ class DynamicSerializer(serializers.ModelSerializer):
             from apps.blogs.serializers import BlogPostListSerializer
             if isinstance(obj.content_object, BlogPost):
                 return BlogPostListSerializer(obj.content_object).data
-        elif obj.type == 'question':
-            from apps.qa.models import Question
-            from apps.qa.serializers import QuestionListSerializer
-            if isinstance(obj.content_object, Question):
-                return QuestionListSerializer(obj.content_object).data
-        elif obj.type == 'answer':
-            from apps.qa.models import Answer
-            from apps.qa.serializers import AnswerSerializer
-            if isinstance(obj.content_object, Answer):
-                # 返回回答信息，包含问题标题
-                answer_data = AnswerSerializer(obj.content_object).data
-                answer_data['question_title'] = obj.content_object.question.title
-                return answer_data
         elif obj.type == 'follow':
             from apps.users.models import User
             if isinstance(obj.content_object, User):

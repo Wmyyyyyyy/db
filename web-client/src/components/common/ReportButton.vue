@@ -32,8 +32,8 @@ const props = defineProps({
   contentType: {
     type: String,
     required: true,
-    validator: (value) => {
-      return ['blog', 'question', 'answer', 'comment', 'user', 'column', 'dynamic'].includes(value)
+    validator: value => {
+      return ['blog', 'comment', 'user', 'column', 'dynamic'].includes(value)
     },
   },
   contentId: {
@@ -52,7 +52,7 @@ const props = defineProps({
   size: {
     type: String,
     default: 'small',
-    validator: (value) => ['large', 'default', 'small'].includes(value),
+    validator: value => ['large', 'default', 'small'].includes(value),
   },
 })
 
@@ -85,7 +85,7 @@ const handleReportSuccess = () => {
 </script>
 
 <style scoped>
-.report-button {
-  display: inline-block;
-}
+  .report-button {
+    display: inline-block;
+  }
 </style>

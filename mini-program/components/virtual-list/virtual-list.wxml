@@ -15,6 +15,13 @@
   
   <!-- 可见项列表 -->
   <view class="visible-items">
+    <!-- 调试信息 -->
+    <view class="debug-info" wx:if="{{items.length > 0}}">
+      <text>总数据: {{items.length}}</text>
+      <text>可见数据: {{visibleItems.length}}</text>
+      <text>容器高度: {{containerHeight}}px</text>
+    </view>
+    
     <view
       wx:for="{{visibleItems}}"
       wx:key="_index"
@@ -44,6 +51,13 @@
         wx:if="{{item.content_type === 'dynamic'}}"
         dynamic="{{item}}"
       />
+      
+      <!-- 未知类型 - 显示调试信息 -->
+      <view class="debug-item" wx:if="{{!item.content_type}}">
+        <text>未知类型</text>
+        <text>ID: {{item.id}}</text>
+        <text>数据: {{item}}</text>
+      </view>
     </view>
   </view>
   

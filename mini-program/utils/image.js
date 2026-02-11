@@ -582,8 +582,14 @@ function getImageUrl(url, defaultUrl = '') {
     return url
   }
 
-  // 如果是小程序本地资源（以/开头），直接返回
-  if (url.startsWith('/assets/') || url.startsWith('/images/')) {
+  // 如果是小程序本地资源（以/开头），转换为分包路径
+  if (url.startsWith('/assets/')) {
+    return url.replace('/assets/', '/subpages/assets/')
+  }
+  if (url.startsWith('/images/')) {
+    return url.replace('/images/', '/subpages/assets/images/')
+  }
+  if (url.startsWith('/subpages/assets/')) {
     return url
   }
 
@@ -607,26 +613,36 @@ function getImageUrl(url, defaultUrl = '') {
 
 /**
  * 获取用户头像URL
- * @param {string} avatarUrl 头像URL
+ * @param {Object|string} user 用户对象或头像URL
  * @returns {string} 完整的头像URL
  */
-function getUserAvatarUrl(avatarUrl) {
+function getUserAvatarUrl(user) {
   // 如果没有传入参数或为空，返回默认头像
-  if (!avatarUrl) {
+  if (!user) {
     return getDefaultAvatar()
   }
 
   // 如果传入的是用户对象，提取头像字段
-  if (typeof avatarUrl === 'object' && avatarUrl !== null) {
-    avatarUrl = avatarUrl.avatar || avatarUrl.avatar_url || avatarUrl.avatarUrl || ''
-  }
-
-  // 如果仍然为空或不是字符串，返回默认头像
-  if (!avatarUrl || typeof avatarUrl !== 'string') {
+  if (typeof user === 'object' && user !== null) {
+    // 尝试多个可能的头像字段名（按优先级）
+    const avatarUrl = user.avatar_url || user.avatarUrl || user.avatar || user.avatar_image || ''
+    
+    // 如果找到头像URL，处理并返回
+    if (avatarUrl && typeof avatarUrl === 'string') {
+      return getImageUrl(avatarUrl, getDefaultAvatar())
+    }
+    
+    // 如果没有找到头像，返回默认头像
     return getDefaultAvatar()
   }
 
-  return getImageUrl(avatarUrl, getDefaultAvatar())
+  // 如果传入的是字符串，直接作为URL处理
+  if (typeof user === 'string') {
+    return getImageUrl(user, getDefaultAvatar())
+  }
+
+  // 其他情况返回默认头像
+  return getDefaultAvatar()
 }
 
 /**
@@ -634,7 +650,7 @@ function getUserAvatarUrl(avatarUrl) {
  * @returns {string} 默认头像路径
  */
 function getDefaultAvatar() {
-  return '/assets/images/default-avatar.png'
+  return '/subpages/assets/images/default-avatar.png'
 }
 
 /**

@@ -2,20 +2,13 @@
   <div class="comment-item" :class="{ 'is-reply': depth > 0 }" :style="{ paddingLeft: indentSize }">
     <div class="flex gap-3">
       <!-- 头像 -->
-      <UserAvatar 
-        :user="comment.author" 
-        :size="depth > 0 ? 'sm' : 'md'"
-      />
+      <UserAvatar :user="comment.author" :size="depth > 0 ? 'sm' : 'md'" />
 
       <!-- 内容 -->
       <div class="flex-1">
         <!-- 作者和时间 -->
         <div class="flex items-center gap-2 mb-2">
-          <UserName 
-            :user="comment.author" 
-            weight="medium"
-            custom-class="text-foreground"
-          />
+          <UserName :user="comment.author" weight="medium" custom-class="text-foreground" />
           <span class="text-xs text-muted-foreground/70">{{ formatDate(comment.created_at) }}</span>
         </div>
 
@@ -34,10 +27,10 @@
           <button
             :class="[
               'like-button flex items-center gap-1 transition-all duration-300',
-              comment.is_liked 
-                ? 'text-primary font-bold' 
+              comment.is_liked
+                ? 'text-primary font-bold'
                 : 'text-muted-foreground hover:text-primary',
-              { 'liked': isLiking }
+              { liked: isLiking },
             ]"
             @click="handleLike"
           >
@@ -149,12 +142,12 @@ const canDelete = computed(() => {
 })
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   const now = new Date()
   const diff = now - date
-  
+
   // 小于1分钟
   if (diff < 60000) {
     return '刚刚'
@@ -171,7 +164,7 @@ const formatDate = (dateString) => {
   if (diff < 604800000) {
     return `${Math.floor(diff / 86400000)}天前`
   }
-  
+
   // 超过7天显示具体日期
   return date.toLocaleDateString('zh-CN', {
     year: 'numeric',
@@ -198,14 +191,14 @@ const handleLike = async () => {
     const response = await commentApi.likeComment(props.comment.id)
     if (isSuccess(response)) {
       const data = getData(response)
-      
+
       // 更新评论的点赞状态
       emit('like', {
         commentId: props.comment.id,
         liked: data.is_liked,
-        likeCount: data.like_count
+        likeCount: data.like_count,
       })
-      
+
       ElMessage.success(data.is_liked ? '点赞成功' : '取消点赞')
     }
   } catch (error) {
@@ -231,47 +224,47 @@ const handleReport = () => {
 </script>
 
 <style scoped>
-.comment-item {
-  padding: 12px 0;
-  transition: padding-left 0.2s ease;
-}
-
-.comment-item.is-reply {
-  border-left: 2px solid hsl(var(--border));
-}
-
-/* 点赞按钮动画 */
-.like-button {
-  position: relative;
-}
-
-.like-button.liked {
-  animation: likeScale 0.3s ease-in-out;
-}
-
-@keyframes likeScale {
-  0% {
-    transform: scale(1);
+  .comment-item {
+    padding: 12px 0;
+    transition: padding-left 0.2s ease;
   }
-  50% {
-    transform: scale(1.2);
+
+  .comment-item.is-reply {
+    border-left: 2px solid hsl(var(--border));
   }
-  100% {
-    transform: scale(1);
+
+  /* 点赞按钮动画 */
+  .like-button {
+    position: relative;
   }
-}
 
-/* 点赞按钮悬停效果 */
-.like-button:hover {
-  transform: translateY(-1px);
-}
+  .like-button.liked {
+    animation: likeScale 0.3s ease-in-out;
+  }
 
-.like-button:active {
-  transform: translateY(0) scale(0.95);
-}
+  @keyframes likeScale {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.2);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
 
-/* 数字淡入淡出效果 */
-button span {
-  transition: opacity 0.2s ease;
-}
+  /* 点赞按钮悬停效果 */
+  .like-button:hover {
+    transform: translateY(-1px);
+  }
+
+  .like-button:active {
+    transform: translateY(0) scale(0.95);
+  }
+
+  /* 数字淡入淡出效果 */
+  button span {
+    transition: opacity 0.2s ease;
+  }
 </style>

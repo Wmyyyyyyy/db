@@ -1,6 +1,6 @@
 /**
  * API响应处理工具
- * 
+ *
  * 统一处理后端API响应格式
  * 后端响应格式：{code: 200, message: 'success', data: {...}}
  * Axios拦截器已返回response.data，所以这里直接处理

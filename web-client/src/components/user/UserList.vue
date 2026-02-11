@@ -52,13 +52,7 @@
             >
               关注
             </el-button>
-            <el-button
-              v-else
-              size="small"
-              @click="handleUnfollow(user)"
-            >
-              已关注
-            </el-button>
+            <el-button v-else size="small" @click="handleUnfollow(user)"> 已关注 </el-button>
           </div>
         </div>
       </div>
@@ -82,7 +76,7 @@
 
 <script setup>
 import { Loading } from '@element-plus/icons-vue'
-import {getUserAvatarUrl} from "@/utils/image.js";
+import { getUserAvatarUrl } from '@/utils/image.js'
 
 // Props
 const props = defineProps({
@@ -116,39 +110,39 @@ const props = defineProps({
 const emit = defineEmits(['page-change', 'follow', 'unfollow', 'click'])
 
 // 处理点击
-const handleClick = (user) => {
+const handleClick = user => {
   emit('click', user)
 }
 
 // 处理分页
-const handlePageChange = (page) => {
+const handlePageChange = page => {
   emit('page-change', page)
 }
 
 // 处理关注
-const handleFollow = (user) => {
+const handleFollow = user => {
   emit('follow', user)
 }
 
 // 处理取消关注
-const handleUnfollow = (user) => {
+const handleUnfollow = user => {
   emit('unfollow', user)
 }
 </script>
 
 <style scoped>
-.user-item {
-  transition: all 0.2s ease;
-}
+  .user-item {
+    transition: all 0.2s ease;
+  }
 
-.user-item:hover {
-  transform: translateY(-2px);
-}
+  .user-item:hover {
+    transform: translateY(-2px);
+  }
 
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 </style>

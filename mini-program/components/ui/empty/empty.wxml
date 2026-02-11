@@ -6,9 +6,24 @@
 <view class="empty-container">
   <!-- 图标 -->
   <view class="empty-icon empty-icon-{{type}}">
-    <text wx:if="{{type === 'no-data'}}" class="icon">📭</text>
-    <text wx:elif="{{type === 'network-error'}}" class="icon">📡</text>
-    <text wx:elif="{{type === 'no-result'}}" class="icon">🔍</text>
+    <image 
+      wx:if="{{type === 'no-data'}}" 
+      class="icon-image" 
+      src="/assets/icons/notification.png" 
+      mode="aspectFit" 
+    />
+    <image 
+      wx:elif="{{type === 'network-error'}}" 
+      class="icon-image" 
+      src="/assets/icons/discover.png" 
+      mode="aspectFit" 
+    />
+    <image 
+      wx:elif="{{type === 'no-result'}}" 
+      class="icon-image" 
+      src="/assets/icons/search.png" 
+      mode="aspectFit" 
+    />
   </view>
 
   <!-- 消息 -->

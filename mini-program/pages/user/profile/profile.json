@@ -3,7 +3,10 @@
   "enablePullDownRefresh": true,
   "usingComponents": {
     "blog-card": "/components/blog-card/blog-card",
-    "question-card": "/components/question-card/question-card",
-    "dynamic-card": "/components/dynamic-card/dynamic-card"
+    "dynamic-card": "/components/dynamic-card/dynamic-card",
+    "ui-loading": "/components/ui/loading/loading",
+    "ui-empty": "/components/ui/empty/empty",
+    "ui-list-item": "/components/ui/list-item/list-item",
+    "user-avatar": "/components/ui/user-avatar/user-avatar"
   }
 }

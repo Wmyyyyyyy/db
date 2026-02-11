@@ -1,10 +1,8 @@
 <template>
-  <el-button 
-    :icon="Link" 
-    :text="text" 
-    :circle="circle"
-    @click="handleCopyLink"
-  >
+  <el-button :icon="Link"
+:text="text"
+:circle="circle"
+@click="handleCopyLink">
     <span v-if="!circle">复制链接</span>
   </el-button>
 </template>
@@ -18,20 +16,20 @@ const props = defineProps({
   contentType: {
     type: String,
     required: true,
-    validator: (value) => ['blog', 'question', 'column', 'user', 'dynamic'].includes(value)
+    validator: value => ['blog', 'column', 'user', 'dynamic'].includes(value),
   },
   contentId: {
     type: [Number, String],
-    required: true
+    required: true,
   },
   text: {
     type: Boolean,
-    default: false
+    default: false,
   },
   circle: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 const { copy } = useClipboard()
@@ -40,27 +38,24 @@ const { copy } = useClipboard()
 const generateShareUrl = () => {
   const baseUrl = window.location.origin
   let path = ''
-  
+
   switch (props.contentType) {
-    case 'blog':
-      path = `/blog/${props.contentId}`
-      break
-    case 'question':
-      path = `/qa/${props.contentId}`
-      break
-    case 'column':
-      path = `/column/${props.contentId}`
-      break
-    case 'user':
-      path = `/user/${props.contentId}`
-      break
-    case 'dynamic':
-      path = `/dynamics/${props.contentId}`
-      break
-    default:
-      path = '/'
+  case 'blog':
+    path = `/blog/${props.contentId}`
+    break
+  case 'column':
+    path = `/column/${props.contentId}`
+    break
+  case 'user':
+    path = `/user/${props.contentId}`
+    break
+  case 'dynamic':
+    path = `/dynamics/${props.contentId}`
+    break
+  default:
+    path = '/'
   }
-  
+
   return `${baseUrl}${path}`
 }
 
@@ -78,5 +73,5 @@ const handleCopyLink = async () => {
 </script>
 
 <style scoped>
-/* 无需额外样式 */
+  /* 无需额外样式 */
 </style>

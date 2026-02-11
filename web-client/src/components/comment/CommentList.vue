@@ -6,12 +6,10 @@
         评论 <span class="text-muted-foreground text-base">({{ total }})</span>
       </h3>
     </div>
-    
+
     <!-- 紧凑模式标题 -->
     <div v-else-if="!showTitle && !compact" class="flex items-center justify-between mb-4">
-      <h4 class="text-base font-medium text-card-foreground">
-        评论 ({{ total }})
-      </h4>
+      <h4 class="text-base font-medium text-card-foreground">评论 ({{ total }})</h4>
     </div>
 
     <!-- 评论输入框 -->
@@ -41,7 +39,11 @@
     <!-- 未登录提示 -->
     <div v-else :class="['bg-muted rounded-lg text-center', compact ? 'p-4 mb-4' : 'p-6 mb-8']">
       <p class="text-muted-foreground mb-3">登录后即可发表评论</p>
-      <el-button type="primary" :size="compact ? 'small' : 'default'" @click="goToLogin">登录</el-button>
+      <el-button type="primary"
+:size="compact ? 'small' : 'default'"
+@click="goToLogin"
+        >登录</el-button
+      >
     </div>
 
     <!-- 加载状态 -->
@@ -83,13 +85,11 @@
     </div>
 
     <!-- 回复对话框 -->
-    <el-dialog
-      v-model="replyDialogVisible"
-      title="回复评论"
-      width="500px"
-    >
+    <el-dialog v-model="replyDialogVisible" title="回复评论" width="500px">
       <div v-if="replyToComment" class="mb-4 p-3 bg-muted rounded">
-        <div class="text-sm text-muted-foreground mb-1">回复 @{{ replyToComment.author?.username }}</div>
+        <div class="text-sm text-muted-foreground mb-1">
+          回复 @{{ replyToComment.author?.username }}
+        </div>
         <div class="text-card-foreground">{{ replyToComment.content }}</div>
       </div>
       <el-input
@@ -130,7 +130,7 @@ const props = defineProps({
   contentType: {
     type: String,
     required: true,
-    validator: (value) => ['blog', 'question', 'answer'].includes(value),
+    validator: value => ['blog'].includes(value),
   },
   contentId: {
     type: Number,
@@ -224,7 +224,7 @@ const handleSubmit = async () => {
 }
 
 // 处理回复
-const handleReply = (comment) => {
+const handleReply = comment => {
   replyToComment.value = comment
   replyContent.value = ''
   replyDialogVisible.value = true
@@ -241,12 +241,12 @@ const handleSubmitReply = async () => {
     // 找到顶级评论ID（root_id）
     // 如果回复的评论有parent_id，说明它是子评论，需要找到它的根评论
     const rootCommentId = replyToComment.value.parent_id || replyToComment.value.id
-    
+
     await commentApi.createComment({
       content_type: props.contentType,
       content_id: props.contentId,
-      parent_id: rootCommentId,  // 总是回复到顶级评论
-      reply_to_id: replyToComment.value.id,  // 记录实际回复的评论ID
+      parent_id: rootCommentId, // 总是回复到顶级评论
+      reply_to_id: replyToComment.value.id, // 记录实际回复的评论ID
       content: replyContent.value.trim(),
     })
 
@@ -265,7 +265,7 @@ const handleSubmitReply = async () => {
 }
 
 // 删除评论
-const handleDeleteComment = async (comment) => {
+const handleDeleteComment = async comment => {
   try {
     await ElMessageBox.confirm('确定要删除这条评论吗？', '提示', {
       confirmButtonText: '确定',
@@ -288,7 +288,7 @@ const handleDeleteComment = async (comment) => {
 // 处理点赞评论
 const handleLikeComment = ({ commentId, liked, likeCount }) => {
   // 更新评论列表中的点赞状态
-  const updateComment = (commentsList) => {
+  const updateComment = commentsList => {
     for (const comment of commentsList) {
       if (comment.id === commentId) {
         comment.is_liked = liked
@@ -307,7 +307,7 @@ const handleLikeComment = ({ commentId, liked, likeCount }) => {
 }
 
 // 处理举报评论
-const handleReportComment = async (comment) => {
+const handleReportComment = async comment => {
   try {
     await ElMessageBox.prompt('请输入举报原因', '举报评论', {
       confirmButtonText: '提交',

@@ -1,9 +1,7 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/test-events/test-events",
-    "pages/test-debug/test-debug",
-    "pages/test-search/test-search",
+    "pages/message/message",
     "pages/discover/discover",
     "pages/auth/login/login",
     "pages/auth/register/register",
@@ -11,31 +9,29 @@
     "pages/agreement/privacy/privacy",
     "pages/agreement/terms/terms",
     "pages/search/search",
+    "pages/tag/list/list",
     "pages/blog/list/list",
     "pages/blog/create/create",
-    "pages/qa/create/create",
     "pages/column/create/create",
     "pages/notification/list/list",
+    "pages/chat/list/list",
+    "pages/chat/room/room",
     "pages/user/profile/profile",
     "pages/user/settings/settings",
-    "pages/user/sessions/sessions"
+    "pages/user/sessions/sessions",
+    "pages/user/collections/collections",
+    "pages/user/collection-categories/collection-categories",
+    "pages/user/collection-tags/collection-tags"
   ],
-  "subPackages": [
+  "subpackages": [
     {
       "root": "subpages/blog",
       "name": "blog",
       "pages": [
         "detail/detail",
         "edit/edit"
-      ]
-    },
-    {
-      "root": "subpages/qa",
-      "name": "qa",
-      "pages": [
-        "list/list",
-        "detail/detail"
-      ]
+      ],
+      "independent": false
     },
     {
       "root": "subpages/column",
@@ -43,7 +39,8 @@
       "pages": [
         "list/list",
         "detail/detail"
-      ]
+      ],
+      "independent": false
     },
     {
       "root": "subpages/dynamic",
@@ -52,7 +49,8 @@
         "list/list",
         "detail/detail",
         "publish/publish"
-      ]
+      ],
+      "independent": false
     },
     {
       "root": "subpages/user",
@@ -61,7 +59,8 @@
         "edit-profile/edit-profile",
         "following/following",
         "followers/followers"
-      ]
+      ],
+      "independent": false
     }
   ],
   "preloadRule": {
@@ -76,6 +75,10 @@
     "pages/user/profile/profile": {
       "network": "all",
       "packages": ["user"]
+    },
+    "pages/discover/discover": {
+      "network": "wifi",
+      "packages": ["column", "dynamic"]
     }
   },
   "window": {
@@ -85,6 +88,7 @@
     "navigationBarTextStyle": "black"
   },
   "tabBar": {
+    "custom": true,
     "color": "#6a6a5a",
     "selectedColor": "#5a7d6e",
     "borderStyle": "white",
@@ -92,26 +96,18 @@
     "list": [
       {
         "pagePath": "pages/index/index",
-        "iconPath": "assets/icons/home.png",
-        "selectedIconPath": "assets/icons/home-active.png",
         "text": "首页"
       },
       {
+        "pagePath": "pages/message/message",
+        "text": "消息"
+      },
+      {
         "pagePath": "pages/discover/discover",
-        "iconPath": "assets/icons/discover.png",
-        "selectedIconPath": "assets/icons/discover-active.png",
         "text": "发现"
       },
       {
-        "pagePath": "pages/notification/list/list",
-        "iconPath": "assets/icons/notification.png",
-        "selectedIconPath": "assets/icons/notification-active.png",
-        "text": "通知"
-      },
-      {
         "pagePath": "pages/user/profile/profile",
-        "iconPath": "assets/icons/user.png",
-        "selectedIconPath": "assets/icons/user-active.png",
         "text": "我的"
       }
     ]

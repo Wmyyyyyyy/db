@@ -8,14 +8,14 @@
       </div>
 
       <!-- 表单 -->
-      <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
-        <el-form
-          ref="formRef"
-          :model="form"
-          :rules="rules"
-          label-position="top"
-          size="large"
-        >
+      <div
+        class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
+        <el-form ref="formRef"
+:model="form"
+:rules="rules"
+label-position="top"
+size="large">
           <!-- 标题 -->
           <el-form-item label="文章标题" prop="title">
             <el-input
@@ -110,16 +110,12 @@
               placeholder="请选择或输入标签"
               class="w-full"
             >
-              <el-option
-                v-for="tag in tags"
-                :key="tag.id"
-                :label="tag.name"
-                :value="tag.name"
-              />
+              <el-option v-for="tag in tags"
+:key="tag.id"
+:label="tag.name"
+:value="tag.name" />
             </el-select>
-            <div class="text-xs text-slate-500 mt-2">
-              最多选择5个标签，可以输入自定义标签
-            </div>
+            <div class="text-xs text-slate-500 mt-2">最多选择5个标签，可以输入自定义标签</div>
           </el-form-item>
 
           <!-- 文章内容 -->
@@ -135,30 +131,22 @@
           <!-- 操作按钮 -->
           <el-form-item>
             <div class="flex gap-3">
-              <el-button
-                type="primary"
-                size="large"
-                :loading="publishing"
-                @click="handlePublish"
-              >
+              <el-button type="primary"
+size="large"
+:loading="publishing"
+@click="handlePublish">
                 发布文章
               </el-button>
-              <el-button
-                size="large"
-                :loading="saving"
-                @click="handleSaveDraft"
-              >
+              <el-button size="large" :loading="saving" @click="handleSaveDraft">
                 保存草稿
               </el-button>
-              <el-button size="large" @click="handleCancel">
-                取消
-              </el-button>
+              <el-button size="large" @click="handleCancel"> 取消 </el-button>
             </div>
           </el-form-item>
         </el-form>
       </div>
     </div>
-    
+
     <!-- 创建专栏对话框 -->
     <el-dialog
       v-model="createColumnDialogVisible"
@@ -166,12 +154,10 @@
       width="500px"
       :close-on-click-modal="false"
     >
-      <el-form
-        ref="columnFormRef"
-        :model="columnForm"
-        :rules="columnRules"
-        label-position="top"
-      >
+      <el-form ref="columnFormRef"
+:model="columnForm"
+:rules="columnRules"
+label-position="top">
         <el-form-item label="专栏名称" prop="name">
           <el-input
             v-model="columnForm.name"
@@ -180,7 +166,7 @@
             show-word-limit
           />
         </el-form-item>
-        
+
         <el-form-item label="专栏描述" prop="description">
           <el-input
             v-model="columnForm.description"
@@ -192,7 +178,7 @@
           />
         </el-form-item>
       </el-form>
-      
+
       <template #footer>
         <div class="flex justify-end gap-2">
           <el-button @click="createColumnDialogVisible = false">取消</el-button>
@@ -210,6 +196,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Close } from '@element-plus/icons-vue'
+import { useAuthStore } from '@/stores/auth'
 import BlogEditor from '@/components/blog/BlogEditor.vue'
 import { blogApi } from '@/api/blog'
 import { columnApi } from '@/api/column'
@@ -218,6 +205,7 @@ import { uploadApi } from '@/api/upload'
 import { isSuccess, getData, getPaginatedData, getCreatedId } from '@/utils/response'
 
 const router = useRouter()
+const authStore = useAuthStore()
 
 // 表单引用
 const formRef = ref(null)
@@ -292,7 +280,7 @@ const loadTags = async () => {
     if (isSuccess(response)) {
       const data = getData(response)
       // 支持数组或分页对象格式
-      const tagList = Array.isArray(data) ? data : (data?.items || [])
+      const tagList = Array.isArray(data) ? data : data?.items || []
       tags.value = tagList.slice(0, 50) // 只显示前50个热门标签
     }
   } catch (error) {
@@ -354,23 +342,23 @@ const handleCreateColumn = async () => {
   try {
     // 验证表单
     await columnFormRef.value.validate()
-    
+
     creatingColumn.value = true
-    
+
     // 调用API创建专栏
     const response = await columnApi.createColumn(columnForm.value)
-    
+
     if (isSuccess(response)) {
       const newColumn = getData(response)
-      
+
       ElMessage.success('专栏创建成功')
-      
+
       // 关闭对话框
       createColumnDialogVisible.value = false
-      
+
       // 重新加载专栏列表
       await loadColumns()
-      
+
       // 自动选中新创建的专栏
       form.value.column_id = newColumn.id
     } else {
@@ -475,14 +463,19 @@ const handleCancel = async () => {
 
 // 初始化
 onMounted(() => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
   loadColumns()
   loadTags()
 })
 </script>
 
 <style scoped>
-/* 封面图上传样式 - 已注释 */
-/* .cover-uploader :deep(.el-upload) {
+  /* 封面图上传样式 - 已注释 */
+  /* .cover-uploader :deep(.el-upload) {
   border: 1px dashed #e2e8f0;
   border-radius: 8px;
   cursor: pointer;

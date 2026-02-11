@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "optimized-image": "../optimized-image/optimized-image"
+  }
+}

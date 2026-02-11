@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "裁剪头像",
+  "navigationBarBackgroundColor": "#5a7d6e",
+  "navigationBarTextStyle": "white",
+  "usingComponents": {
+    "image-cropper": "/components/third-party/image-cropper/image-cropper"
+  }
+}

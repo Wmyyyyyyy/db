@@ -1,6 +1,6 @@
 <template>
   <img
-    :src="avatarUrl"
+    :src="computedAvatarUrl"
     :alt="alt"
     :class="avatarClass"
     @error="handleError"
@@ -16,38 +16,38 @@ const props = defineProps({
   // 用户对象或头像URL
   user: {
     type: Object,
-    default: null
+    default: null,
   },
   avatarUrl: {
     type: String,
-    default: ''
+    default: '',
   },
   // 头像尺寸：xs, sm, md, lg, xl
   size: {
     type: String,
     default: 'md',
-    validator: (value) => ['xs', 'sm', 'md', 'lg', 'xl', '2xl'].includes(value)
+    validator: value => ['xs', 'sm', 'md', 'lg', 'xl', '2xl'].includes(value),
   },
   // 是否可点击
   clickable: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 自定义类名
   customClass: {
     type: String,
-    default: ''
+    default: '',
   },
   // 是否显示边框
   bordered: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 边框颜色
   borderColor: {
     type: String,
-    default: 'border'
-  }
+    default: 'border',
+  },
 })
 
 const emit = defineEmits(['click'])
@@ -59,11 +59,11 @@ const sizeMap = {
   md: 'w-10 h-10',
   lg: 'w-12 h-12',
   xl: 'w-16 h-16',
-  '2xl': 'w-24 h-24'
+  '2xl': 'w-24 h-24',
 }
 
-// 计算头像URL
-const avatarUrl = computed(() => {
+// 计算头像URL（重命名避免与prop冲突）
+const computedAvatarUrl = computed(() => {
   if (props.avatarUrl) {
     return props.avatarUrl
   }
@@ -87,33 +87,28 @@ const alt = computed(() => {
 
 // 计算头像类名
 const avatarClass = computed(() => {
-  const classes = [
-    sizeMap[props.size],
-    'rounded-full',
-    'object-cover',
-    'flex-shrink-0'
-  ]
-  
+  const classes = [sizeMap[props.size], 'rounded-full', 'object-cover', 'flex-shrink-0']
+
   if (props.bordered) {
     classes.push(`ring-2 ring-${props.borderColor}`)
   }
-  
+
   if (props.clickable) {
     classes.push('cursor-pointer hover:ring-primary/50 transition-all duration-300')
   }
-  
+
   if (props.customClass) {
     classes.push(props.customClass)
   }
-  
+
   return classes.join(' ')
 })
 
 // 处理图片加载失败
-const handleError = (e) => {
+const handleError = e => {
   // 使用用户名首字符生成默认头像
-  const firstChar = props.user?.username?.charAt(0)?.toUpperCase() || 
-                    props.user?.nickname?.charAt(0) || '用'
+  const firstChar =
+    props.user?.username?.charAt(0)?.toUpperCase() || props.user?.nickname?.charAt(0) || '用'
   e.target.src = getDefaultAvatar(firstChar)
   // 防止无限循环
   e.target.onerror = null

@@ -14,13 +14,11 @@
 
       <!-- 表单 -->
       <div v-else-if="column" class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-        <el-form
-          ref="formRef"
-          :model="form"
-          :rules="rules"
-          label-position="top"
-          size="large"
-        >
+        <el-form ref="formRef"
+:model="form"
+:rules="rules"
+label-position="top"
+size="large">
           <!-- 专栏名称 -->
           <el-form-item label="专栏名称" prop="name">
             <el-input
@@ -50,11 +48,7 @@
                 v-if="form.cover_image"
                 class="relative w-64 h-40 rounded-lg overflow-hidden border border-slate-200"
               >
-                <img
-                  :src="form.cover_image"
-                  alt="专栏封面"
-                  class="w-full h-full object-cover"
-                />
+                <img :src="form.cover_image" alt="专栏封面" class="w-full h-full object-cover" />
                 <button
                   class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
                   @click="removeCoverImage"
@@ -84,17 +78,13 @@
           <!-- 操作按钮 -->
           <el-form-item>
             <div class="flex gap-3">
-              <el-button
-                type="primary"
-                size="large"
-                :loading="saving"
-                @click="handleSave"
-              >
+              <el-button type="primary"
+size="large"
+:loading="saving"
+@click="handleSave">
                 保存修改
               </el-button>
-              <el-button size="large" @click="handleCancel">
-                取消
-              </el-button>
+              <el-button size="large" @click="handleCancel"> 取消 </el-button>
             </div>
           </el-form-item>
         </el-form>
@@ -170,7 +160,7 @@ const loadColumn = async () => {
     const response = await columnApi.getColumnDetail(columnId)
     if (isSuccess(response)) {
       column.value = getData(response)
-      
+
       // 填充表单
       form.value = {
         name: column.value.name,
@@ -191,7 +181,7 @@ const loadColumn = async () => {
 }
 
 // 封面图上传前验证
-const beforeCoverUpload = (file) => {
+const beforeCoverUpload = file => {
   const isImage = file.type.startsWith('image/')
   const isLt5M = file.size / 1024 / 1024 < 5
 
@@ -284,26 +274,26 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.cover-uploader :deep(.el-upload) {
-  border: 1px dashed #e2e8f0;
-  border-radius: 8px;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.2s;
-}
+  .cover-uploader :deep(.el-upload) {
+    border: 1px dashed #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+  }
 
-.cover-uploader :deep(.el-upload:hover) {
-  border-color: #3b82f6;
-}
+  .cover-uploader :deep(.el-upload:hover) {
+    border-color: #3b82f6;
+  }
 
-.upload-trigger {
-  width: 240px;
-  height: 150px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background-color: #f8fafc;
-}
+  .upload-trigger {
+    width: 240px;
+    height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8fafc;
+  }
 </style>

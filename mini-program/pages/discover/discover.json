@@ -1,8 +1,14 @@
 {
   "navigationBarTitleText": "发现",
   "enablePullDownRefresh": true,
+  "backgroundTextStyle": "light",
   "usingComponents": {
-    "search-bar": "/components/search-bar/search-bar",
-    "blog-card": "/components/blog-card/blog-card"
+    "user-avatar": "/components/ui/user-avatar/user-avatar",
+    "optimized-image": "/components/ui/optimized-image/optimized-image",
+    "skeleton": "/components/skeleton/skeleton",
+    "loading": "/components/ui/loading/loading",
+    "empty": "/components/ui/empty/empty",
+    "collect-button": "/components/ui/collect-button/collect-button",
+    "progress-bar": "/components/ui/progress-bar/progress-bar"
   }
 }

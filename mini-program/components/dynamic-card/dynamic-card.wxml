@@ -1,10 +1,15 @@
 <view class="dynamic-card" bindtap="handleTap">
   <!-- 用户信息 -->
   <view class="card-header">
-    <image class="avatar" src="{{userAvatarUrl}}" mode="aspectFill" />
+    <user-avatar 
+      user="{{formattedDynamic.user}}" 
+      size="sm" 
+      clickable="{{false}}"
+      class="avatar"
+    />
     <view class="user-info">
-      <text class="username">{{dynamic.user.display_name || dynamic.user.username}}</text>
-      <text class="time">{{dynamic.created_at}}</text>
+      <text class="username">{{formattedDynamic.user.displayName}}</text>
+      <text class="time">{{formattedDynamic.createdTime}}</text>
     </view>
     <!-- 删除按钮（仅作者可见） -->
     <view wx:if="{{isAuthor}}" class="delete-btn" catchtap="handleDelete">
@@ -14,32 +19,40 @@
 
   <!-- 动态内容 -->
   <view class="card-body">
-    <text class="content">{{dynamic.content}}</text>
+    <text class="content">{{formattedDynamic.content}}</text>
     
     <!-- 图片网格 -->
-    <view wx:if="{{dynamic.images && dynamic.images.length > 0}}" class="images-grid {{dynamic.images.length === 1 ? 'single' : ''}}">
-      <image
-        wx:for="{{dynamic.images}}"
+    <view wx:if="{{formattedDynamic.images && formattedDynamic.images.length > 0}}" class="images-grid {{formattedDynamic.images.length === 1 ? 'single' : ''}}">
+      <optimized-image
+        wx:for="{{formattedDynamic.images}}"
         wx:key="index"
         class="image-item"
         src="{{item}}"
+        preferred-size="small"
         mode="aspectFill"
+        lazy-load="{{true}}"
         bindtap="handlePreviewImage"
         data-index="{{index}}"
       />
     </view>
 
     <!-- 关联内容（博客、问答等） -->
-    <view wx:if="{{dynamic.content_object_data}}" class="related-content" catchtap="handleRelatedContent">
-      <view wx:if="{{dynamic.type === 'blog'}}" class="related-blog">
-        <text class="related-title">📝 {{dynamic.content_object_data.title}}</text>
-        <text class="related-summary">{{dynamic.content_object_data.summary}}</text>
+    <view wx:if="{{formattedDynamic.relatedObject}}" class="related-content" catchtap="handleRelatedContent">
+      <view wx:if="{{formattedDynamic.relatedType === 'blog'}}" class="related-blog">
+        <view class="related-title">
+          <image class="related-icon" src="/assets/icons/blog.png" mode="aspectFit" />
+          <text>{{formattedDynamic.relatedObject.title}}</text>
+        </view>
+        <text class="related-summary">{{formattedDynamic.relatedObject.summary}}</text>
       </view>
-      <view wx:elif="{{dynamic.type === 'question'}}" class="related-question">
-        <text class="related-title">❓ {{dynamic.content_object_data.title}}</text>
+      <view wx:elif="{{formattedDynamic.relatedType === 'question'}}" class="related-question">
+        <view class="related-title">
+          <image class="related-icon" src="/assets/icons/qa.png" mode="aspectFit" />
+          <text>{{formattedDynamic.relatedObject.title}}</text>
+        </view>
       </view>
-      <view wx:elif="{{dynamic.type === 'follow'}}" class="related-user">
-        <text class="related-title">关注了 @{{dynamic.content_object_data.username}}</text>
+      <view wx:elif="{{formattedDynamic.relatedType === 'follow'}}" class="related-user">
+        <text class="related-title">关注了 @{{formattedDynamic.relatedObject.username}}</text>
       </view>
     </view>
   </view>
@@ -48,12 +61,12 @@
   <view class="card-footer">
     <view class="stats">
       <view class="stat-item" catchtap="handleLike">
-        <text class="icon {{dynamic.is_liked ? 'liked' : ''}}">{{dynamic.is_liked ? '❤️' : '🤍'}}</text>
-        <text class="count">{{dynamic.like_count}}</text>
+        <image class="icon-image {{formattedDynamic.isLiked ? 'liked' : ''}}" src="{{formattedDynamic.isLiked ? '/assets/icons/heart-filled.png' : '/assets/icons/heart.png'}}" mode="aspectFit" />
+        <text class="count">{{formattedDynamic.likeCount}}</text>
       </view>
       <view class="stat-item">
-        <text class="icon">💬</text>
-        <text class="count">{{dynamic.comment_count}}</text>
+        <image class="icon-image" src="/assets/icons/reply.png" mode="aspectFit" />
+        <text class="count">{{formattedDynamic.commentCount}}</text>
       </view>
     </view>
   </view>

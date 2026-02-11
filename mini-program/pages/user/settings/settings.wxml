@@ -3,166 +3,151 @@
   <!-- 账号信息 -->
   <view class="section">
     <view class="section-title">账号信息</view>
-    <view class="setting-item" bindtap="goToEditProfile">
-      <view class="item-left">
-        <image class="avatar" src="{{userAvatarUrl}}" mode="aspectFill" lazy-load="{{true}}" />
-        <view class="item-info">
-          <view class="item-label">头像和资料</view>
-          <view class="item-value">{{userInfo.nickname || userInfo.username}}</view>
-        </view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
     
-    <view class="setting-item">
-      <view class="item-left">
-        <view class="item-label">用户名</view>
-      </view>
-      <view class="item-value">{{userInfo.username}}</view>
-    </view>
+    <!-- 使用 ui-list-item 组件 -->
+    <ui-list-item 
+      title="头像和资料" 
+      subtitle="{{userInfo.nickname || userInfo.username}}"
+      icon="{{userAvatarUrl}}"
+      showArrow="{{true}}"
+      bindtap="goToEditProfile"
+    />
     
-    <view class="setting-item" wx:if="{{userInfo.email}}">
-      <view class="item-left">
-        <view class="item-label">邮箱</view>
-      </view>
-      <view class="item-value">{{userInfo.email}}</view>
-    </view>
+    <ui-list-item 
+      title="用户名" 
+      value="{{userInfo.username}}"
+    />
     
-    <view class="setting-item">
-      <view class="item-left">
-        <view class="item-label">注册时间</view>
-      </view>
-      <view class="item-value">{{formatDate(userInfo.created_at)}}</view>
-    </view>
+    <ui-list-item 
+      wx:if="{{userInfo.email}}"
+      title="邮箱" 
+      value="{{userInfo.email}}"
+    />
+    
+    <ui-list-item 
+      title="注册时间" 
+      value="{{formatDate(userInfo.created_at)}}"
+    />
   </view>
   
   <!-- 账号绑定 -->
   <view class="section">
     <view class="section-title">账号绑定</view>
-    <view class="setting-item">
-      <view class="item-left">
-        <view class="item-label">微信绑定</view>
-      </view>
-      <view class="item-value">
+    
+    <ui-list-item 
+      title="微信绑定"
+    >
+      <view slot="right">
         <text class="status-badge {{userInfo.wechat_openid ? 'bound' : 'unbound'}}">
           {{userInfo.wechat_openid ? '已绑定' : '未绑定'}}
         </text>
       </view>
-    </view>
+    </ui-list-item>
     
-    <view wx:if="{{!userInfo.wechat_openid}}" class="setting-item" bindtap="goToBind">
-      <view class="item-left">
-        <view class="item-label">绑定已有账号</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      wx:if="{{!userInfo.wechat_openid}}"
+      title="绑定已有账号" 
+      showArrow="{{true}}"
+      bindtap="goToBind"
+    />
   </view>
   
   <!-- 安全设置 -->
   <view class="section">
     <view class="section-title">安全设置</view>
-    <view class="setting-item" bindtap="goToSessions">
-      <view class="item-left">
-        <view class="item-label">登录设备管理</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    
+    <ui-list-item 
+      title="登录设备管理" 
+      showArrow="{{true}}"
+      bindtap="goToSessions"
+    />
   </view>
   
   <!-- 内容管理 -->
   <view class="section">
     <view class="section-title">内容管理</view>
-    <view class="setting-item" bindtap="goToMyBlogs">
-      <view class="item-left">
-        <view class="item-label">我的博客</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
     
-    <view class="setting-item" bindtap="goToMyQuestions">
-      <view class="item-left">
-        <view class="item-label">我的问答</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      title="我的博客" 
+      showArrow="{{true}}"
+      bindtap="goToMyBlogs"
+    />
     
-    <view class="setting-item" bindtap="goToMyDynamics">
-      <view class="item-left">
-        <view class="item-label">我的动态</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      title="我的问答" 
+      showArrow="{{true}}"
+      bindtap="goToMyQuestions"
+    />
     
-    <view class="setting-item" bindtap="goToMyCollections">
-      <view class="item-left">
-        <view class="item-label">我的收藏</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      title="我的动态" 
+      showArrow="{{true}}"
+      bindtap="goToMyDynamics"
+    />
+    
+    <ui-list-item 
+      title="我的收藏" 
+      showArrow="{{true}}"
+      bindtap="goToMyCollections"
+    />
   </view>
   
   <!-- 通知设置 -->
   <view class="section">
     <view class="section-title">通知设置</view>
-    <view class="setting-item">
-      <view class="item-left">
-        <view class="item-label">接收系统通知</view>
-      </view>
-      <switch checked="{{notificationEnabled}}" bindchange="onNotificationChange" color="#5a7d6e" />
-    </view>
     
-    <view class="setting-item">
-      <view class="item-left">
-        <view class="item-label">接收评论通知</view>
+    <ui-list-item title="接收系统通知">
+      <view slot="right">
+        <switch checked="{{notificationEnabled}}" bindchange="onNotificationChange" color="#5a7d6e" />
       </view>
-      <switch checked="{{commentNotificationEnabled}}" bindchange="onCommentNotificationChange" color="#5a7d6e" />
-    </view>
+    </ui-list-item>
     
-    <view class="setting-item">
-      <view class="item-left">
-        <view class="item-label">接收点赞通知</view>
+    <ui-list-item title="接收评论通知">
+      <view slot="right">
+        <switch checked="{{commentNotificationEnabled}}" bindchange="onCommentNotificationChange" color="#5a7d6e" />
       </view>
-      <switch checked="{{likeNotificationEnabled}}" bindchange="onLikeNotificationChange" color="#5a7d6e" />
-    </view>
+    </ui-list-item>
+    
+    <ui-list-item title="接收点赞通知">
+      <view slot="right">
+        <switch checked="{{likeNotificationEnabled}}" bindchange="onLikeNotificationChange" color="#5a7d6e" />
+      </view>
+    </ui-list-item>
   </view>
   
   <!-- 其他设置 -->
   <view class="section">
     <view class="section-title">其他</view>
-    <view class="setting-item" bindtap="clearCache">
-      <view class="item-left">
-        <view class="item-label">清除缓存</view>
-      </view>
-      <view class="item-value">{{cacheSize}}</view>
-    </view>
     
-    <view class="setting-item" bindtap="checkUpdate">
-      <view class="item-left">
-        <view class="item-label">检查更新</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      title="清除缓存" 
+      value="{{cacheSize}}"
+      bindtap="clearCache"
+    />
     
-    <view class="setting-item" bindtap="showAbout">
-      <view class="item-left">
-        <view class="item-label">关于我们</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      title="检查更新" 
+      showArrow="{{true}}"
+      bindtap="checkUpdate"
+    />
     
-    <view class="setting-item" bindtap="showPrivacy">
-      <view class="item-left">
-        <view class="item-label">隐私政策</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      title="关于我们" 
+      showArrow="{{true}}"
+      bindtap="showAbout"
+    />
     
-    <view class="setting-item" bindtap="showTerms">
-      <view class="item-left">
-        <view class="item-label">用户协议</view>
-      </view>
-      <view class="item-arrow">›</view>
-    </view>
+    <ui-list-item 
+      title="隐私政策" 
+      showArrow="{{true}}"
+      bindtap="showPrivacy"
+    />
+    
+    <ui-list-item 
+      title="用户协议" 
+      showArrow="{{true}}"
+      bindtap="showTerms"
+    />
   </view>
   
   <!-- 退出登录 -->

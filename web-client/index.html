@@ -1,50 +1,56 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <!-- 使用空的 data URI 防止浏览器请求 favicon.ico -->
     <link rel="icon" href="data:," />
-    
+
     <!-- 移动端优化的 viewport 配置 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
-    
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"
+    />
+
     <!-- iOS Web App 配置 -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="静心启慧" />
-    
+
     <!-- Android Chrome 配置 -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#3B82F6" />
-    
+
     <!-- 防止电话号码自动识别 -->
     <meta name="format-detection" content="telephone=no" />
-    
+
     <!-- Google Fonts - Noto Serif TC & Noto Sans TC -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+    <!-- <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    /> -->
+
     <title>静心启慧 - 心有所静，慧有所启</title>
-    
+
     <style>
       /* 防止 FOUC (Flash of Unstyled Content) */
       #app {
         min-height: 100vh;
       }
-      
+
       /* 移动端优化 */
       * {
         -webkit-tap-highlight-color: transparent;
         -webkit-touch-callout: none;
       }
-      
+
       /* 平滑滚动 */
       html {
         scroll-behavior: smooth;
         -webkit-overflow-scrolling: touch;
       }
-      
+
       /* 防止横向滚动 */
       body {
         overflow-x: hidden;

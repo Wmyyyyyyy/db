@@ -3,7 +3,12 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest'
-import { FormatHistory, createHistory, getGlobalHistory, resetGlobalHistory } from '@/utils/format-history'
+import {
+  FormatHistory,
+  createHistory,
+  getGlobalHistory,
+  resetGlobalHistory,
+} from '@/utils/format-history'
 
 describe('FormatHistory', () => {
   let history
@@ -24,7 +29,7 @@ describe('FormatHistory', () => {
       history.push({
         original: '原始内容',
         formatted: '格式化内容',
-        template: 'default'
+        template: 'default',
       })
 
       expect(history.size()).toBe(1)
@@ -36,13 +41,13 @@ describe('FormatHistory', () => {
       history.push({
         original: '内容1',
         formatted: '格式化1',
-        template: 'default'
+        template: 'default',
       })
 
       history.push({
         original: '内容2',
         formatted: '格式化2',
-        template: 'simple'
+        template: 'simple',
       })
 
       expect(history.size()).toBe(2)
@@ -56,13 +61,13 @@ describe('FormatHistory', () => {
       history.push({
         original: '内容1',
         formatted: '格式化1',
-        template: 'default'
+        template: 'default',
       })
 
       history.push({
         original: '内容2',
         formatted: '格式化2',
-        template: 'simple'
+        template: 'simple',
       })
     })
 
@@ -90,13 +95,13 @@ describe('FormatHistory', () => {
       history.push({
         original: '内容1',
         formatted: '格式化1',
-        template: 'default'
+        template: 'default',
       })
 
       history.push({
         original: '内容2',
         formatted: '格式化2',
-        template: 'simple'
+        template: 'simple',
       })
 
       history.undo() // 先撤销
@@ -128,7 +133,7 @@ describe('FormatHistory', () => {
         history.push({
           original: `内容${i}`,
           formatted: `格式化${i}`,
-          template: 'default'
+          template: 'default',
         })
       }
 
@@ -143,19 +148,19 @@ describe('FormatHistory', () => {
       history.push({
         original: '内容1',
         formatted: '格式化1',
-        template: 'default'
+        template: 'default',
       })
 
       history.push({
         original: '内容2',
         formatted: '格式化2',
-        template: 'simple'
+        template: 'simple',
       })
 
       history.push({
         original: '内容3',
         formatted: '格式化3',
-        template: 'business'
+        template: 'business',
       })
 
       // 撤销两次
@@ -166,7 +171,7 @@ describe('FormatHistory', () => {
       history.push({
         original: '新内容',
         formatted: '新格式化',
-        template: 'default'
+        template: 'default',
       })
 
       expect(history.size()).toBe(2)
@@ -181,13 +186,13 @@ describe('FormatHistory', () => {
       history.push({
         original: '内容1',
         formatted: '格式化1',
-        template: 'default'
+        template: 'default',
       })
 
       history.push({
         original: '内容2',
         formatted: '格式化2',
-        template: 'simple'
+        template: 'simple',
       })
     })
 
@@ -222,7 +227,7 @@ describe('FormatHistory', () => {
         history.push({
           original: `内容${i}`,
           formatted: `格式化${i}`,
-          template: 'default'
+          template: 'default',
         })
       }
     })
@@ -248,7 +253,7 @@ describe('FormatHistory', () => {
       history.push({
         original: '内容1',
         formatted: '格式化1',
-        template: 'default'
+        template: 'default',
       })
 
       history.clear()
@@ -264,7 +269,7 @@ describe('FormatHistory', () => {
       history.push({
         original: '内容1',
         formatted: '格式化1',
-        template: 'default'
+        template: 'default',
       })
 
       const exported = history.export()
@@ -302,7 +307,7 @@ describe('工厂函数', () => {
     history1.push({
       original: '内容',
       formatted: '格式化',
-      template: 'default'
+      template: 'default',
     })
 
     resetGlobalHistory()

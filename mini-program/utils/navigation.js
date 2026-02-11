@@ -5,7 +5,7 @@
 
 /**
  * 跳转到详情页
- * @param {String} type - 内容类型 (blog, question, column, dynamic, user)
+ * @param {String} type - 内容类型 (blog, column, dynamic, user)
  * @param {Number|String} id - 内容ID
  * @param {Object} data - 额外数据（可选）
  * @param {Object} options - 跳转选项（可选）
@@ -19,7 +19,6 @@ function navigateToDetail(type, id, data = {}, options = {}) {
   // 构建路由映射
   const routeMap = {
     blog: '/subpages/blog/detail/detail',
-    question: '/subpages/qa/detail/detail',
     column: '/subpages/column/detail/detail',
     dynamic: '/subpages/dynamic/detail/detail',
     user: '/subpages/user/profile/profile'

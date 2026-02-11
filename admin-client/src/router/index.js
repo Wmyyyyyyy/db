@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAdminStore } from '@/stores/admin'
 import { ElMessage } from 'element-plus'
+import adminAuthAPI from '@/api/admin/auth'
 
 const routes = [
   {
@@ -31,13 +32,13 @@ const routes = [
           {
             path: 'list',
             name: 'UserList',
-            component: () => import('@/views/users/UserList.vue'),
+            component: () => import('@/views/users/List.vue'),
             meta: { title: '用户列表' },
           },
           {
             path: 'detail/:id',
             name: 'UserDetail',
-            component: () => import('@/views/users/UserDetail.vue'),
+            component: () => import('@/views/users/Detail.vue'),
             meta: { title: '用户详情', hidden: true },
           },
           {
@@ -62,12 +63,6 @@ const routes = [
             meta: { title: '博客管理' },
           },
           {
-            path: 'questions',
-            name: 'QuestionManagement',
-            component: () => import('@/views/content/QuestionList.vue'),
-            meta: { title: '问题管理' },
-          },
-          {
             path: 'comments',
             name: 'CommentManagement',
             component: () => import('@/views/content/CommentList.vue'),
@@ -79,14 +74,14 @@ const routes = [
       {
         path: 'columns',
         name: 'ColumnManagement',
-        component: () => import('@/views/columns/ColumnList.vue'),
+        component: () => import('@/views/columns/List.vue'),
         meta: { title: '专栏管理', icon: 'Collection' },
       },
       // Tag management routes (will be added in task 46.6)
       {
         path: 'tags',
         name: 'TagManagement',
-        component: () => import('@/views/tags/TagManage.vue'),
+        component: () => import('@/views/tags/List.vue'),
         meta: { title: '标签管理', icon: 'PriceTag' },
       },
       // System config routes (will be added in task 46.7)
@@ -121,22 +116,41 @@ const routes = [
       {
         path: 'announcements',
         name: 'AnnouncementManagement',
-        component: () => import('@/views/announcements/AnnouncementManage.vue'),
+        component: () => import('@/views/announcements/List.vue'),
         meta: { title: '公告管理', icon: 'Bell' },
       },
       // Report management routes
       {
         path: 'reports',
         name: 'ReportManagement',
-        component: () => import('@/views/report/ReportList.vue'),
+        component: () => import('@/views/report/List.vue'),
         meta: { title: '举报处理', icon: 'Warning' },
+      },
+      // Feedback management routes
+      {
+        path: 'feedbacks',
+        name: 'FeedbackManagement',
+        component: () => import('@/views/feedback/List.vue'),
+        meta: { title: '反馈建议', icon: 'ChatDotRound' },
       },
       // Notification center
       {
         path: 'notifications',
         name: 'NotificationCenter',
-        component: () => import('@/views/notification/NotificationCenter.vue'),
+        component: () => import('@/views/notification/List.vue'),
         meta: { title: '通知中心', icon: 'Bell' },
+      },
+      {
+        path: 'profile',
+        name: 'Profile',
+        component: () => import('@/views/users/Profile.vue'),
+        meta: { title: '个人中心', hidden: true },
+      },
+      {
+        path: 'monitoring',
+        name: 'SystemMonitoring',
+        component: () => import('@/views/monitoring/SystemStatus.vue'),
+        meta: { title: '系统监控', icon: 'Monitor' },
       },
     ],
   },
@@ -158,13 +172,35 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const adminStore = useAdminStore()
   
-  // Set page title
+  // 设置页面标题
   document.title = to.meta.title ? `${to.meta.title} - 后台管理系统` : '后台管理系统'
   
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresAdmin = to.matched.some(record => record.meta.requiresAdmin)
+
+  // 【安全加固 P4】处理 Cookie 模式下的会话恢复
+  // 在 cookie 模式下，JS 无法直接访问 token，因此刷新页面后 adminStore 中的 isAuthenticated 会为 false
+  // 我们需要通过调用后端 profile 接口来确认当前是否有有效的 HttpOnly Cookie 会话
+  const authMode = import.meta.env.VITE_AUTH_MODE || 'token'
+  if (authMode === 'cookie' && !adminStore.isAuthenticated) {
+    try {
+      // 尝试获取当前用户信息以恢复会话状态
+      const response = await adminAuthAPI.getProfile()
+      // 后端返回结构可能包含在 data 中
+      const userData = response.data || response
+      
+      if (userData && userData.role === 'admin') {
+        // 成功获取管理员信息，更新 store 状态
+        adminStore.setAdminUser(userData)
+        console.log('会话恢复成功:', userData.username)
+      }
+    } catch (error) {
+      // 恢复失败（如未登录或 Cookie 过期）属于预期行为，不抛出错误，继续执行后续逻辑
+      console.debug('未发现有效会话或会话已过期')
+    }
+  }
   
-  // Check if route requires authentication
+  // 检查路由是否需要登录权限
   if (requiresAuth && !adminStore.isAuthenticated) {
     ElMessage.warning('请先登录')
     next({ 
@@ -174,9 +210,9 @@ router.beforeEach(async (to, from, next) => {
     return
   }
   
-  // Check if route requires admin role
+  // 检查路由是否需要管理员角色
   if (requiresAdmin && adminStore.isAuthenticated) {
-    // Verify admin role from stored user data
+    // 校验 store 中的用户信息是否具备管理员权限
     if (adminStore.adminUser && adminStore.adminUser.role !== 'admin') {
       ElMessage.error('无权限访问，需要管理员权限')
       next({ name: 'Login' })
@@ -184,7 +220,7 @@ router.beforeEach(async (to, from, next) => {
     }
   }
   
-  // Redirect to dashboard if already logged in and trying to access login page
+  // 如果已登录且尝试访问登录页，则重定向至仪表盘
   if (to.name === 'Login' && adminStore.isAuthenticated) {
     next({ name: 'Dashboard' })
     return

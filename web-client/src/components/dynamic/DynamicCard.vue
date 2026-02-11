@@ -2,14 +2,14 @@
   <div class="dynamic-card">
     <!-- 用户信息 -->
     <div class="user-info">
-      <UserAvatar 
-        :user="dynamic.user"
-        :size="'md'"
-        :clickable="true"
-        @click="goToUserProfile()"
-      />
+      <UserAvatar :user="dynamic.user"
+:size="'md'"
+:clickable="true"
+@click="goToUserProfile()" />
       <div class="user-details">
-        <div class="username" @click="goToUserProfile()">{{ dynamic.user.nickname || dynamic.user.username }}</div>
+        <div class="username" @click="goToUserProfile()">
+          {{ dynamic.user.nickname || dynamic.user.username }}
+        </div>
         <div class="time">{{ formatTime(dynamic.created_at) }}</div>
       </div>
       <el-dropdown v-if="isOwner" class="more-actions" trigger="click">
@@ -32,7 +32,6 @@
 
     <!-- 举报对话框 -->
     <ReportDialog
-
       v-model:visible="showReportDialog"
       content-type="dynamic"
       :content-id="dynamic.id"
@@ -44,7 +43,12 @@
       <!-- 状态动态 -->
       <template v-if="dynamic.type === 'status'">
         <p class="text-content">{{ dynamic.content }}</p>
-        <div v-if="dynamicImages.length > 0" class="image-grid" :class="`grid-${dynamicImages.length}`" @click.stop>
+        <div
+          v-if="dynamicImages.length > 0"
+          class="image-grid"
+          :class="`grid-${dynamicImages.length}`"
+          @click.stop
+        >
           <OptimizedImage
             v-for="(img, index) in dynamicImages"
             :key="index"
@@ -75,31 +79,14 @@
         </div>
       </template>
 
-      <!-- 问题动态 -->
-      <template v-else-if="dynamic.type === 'question' && dynamic.content_object_data">
-        <div class="action-text">提出了问题</div>
-        <div class="content-card" @click="goToQuestion(dynamic.content_object_data.id)">
-          <div class="card-title">{{ dynamic.content_object_data.title }}</div>
-          <div class="card-summary">{{ dynamic.content_object_data.content }}</div>
-        </div>
-      </template>
-
-      <!-- 回答动态 -->
-      <template v-else-if="dynamic.type === 'answer' && dynamic.content_object_data">
-        <div class="action-text">
-          回答了问题
-          <span class="highlight-text">《{{ dynamic.content_object_data.question_title }}》</span>
-        </div>
-        <div class="content-card" @click="goToQuestion(dynamic.content_object_data.question_id)">
-          <div class="card-summary">{{ dynamic.content_object_data.content_html || dynamic.content_object_data.content_markdown }}</div>
-        </div>
-      </template>
-
       <!-- 关注动态 -->
       <template v-else-if="dynamic.type === 'follow' && dynamic.content_object_data">
         <div class="action-text">
           关注了
-          <span class="highlight-user" @click.stop="goToUserProfile(dynamic.content_object_data.id)">
+          <span
+            class="highlight-user"
+            @click.stop="goToUserProfile(dynamic.content_object_data.id)"
+          >
             {{ dynamic.content_object_data.nickname || dynamic.content_object_data.username }}
           </span>
         </div>
@@ -151,14 +138,16 @@
       </div>
       <div class="comment-list">
         <div v-for="comment in allComments" :key="comment.id" class="comment-item-full">
-          <UserAvatar 
+          <UserAvatar
             :user="comment.user"
             :size="'sm'"
             :clickable="true"
             @click="goToUserProfile(comment.user?.id)"
           />
           <div class="comment-content-full">
-            <div class="comment-user-full">{{ comment.user.nickname || comment.user.username }}</div>
+            <div class="comment-user-full">
+              {{ comment.user.nickname || comment.user.username }}
+            </div>
             <div class="comment-text">{{ comment.content }}</div>
             <div class="comment-time">{{ formatTime(comment.created_at) }}</div>
           </div>
@@ -192,8 +181,8 @@ import OptimizedImage from '@/components/common/OptimizedImage.vue'
 const props = defineProps({
   dynamic: {
     type: Object,
-    required: true
-  }
+    required: true,
+  },
 })
 
 const emit = defineEmits(['refresh', 'delete'])
@@ -214,7 +203,7 @@ const isOwner = computed(() => {
 })
 
 // 处理图片URL，将相对路径转换为完整URL
-const getFullImageUrl = (imageUrl) => {
+const getFullImageUrl = imageUrl => {
   return getImageUrl(imageUrl)
 }
 
@@ -226,43 +215,51 @@ const dynamicImages = computed(() => {
   return props.dynamic.images.map(img => getFullImageUrl(img))
 })
 
-const formatTime = (time) => {
+const formatTime = time => {
   const date = new Date(time)
   const now = new Date()
   const diff = now - date
-  
+
   if (diff < 60000) return '刚刚'
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
   if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
-  
+
   return date.toLocaleDateString()
 }
 
-const goToUserProfile = (userId) => {
+const goToUserProfile = async (userId) => {
   // 如果传入了userId，使用传入的；否则使用dynamic.user.id
   const id = userId || props.dynamic.user?.id
-  
+
   // 确保ID存在且有效
   if (!id || isNaN(id)) {
     console.error('Invalid user ID:', id)
     ElMessage.error('用户信息无效')
     return
   }
-  
-  router.push(`/user/${id}`)
+
+  try {
+    await router.push(`/user/${id}`)
+  } catch (error) {
+    console.error('导航到用户主页失败:', error)
+  }
 }
 
-const goToBlog = (blogId) => {
-  router.push(`/blog/${blogId}`)
+const goToBlog = async (blogId) => {
+  try {
+    await router.push(`/blog/${blogId}`)
+  } catch (error) {
+    console.error('导航到博客详情失败:', error)
+  }
 }
 
-const goToQuestion = (questionId) => {
-  router.push(`/question/${questionId}`)
-}
-
-const goToDetail = () => {
-  router.push(`/dynamics/${props.dynamic.id}`)
+const goToDetail = async () => {
+  try {
+    await router.push(`/dynamics/${props.dynamic.id}`)
+  } catch (error) {
+    console.error('导航到动态详情失败:', error)
+  }
 }
 
 const handleLike = async () => {
@@ -293,7 +290,7 @@ const handleComment = async () => {
   commenting.value = true
   try {
     const response = await commentDynamic(props.dynamic.id, {
-      content: commentContent.value
+      content: commentContent.value,
     })
     if (isSuccess(response)) {
       ElMessage.success('评论成功')
@@ -319,7 +316,7 @@ const handleDelete = async () => {
     await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning',
     })
 
     const response = await deleteDynamic(props.dynamic.id)
@@ -354,7 +351,7 @@ const handleDialogOpen = () => {
 }
 
 // 处理图片预览
-const handleImagePreview = (index) => {
+const handleImagePreview = index => {
   imageViewerIndex.value = index
   showImageViewer.value = true
 }
@@ -366,287 +363,290 @@ const closeImageViewer = () => {
 </script>
 
 <style scoped lang="scss">
-.dynamic-card {
-  background: var(--color-card);
-  border-radius: var(--radius-xl);
-  padding: 20px;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(90, 125, 110, 0.1);
-  transition: box-shadow 0.3s ease-in-out;
-
-  &:hover {
-    box-shadow: 0 4px 12px rgba(90, 125, 110, 0.15);
-  }
-
-  .user-info {
-    display: flex;
-    align-items: center;
+  .dynamic-card {
+    background: var(--color-card);
+    border-radius: var(--radius-xl);
+    padding: 20px;
     margin-bottom: 16px;
-    position: relative;
+    box-shadow: 0 1px 3px rgba(90, 125, 110, 0.1);
+    transition: box-shadow 0.3s ease-in-out;
 
-    .user-details {
-      margin-left: 12px;
-      flex: 1;
+    &:hover {
+      box-shadow: 0 4px 12px rgba(90, 125, 110, 0.15);
+    }
 
-      .username {
-        font-weight: 500;
-        color: var(--color-foreground);
+    .user-info {
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+      position: relative;
+
+      .user-details {
+        margin-left: 12px;
+        flex: 1;
+
+        .username {
+          font-weight: 500;
+          color: var(--color-foreground);
+          cursor: pointer;
+
+          &:hover {
+            color: var(--color-primary);
+          }
+        }
+
+        .time {
+          font-size: 12px;
+          color: var(--color-muted-foreground);
+          margin-top: 4px;
+        }
+      }
+
+      .more-actions {
         cursor: pointer;
-        
+
+        .more-icon {
+          color: var(--color-muted-foreground);
+          font-size: 20px;
+
+          &:hover {
+            color: var(--color-foreground);
+          }
+        }
+      }
+    }
+
+    .dynamic-content {
+      cursor: pointer;
+
+      .text-content {
+        line-height: 1.8;
+        color: var(--color-foreground);
+        margin-bottom: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .image-grid {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+
+        &.grid-1 {
+          grid-template-columns: 1fr;
+          max-width: 400px;
+
+          .grid-image {
+            width: 100%;
+            height: auto;
+            max-height: 400px;
+            aspect-ratio: auto;
+          }
+        }
+
+        &.grid-2 {
+          grid-template-columns: repeat(2, 1fr);
+          max-width: 500px;
+        }
+
+        &.grid-3 {
+          grid-template-columns: repeat(3, 1fr);
+          max-width: 500px;
+        }
+
+        &.grid-4 {
+          grid-template-columns: repeat(2, 1fr);
+          max-width: 500px;
+        }
+
+        &.grid-5,
+        &.grid-6 {
+          grid-template-columns: repeat(3, 1fr);
+          max-width: 500px;
+        }
+
+        &.grid-7,
+        &.grid-8,
+        &.grid-9 {
+          grid-template-columns: repeat(3, 1fr);
+          max-width: 500px;
+        }
+
+        .grid-image {
+          width: 100%;
+          aspect-ratio: 1;
+          border-radius: var(--radius-md);
+          cursor: pointer;
+          overflow: hidden;
+          object-fit: cover;
+        }
+      }
+
+      .action-text {
+        color: var(--color-muted-foreground);
+        margin-bottom: 12px;
+
+        .highlight-user {
+          color: var(--color-primary);
+          cursor: pointer;
+          font-weight: 500;
+
+          &:hover {
+            text-decoration: underline;
+          }
+        }
+
+        .highlight-text {
+          color: var(--color-foreground);
+          font-weight: 500;
+        }
+      }
+
+      .content-card {
+        background: var(--color-muted);
+        border-radius: var(--radius-md);
+        padding: 16px;
+        cursor: pointer;
+        transition: background 0.3s ease-in-out;
+
+        &:hover {
+          background: var(--color-accent);
+        }
+
+        .card-title {
+          font-size: 16px;
+          font-weight: 500;
+          color: var(--color-foreground);
+          margin-bottom: 8px;
+        }
+
+        .card-summary {
+          font-size: 14px;
+          color: var(--color-muted-foreground);
+          line-height: 1.6;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        .card-cover {
+          width: 100%;
+          height: 200px;
+          border-radius: var(--radius-md);
+          margin-top: 12px;
+          object-fit: cover;
+        }
+      }
+    }
+
+    .actions {
+      display: flex;
+      gap: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-border);
+
+      .action-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        color: var(--color-muted-foreground);
+        transition: color 0.3s ease-in-out;
+        user-select: none;
+
         &:hover {
           color: var(--color-primary);
         }
-      }
 
-      .time {
-        font-size: 12px;
-        color: var(--color-muted-foreground);
-        margin-top: 4px;
-      }
-    }
+        .el-icon {
+          font-size: 18px;
+        }
 
-    .more-actions {
-      cursor: pointer;
-      
-      .more-icon {
-        color: var(--color-muted-foreground);
-        font-size: 20px;
-        
-        &:hover {
-          color: var(--color-foreground);
+        .liked {
+          color: var(--color-destructive);
+        }
+
+        span {
+          font-size: 14px;
         }
       }
     }
-  }
 
-  .dynamic-content {
-    cursor: pointer;
-    
-    .text-content {
-      line-height: 1.8;
-      color: var(--color-foreground);
-      margin-bottom: 12px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
+    .comments-preview {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-border);
 
-    .image-grid {
-      display: grid;
-      gap: 8px;
-      margin-top: 12px;
+      .comment-item {
+        margin-bottom: 8px;
+        font-size: 14px;
+        line-height: 1.6;
 
-      &.grid-1 {
-        grid-template-columns: 1fr;
-        max-width: 400px;
-        
-        .grid-image {
-          width: 100%;
-          height: auto;
-          max-height: 400px;
-          aspect-ratio: auto;
+        .comment-user {
+          color: var(--color-primary);
+          font-weight: 500;
+          margin-right: 4px;
+        }
+
+        .comment-content {
+          color: var(--color-muted-foreground);
         }
       }
 
-      &.grid-2 {
-        grid-template-columns: repeat(2, 1fr);
-        max-width: 500px;
-      }
-
-      &.grid-3 {
-        grid-template-columns: repeat(3, 1fr);
-        max-width: 500px;
-      }
-
-      &.grid-4 {
-        grid-template-columns: repeat(2, 1fr);
-        max-width: 500px;
-      }
-
-      &.grid-5, &.grid-6 {
-        grid-template-columns: repeat(3, 1fr);
-        max-width: 500px;
-      }
-
-      &.grid-7, &.grid-8, &.grid-9 {
-        grid-template-columns: repeat(3, 1fr);
-        max-width: 500px;
-      }
-
-      .grid-image {
-        width: 100%;
-        aspect-ratio: 1;
-        border-radius: var(--radius-md);
-        cursor: pointer;
-        overflow: hidden;
-        object-fit: cover;
-      }
-    }
-
-    .action-text {
-      color: var(--color-muted-foreground);
-      margin-bottom: 12px;
-      
-      .highlight-user {
+      .view-more {
         color: var(--color-primary);
+        font-size: 14px;
         cursor: pointer;
-        font-weight: 500;
-        
+        margin-top: 8px;
+
         &:hover {
           text-decoration: underline;
         }
       }
-
-      .highlight-text {
-        color: var(--color-foreground);
-        font-weight: 500;
-      }
-    }
-
-    .content-card {
-      background: var(--color-muted);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      cursor: pointer;
-      transition: background 0.3s ease-in-out;
-
-      &:hover {
-        background: var(--color-accent);
-      }
-
-      .card-title {
-        font-size: 16px;
-        font-weight: 500;
-        color: var(--color-foreground);
-        margin-bottom: 8px;
-      }
-
-      .card-summary {
-        font-size: 14px;
-        color: var(--color-muted-foreground);
-        line-height: 1.6;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-
-      .card-cover {
-        width: 100%;
-        height: 200px;
-        border-radius: var(--radius-md);
-        margin-top: 12px;
-        object-fit: cover;
-      }
     }
   }
 
-  .actions {
+  .comment-input {
     display: flex;
-    gap: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-border);
-
-    .action-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      color: var(--color-muted-foreground);
-      transition: color 0.3s ease-in-out;
-      user-select: none;
-
-      &:hover {
-        color: var(--color-primary);
-      }
-
-      .el-icon {
-        font-size: 18px;
-      }
-
-      .liked {
-        color: var(--color-destructive);
-      }
-
-      span {
-        font-size: 14px;
-      }
-    }
-  }
-
-  .comments-preview {
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-border);
-
-    .comment-item {
-      margin-bottom: 8px;
-      font-size: 14px;
-      line-height: 1.6;
-
-      .comment-user {
-        color: var(--color-primary);
-        font-weight: 500;
-        margin-right: 4px;
-      }
-
-      .comment-content {
-        color: var(--color-muted-foreground);
-      }
-    }
-
-    .view-more {
-      color: var(--color-primary);
-      font-size: 14px;
-      cursor: pointer;
-      margin-top: 8px;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-  }
-}
-
-.comment-input {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 24px;
-
-  .el-button {
-    align-self: flex-end;
-  }
-}
-
-.comment-list {
-  max-height: 400px;
-  overflow-y: auto;
-
-  .comment-item-full {
-    display: flex;
+    flex-direction: column;
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 24px;
 
-    .comment-content-full {
-      flex: 1;
+    .el-button {
+      align-self: flex-end;
+    }
+  }
 
-      .comment-user-full {
-        font-weight: 500;
-        color: var(--color-foreground);
-        margin-bottom: 4px;
-      }
+  .comment-list {
+    max-height: 400px;
+    overflow-y: auto;
 
-      .comment-text {
-        color: var(--color-muted-foreground);
-        line-height: 1.6;
-        margin-bottom: 4px;
-      }
+    .comment-item-full {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
 
-      .comment-time {
-        font-size: 12px;
-        color: var(--color-muted-foreground);
+      .comment-content-full {
+        flex: 1;
+
+        .comment-user-full {
+          font-weight: 500;
+          color: var(--color-foreground);
+          margin-bottom: 4px;
+        }
+
+        .comment-text {
+          color: var(--color-muted-foreground);
+          line-height: 1.6;
+          margin-bottom: 4px;
+        }
+
+        .comment-time {
+          font-size: 12px;
+          color: var(--color-muted-foreground);
+        }
       }
     }
   }
-}
 </style>

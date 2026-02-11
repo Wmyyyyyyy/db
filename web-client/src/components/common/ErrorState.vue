@@ -115,7 +115,7 @@ const onBack = () => {
 </script>
 
 <style scoped>
-.error-state {
-  min-height: 280px;
-}
+  .error-state {
+    min-height: 280px;
+  }
 </style>

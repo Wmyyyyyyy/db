@@ -6,8 +6,8 @@
     <div class="p-6">
       <!-- 用户头像和基本信息 -->
       <div class="mb-4">
-        <UserInfo 
-          :user="user" 
+        <UserInfo
+          :user="user"
           avatar-size="xl"
           name-size="lg"
           name-weight="semibold"
@@ -123,18 +123,18 @@ const handleEditProfile = () => {
 </script>
 
 <style scoped>
-.user-card {
-  transition: all 0.2s ease;
-}
+  .user-card {
+    transition: all 0.2s ease;
+  }
 
-.user-card:hover {
-  transform: translateY(-4px);
-}
+  .user-card:hover {
+    transform: translateY(-4px);
+  }
 
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 </style>

@@ -16,14 +16,14 @@
       </div>
 
       <!-- 表单 -->
-      <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
-        <el-form
-          ref="formRef"
-          :model="form"
-          :rules="rules"
-          label-position="top"
-          size="large"
-        >
+      <div
+        class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
+        <el-form ref="formRef"
+:model="form"
+:rules="rules"
+label-position="top"
+size="large">
           <!-- 标题 -->
           <el-form-item label="文章标题" prop="title">
             <el-input
@@ -53,11 +53,7 @@
                 v-if="form.cover_image"
                 class="relative w-48 h-32 rounded-lg overflow-hidden border border-slate-200"
               >
-                <img
-                  :src="form.cover_image"
-                  alt="封面图"
-                  class="w-full h-full object-cover"
-                />
+                <img :src="form.cover_image" alt="封面图" class="w-full h-full object-cover" />
                 <button
                   class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
                   @click="removeCoverImage"
@@ -113,16 +109,12 @@
               placeholder="请选择或输入标签"
               class="w-full"
             >
-              <el-option
-                v-for="tag in tags"
-                :key="tag.id"
-                :label="tag.name"
-                :value="tag.name"
-              />
+              <el-option v-for="tag in tags"
+:key="tag.id"
+:label="tag.name"
+:value="tag.name" />
             </el-select>
-            <div class="text-xs text-slate-500 mt-2">
-              最多选择5个标签，可以输入自定义标签
-            </div>
+            <div class="text-xs text-slate-500 mt-2">最多选择5个标签，可以输入自定义标签</div>
           </el-form-item>
 
           <!-- 文章内容 -->
@@ -147,17 +139,13 @@
               >
                 发布文章
               </el-button>
-              <el-button
-                type="primary"
-                size="large"
-                :loading="saving"
-                @click="handleSave"
-              >
+              <el-button type="primary"
+size="large"
+:loading="saving"
+@click="handleSave">
                 保存修改
               </el-button>
-              <el-button size="large" @click="handleCancel">
-                取消
-              </el-button>
+              <el-button size="large" @click="handleCancel"> 取消 </el-button>
             </div>
           </el-form-item>
         </el-form>
@@ -178,6 +166,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Close, Loading } from '@element-plus/icons-vue'
+import { useAuthStore } from '@/stores/auth'
 import BlogEditor from '@/components/blog/BlogEditor.vue'
 import { blogApi } from '@/api/blog'
 import { columnApi } from '@/api/column'
@@ -187,6 +176,7 @@ import { isSuccess, getData, getPaginatedData, getErrorMessage } from '@/utils/r
 
 const router = useRouter()
 const route = useRoute()
+const authStore = useAuthStore()
 
 // 表单引用
 const formRef = ref(null)
@@ -230,10 +220,10 @@ const loadBlogDetail = async () => {
   try {
     const blogId = route.params.id
     const response = await blogApi.getBlogDetail(blogId)
-    
+
     if (isSuccess(response)) {
       blog.value = getData(response)
-      
+
       // 填充表单
       form.value = {
         title: blog.value.title || '',
@@ -241,7 +231,7 @@ const loadBlogDetail = async () => {
         content_markdown: blog.value.content_markdown || '',
         cover_image: blog.value.cover_image || '',
         column_id: blog.value.column?.id || null,
-        tags: blog.value.tags?.map(tag => typeof tag === 'object' ? tag.name : tag) || [],
+        tags: blog.value.tags?.map(tag => (typeof tag === 'object' ? tag.name : tag)) || [],
       }
     }
   } catch (error) {
@@ -283,7 +273,7 @@ const loadTags = async () => {
 }
 
 // 封面图上传前验证
-const beforeCoverUpload = (file) => {
+const beforeCoverUpload = file => {
   const isImage = file.type.startsWith('image/')
   const isLt5M = file.size / 1024 / 1024 < 5
 
@@ -302,7 +292,7 @@ const beforeCoverUpload = (file) => {
 const handleCoverUpload = async ({ file }) => {
   try {
     const formData = new FormData()
-    formData.append('image', file)  // 后端接收的字段名是 'image'
+    formData.append('image', file) // 后端接收的字段名是 'image'
 
     const response = await uploadApi.uploadImage(formData)
     if (isSuccess(response)) {
@@ -331,7 +321,7 @@ const handleSave = async () => {
 
     // 更新博客
     const response = await blogApi.updateBlog(blog.value.id, form.value)
-    
+
     if (isSuccess(response)) {
       ElMessage.success('保存成功')
       router.push(`/blog/${blog.value.id}`)
@@ -407,6 +397,11 @@ const goBack = () => {
 
 // 初始化
 onMounted(async () => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
   await loadBlogDetail()
   loadColumns()
   loadTags()
@@ -414,26 +409,26 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.cover-uploader :deep(.el-upload) {
-  border: 1px dashed var(--color-border);
-  border-radius: 8px;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s ease-in-out;
-}
+  .cover-uploader :deep(.el-upload) {
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease-in-out;
+  }
 
-.cover-uploader :deep(.el-upload:hover) {
-  border-color: var(--color-primary);
-}
+  .cover-uploader :deep(.el-upload:hover) {
+    border-color: var(--color-primary);
+  }
 
-.upload-trigger {
-  width: 180px;
-  height: 120px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--color-muted);
-}
+  .upload-trigger {
+    width: 180px;
+    height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-muted);
+  }
 </style>

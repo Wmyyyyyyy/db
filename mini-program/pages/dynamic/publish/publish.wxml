@@ -18,29 +18,12 @@
 
     <!-- 图片选择区 -->
     <view class="images-section">
-      <view class="images-grid">
-        <!-- 已选择的图片 -->
-        <view
-          wx:for="{{images}}"
-          wx:key="index"
-          class="image-item"
-        >
-          <image class="image" src="{{item}}" mode="aspectFill" />
-          <view class="delete-btn" bindtap="handleDeleteImage" data-index="{{index}}">
-            <text class="icon">×</text>
-          </view>
-        </view>
-
-        <!-- 添加图片按钮 -->
-        <view
-          wx:if="{{images.length < 9}}"
-          class="add-image-btn"
-          bindtap="handleChooseImage"
-        >
-          <text class="icon">+</text>
-          <text class="text">添加图片</text>
-        </view>
-      </view>
+      <image-uploader
+        type="content"
+        max-count="{{9}}"
+        value="{{images}}"
+        bind:change="handleImagesChange"
+      />
       <view class="image-tip">
         <text>最多可添加9张图片</text>
       </view>
@@ -57,7 +40,7 @@
           bindtap="handleVisibilityChange"
           data-value="public"
         >
-          <text class="icon">🌍</text>
+          <image class="option-icon" src="/assets/icons/discover.png" mode="aspectFit" />
           <text class="label">公开</text>
         </view>
         <view
@@ -65,7 +48,7 @@
           bindtap="handleVisibilityChange"
           data-value="followers"
         >
-          <text class="icon">👥</text>
+          <image class="option-icon" src="/assets/icons/user.png" mode="aspectFit" />
           <text class="label">仅关注者</text>
         </view>
         <view
@@ -73,7 +56,7 @@
           bindtap="handleVisibilityChange"
           data-value="private"
         >
-          <text class="icon">🔒</text>
+          <image class="option-icon" src="/assets/icons/notification.png" mode="aspectFit" />
           <text class="label">私密</text>
         </view>
       </view>

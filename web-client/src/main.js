@@ -27,6 +27,9 @@ import authPlugin from './plugins/auth'
 // 引入用户同步管理器
 import { userSyncManager } from './utils/user-sync'
 
+// 引入安全工具
+import { enableSecurityMeasures } from './utils/security'
+
 import router from './router'
 import App from './App.vue'
 
@@ -55,6 +58,9 @@ app.directive('lazy-bg', lazyBgDirective)
 app.directive('click-outside', clickOutside)
 
 app.mount('#app')
+
+// 启用安全措施
+enableSecurityMeasures()
 
 // 启动用户同步管理器（在应用挂载后）
 userSyncManager.init()

@@ -14,7 +14,7 @@ export default {
    */
   getConfigs() {
     return request({
-      url: '/admin/configs',
+      url: '/admin/configs/',
       method: 'get',
     })
   },
@@ -26,7 +26,7 @@ export default {
    */
   updateConfigs(data) {
     return request({
-      url: '/admin/configs',
+      url: '/admin/configs/',
       method: 'put',
       data,
     })
@@ -39,7 +39,7 @@ export default {
    */
   getConfigByKey(key) {
     return request({
-      url: `/admin/configs/${key}`,
+      url: `/admin/configs/${key}/`,
       method: 'get',
     })
   },
@@ -52,7 +52,7 @@ export default {
    */
   updateConfigByKey(key, data) {
     return request({
-      url: `/admin/configs/${key}`,
+      url: `/admin/configs/${key}/`,
       method: 'put',
       data,
     })

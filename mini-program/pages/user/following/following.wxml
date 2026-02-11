@@ -8,7 +8,12 @@
       bindtap="goToProfile"
       data-id="{{item.id}}"
     >
-      <image class="avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+      <user-avatar 
+        user="{{item}}" 
+        size="md" 
+        clickable="{{false}}"
+        class="avatar"
+      />
       <view class="user-info">
         <view class="username">{{item.nickname || item.username}}</view>
         <view class="bio">{{item.bio || '这个人很懒，什么都没写'}}</view>

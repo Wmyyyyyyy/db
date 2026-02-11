@@ -1,7 +1,5 @@
 <template>
-  <div class="system-config">
-    <h1 class="page-title">系统配置</h1>
-    
+  <PageContainer title="系统配置">
     <el-card v-loading="loading" class="config-card" shadow="never">
       <el-form
         ref="formRef"
@@ -64,24 +62,30 @@
         </div>
         
         <!-- Actions -->
-        <el-form-item>
+        <el-form-item class="form-actions">
           <el-button type="primary" @click="handleSave" :loading="saving">保存配置</el-button>
           <el-button @click="loadConfig">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
-  </div>
+  </PageContainer>
 </template>
 
 <script setup>
+/**
+ * 系统配置页面
+ * 负责管理网站基本信息、注册设置、内容审核及上传配置
+ */
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import PageContainer from '@/components/common/PageContainer.vue'
 import configAPI from '@/api/admin/config'
 
 const loading = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
 
+// 配置表单数据
 const configForm = reactive({
   site_name: '',
   site_description: '',
@@ -92,12 +96,15 @@ const configForm = reactive({
   allowed_file_types: 'jpg,jpeg,png,gif,webp',
 })
 
+/**
+ * 加载系统配置
+ */
 const loadConfig = async () => {
   loading.value = true
   try {
     const response = await configAPI.getConfigs()
-    if (response.code === 200) {
-      Object.assign(configForm, response.data)
+    if (response) {
+      Object.assign(configForm, response)
     }
   } catch (error) {
     console.error('Failed to load config:', error)
@@ -107,16 +114,17 @@ const loadConfig = async () => {
   }
 }
 
+/**
+ * 保存配置修改
+ */
 const handleSave = async () => {
   saving.value = true
   try {
-    const response = await configAPI.updateConfigs(configForm)
-    if (response.code === 200) {
-      ElMessage.success('保存成功')
-    }
+    await configAPI.updateConfigs(configForm)
+    ElMessage.success('保存成功')
   } catch (error) {
     console.error('Failed to save config:', error)
-    ElMessage.error('保存失败')
+    ElMessage.error(error.message || '保存失败')
   } finally {
     saving.value = false
   }
@@ -128,24 +136,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.system-config {
-  padding: 24px;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0 0 24px 0;
-  font-family: 'Noto Serif TC', serif;
-}
-
 .config-card {
-  margin-bottom: 16px;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
 }
 
 .config-form {
   max-width: 800px;
+  padding: 20px 0;
 }
 
 .section {
@@ -153,30 +151,46 @@ onMounted(() => {
 }
 
 .section-title {
-  font-size: 18px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   color: #1e293b;
-  margin: 0 0 16px 0;
-  padding-bottom: 8px;
-  border-bottom: 2px solid #e2e8f0;
+  margin: 0 0 20px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  position: relative;
+}
+
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 40px;
+  height: 2px;
+  background-color: #409eff;
+}
+
+.form-actions {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid #f1f5f9;
 }
 
 @media (max-width: 768px) {
-  .system-config {
-    padding: 16px;
-  }
-  
-  .page-title {
-    font-size: 20px;
-    margin-bottom: 16px;
-  }
-  
   .config-form {
     max-width: 100%;
   }
   
-  .config-form :deep(.el-form-item__label) {
-    width: 120px !important;
+  :deep(.el-form-item__label) {
+    float: none;
+    display: block;
+    text-align: left;
+    margin-bottom: 8px;
+    width: 100% !important;
+  }
+  
+  :deep(.el-form-item__content) {
+    margin-left: 0 !important;
   }
 }
 </style>

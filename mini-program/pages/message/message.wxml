@@ -1,0 +1,127 @@
+<view class="message-page">
+  <!-- Tab切换 -->
+  <view class="tabs">
+    <view 
+      class="tab {{activeTab === 'chat' ? 'active' : ''}}"
+      data-tab="chat"
+      bindtap="switchTab"
+    >
+      <text>聊天</text>
+      <view wx:if="{{unreadChatCount > 0}}" class="badge">
+        {{unreadChatCount > 99 ? '99+' : unreadChatCount}}
+      </view>
+    </view>
+    <view 
+      class="tab {{activeTab === 'notification' ? 'active' : ''}}"
+      data-tab="notification"
+      bindtap="switchTab"
+    >
+      <text>通知</text>
+      <view wx:if="{{unreadNotificationCount > 0}}" class="badge">
+        {{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 内容区域 -->
+  <view class="content">
+    <!-- 聊天Tab -->
+    <view wx:if="{{activeTab === 'chat'}}" class="chat-section">
+      <view class="section-header">
+        <text class="title">最近聊天</text>
+        <text class="more" bindtap="goToChatList">查看全部 ></text>
+      </view>
+      
+      <!-- 聊天列表预览 -->
+      <view wx:if="{{chatLoading}}" class="loading-container">
+        <loading />
+      </view>
+      
+      <view wx:elif="{{recentChats.length > 0}}" class="chat-list">
+        <view 
+          wx:for="{{recentChats}}" 
+          wx:key="id"
+          class="chat-item"
+          bindtap="goToChatRoom"
+          data-id="{{item.id}}"
+        >
+          <view class="chat-avatar">
+            <user-avatar 
+              src="{{item.user.avatar}}" 
+              size="medium"
+              username="{{item.user.username}}"
+            />
+            <view wx:if="{{item.unread_count > 0}}" class="unread-dot"></view>
+          </view>
+          <view class="chat-content">
+            <view class="chat-header">
+              <text class="chat-name">{{item.user.username}}</text>
+              <text class="chat-time">{{item.last_message_time}}</text>
+            </view>
+            <view class="chat-message">
+              <text class="message-text">{{item.last_message}}</text>
+              <view wx:if="{{item.unread_count > 0}}" class="unread-badge">
+                {{item.unread_count > 99 ? '99+' : item.unread_count}}
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+      
+      <view wx:else class="empty-state">
+        <view class="empty-icon">💬</view>
+        <text class="empty-text">暂无聊天记录</text>
+        <button class="btn-primary" bindtap="goToChatList">开始聊天</button>
+      </view>
+    </view>
+
+    <!-- 通知Tab -->
+    <view wx:if="{{activeTab === 'notification'}}" class="notification-section">
+      <view class="section-header">
+        <text class="title">最新通知</text>
+        <view class="header-actions">
+          <text 
+            wx:if="{{unreadNotificationCount > 0}}"
+            class="action-link" 
+            bindtap="markAllAsRead"
+          >
+            全部已读
+          </text>
+          <text class="more" bindtap="goToNotificationList">查看全部 ></text>
+        </view>
+      </view>
+      
+      <!-- 通知列表预览 -->
+      <view wx:if="{{notificationLoading}}" class="loading-container">
+        <loading />
+      </view>
+      
+      <view wx:elif="{{recentNotifications.length > 0}}" class="notification-list">
+        <view 
+          wx:for="{{recentNotifications}}" 
+          wx:key="id"
+          class="notification-item {{item.is_read ? '' : 'unread'}}"
+          bindtap="handleNotificationTap"
+          data-notification="{{item}}"
+        >
+          <view class="notification-icon">
+            <text class="icon-emoji">{{item.icon}}</text>
+          </view>
+          <view class="notification-content">
+            <view class="notification-header">
+              <text class="notification-title">{{item.title}}</text>
+              <text class="notification-time">{{item.created_at}}</text>
+            </view>
+            <text class="notification-message">{{item.message}}</text>
+          </view>
+          <view wx:if="{{!item.is_read}}" class="unread-indicator"></view>
+        </view>
+      </view>
+      
+      <view wx:else class="empty-state">
+        <view class="empty-icon">🔔</view>
+        <text class="empty-text">暂无通知</text>
+      </view>
+    </view>
+  </view>
+</view>

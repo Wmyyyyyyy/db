@@ -3,6 +3,7 @@
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",
   "usingComponents": {
-    "comment-system": "/components/comment-system/comment-system"
+    "comment-system": "/components/comment-system/comment-system",
+    "user-avatar": "/components/ui/user-avatar/user-avatar"
   }
 }

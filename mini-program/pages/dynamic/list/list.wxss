@@ -1,12 +1,12 @@
 .dynamic-list-page {
   min-height: 100vh;
-  background: #fdfcf9;
+  background: var(--color-background);
 }
 
 /* Tab栏 */
 .tabs {
   display: flex;
-  background: #ffffff;
+  background: var(--color-card);
   padding: 0 24rpx;
   position: sticky;
   top: 0;
@@ -19,13 +19,13 @@
   text-align: center;
   padding: 32rpx 0;
   font-size: 32rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   position: relative;
   transition: all 0.3s;
 }
 
 .tab.active {
-  color: #5a7d6e;
+  color: var(--color-primary);
   font-weight: 500;
 }
 
@@ -37,7 +37,7 @@
   transform: translateX(-50%);
   width: 60rpx;
   height: 4rpx;
-  background: #5a7d6e;
+  background: var(--color-primary);
   border-radius: 2rpx;
 }
 
@@ -56,14 +56,15 @@
 }
 
 .empty-icon {
-  font-size: 120rpx;
+  width: 88rpx;
+  height: 88rpx;
   margin-bottom: 32rpx;
   opacity: 0.5;
 }
 
 .empty-text {
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
 }
 
 /* 加载状态 */
@@ -71,14 +72,14 @@
   text-align: center;
   padding: 48rpx;
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
 }
 
 .no-more {
   text-align: center;
   padding: 48rpx;
   font-size: 24rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
 }
 
 /* 发布按钮 */
@@ -88,7 +89,7 @@
   bottom: 48rpx;
   width: 112rpx;
   height: 112rpx;
-  background: #5a7d6e;
+  background: var(--color-primary);
   border-radius: 50%;
   display: flex;
   align-items: center;

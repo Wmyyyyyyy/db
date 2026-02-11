@@ -27,19 +27,21 @@ class JWTAuthentication(authentication.BaseAuthentication):
         Raises:
             AuthenticationFailed: 如果认证失败
         """
-        # 从请求头获取Authorization
+        # 1. 尝试从请求头获取 Authorization
         auth_header = request.META.get('HTTP_AUTHORIZATION')
+        token = None
+
+        if auth_header:
+            parts = auth_header.split()
+            if len(parts) == 2 and parts[0].lower() == 'bearer':
+                token = parts[1]
         
-        if not auth_header:
+        # 2. 如果请求头没有，尝试从 Cookie 获取 (用于 admin-client 安全加固)
+        if not token:
+            token = request.COOKIES.get('admin_token')
+
+        if not token:
             return None
-        
-        # 检查格式是否为 "Bearer <token>"
-        parts = auth_header.split()
-        
-        if len(parts) != 2 or parts[0].lower() != 'bearer':
-            raise exceptions.AuthenticationFailed('认证头格式错误')
-        
-        token = parts[1]
         
         # 验证令牌
         payload = JWTUtils.verify_token(token)

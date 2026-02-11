@@ -49,18 +49,12 @@
         <text>封面图</text>
         <text class="optional">（可选）</text>
       </view>
-      <view class="cover-upload">
-        <view wx:if="{{coverImage}}" class="cover-preview">
-          <image src="{{coverImage}}" mode="aspectFill" class="cover-image" />
-          <view class="cover-remove" bindtap="removeCover">
-            <text class="icon">✕</text>
-          </view>
-        </view>
-        <view wx:else class="cover-placeholder" bindtap="chooseCover">
-          <text class="icon">📷</text>
-          <text class="text">选择封面图</text>
-        </view>
-      </view>
+      <image-uploader
+        type="cover"
+        max-count="{{1}}"
+        value="{{coverImages}}"
+        bind:change="handleCoverChange"
+      />
     </view>
 
     <!-- 分类选择 -->

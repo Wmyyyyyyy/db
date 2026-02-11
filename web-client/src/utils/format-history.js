@@ -1,6 +1,6 @@
 /**
  * 排版历史管理器
- * 
+ *
  * 管理排版操作的历史记录，支持撤销和重做
  */
 
@@ -28,7 +28,7 @@ export class FormatHistory {
     // 添加新记录
     this.history.push({
       ...record,
-      timestamp: record.timestamp || new Date()
+      timestamp: record.timestamp || new Date(),
     })
 
     // 限制历史记录数量
@@ -127,7 +127,7 @@ export class FormatHistory {
       timestamp: record.timestamp,
       isCurrent: index === this.currentIndex,
       originalLength: record.original?.length || 0,
-      formattedLength: record.formatted?.length || 0
+      formattedLength: record.formatted?.length || 0,
     }))
   }
 
@@ -149,16 +149,20 @@ export class FormatHistory {
    * @returns {string}
    */
   export() {
-    return JSON.stringify({
-      maxSize: this.maxSize,
-      currentIndex: this.currentIndex,
-      history: this.history.map(record => ({
-        template: record.template,
-        timestamp: record.timestamp,
-        originalLength: record.original?.length || 0,
-        formattedLength: record.formatted?.length || 0
-      }))
-    }, null, 2)
+    return JSON.stringify(
+      {
+        maxSize: this.maxSize,
+        currentIndex: this.currentIndex,
+        history: this.history.map(record => ({
+          template: record.template,
+          timestamp: record.timestamp,
+          originalLength: record.original?.length || 0,
+          formattedLength: record.formatted?.length || 0,
+        })),
+      },
+      null,
+      2,
+    )
   }
 }
 
@@ -201,5 +205,5 @@ export default {
   FormatHistory,
   createHistory,
   getGlobalHistory,
-  resetGlobalHistory
+  resetGlobalHistory,
 }

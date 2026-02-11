@@ -15,7 +15,7 @@ export default {
    */
   getAnnouncementList(params) {
     return request({
-      url: '/admin/announcements',
+      url: '/admin/announcements/',
       method: 'get',
       params,
     })
@@ -28,7 +28,7 @@ export default {
    */
   getAnnouncementDetail(announcementId) {
     return request({
-      url: `/admin/announcements/${announcementId}`,
+      url: `/admin/announcements/${announcementId}/`,
       method: 'get',
     })
   },
@@ -40,7 +40,7 @@ export default {
    */
   createAnnouncement(data) {
     return request({
-      url: '/admin/announcements',
+      url: '/admin/announcements/',
       method: 'post',
       data,
     })
@@ -54,7 +54,7 @@ export default {
    */
   updateAnnouncement(announcementId, data) {
     return request({
-      url: `/admin/announcements/${announcementId}`,
+      url: `/admin/announcements/${announcementId}/`,
       method: 'put',
       data,
     })
@@ -67,7 +67,7 @@ export default {
    */
   deleteAnnouncement(announcementId) {
     return request({
-      url: `/admin/announcements/${announcementId}`,
+      url: `/admin/announcements/${announcementId}/`,
       method: 'delete',
     })
   },
@@ -79,7 +79,7 @@ export default {
    */
   publishAnnouncement(announcementId) {
     return request({
-      url: `/admin/announcements/${announcementId}/publish`,
+      url: `/admin/announcements/${announcementId}/publish/`,
       method: 'post',
     })
   },

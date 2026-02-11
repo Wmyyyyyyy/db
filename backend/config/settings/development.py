@@ -23,12 +23,29 @@ else:
     # 使用 PostgreSQL（从 base.py 继承）
     pass
 
-# 开发环境使用内存缓存代替Redis
+# 开发环境使用 Redis（带密码）
+REDIS_URL = os.environ.get('REDIS_URL', 'redis://:qwe112233@localhost:6379/0')
+
 CACHES = {
     'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'unique-snowflake',
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': REDIS_URL,
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+        }
     }
+}
+
+# Channel layers configuration for WebSocket
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            'hosts': [REDIS_URL],
+            'capacity': 1500,
+            'expiry': 10,
+        },
+    },
 }
 
 # CORS settings for development
@@ -81,8 +98,14 @@ CORS_ALLOW_HEADERS = [
 # 使用 PostgreSQL（从 base.py 继承配置）
 # 如果需要覆盖，可以在这里重新定义 DATABASES
 
-# Email backend for development (console)
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+# Email backend for development (SMTP)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.qq.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 465))
+EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'True') == 'True'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '1701684737@qq.com')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', 'fdzcigdcyrzucgja')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '1701684737@qq.com')
 
 # Logging
 LOGGING = {

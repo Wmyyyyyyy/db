@@ -15,7 +15,7 @@ export default {
    */
   getColumnList(params) {
     return request({
-      url: '/admin/columns',
+      url: '/admin/columns/',
       method: 'get',
       params,
     })
@@ -28,7 +28,7 @@ export default {
    */
   getColumnDetail(columnId) {
     return request({
-      url: `/admin/columns/${columnId}`,
+      url: `/admin/columns/${columnId}/`,
       method: 'get',
     })
   },
@@ -64,7 +64,7 @@ export default {
    */
   deleteColumn(columnId) {
     return request({
-      url: `/admin/columns/${columnId}`,
+      url: `/admin/columns/${columnId}/`,
       method: 'delete',
     })
   },

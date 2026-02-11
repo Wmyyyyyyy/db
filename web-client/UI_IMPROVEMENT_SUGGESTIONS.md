@@ -5,21 +5,25 @@
 基于对 UI 设计规范文档和当前代码实现的详细分析，发现以下主要问题：
 
 ### 1. CSS 变量命名不一致
+
 - **规范定义**：`--background`、`--foreground`、`--primary` 等
 - **实际实现**：`--color-background`、`--color-foreground`、`--color-primary` 等
 - **影响**：导致多处变量引用错误，如 `var(--background)` 在实际环境中未定义
 
 ### 2. 英雄区域简化过度
+
 - **规范设计**：完整的英雄区域包含标题、副标题、描述、行动按钮和统计数据
 - **当前实现**：大部分内容被注释掉，仅保留标题和副标题
 - **影响**：页面缺乏视觉吸引力和引导性，用户难以理解网站核心价值
 
 ### 3. 组件样式与规范不符
+
 - **卡片设计**：缺少规范中定义的悬停效果（上移 4px 并增加阴影）
 - **标签设计**：样式与规范不一致，未使用 `bg-secondary text-primary` 组合
 - **按钮设计**：部分按钮未实现规范中定义的悬停缩放效果
 
 ### 4. 语义化类名使用不完整
+
 - 部分地方仍使用硬编码颜色值（如 `slate-100`）
 - 部分组件未使用规范推荐的语义化类名（如 `bg-card`、`text-foreground`）
 
@@ -60,23 +64,12 @@
     <div class="hero-text">
       <h1 class="hero-title font-serif">静心启慧</h1>
       <p class="hero-subtitle">心有所静，慧有所启</p>
-      <p class="hero-description">
-        探索中国传统文化的智慧宝库，在这里分享知识、交流思想、启发智慧
-      </p>
+      <p class="hero-description">探索中国传统文化的智慧宝库，在这里分享知识、交流思想、启发智慧</p>
       <div class="hero-actions">
-        <router-link
-          v-if="!isAuthenticated"
-          to="/register"
-          class="btn-primary"
-        >
+        <router-link v-if="!isAuthenticated" to="/register" class="btn-primary">
           立即加入
         </router-link>
-        <router-link
-          to="/blogs"
-          class="btn-secondary"
-        >
-          浏览文章
-        </router-link>
+        <router-link to="/blogs" class="btn-secondary"> 浏览文章 </router-link>
       </div>
     </div>
     <div class="hero-stats">
@@ -103,11 +96,13 @@
 
 ```html
 <!-- 规范中的卡片设计 -->
-<div class="bg-card rounded-xl shadow-sm border border-border
+<div
+  class="bg-card rounded-xl shadow-sm border border-border
             hover:shadow-lg hover:border-primary/30
             transition-all duration-300 ease-in-out
             transform hover:-translate-y-1
-            overflow-hidden">
+            overflow-hidden"
+>
   <!-- 卡片内容 -->
 </div>
 ```
@@ -120,12 +115,14 @@
 
 ```html
 <!-- 规范中的标签设计 -->
-<span class="inline-flex items-center px-3 py-1
+<span
+  class="inline-flex items-center px-3 py-1
              bg-secondary text-primary rounded-full
              text-xs font-medium
              hover:bg-accent transition-all duration-300 ease-in-out
              transform hover:scale-105
-             cursor-pointer">
+             cursor-pointer"
+>
   传统文化
 </span>
 ```
@@ -133,10 +130,12 @@
 ### 5. 完善语义化类名使用
 
 **修改方案**：
+
 - 替换所有硬编码颜色值为语义化类名
 - 确保所有组件使用规范中推荐的语义化类名
 
 **示例**：
+
 ```html
 <!-- 修改前 -->
 <div class="border border-slate-100">...</div>
@@ -161,10 +160,12 @@
 ### 7. 优化响应式设计
 
 **修改方案**：
+
 - 确保在所有断点下布局符合规范
 - 优化移动设备上的用户体验
 
 **重点优化**：
+
 - 导航菜单在移动设备上的表现
 - 卡片网格在不同屏幕尺寸下的列数
 - 英雄区域在小屏幕上的布局
@@ -174,6 +175,7 @@
 **修改方案**：确保所有颜色使用符合规范定义。
 
 **重点调整**：
+
 - 链接颜色统一使用 `text-primary`
 - 文本颜色使用 `text-foreground`、`text-muted-foreground` 等语义化类名
 - 背景色使用 `bg-background`、`bg-card`、`bg-muted` 等语义化类名
@@ -181,18 +183,21 @@
 ## 三、预期效果
 
 ### 1. 视觉效果改进
+
 - 页面整体风格更加统一，符合「禅意绿」主题
 - 英雄区域更加完整，具有更好的视觉吸引力
 - 卡片和标签等组件具有统一的悬停效果，提升交互体验
 - 颜色使用更加规范，营造宁静、优雅的氛围
 
 ### 2. 用户体验提升
+
 - 页面导航更加清晰，用户可以更容易地找到所需功能
 - 行动按钮更加突出，引导用户进行注册和浏览
 - 响应式设计优化，确保在所有设备上都有良好的用户体验
 - 语义化类名的使用，提高代码可维护性
 
 ### 3. 代码质量改进
+
 - CSS 变量命名统一，减少变量引用错误
 - 组件样式符合规范，提高代码一致性
 - 动画效果统一，提升页面流畅度

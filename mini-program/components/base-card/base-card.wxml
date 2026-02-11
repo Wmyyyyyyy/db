@@ -3,18 +3,18 @@
   <!-- 卡片头部 -->
   <view wx:if="{{showHeader}}" class="card-header">
     <!-- 用户信息 -->
-    <view class="user-info" bindtap="onUserTap" data-user-id="{{item.author.id}}">
+    <view class="user-info" bindtap="onUserTap" data-user-id="{{formattedItem.author.id}}">
       <lazy-image 
         class="user-avatar"
-        src="{{item.author.avatarUrl}}" 
+        src="{{formattedItem.author.avatarUrl}}" 
         width="{{avatarSize}}" 
         height="{{avatarSize}}"
         size-type="avatar"
         mode="aspectFill"
       />
       <view class="user-details">
-        <text class="user-name">{{item.author.displayName}}</text>
-        <text class="publish-time">{{item.createdTime}}</text>
+        <text class="user-name">{{formattedItem.author.displayName}}</text>
+        <text class="publish-time">{{formattedItem.createdTime}}</text>
       </view>
     </view>
     
@@ -27,20 +27,20 @@
   <!-- 卡片内容 -->
   <view class="card-content">
     <!-- 标题 -->
-    <view wx:if="{{item.title}}" class="content-title">
-      <text>{{item.title}}</text>
+    <view wx:if="{{formattedItem.title}}" class="content-title">
+      <text>{{formattedItem.title}}</text>
     </view>
     
     <!-- 摘要/内容 -->
-    <view wx:if="{{item.summary || item.content}}" class="content-summary">
-      <text>{{item.summary || item.content}}</text>
+    <view wx:if="{{formattedItem.summary || formattedItem.content}}" class="content-summary">
+      <text>{{formattedItem.summary || formattedItem.content}}</text>
     </view>
     
     <!-- 封面图片 -->
-    <view wx:if="{{item.coverImage && showCover}}" class="content-cover">
+    <view wx:if="{{formattedItem.coverImage && showCover}}" class="content-cover">
       <lazy-image 
         class="cover-image"
-        src="{{item.coverImage}}" 
+        src="{{formattedItem.coverImage}}" 
         width="100%" 
         height="{{coverHeight}}"
         mode="aspectFill"
@@ -50,12 +50,12 @@
     </view>
     
     <!-- 图片网格（动态类型） -->
-    <view wx:if="{{item.images && item.images.length > 0}}" class="content-images">
+    <view wx:if="{{formattedItem.images && formattedItem.images.length > 0}}" class="content-images">
       <view 
-        wx:for="{{item.images}}" 
+        wx:for="{{formattedItem.images}}" 
         wx:key="index"
         wx:if="{{index < maxImages}}"
-        class="image-item {{item.images.length === 1 ? 'single' : ''}}"
+        class="image-item {{formattedItem.images.length === 1 ? 'single' : ''}}"
       >
         <lazy-image 
           class="grid-image"
@@ -66,15 +66,15 @@
           lazy-load="{{true}}"
         />
       </view>
-      <view wx:if="{{item.images.length > maxImages}}" class="more-images">
-        <text>+{{item.images.length - maxImages}}</text>
+      <view wx:if="{{formattedItem.images.length > maxImages}}" class="more-images">
+        <text>+{{formattedItem.images.length - maxImages}}</text>
       </view>
     </view>
     
     <!-- 标签 -->
-    <view wx:if="{{item.tags && item.tags.length > 0 && showTags}}" class="content-tags">
+    <view wx:if="{{formattedItem.tags && formattedItem.tags.length > 0 && showTags}}" class="content-tags">
       <text 
-        wx:for="{{item.tags}}" 
+        wx:for="{{formattedItem.tags}}" 
         wx:key="id"
         wx:if="{{index < maxTags}}"
         class="tag-item"
@@ -91,36 +91,36 @@
   <view wx:if="{{showFooter}}" class="card-footer">
     <!-- 统计数据 -->
     <view class="stats-info">
-      <text wx:if="{{item.viewCount}}" class="stat-item">
-        <text class="stat-icon">👁</text>
-        <text class="stat-text">{{item.viewCount}}</text>
+      <text wx:if="{{formattedItem.viewCount}}" class="stat-item">
+        <image class="stat-icon-image" src="/assets/icons/discover.png" mode="aspectFit" />
+        <text class="stat-text">{{formattedItem.viewCount}}</text>
       </text>
       
-      <text wx:if="{{item.likeCount}}" class="stat-item">
-        <text class="stat-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
-        <text class="stat-text">{{item.likeCount}}</text>
+      <text wx:if="{{formattedItem.likeCount}}" class="stat-item">
+        <image class="stat-icon-image" src="{{formattedItem.isLiked ? '/assets/icons/heart-filled.png' : '/assets/icons/heart.png'}}" mode="aspectFit" />
+        <text class="stat-text">{{formattedItem.likeCount}}</text>
       </text>
       
-      <text wx:if="{{item.commentCount}}" class="stat-item">
-        <text class="stat-icon">💬</text>
-        <text class="stat-text">{{item.commentCount}}</text>
+      <text wx:if="{{formattedItem.commentCount}}" class="stat-item">
+        <image class="stat-icon-image" src="/assets/icons/reply.png" mode="aspectFit" />
+        <text class="stat-text">{{formattedItem.commentCount}}</text>
       </text>
       
       <!-- 问答特有统计 -->
-      <text wx:if="{{item.answerCount !== undefined}}" class="stat-item">
-        <text class="stat-icon">💡</text>
-        <text class="stat-text">{{item.answerCount}}回答</text>
+      <text wx:if="{{formattedItem.answerCount !== undefined}}" class="stat-item">
+        <image class="stat-icon-image" src="/assets/icons/qa.png" mode="aspectFit" />
+        <text class="stat-text">{{formattedItem.answerCount}}回答</text>
       </text>
       
       <!-- 专栏特有统计 -->
-      <text wx:if="{{item.subscriberCount !== undefined}}" class="stat-item">
-        <text class="stat-icon">👥</text>
-        <text class="stat-text">{{item.subscriberCount}}订阅</text>
+      <text wx:if="{{formattedItem.subscriberCount !== undefined}}" class="stat-item">
+        <image class="stat-icon-image" src="/assets/icons/user.png" mode="aspectFit" />
+        <text class="stat-text">{{formattedItem.subscriberCount}}订阅</text>
       </text>
       
-      <text wx:if="{{item.postCount !== undefined}}" class="stat-item">
-        <text class="stat-icon">📝</text>
-        <text class="stat-text">{{item.postCount}}文章</text>
+      <text wx:if="{{formattedItem.postCount !== undefined}}" class="stat-item">
+        <image class="stat-icon-image" src="/assets/icons/blog.png" mode="aspectFit" />
+        <text class="stat-text">{{formattedItem.postCount}}文章</text>
       </text>
     </view>
     
@@ -128,32 +128,32 @@
     <view wx:if="{{showActions}}" class="action-buttons">
       <button 
         wx:if="{{showLikeButton}}"
-        class="action-btn like-btn {{item.isLiked ? 'liked' : ''}}"
+        class="action-btn like-btn {{formattedItem.isLiked ? 'liked' : ''}}"
         bindtap="onLikeTap"
-        data-id="{{item.id}}"
-        data-type="{{item.contentType}}"
+        data-id="{{formattedItem.id}}"
+        data-type="{{formattedItem.content_type}}"
       >
-        <text class="action-icon">{{item.isLiked ? '❤️' : '🤍'}}</text>
+        <image class="action-icon-image" src="{{formattedItem.isLiked ? '/assets/icons/heart-filled.png' : '/assets/icons/heart.png'}}" mode="aspectFit" />
       </button>
       
       <button 
         wx:if="{{showCommentButton}}"
         class="action-btn comment-btn"
         bindtap="onCommentTap"
-        data-id="{{item.id}}"
-        data-type="{{item.contentType}}"
+        data-id="{{formattedItem.id}}"
+        data-type="{{formattedItem.content_type}}"
       >
-        <text class="action-icon">💬</text>
+        <image class="action-icon-image" src="/assets/icons/reply.png" mode="aspectFit" />
       </button>
       
       <button 
         wx:if="{{showShareButton}}"
         class="action-btn share-btn"
         bindtap="onShareTap"
-        data-id="{{item.id}}"
-        data-type="{{item.contentType}}"
+        data-id="{{formattedItem.id}}"
+        data-type="{{formattedItem.content_type}}"
       >
-        <text class="action-icon">🔗</text>
+        <image class="action-icon-image" src="/assets/icons/publish.png" mode="aspectFit" />
       </button>
     </view>
     

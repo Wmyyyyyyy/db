@@ -1,0 +1,131 @@
+<!--pages/user/collection-tags/collection-tags.wxml-->
+<view class="tags-page">
+  <!-- 页面标题 -->
+  <view class="page-header">
+    <view class="header-content">
+      <text class="page-title">收藏标签</text>
+      <text class="tag-count">共 {{tags.length}} 个标签</text>
+    </view>
+    <view class="header-actions">
+      <text 
+        class="action-btn {{editMode ? 'active' : ''}}"
+        bindtap="toggleEditMode"
+      >
+        {{editMode ? '完成' : '编辑'}}
+      </text>
+    </view>
+  </view>
+
+  <!-- 标签列表 -->
+  <view wx:if="{{tags.length > 0}}" class="tags-list">
+    <view 
+      wx:for="{{tags}}" 
+      wx:key="id"
+      class="tag-item"
+      data-tag="{{item}}"
+      bindtap="viewTagCollections"
+    >
+      <!-- 标签内容 -->
+      <view class="tag-content" style="background-color: {{item.color}}20; border-color: {{item.color}}40;">
+        <text class="tag-name" style="color: {{item.color}}">{{item.name}}</text>
+        <text class="tag-count">{{item.count || 0}}</text>
+      </view>
+
+      <!-- 编辑按钮 -->
+      <view wx:if="{{editMode}}" class="tag-actions">
+        <view 
+          class="action-icon edit-icon"
+          data-tag="{{item}}"
+          catchtap="showEditDialog"
+        >
+          ✏️
+        </view>
+        <view 
+          class="action-icon delete-icon"
+          data-tag="{{item}}"
+          catchtap="deleteTag"
+        >
+          🗑️
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:else class="empty-state">
+    <view class="empty-icon">🏷️</view>
+    <text class="empty-text">还没有创建标签</text>
+    <text class="empty-hint">创建标签，为收藏添加标记</text>
+  </view>
+
+  <!-- 添加按钮 -->
+  <view class="add-button" bindtap="showAddDialog">
+    <text class="add-icon">+</text>
+    <text class="add-text">添加标签</text>
+  </view>
+
+  <!-- 添加/编辑对话框 -->
+  <view wx:if="{{showDialog}}" class="dialog-mask" bindtap="closeDialog">
+    <view class="dialog-container" catchtap="">
+      <!-- 对话框标题 -->
+      <view class="dialog-header">
+        <text class="dialog-title">{{dialogTitle}}</text>
+        <view class="dialog-close" bindtap="closeDialog">✕</view>
+      </view>
+
+      <!-- 对话框内容 -->
+      <view class="dialog-content">
+        <!-- 标签名称 -->
+        <view class="form-item">
+          <view class="form-label">标签名称</view>
+          <input 
+            class="form-input"
+            placeholder="请输入标签名称"
+            value="{{tagName}}"
+            bindinput="onNameInput"
+            maxlength="10"
+          />
+        </view>
+
+        <!-- 颜色选择 -->
+        <view class="form-item">
+          <view class="form-label">标签颜色</view>
+          <view class="color-picker">
+            <view 
+              wx:for="{{presetColors}}" 
+              wx:key="*this"
+              class="color-item {{tagColor === item ? 'active' : ''}}"
+              style="background-color: {{item}}"
+              data-color="{{item}}"
+              bindtap="selectColor"
+            >
+              <text wx:if="{{tagColor === item}}" class="color-check">✓</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 预览 -->
+        <view class="form-item">
+          <view class="form-label">预览效果</view>
+          <view class="tag-preview">
+            <view class="preview-tag" style="background-color: {{tagColor}}20; border-color: {{tagColor}}40;">
+              <text class="preview-name" style="color: {{tagColor}}">
+                {{tagName || '标签名称'}}
+              </text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 对话框按钮 -->
+      <view class="dialog-footer">
+        <view class="dialog-btn cancel-btn" bindtap="closeDialog">
+          取消
+        </view>
+        <view class="dialog-btn confirm-btn" bindtap="saveTag">
+          {{editingTag ? '保存' : '创建'}}
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

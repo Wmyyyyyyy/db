@@ -1,7 +1,5 @@
 {
-  "usingComponents": {
-    "question-card": "/components/question-card/question-card"
-  },
+  "usingComponents": {},
   "navigationBarTitleText": "问答",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark"

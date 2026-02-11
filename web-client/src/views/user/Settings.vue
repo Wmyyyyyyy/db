@@ -1,6 +1,8 @@
 <template>
   <div class="settings-page max-w-3xl mx-auto px-4 py-8">
-    <div class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+    <div
+      class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+    >
       <h1 class="text-3xl font-semibold font-serif text-foreground mb-8">个人设置</h1>
 
       <!-- 加载状态 -->
@@ -24,11 +26,11 @@
         <el-form-item label="头像">
           <div class="flex items-center gap-6">
             <!-- 使用封装好的 UserAvatar 组件 -->
-            <UserAvatar 
-              :user="{ 
-                username: formData.username, 
+            <UserAvatar
+              :user="{
+                username: formData.username,
                 nickname: formData.nickname,
-                avatar_url: formData.avatar_url 
+                avatar_url: formData.avatar_url,
               }"
               size="2xl"
               bordered
@@ -109,12 +111,14 @@
     </div>
 
     <!-- 安全设置 -->
-    <div class="bg-card rounded-xl shadow-sm border border-border p-8 mt-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+    <div
+      class="bg-card rounded-xl shadow-sm border border-border p-8 mt-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+    >
       <h2 class="text-2xl font-semibold font-serif text-foreground mb-6">安全设置</h2>
-      
+
       <div class="space-y-4">
         <!-- 登录设备管理 -->
-        <div 
+        <div
           class="flex items-center justify-between p-4 rounded-lg border border-border hover:border-primary hover:bg-secondary/50 transition-all duration-300 cursor-pointer"
           @click="goToSessions"
         >
@@ -180,16 +184,12 @@ const uploadHeaders = ref({
 
 // 表单验证规则
 const rules = {
-  nickname: [
-    { max: 50, message: '昵称长度不能超过50个字符', trigger: 'blur' },
-  ],
-  bio: [
-    { max: 500, message: '个人简介长度不能超过500个字符', trigger: 'blur' },
-  ],
+  nickname: [{ max: 50, message: '昵称长度不能超过50个字符', trigger: 'blur' }],
+  bio: [{ max: 500, message: '个人简介长度不能超过500个字符', trigger: 'blur' }],
 }
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN', {
@@ -204,11 +204,11 @@ const loadUserInfo = async () => {
   try {
     loading.value = true
     const response = await userApi.getCurrentUser()
-    
+
     if (!isSuccess(response)) {
       throw new Error(response.message || '加载用户信息失败')
     }
-    
+
     const userData = getData(response)
 
     // 更新表单数据
@@ -235,41 +235,41 @@ const loadUserInfo = async () => {
 }
 
 // 自定义上传方法
-const customUpload = async (options) => {
+const customUpload = async options => {
   const { file } = options
-  
+
   try {
     uploading.value = true
-    
+
     // 创建 FormData
     const uploadFormData = new FormData()
     uploadFormData.append('file', file)
-    
+
     // 调用头像上传 API
     const response = await userApi.uploadAvatar(uploadFormData)
-    
+
     if (isSuccess(response)) {
       const data = getData(response)
-      
+
       // 更新本地表单数据
       formData.avatar_url = data.avatar_url
-      
+
       // 更新 userStore
       userStore.setProfile({
         ...userStore.profile,
         avatar_url: data.avatar_url,
       })
-      
+
       // 更新 authStore 中的用户信息（使用 setUser 方法确保响应式更新）
       if (authStore.user) {
         authStore.setUser({
           ...authStore.user,
-          avatar_url: data.avatar_url
+          avatar_url: data.avatar_url,
         })
       }
-      
+
       ElMessage.success('头像上传成功')
-      
+
       // 重新加载用户信息以确保数据同步
       await loadUserInfo()
     } else {
@@ -284,7 +284,7 @@ const customUpload = async (options) => {
 }
 
 // 头像上传前验证
-const beforeAvatarUpload = (file) => {
+const beforeAvatarUpload = file => {
   const isImage = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)
   const isLt5M = file.size / 1024 / 1024 < 5
 
@@ -301,13 +301,13 @@ const beforeAvatarUpload = (file) => {
 }
 
 // 头像上传成功（保留用于兼容，但实际使用 customUpload）
-const handleAvatarSuccess = async (response) => {
+const handleAvatarSuccess = async response => {
   // 这个方法在使用 http-request 时不会被调用
   // 保留是为了向后兼容
 }
 
 // 头像上传失败
-const handleAvatarError = (error) => {
+const handleAvatarError = error => {
   uploading.value = false
   console.error('头像上传失败:', error)
   ElMessage.error('头像上传失败，请重试')
@@ -328,7 +328,7 @@ const handleSubmit = async () => {
     }
 
     const response = await userApi.updateProfile(updateData)
-    
+
     if (!isSuccess(response)) {
       throw new Error(response.message || '保存失败')
     }
@@ -364,7 +364,7 @@ const handleSubmit = async () => {
 const handleCancel = () => {
   // 恢复原始数据
   Object.assign(formData, originalData)
-  
+
   // 返回上一页或个人主页
   if (window.history.length > 1) {
     router.back()
@@ -390,30 +390,30 @@ onMounted(async () => {
     router.push({ name: 'Login' })
     return
   }
-  
+
   loadUserInfo()
 })
 </script>
 
 <style scoped>
-.settings-form :deep(.el-form-item__label) {
-  font-weight: 500;
-  color: var(--color-muted-foreground);
-}
+  .settings-form :deep(.el-form-item__label) {
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+  }
 
-.settings-form :deep(.el-input__inner),
-.settings-form :deep(.el-textarea__inner) {
-  border-color: var(--color-border);
-  transition: border-color 0.3s ease-in-out;
-}
+  .settings-form :deep(.el-input__inner),
+  .settings-form :deep(.el-textarea__inner) {
+    border-color: var(--color-border);
+    transition: border-color 0.3s ease-in-out;
+  }
 
-.settings-form :deep(.el-input__inner:focus),
-.settings-form :deep(.el-textarea__inner:focus) {
-  border-color: var(--color-primary);
-}
+  .settings-form :deep(.el-input__inner:focus),
+  .settings-form :deep(.el-textarea__inner:focus) {
+    border-color: var(--color-primary);
+  }
 
-.settings-form :deep(.el-input.is-disabled .el-input__inner) {
-  background-color: var(--color-muted);
-  color: var(--color-muted-foreground);
-}
+  .settings-form :deep(.el-input.is-disabled .el-input__inner) {
+    background-color: var(--color-muted);
+    color: var(--color-muted-foreground);
+  }
 </style>

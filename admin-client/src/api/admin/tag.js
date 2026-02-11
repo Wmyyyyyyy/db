@@ -15,7 +15,7 @@ export default {
    */
   getTagList(params) {
     return request({
-      url: '/admin/tags',
+      url: '/admin/tags/',
       method: 'get',
       params,
     })
@@ -29,7 +29,7 @@ export default {
    */
   createTag(data) {
     return request({
-      url: '/admin/tags',
+      url: '/admin/tags/',
       method: 'post',
       data,
     })
@@ -43,7 +43,7 @@ export default {
    */
   updateTag(tagId, data) {
     return request({
-      url: `/admin/tags/${tagId}`,
+      url: `/admin/tags/${tagId}/`,
       method: 'put',
       data,
     })
@@ -56,7 +56,7 @@ export default {
    */
   deleteTag(tagId) {
     return request({
-      url: `/admin/tags/${tagId}`,
+      url: `/admin/tags/${tagId}/`,
       method: 'delete',
     })
   },
@@ -70,7 +70,7 @@ export default {
    */
   mergeTags(sourceTagId, data) {
     return request({
-      url: `/admin/tags/${sourceTagId}/merge`,
+      url: `/admin/tags/${sourceTagId}/merge/`,
       method: 'post',
       data,
     })

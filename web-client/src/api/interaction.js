@@ -7,7 +7,7 @@ export const interactionApi = {
   /**
    * 收藏内容
    * @param {Object} data - 收藏数据
-   * @param {string} data.content_type - 内容类型 (blog/question)
+   * @param {string} data.content_type - 内容类型 (blog/column/dynamic)
    * @param {number} data.content_id - 内容ID
    */
   collect(data) {
@@ -32,7 +32,7 @@ export const interactionApi = {
   /**
    * 收藏内容 (别名)
    * @param {Object} data - 收藏数据
-   * @param {string} data.content_type - 内容类型 (blog/question)
+   * @param {string} data.content_type - 内容类型 (blog/column/dynamic)
    * @param {number} data.content_id - 内容ID
    */
   createCollection(data) {
@@ -86,7 +86,7 @@ export const interactionApi = {
   /**
    * 点赞内容
    * @param {Object} data - 点赞数据
-   * @param {string} data.content_type - 内容类型 (blog/question/answer/comment/dynamic)
+   * @param {string} data.content_type - 内容类型 (blog/comment/dynamic)
    * @param {number} data.content_id - 内容ID
    */
   like(data) {

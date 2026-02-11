@@ -10,7 +10,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Noto Sans TC', sans-serif;
+    font-family: "Noto Sans TC", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -27,28 +27,28 @@
     font-size: var(--text-2xl);
     font-weight: var(--font-weight-medium);
     line-height: 1.5;
-    font-family: 'Noto Serif TC', serif;
+    font-family: "Noto Serif TC", serif;
   }
 
   h2 {
     font-size: var(--text-xl);
     font-weight: var(--font-weight-medium);
     line-height: 1.5;
-    font-family: 'Noto Serif TC', serif;
+    font-family: "Noto Serif TC", serif;
   }
 
   h3 {
     font-size: var(--text-lg);
     font-weight: var(--font-weight-medium);
     line-height: 1.5;
-    font-family: 'Noto Serif TC', serif;
+    font-family: "Noto Serif TC", serif;
   }
 
   h4 {
     font-size: var(--text-base);
     font-weight: var(--font-weight-medium);
     line-height: 1.5;
-    font-family: 'Noto Serif TC', serif;
+    font-family: "Noto Serif TC", serif;
   }
 
   label {
@@ -106,10 +106,10 @@
            hover:bg-blue-100 transition-colors duration-200;
   }
 
-  /* 响应式容器 */
+  /* 响应式容器 - 统一宽度控制 */
   .container-responsive {
     @apply w-full mx-auto px-4;
-    max-width: 1280px;
+    max-width: 1200px; /* 限制超宽屏内容散列 */
   }
 
   @media (min-width: 640px) {
@@ -121,6 +121,13 @@
   @media (min-width: 1024px) {
     .container-responsive {
       @apply px-8;
+      max-width: 1280px; /* 桌面端标准宽度 */
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .container-responsive {
+      max-width: 1400px; /* 超宽屏适度扩展 */
     }
   }
 
@@ -222,6 +229,20 @@
   .touch-target {
     min-width: 44px;
     min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 触摸反馈效果 */
+  .touch-feedback {
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+    tap-highlight-color: rgba(0, 0, 0, 0.1);
+  }
+
+  .touch-feedback:active {
+    transform: scale(0.95);
+    transition: transform 0.1s ease;
   }
 
   /* 安全区域内边距（适配刘海屏） */
@@ -251,7 +272,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 }
-
 
 /* 图片懒加载样式 */
 .lazy-image {
@@ -308,24 +328,13 @@
 
 .skeleton {
   animation: shimmer 1.2s ease-in-out infinite;
-  background: linear-gradient(
-    to right,
-    #f1f5f9 0%,
-    #e2e8f0 20%,
-    #f1f5f9 40%,
-    #f1f5f9 100%
-  );
+  background: linear-gradient(to right, #f1f5f9 0%, #e2e8f0 20%, #f1f5f9 40%, #f1f5f9 100%);
   background-size: 800px 104px;
 }
 
 /* 图片加载占位符 */
 .image-placeholder {
-  background: linear-gradient(
-    to right,
-    #f1f5f9 0%,
-    #e2e8f0 50%,
-    #f1f5f9 100%
-  );
+  background: linear-gradient(to right, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -354,4 +363,92 @@ mark.search-highlight {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* 平板端响应式样式 */
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* 平板端网格布局优化 */
+  .grid-cols-tablet-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  /* 平板端内容布局 */
+  .content-layout-tablet {
+    display: flex;
+    flex-direction: row;
+    gap: 1.5rem;
+  }
+  
+  .content-main-tablet {
+    flex: 3;
+  }
+  
+  .content-sidebar-tablet {
+    flex: 1;
+  }
+  
+  /* 平板端隐藏类 */
+  .hidden-tablet {
+    display: none;
+  }
+  
+  /* 平板端显示类 */
+  .block-tablet {
+    display: block;
+  }
+  
+  /* 平板端按钮优化 */
+  .btn-tablet-responsive {
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+  }
+  
+  /* 卡片布局响应式优化 */
+  .card-responsive {
+    margin-bottom: 1.5rem;
+  }
+  
+  /* 表单响应式优化 */
+  .form-item-responsive {
+    margin-bottom: 1.25rem;
+  }
+  
+  /* 响应式字体调整 */
+  .text-responsive-sm {
+    font-size: 1rem;
+  }
+  
+  .text-responsive-base {
+    font-size: 1.125rem;
+  }
+  
+  .text-responsive-lg {
+    font-size: 1.5rem;
+  }
+  
+  /* 响应式间距调整 */
+  .spacing-responsive {
+    padding: 1.5rem;
+  }
+}
+
+/* 移动端侧边栏内容优化 */
+.sidebar-mobile {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sidebar-mobile {
+    display: block;
+  }
+}
+
+/* 触摸优化 */
+.touch-optimized {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }

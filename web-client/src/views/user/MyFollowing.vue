@@ -124,10 +124,10 @@ const subscriptionsTotal = ref(0)
 
 // ==================== 计算属性 ====================
 /**
- * 获取用户ID
- * 如果路由有 id 参数，使用路由参数（查看其他用户）
- * 否则使用当前登录用户的 id（查看自己）
- */
+   * 获取用户ID
+   * 如果路由有 id 参数，使用路由参数（查看其他用户）
+   * 否则使用当前登录用户的 id（查看自己）
+   */
 const userId = computed(() => {
   if (route.params.id) {
     return parseInt(route.params.id)
@@ -136,16 +136,16 @@ const userId = computed(() => {
 })
 
 /**
- * 判断是否是当前用户
- */
+   * 判断是否是当前用户
+   */
 const isCurrentUser = computed(() => {
   return authStore.user && authStore.user.id === userId.value
 })
 
 // ==================== 数据加载 ====================
 /**
- * 加载关注列表
- */
+   * 加载关注列表
+   */
 const loadFollowingList = async () => {
   try {
     loading.value = true
@@ -164,8 +164,8 @@ const loadFollowingList = async () => {
 }
 
 /**
- * 加载粉丝列表
- */
+   * 加载粉丝列表
+   */
 const loadFollowersList = async () => {
   try {
     loading.value = true
@@ -184,8 +184,8 @@ const loadFollowersList = async () => {
 }
 
 /**
- * 加载用户信息（获取用户名）
- */
+   * 加载用户信息（获取用户名）
+   */
 const loadUserInfo = async () => {
   try {
     const response = await userApi.getUserProfile(userId.value)
@@ -196,8 +196,8 @@ const loadUserInfo = async () => {
 }
 
 /**
- * 加载专栏订阅列表
- */
+   * 加载专栏订阅列表
+   */
 const loadSubscriptionsList = async () => {
   try {
     loading.value = true
@@ -217,9 +217,9 @@ const loadSubscriptionsList = async () => {
 
 // ==================== 事件处理 ====================
 /**
- * 标签页切换
- */
-const handleTabChange = (tab) => {
+   * 标签页切换
+   */
+const handleTabChange = tab => {
   // 更新URL查询参数
   router.replace({ query: { tab } })
 
@@ -234,36 +234,36 @@ const handleTabChange = (tab) => {
 }
 
 /**
- * 关注列表分页
- */
-const handleFollowingPageChange = (page) => {
+   * 关注列表分页
+   */
+const handleFollowingPageChange = page => {
   followingPage.value = page
   loadFollowingList()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 /**
- * 粉丝列表分页
- */
-const handleFollowersPageChange = (page) => {
+   * 粉丝列表分页
+   */
+const handleFollowersPageChange = page => {
   followersPage.value = page
   loadFollowersList()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 /**
- * 专栏订阅列表分页
- */
-const handleSubscriptionsPageChange = (page) => {
+   * 专栏订阅列表分页
+   */
+const handleSubscriptionsPageChange = page => {
   subscriptionsPage.value = page
   loadSubscriptionsList()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 /**
- * 关注用户
- */
-const handleFollow = async (user) => {
+   * 关注用户
+   */
+const handleFollow = async user => {
   // 检查登录状态
   if (!authStore.isAuthenticated) {
     ElMessage.warning('请先登录')
@@ -284,19 +284,15 @@ const handleFollow = async (user) => {
 }
 
 /**
- * 取消关注
- */
-const handleUnfollow = async (user) => {
+   * 取消关注
+   */
+const handleUnfollow = async user => {
   try {
-    await ElMessageBox.confirm(
-      `确定要取消关注 ${user.username} 吗？`,
-      '确认取消',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+    await ElMessageBox.confirm(`确定要取消关注 ${user.username} 吗？`, '确认取消', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
 
     // TODO: 实现取消关注功能
     // 注意：这里需要获取 follow_id，实际实现中可能需要调整
@@ -319,33 +315,29 @@ const handleUnfollow = async (user) => {
 }
 
 /**
- * 点击用户卡片，跳转到用户主页
- */
-const handleUserClick = (user) => {
+   * 点击用户卡片，跳转到用户主页
+   */
+const handleUserClick = user => {
   router.push({ name: 'Profile', params: { id: user.id } })
 }
 
 /**
- * 点击专栏卡片，跳转到专栏详情页
- */
-const handleColumnClick = (column) => {
+   * 点击专栏卡片，跳转到专栏详情页
+   */
+const handleColumnClick = column => {
   router.push({ name: 'ColumnDetail', params: { id: column.id } })
 }
 
 /**
- * 取消订阅专栏
- */
-const handleUnsubscribeColumn = async (column) => {
+   * 取消订阅专栏
+   */
+const handleUnsubscribeColumn = async column => {
   try {
-    await ElMessageBox.confirm(
-      `确定要取消订阅专栏《${column.name}》吗？`,
-      '确认取消',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+    await ElMessageBox.confirm(`确定要取消订阅专栏《${column.name}》吗？`, '确认取消', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
 
     await columnApi.unsubscribeColumn(column.id)
     ElMessage.success('取消订阅成功')
@@ -364,8 +356,8 @@ const handleUnsubscribeColumn = async (column) => {
 
 // ==================== 生命周期 ====================
 /**
- * 组件挂载时初始化数据
- */
+   * 组件挂载时初始化数据
+   */
 onMounted(async () => {
   // 确保用户信息已加载
   if (authStore.isAuthenticated && !authStore.user) {
@@ -389,22 +381,22 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* 标签页样式 */
-:deep(.el-tabs__nav-wrap::after) {
-  display: none;
-}
+  /* 标签页样式 */
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
 
-:deep(.el-tabs__item) {
-  font-size: 16px;
-  font-weight: 500;
-  color: #64748b;
-}
+  :deep(.el-tabs__item) {
+    font-size: 16px;
+    font-weight: 500;
+    color: #64748b;
+  }
 
-:deep(.el-tabs__item.is-active) {
-  color: #3b82f6;
-}
+  :deep(.el-tabs__item.is-active) {
+    color: #3b82f6;
+  }
 
-:deep(.el-tabs__active-bar) {
-  background-color: #3b82f6;
-}
+  :deep(.el-tabs__active-bar) {
+    background-color: #3b82f6;
+  }
 </style>

@@ -1,0 +1,47 @@
+<!--pages/tag/list/list.wxml-->
+<view class="tag-list-page">
+  <!-- 搜索栏 -->
+  <view class="search-section">
+    <view class="search-bar">
+      <view class="search-icon">
+        <text class="icon">🔍</text>
+      </view>
+      <input 
+        class="search-input"
+        placeholder="搜索标签..."
+        value="{{searchKeyword}}"
+        bindinput="onSearchInput"
+        confirm-type="search"
+      />
+    </view>
+  </view>
+
+  <!-- 标签列表 -->
+  <view class="tags-container">
+    <view wx:if="{{loading}}" class="loading-container">
+      <loading />
+    </view>
+
+    <view wx:else class="tags-grid">
+      <view 
+        wx:for="{{tags}}" 
+        wx:key="id" 
+        class="tag-card"
+        data-tag="{{item}}"
+        bindtap="handleTagTap"
+      >
+        <view class="tag-icon">
+          <text class="tag-emoji">🏷️</text>
+        </view>
+        <view class="tag-info">
+          <text class="tag-name">{{item.name}}</text>
+          <text class="tag-count">{{item.count || 0}} 篇</text>
+        </view>
+      </view>
+
+      <view wx:if="{{tags.length === 0}}" class="empty-state">
+        <empty message="暂无标签" />
+      </view>
+    </view>
+  </view>
+</view>

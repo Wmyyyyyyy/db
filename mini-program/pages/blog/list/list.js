@@ -1,6 +1,7 @@
 // pages/blog/list/list.js
 const { getBlogList } = require('../../../api/blog')
 const { isSuccess, getData, getErrorMessage, getPaginationData } = require('../../../utils/response')
+const { formatItems } = require('../../../utils/data-formatter')
 
 Page({
   /**
@@ -38,11 +39,19 @@ Page({
         page_size: this.data.pageSize
       })
 
+      console.log('博客列表API响应:', response)
+
       if (isSuccess(response)) {
         const paginationData = getPaginationData(response)
+        console.log('原始博客数据:', paginationData.items)
+        
+        // 格式化博客数据
+        const formattedItems = formatItems(paginationData.items, 'blog')
+        console.log('格式化后的博客数据:', formattedItems)
+        
         const newBlogs = this.data.page === 1 
-          ? paginationData.items 
-          : [...this.data.blogs, ...paginationData.items]
+          ? formattedItems 
+          : [...this.data.blogs, ...formattedItems]
         
         this.setData({
           blogs: newBlogs,
@@ -51,6 +60,8 @@ Page({
           hasMore: newBlogs.length < paginationData.total,
           isEmpty: newBlogs.length === 0
         })
+        
+        console.log('博客列表setData完成，当前数量:', this.data.blogs.length)
       } else {
         wx.showToast({
           title: getErrorMessage(response),

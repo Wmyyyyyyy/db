@@ -1,6 +1,6 @@
 /**
  * 请求重试使用示例
- * 
+ *
  * 本文件展示了如何在 API 调用中使用请求重试功能
  */
 
@@ -16,13 +16,10 @@ import { userApi } from '@/api/user'
  * 获取博客详情（带重试）
  */
 export async function getBlogDetailWithRetry(blogId) {
-  return retryRequest(
-    () => blogApi.getBlogDetail(blogId),
-    {
-      maxRetries: 2,      // 最多重试 2 次
-      retryDelay: 1000,   // 每次重试延迟 1 秒
-    }
-  )
+  return retryRequest(() => blogApi.getBlogDetail(blogId), {
+    maxRetries: 2, // 最多重试 2 次
+    retryDelay: 1000, // 每次重试延迟 1 秒
+  })
 }
 
 // ============================================
@@ -33,17 +30,14 @@ export async function getBlogDetailWithRetry(blogId) {
  * 获取用户信息（只在网络错误时重试）
  */
 export async function getUserProfileWithRetry(userId) {
-  return retryRequest(
-    () => userApi.getUserProfile(userId),
-    {
-      maxRetries: 3,
-      retryDelay: 500,
-      // 自定义重试判断：只在网络错误时重试
-      shouldRetry: (error) => {
-        return !error.response // 没有响应说明是网络错误
-      }
-    }
-  )
+  return retryRequest(() => userApi.getUserProfile(userId), {
+    maxRetries: 3,
+    retryDelay: 500,
+    // 自定义重试判断：只在网络错误时重试
+    shouldRetry: error => {
+      return !error.response // 没有响应说明是网络错误
+    },
+  })
 }
 
 // ============================================
@@ -54,18 +48,15 @@ export async function getUserProfileWithRetry(userId) {
  * 创建博客（只在服务器错误时重试）
  */
 export async function createBlogWithRetry(blogData) {
-  return retryRequest(
-    () => blogApi.createBlog(blogData),
-    {
-      maxRetries: 2,
-      retryDelay: 2000,
-      // 只在 5xx 服务器错误时重试
-      shouldRetry: (error) => {
-        const status = error.response?.status
-        return status >= 500 && status < 600
-      }
-    }
-  )
+  return retryRequest(() => blogApi.createBlog(blogData), {
+    maxRetries: 2,
+    retryDelay: 2000,
+    // 只在 5xx 服务器错误时重试
+    shouldRetry: error => {
+      const status = error.response?.status
+      return status >= 500 && status < 600
+    },
+  })
 }
 
 // ============================================
@@ -76,23 +67,20 @@ export async function createBlogWithRetry(blogData) {
  * 获取博客列表（指数退避重试）
  */
 export async function getBlogListWithBackoff(params) {
-  return retryRequest(
-    () => blogApi.getBlogs(params),
-    {
-      maxRetries: 3,
-      retryDelay: 1000,
-      shouldRetry: (error, attempt) => {
-        // 只在网络错误或 5xx 错误时重试
-        if (!error.response || error.response.status >= 500) {
-          // 指数退避：每次重试延迟翻倍
-          const delay = 1000 * Math.pow(2, attempt)
-          console.log(`将在 ${delay}ms 后重试...`)
-          return true
-        }
-        return false
+  return retryRequest(() => blogApi.getBlogs(params), {
+    maxRetries: 3,
+    retryDelay: 1000,
+    shouldRetry: (error, attempt) => {
+      // 只在网络错误或 5xx 错误时重试
+      if (!error.response || error.response.status >= 500) {
+        // 指数退避：每次重试延迟翻倍
+        const delay = 1000 * Math.pow(2, attempt)
+        console.log(`将在 ${delay}ms 后重试...`)
+        return true
       }
-    }
-  )
+      return false
+    },
+  })
 }
 
 // ============================================
@@ -101,15 +89,15 @@ export async function getBlogListWithBackoff(params) {
 
 /**
  * Vue 组件中的使用示例
- * 
+ *
  * <script setup>
  * import { ref } from 'vue'
  * import { getBlogDetailWithRetry } from '@/utils/retry-examples'
  * import { ElMessage } from 'element-plus'
- * 
+ *
  * const blog = ref(null)
  * const loading = ref(false)
- * 
+ *
  * async function loadBlog(blogId) {
  *   loading.value = true
  *   try {
@@ -132,13 +120,10 @@ export async function getBlogListWithBackoff(params) {
  * 批量获取博客（每个请求都带重试）
  */
 export async function getBlogsInBatch(blogIds) {
-  const promises = blogIds.map(id => 
-    retryRequest(
-      () => blogApi.getBlogDetail(id),
-      { maxRetries: 2, retryDelay: 500 }
-    )
+  const promises = blogIds.map(id =>
+    retryRequest(() => blogApi.getBlogDetail(id), { maxRetries: 2, retryDelay: 500 }),
   )
-  
+
   try {
     return await Promise.all(promises)
   } catch (error) {
@@ -156,7 +141,7 @@ export async function getBlogsInBatch(blogIds) {
  * - 创建操作（可能导致重复创建）
  * - 删除操作（可能导致重复删除）
  * - 支付操作（可能导致重复扣款）
- * 
+ *
  * 这些操作应该直接调用 API，不使用重试
  */
 export async function deleteBlogWithoutRetry(blogId) {

@@ -8,9 +8,13 @@
     <!-- 专栏内容 -->
     <div v-else-if="column" class="max-w-7xl mx-auto px-4 py-8">
       <!-- 专栏头部 -->
-      <div class="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
+      <div
+        class="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
         <!-- 封面图 -->
-        <div class="w-full h-48 md:h-64 bg-gradient-to-br from-secondary to-muted overflow-hidden relative">
+        <div
+          class="w-full h-48 md:h-64 bg-gradient-to-br from-secondary to-muted overflow-hidden relative"
+        >
           <img
             v-if="column.cover_image"
             :src="getImageUrl(column.cover_image)"
@@ -18,16 +22,11 @@
             class="w-full h-full object-cover"
             @error="handleCoverError"
           />
-          <div
-            v-else
-            class="w-full h-full flex items-center justify-center text-muted-foreground"
-          >
-            <svg
-              class="w-20 h-20"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+          <div v-else class="w-full h-full flex items-center justify-center text-muted-foreground">
+            <svg class="w-20 h-20"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -58,7 +57,9 @@
           </div>
 
           <!-- 作者信息和统计 -->
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 pb-6 border-b border-border">
+          <div
+            class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 pb-6 border-b border-border"
+          >
             <!-- 作者信息 -->
             <div class="flex items-center">
               <img
@@ -123,13 +124,21 @@
               class="px-6 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base"
             >
               <span class="flex items-center justify-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                <svg class="w-5 h-5 mr-2"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
                 </svg>
                 编辑专栏
               </span>
             </button>
-            
+
             <button
               v-if="isAuthenticated && !isSubscribed && !isAuthor"
               @click="handleSubscribe"
@@ -138,8 +147,16 @@
             >
               <span v-if="subscribing">订阅中...</span>
               <span v-else class="flex items-center justify-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                <svg class="w-5 h-5 mr-2"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  />
                 </svg>
                 订阅专栏
               </span>
@@ -152,8 +169,16 @@
             >
               <span v-if="subscribing">取消中...</span>
               <span v-else class="flex items-center justify-center">
-                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                <svg class="w-5 h-5 mr-2"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  />
                 </svg>
                 已订阅
               </span>
@@ -165,7 +190,7 @@
             >
               登录后订阅
             </button>
-            
+
             <!-- 举报按钮 -->
             <ReportButton
               v-if="column && !isAuthor"
@@ -178,10 +203,10 @@
       </div>
 
       <!-- 文章列表 -->
-      <div class="bg-card rounded-xl shadow-sm border border-border p-6 transition-shadow duration-300 ease-in-out hover:shadow-lg">
-        <h2 class="text-xl font-semibold font-serif text-foreground mb-4">
-          专栏文章
-        </h2>
+      <div
+        class="bg-card rounded-xl shadow-sm border border-border p-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
+        <h2 class="text-xl font-semibold font-serif text-foreground mb-4">专栏文章</h2>
 
         <!-- 加载状态 -->
         <div v-if="loadingBlogs" class="flex justify-center py-8">
@@ -196,7 +221,9 @@
             @click="handleBlogClick(blog)"
             class="p-4 border border-border rounded-lg hover:border-primary hover:shadow-sm transition-all duration-300 ease-in-out cursor-pointer"
           >
-            <h3 class="text-lg font-semibold text-foreground mb-2 hover:text-primary transition-colors duration-300 ease-in-out">
+            <h3
+              class="text-lg font-semibold text-foreground mb-2 hover:text-primary transition-colors duration-300 ease-in-out"
+            >
               {{ blog.title }}
             </h3>
             <p class="text-sm text-muted-foreground mb-3 line-clamp-2">
@@ -205,12 +232,10 @@
             <div class="flex items-center justify-between text-xs text-muted-foreground">
               <div class="flex items-center space-x-4">
                 <span class="flex items-center">
-                  <svg
-                    class="w-4 h-4 mr-1"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
+                  <svg class="w-4 h-4 mr-1"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -227,12 +252,10 @@
                   {{ blog.view_count || 0 }}
                 </span>
                 <span class="flex items-center">
-                  <svg
-                    class="w-4 h-4 mr-1"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
+                  <svg class="w-4 h-4 mr-1"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -322,14 +345,16 @@ useHead(seoData)
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const columnId = computed(() => parseInt(route.params.id))
 const isAuthor = computed(() => {
-  return authStore.isAuthenticated && 
-         column.value && 
-         authStore.user && 
-         column.value.author?.id === authStore.user.id
+  return (
+    authStore.isAuthenticated &&
+      column.value &&
+      authStore.user &&
+      column.value.author?.id === authStore.user.id
+  )
 })
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN', {
@@ -379,7 +404,7 @@ const fetchColumnBlogs = async () => {
 }
 
 // 处理封面图加载失败
-const handleCoverError = (event) => {
+const handleCoverError = event => {
   event.target.style.display = 'none'
   event.target.parentElement.innerHTML = `
     <div class="w-full h-full flex items-center justify-center text-slate-400">
@@ -391,8 +416,10 @@ const handleCoverError = (event) => {
 }
 
 // 处理头像加载失败
-const handleAvatarError = (event) => {
-  const firstChar = column.value?.author?.username ? column.value.author.username.charAt(0).toUpperCase() : '用'
+const handleAvatarError = event => {
+  const firstChar = column.value?.author?.username
+    ? column.value.author.username.charAt(0).toUpperCase()
+    : '用'
   event.target.src = getDefaultAvatar(firstChar)
   event.target.onerror = null
 }
@@ -425,10 +452,7 @@ const handleUnsubscribe = async () => {
     if (isSuccess(response)) {
       isSubscribed.value = false
       if (column.value) {
-        column.value.subscriber_count = Math.max(
-          0,
-          (column.value.subscriber_count || 0) - 1
-        )
+        column.value.subscriber_count = Math.max(0, (column.value.subscriber_count || 0) - 1)
       }
       ElMessage.success('已取消订阅')
     }
@@ -441,7 +465,7 @@ const handleUnsubscribe = async () => {
 }
 
 // 处理文章点击
-const handleBlogClick = (blog) => {
+const handleBlogClick = blog => {
   router.push(`/blog/${blog.id}`)
 }
 
@@ -462,10 +486,10 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 </style>

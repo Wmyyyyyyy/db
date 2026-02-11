@@ -37,7 +37,7 @@
 
     <!-- 空状态 -->
     <view wx:if="{{!loading && dynamics.length === 0}}" class="empty-state">
-      <text class="empty-icon">📝</text>
+      <image class="empty-icon" src="/assets/icons/dynamic.png" mode="aspectFit" />
       <text class="empty-text">{{activeTab === 'following' ? '关注的人还没有发布动态' : '暂无动态'}}</text>
     </view>
 

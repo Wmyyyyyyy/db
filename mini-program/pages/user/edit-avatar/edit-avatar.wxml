@@ -1,0 +1,22 @@
+<view class="avatar-cropper-page">
+  <!-- 裁剪器 -->
+  <image-cropper
+    id="image-cropper"
+    imgSrc="{{imageSrc}}"
+    width="{{cropperWidth}}"
+    height="{{cropperHeight}}"
+    disable_rotate="{{true}}"
+    limit_move="{{true}}"
+    export_scale="{{3}}"
+    quality="{{1}}"
+    bindload="cropperLoad"
+    bindimageload="imageLoad"
+    bindtapcut="tapCut"
+  />
+  
+  <!-- 操作按钮 -->
+  <view class="toolbar">
+    <button class="weui-btn weui-btn_default" bindtap="cancel">取消</button>
+    <button class="weui-btn weui-btn_primary" bindtap="confirm">确认</button>
+  </view>
+</view>

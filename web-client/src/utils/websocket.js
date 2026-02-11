@@ -1,6 +1,6 @@
 /**
  * WebSocket 客户端封装
- * 
+ *
  * 提供统一的 WebSocket 连接管理、消息处理和自动重连功能
  */
 
@@ -50,12 +50,12 @@ class WebSocketClient {
         this.isConnecting = false
         this.reconnectAttempts = 0
         this.startHeartbeat()
-        
+
         // 触发连接成功事件
         this.trigger('connection.success', {})
       }
 
-      this.ws.onmessage = (event) => {
+      this.ws.onmessage = event => {
         try {
           const message = JSON.parse(event.data)
           this.handleMessage(message)
@@ -64,12 +64,12 @@ class WebSocketClient {
         }
       }
 
-      this.ws.onerror = (error) => {
+      this.ws.onerror = error => {
         console.error('❌ WebSocket 错误:', error)
         this.isConnecting = false
       }
 
-      this.ws.onclose = (event) => {
+      this.ws.onclose = event => {
         console.log('WebSocket 连接关闭:', event.code, event.reason)
         this.isConnecting = false
         this.stopHeartbeat()
@@ -99,10 +99,7 @@ class WebSocketClient {
     this.reconnectAttempts++
 
     // 指数退避：每次重连延迟翻倍，最大30秒
-    const delay = Math.min(
-      this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1),
-      30000
-    )
+    const delay = Math.min(this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1), 30000)
 
     console.log(`⏳ ${delay / 1000}秒后尝试第 ${this.reconnectAttempts} 次重连...`)
 
@@ -118,12 +115,12 @@ class WebSocketClient {
    */
   startHeartbeat() {
     this.stopHeartbeat()
-    
+
     this.heartbeatTimer = setInterval(() => {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.send({
           type: 'ping',
-          data: { timestamp: Date.now() }
+          data: { timestamp: Date.now() },
         })
       }
     }, this.heartbeatInterval)
@@ -208,12 +205,12 @@ class WebSocketClient {
     console.log('手动断开 WebSocket 连接')
     this.isManualClose = true
     this.stopHeartbeat()
-    
+
     if (this.ws) {
       this.ws.close()
       this.ws = null
     }
-    
+
     this.handlers.clear()
     this.reconnectAttempts = 0
   }

@@ -55,26 +55,49 @@ class WechatAuth:
             
             logger.info(f'调用微信登录API: appid={appid[:8]}...')
             
-            response = requests.get(cls.MINIPROGRAM_LOGIN_URL, params=params, timeout=10)
+            # 增加重试机制和更长的超时时间
+            max_retries = 3
+            timeout = 30  # 增加到30秒
             
-            data = response.json()
-            logger.info(f'微信API响应: {data}')
-            
-            # 检查错误
-            if 'errcode' in data and data['errcode'] != 0:
-                error_msg = data.get('errmsg', '未知错误')
-                logger.error(f'微信登录失败: {error_msg}')
-                raise WechatAuthError(f'微信登录失败: {error_msg}')
-            
-            return {
-                'openid': data.get('openid'),
-                'session_key': data.get('session_key'),
-                'unionid': data.get('unionid')
-            }
+            for attempt in range(max_retries):
+                try:
+                    response = requests.get(
+                        cls.MINIPROGRAM_LOGIN_URL, 
+                        params=params, 
+                        timeout=timeout,
+                        verify=True  # 验证SSL证书
+                    )
+                    
+                    data = response.json()
+                    logger.info(f'微信API响应: {data}')
+                    
+                    # 检查错误
+                    if 'errcode' in data and data['errcode'] != 0:
+                        error_msg = data.get('errmsg', '未知错误')
+                        logger.error(f'微信登录失败: {error_msg}')
+                        raise WechatAuthError(f'微信登录失败: {error_msg}')
+                    
+                    return {
+                        'openid': data.get('openid'),
+                        'session_key': data.get('session_key'),
+                        'unionid': data.get('unionid')
+                    }
+                    
+                except requests.Timeout:
+                    logger.warning(f'微信API请求超时 (尝试 {attempt + 1}/{max_retries})')
+                    if attempt == max_retries - 1:
+                        raise WechatAuthError('微信服务响应超时，请稍后重试')
+                    continue
+                    
+                except requests.ConnectionError as e:
+                    logger.warning(f'微信API连接失败 (尝试 {attempt + 1}/{max_retries}): {str(e)}')
+                    if attempt == max_retries - 1:
+                        raise WechatAuthError('无法连接到微信服务器，请检查网络连接')
+                    continue
             
         except requests.RequestException as e:
-            logger.error(f'微信API请求失败: {str(e)}')
-            raise WechatAuthError('微信服务暂时不可用')
+            logger.error(f'微信API请求失败: {str(e)}', exc_info=True)
+            raise WechatAuthError(f'微信服务暂时不可用: {str(e)}')
     
     @classmethod
     def decrypt_user_info(cls, encrypted_data, iv, session_key):

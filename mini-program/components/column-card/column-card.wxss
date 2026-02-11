@@ -1,6 +1,6 @@
 /* 专栏卡片样式 */
 .column-card {
-  background: #ffffff;
+  background: var(--color-card);
   border-radius: 20rpx;
   margin: 24rpx;
   overflow: hidden;
@@ -18,7 +18,7 @@
   width: 100%;
   height: 360rpx;
   display: block;
-  background: #f5f3ef;
+  background: var(--color-background-light);
 }
 
 /* 专栏信息 */
@@ -32,7 +32,7 @@
   display: block;
   font-size: 36rpx;
   font-weight: 600;
-  color: #2c2c2c;
+  color: var(--color-text);
   line-height: 1.4;
   margin-bottom: 16rpx;
   overflow: hidden;
@@ -46,7 +46,7 @@
 .column-description {
   display: block;
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   line-height: 1.6;
   margin-bottom: 24rpx;
   overflow: hidden;
@@ -75,12 +75,12 @@
   height: 48rpx;
   border-radius: 50%;
   margin-right: 12rpx;
-  background: #f5f3ef;
+  background: var(--color-background-light);
 }
 
 .author-name {
   font-size: 24rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
 }
 
 /* 统计信息 */
@@ -90,8 +90,16 @@
 }
 
 .stat-item {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
   font-size: 24rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
+}
+
+.stat-icon {
+  width: 24rpx;
+  height: 24rpx;
 }
 
 /* 推荐标签 */

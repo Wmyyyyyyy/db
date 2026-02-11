@@ -11,8 +11,6 @@ from django.utils import timezone
 
 from apps.blogs.models import BlogPost
 from apps.blogs.serializers import BlogPostListSerializer
-from apps.qa.models import Question
-from apps.qa.serializers import QuestionListSerializer
 from apps.dynamics.models import Dynamic
 from apps.dynamics.serializers import DynamicSerializer
 from apps.common.pagination import StandardPagination
@@ -41,7 +39,8 @@ def home_feed(request):
     elif tab == 'hot':
         items = get_hot_feed(request)
     elif tab == 'following':
-        if not request.user.is_authenticated:
+        # 修复：检查request.user是否存在且已认证
+        if not request.user or not hasattr(request.user, 'is_authenticated') or not request.user.is_authenticated:
             return APIResponse.error(message='请先登录', code=401)
         items = get_following_feed(request)
     else:
@@ -56,8 +55,6 @@ def home_feed(request):
     for item in page:
         if item['type'] == 'blog':
             serializer = BlogPostListSerializer(item['object'])
-        elif item['type'] == 'question':
-            serializer = QuestionListSerializer(item['object'])
         elif item['type'] == 'dynamic':
             serializer = DynamicSerializer(item['object'])
         else:
@@ -87,7 +84,7 @@ def get_recommend_feed(request):
         created_at__gte=week_ago
     ).annotate(
         score=F('view_count') * 0.5 + F('collection_count') * 0.5
-    ).order_by('-score', '-created_at')[:20]
+    ).order_by('-score', '-created_at')[:30]
     
     for blog in blogs:
         items.append({
@@ -95,23 +92,6 @@ def get_recommend_feed(request):
             'object': blog,
             'created_at': blog.created_at,
             'score': float(blog.score) if hasattr(blog, 'score') else 0
-        })
-    
-    # 问答（权重：浏览量 * 0.3 + 回答数 * 0.5 + 收藏数 * 0.2）
-    # 注意：Question模型中没有like_count字段，使用collection_count代替
-    questions = Question.objects.filter(
-        status='active',
-        created_at__gte=week_ago
-    ).annotate(
-        score=F('view_count') * 0.3 + F('answer_count') * 0.5 + F('collection_count') * 0.2
-    ).order_by('-score', '-created_at')[:10]
-    
-    for question in questions:
-        items.append({
-            'type': 'question',
-            'object': question,
-            'created_at': question.created_at,
-            'score': float(question.score) if hasattr(question, 'score') else 0
         })
     
     # 动态（权重：点赞数 * 0.6 + 评论数 * 0.4）
@@ -150,16 +130,6 @@ def get_latest_feed(request):
             'type': 'blog',
             'object': blog,
             'created_at': blog.created_at,
-            'score': 0
-        })
-    
-    # 问答
-    questions = Question.objects.filter(status='active').order_by('-created_at')[:20]
-    for question in questions:
-        items.append({
-            'type': 'question',
-            'object': question,
-            'created_at': question.created_at,
             'score': 0
         })
     
@@ -202,18 +172,6 @@ def get_hot_feed(request):
         })
     
     # 问答（按回答数和浏览量）
-    questions = Question.objects.filter(
-        status='active',
-        created_at__gte=week_ago
-    ).order_by('-answer_count', '-view_count')[:10]
-    
-    for question in questions:
-        items.append({
-            'type': 'question',
-            'object': question,
-            'created_at': question.created_at,
-            'score': question.answer_count
-        })
     
     # 动态（按点赞数）
     dynamics = Dynamic.objects.filter(
@@ -262,20 +220,6 @@ def get_following_feed(request):
             'type': 'blog',
             'object': blog,
             'created_at': blog.created_at,
-            'score': 0
-        })
-    
-    # 问答
-    questions = Question.objects.filter(
-        status='active',
-        author_id__in=following_ids
-    ).order_by('-created_at')[:20]
-    
-    for question in questions:
-        items.append({
-            'type': 'question',
-            'object': question,
-            'created_at': question.created_at,
             'score': 0
         })
     

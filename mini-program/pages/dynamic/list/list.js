@@ -1,6 +1,7 @@
 const { getDynamicFeed } = require('../../../api/dynamic')
 const { isSuccess, getData, getErrorMessage } = require('../../../utils/response')
 const { isLoggedIn } = require('../../../utils/auth')
+const { formatItems } = require('../../../utils/data-formatter')
 
 Page({
   data: {
@@ -66,15 +67,25 @@ Page({
         page_size: this.data.pageSize
       })
 
+      console.log('动态列表API响应:', response)
+
       if (isSuccess(response)) {
         const data = getData(response)
-        const newDynamics = this.data.page === 1 ? data.items : [...this.data.dynamics, ...data.items]
+        console.log('原始动态数据:', data.items)
+        
+        // 格式化动态数据
+        const formattedItems = formatItems(data.items, 'dynamic')
+        console.log('格式化后的动态数据:', formattedItems)
+        
+        const newDynamics = this.data.page === 1 ? formattedItems : [...this.data.dynamics, ...formattedItems]
 
         this.setData({
           dynamics: newDynamics,
           total: data.total,
           hasMore: newDynamics.length < data.total
         })
+        
+        console.log('动态列表setData完成，当前数量:', this.data.dynamics.length)
       } else {
         wx.showToast({
           title: getErrorMessage(response),

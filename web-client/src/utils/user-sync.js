@@ -34,10 +34,10 @@ class UserSyncManager {
     }
 
     console.log('[UserSync] 启动自动同步')
-    
+
     // 立即执行一次同步
     this.checkAndSync()
-    
+
     // 定时同步
     this.syncInterval = setInterval(() => {
       this.checkAndSync()
@@ -80,7 +80,7 @@ class UserSyncManager {
 
     try {
       const response = await request.post('/users/sync/', {
-        version: this.localVersion
+        version: this.localVersion,
       })
 
       if (response.code === 200) {
@@ -97,8 +97,11 @@ class UserSyncManager {
         }
       }
     } catch (error) {
-      console.error('[UserSync] 同步失败:', error)
-      
+      // 请求被中止时不输出错误日志（如页面跳转时）
+      if (!error.message?.includes('ERR_ABORTED')) {
+        console.error('[UserSync] 同步失败:', error)
+      }
+
       // 如果是401错误，说明token失效，已在request.js中处理
       // 这里不需要再次调用logout
       if (error.response?.status === 401) {
@@ -116,16 +119,18 @@ class UserSyncManager {
   updateLocalUser(userData) {
     // 更新localStorage
     localStorage.setItem('user', JSON.stringify(userData))
-    
+
     // 更新Pinia store
     const authStore = useAuthStore()
     authStore.setUser(userData)
-    
+
     // 触发全局事件
-    window.dispatchEvent(new CustomEvent('user-updated', {
-      detail: userData
-    }))
-    
+    window.dispatchEvent(
+      new CustomEvent('user-updated', {
+        detail: userData,
+      }),
+    )
+
     console.log('[UserSync] 用户信息已更新')
   }
 

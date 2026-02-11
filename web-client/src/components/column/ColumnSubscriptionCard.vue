@@ -22,8 +22,8 @@
           </h3>
 
           <!-- 作者信息 -->
-          <UserInfo 
-            :user="column.author" 
+          <UserInfo
+            :user="column.author"
             avatar-size="xs"
             name-size="sm"
             name-class="text-slate-600"
@@ -99,15 +99,15 @@ const props = defineProps({
 const emit = defineEmits(['click', 'subscribe', 'unsubscribe'])
 
 // 获取专栏封面URL
-const getColumnCoverUrl = (column) => {
+const getColumnCoverUrl = column => {
   if (!column) {
     return getDefaultColumnCover()
   }
-  
+
   if (column.cover_image) {
     return getImageUrl(column.cover_image)
   }
-  
+
   return getDefaultColumnCover()
 }
 
@@ -127,9 +127,11 @@ const getDefaultColumnCover = () => {
       >专栏</text>
     </svg>
   `
-  const base64 = btoa(encodeURIComponent(svg).replace(/%([0-9A-F]{2})/g, (match, p1) => {
-    return String.fromCharCode('0x' + p1)
-  }))
+  const base64 = btoa(
+    encodeURIComponent(svg).replace(/%([0-9A-F]{2})/g, (match, p1) => {
+      return String.fromCharCode('0x' + p1)
+    }),
+  )
   return `data:image/svg+xml;base64,${base64}`
 }
 
@@ -148,25 +150,25 @@ const handleSubscribeToggle = () => {
 }
 
 // 处理图片加载失败
-const handleImageError = (event) => {
+const handleImageError = event => {
   event.target.src = getDefaultColumnCover()
   event.target.onerror = null // 防止无限循环
 }
 </script>
 
 <style scoped>
-.column-subscription-card {
-  transition: all 0.2s ease;
-}
+  .column-subscription-card {
+    transition: all 0.2s ease;
+  }
 
-.column-subscription-card:hover {
-  transform: translateY(-4px);
-}
+  .column-subscription-card:hover {
+    transform: translateY(-4px);
+  }
 
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 </style>

@@ -1,0 +1,374 @@
+/* custom-tab-bar/index.wxss - 禅意优化版 */
+
+/* TabBar - 禅意风格 */
+.tab-bar-zen {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+}
+
+/* 背景模糊层 */
+.tab-bar-blur {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(253, 252, 249, 0.95);
+  backdrop-filter: blur(20rpx);
+  border-top: 1rpx solid rgba(90, 125, 110, 0.1);
+  box-shadow: 0 -4rpx 24rpx rgba(90, 125, 110, 0.08);
+}
+
+.tab-bar-container-zen {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: calc(100rpx + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Tab项 */
+.tab-item-zen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12rpx 0;
+  transition: all 0.3s ease;
+}
+
+.tab-icon-wrapper {
+  position: relative;
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.tab-icon-wrapper.active {
+  transform: scale(1.1);
+}
+
+.tab-icon-zen {
+  width: 48rpx;
+  height: 48rpx;
+}
+
+.tab-text-zen {
+  font-size: 20rpx;
+  color: #9a9a8a;
+  margin-top: 8rpx;
+  font-family: 'Noto Sans TC', sans-serif;
+  transition: all 0.3s ease;
+}
+
+.tab-text-zen.active {
+  color: #5a7d6e;
+  font-weight: 500;
+}
+
+/* 消息徽章 */
+.message-badge-zen {
+  position: absolute;
+  top: -8rpx;
+  right: -8rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  background: linear-gradient(135deg, #d97a6a 0%, #c96a5a 100%);
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8rpx;
+  box-shadow: 0 2rpx 8rpx rgba(217, 122, 106, 0.4);
+}
+
+.badge-text {
+  font-size: 18rpx;
+  color: #ffffff;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* FAB按钮 - 禅意风格 */
+.fab-container-zen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -40rpx;
+}
+
+.fab-button-zen {
+  position: relative;
+  width: 112rpx;
+  height: 112rpx;
+  background: linear-gradient(135deg, #5a7d6e 0%, #4a6d5e 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 
+    0 8rpx 24rpx rgba(90, 125, 110, 0.3),
+    0 4rpx 8rpx rgba(90, 125, 110, 0.2);
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  overflow: hidden;
+}
+
+.fab-button-zen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.fab-button-zen.pressed {
+  transform: scale(0.9);
+}
+
+.fab-icon-zen {
+  font-size: 56rpx;
+  color: #ffffff;
+  font-weight: 300;
+  line-height: 1;
+  z-index: 1;
+}
+
+.fab-label-zen {
+  font-size: 20rpx;
+  color: #5a7d6e;
+  margin-top: 12rpx;
+  font-weight: 500;
+  font-family: 'Noto Sans TC', sans-serif;
+}
+
+/* 发布菜单遮罩 */
+.publish-menu-overlay-zen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.menu-mask-zen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8rpx);
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 发布菜单 */
+.publish-menu-zen {
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 32rpx;
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -8rpx 32rpx rgba(0, 0, 0, 0.15);
+  animation: slideUp 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* 菜单头部 */
+.menu-header-zen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32rpx;
+}
+
+.menu-title-zen {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  font-family: 'Noto Serif TC', serif;
+}
+
+.menu-close-zen {
+  width: 56rpx;
+  height: 56rpx;
+  background: rgba(90, 125, 110, 0.1);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  color: #5a7d6e;
+  transition: all 0.3s ease;
+}
+
+.menu-close-zen:active {
+  background: rgba(90, 125, 110, 0.2);
+  transform: scale(0.9);
+}
+
+/* 菜单选项 */
+.menu-options-zen {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.menu-option-zen {
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  background: #f9f6f0;
+  border-radius: 24rpx;
+  border: 2rpx solid rgba(90, 125, 110, 0.15);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.menu-option-zen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(90, 125, 110, 0.08) 0%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.menu-option-zen:active {
+  transform: scale(0.98);
+  background: #f0ede5;
+  border-color: #5a7d6e;
+}
+
+.menu-option-zen:active::before {
+  opacity: 1;
+}
+
+/* 选项图标 */
+.option-icon-wrapper-zen {
+  position: relative;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 24rpx;
+  overflow: hidden;
+}
+
+.option-icon-wrapper-zen.dynamic {
+  background: linear-gradient(135deg, rgba(90, 125, 110, 0.15) 0%, rgba(90, 125, 110, 0.08) 100%);
+}
+
+.option-icon-wrapper-zen.article {
+  background: linear-gradient(135deg, rgba(201, 169, 97, 0.15) 0%, rgba(201, 169, 97, 0.08) 100%);
+}
+
+.option-icon-zen {
+  position: relative;
+  z-index: 1;
+}
+
+.icon-text {
+  font-size: 48rpx;
+}
+
+.option-decoration {
+  position: absolute;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.5) 0%, transparent 70%);
+  top: -20rpx;
+  right: -20rpx;
+}
+
+/* 选项内容 */
+.option-content-zen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.option-title-zen {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #2c2c2c;
+  font-family: 'Noto Serif TC', serif;
+}
+
+.option-desc-zen {
+  font-size: 24rpx;
+  color: #6a6a5a;
+  line-height: 1.5;
+}
+
+.option-tag-zen {
+  display: inline-block;
+  padding: 4rpx 12rpx;
+  background: rgba(201, 169, 97, 0.15);
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  color: #c9a961;
+  margin-top: 8rpx;
+  align-self: flex-start;
+}
+
+/* 选项箭头 */
+.option-arrow-zen {
+  font-size: 32rpx;
+  color: #9a9a8a;
+  margin-left: 16rpx;
+}
+
+/* 菜单底部 */
+.menu-footer-zen {
+  margin-top: 24rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid rgba(90, 125, 110, 0.1);
+  text-align: center;
+}
+
+.footer-hint-zen {
+  font-size: 24rpx;
+  color: #9a9a8a;
+  line-height: 1.5;
+}

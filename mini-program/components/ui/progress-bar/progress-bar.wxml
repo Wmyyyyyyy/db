@@ -1,0 +1,16 @@
+<!--components/ui/progress-bar/progress-bar.wxml-->
+<view class="progress-bar {{show ? 'show' : 'hide'}} theme-{{theme}}" wx:if="{{show || animating}}">
+  <!-- 进度条容器 -->
+  <view class="progress-container">
+    <!-- 进度条 -->
+    <view 
+      class="progress-fill {{indeterminate ? 'indeterminate' : ''}}" 
+      style="width: {{indeterminate ? '30%' : progress + '%'}}"
+    ></view>
+  </view>
+  
+  <!-- 百分比文字（可选） -->
+  <view wx:if="{{showPercent && !indeterminate}}" class="progress-text">
+    <text>{{progress}}%</text>
+  </view>
+</view>

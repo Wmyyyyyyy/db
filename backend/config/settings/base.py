@@ -10,25 +10,29 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-changedd-thisdddd-in-production')
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY', 'django-insecure-changedd-thisdddd-in-production')
 
 # Application definition
 INSTALLED_APPS = [
     # Django apps
     'django.contrib.contenttypes',  # 需要用于GenericForeignKey
     'django.contrib.staticfiles',
-    
+    'django.contrib.auth',          # 添加认证应用
+    'django.contrib.sessions',      # 添加会话应用
+    'django.contrib.messages',      # 添加消息应用
+    'django.contrib.admin',         # 添加管理应用
+
     # Third party apps
     'rest_framework',
     'corsheaders',
     'channels',  # WebSocket support
     'django_celery_beat',  # Celery Beat scheduler
-    
+
     # Local apps
     'apps.users',
     'apps.blogs',
     'apps.columns',
-    'apps.qa',
     'apps.comments',
     'apps.interactions',
     'apps.dynamics',
@@ -43,6 +47,9 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',  # 添加会话中间件
+    'django.contrib.auth.middleware.AuthenticationMiddleware',  # 添加认证中间件
+    'django.contrib.messages.middleware.MessageMiddleware',  # 添加消息中间件
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.common.middleware.SecurityHeadersMiddleware',  # 自定义安全头中间件
@@ -57,12 +64,16 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [
+            BASE_DIR / 'templates',  # 添加模板目录
+        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',  # 添加认证上下文处理器
+                'django.contrib.messages.context_processors.messages',  # 添加消息上下文处理器
             ],
         },
     },
@@ -147,11 +158,13 @@ JWT_EXPIRATION_HOURS = int(os.environ.get('JWT_EXPIRATION_HOURS', 24))
 
 # File upload settings
 MAX_UPLOAD_SIZE = int(os.environ.get('MAX_UPLOAD_SIZE', 5242880))  # 5MB
-ALLOWED_IMAGE_TYPES = os.environ.get('ALLOWED_IMAGE_TYPES', 'jpg,jpeg,png,gif,webp').split(',')
+ALLOWED_IMAGE_TYPES = os.environ.get(
+    'ALLOWED_IMAGE_TYPES', 'jpg,jpeg,png,gif,webp').split(',')
 
 # Image compression settings
 IMAGE_COMPRESSION_ENABLED = True
-IMAGE_COMPRESSION_QUALITY = int(os.environ.get('IMAGE_COMPRESSION_QUALITY', 80))
+IMAGE_COMPRESSION_QUALITY = int(
+    os.environ.get('IMAGE_COMPRESSION_QUALITY', 80))
 IMAGE_COMPRESSION_FORMAT = os.environ.get('IMAGE_COMPRESSION_FORMAT', 'WEBP')
 IMAGE_MAX_WIDTH = int(os.environ.get('IMAGE_MAX_WIDTH', 1200))
 IMAGE_MAX_HEIGHT = int(os.environ.get('IMAGE_MAX_HEIGHT', 1200))
@@ -230,10 +243,12 @@ CHANNEL_LAYERS = {
 # ==================== Celery Configuration ====================
 
 # Celery broker URL
-CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+CELERY_BROKER_URL = os.environ.get(
+    'CELERY_BROKER_URL', 'redis://localhost:6379/0')
 
 # Celery result backend
-CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
+CELERY_RESULT_BACKEND = os.environ.get(
+    'CELERY_RESULT_BACKEND', 'redis://localhost:6379/0')
 
 # Celery task serialization
 CELERY_ACCEPT_CONTENT = ['json']

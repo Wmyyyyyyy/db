@@ -5,6 +5,8 @@ const { isLoggedIn } = require('./utils/auth')
 const { userSyncManager } = require('./utils/user-sync')
 const websocket = require('./utils/websocket')
 const { setupGlobalErrorHandler } = require('./utils/error-boundary')
+const { smartPreloader } = require('./utils/smart-preloader')
+const { initAutoUpdate } = require('./utils/update-manager')
 
 App({
   globalData: {
@@ -25,6 +27,9 @@ App({
       // 设置全局错误处理器（最优先）
       setupGlobalErrorHandler()
 
+      // 初始化自动更新检测
+      initAutoUpdate()
+
       // 标记应用已初始化
       this.globalData.isInitialized = true
 
@@ -33,6 +38,9 @@ App({
 
       // 安全地初始化用户数据
       this.initializeUserData()
+
+      // 初始化智能预加载
+      this.initializeSmartPreloader()
 
       // 如果已登录，延迟启动用户服务
       if (isLoggedIn()) {
@@ -44,6 +52,66 @@ App({
       // 降级处理，确保基本功能可用
       this.fallbackInitialization()
     }
+  },
+
+  /**
+   * 初始化智能预加载
+   */
+  initializeSmartPreloader() {
+    try {
+      console.log('初始化智能预加载系统')
+      
+      // 预加载核心资源
+      this.preloadCoreResources()
+      
+      // 启动预加载监控
+      setInterval(() => {
+        const stats = smartPreloader.getStats()
+        console.log('预加载统计:', stats)
+      }, 30000) // 每30秒输出一次统计
+      
+    } catch (error) {
+      console.error('智能预加载初始化失败:', error)
+    }
+  },
+
+  /**
+   * 预加载核心资源
+   */
+  preloadCoreResources() {
+    // 预加载高频访问的分包
+    const corePackages = ['blog', 'qa']
+    
+    corePackages.forEach(pkg => {
+      smartPreloader.addToPreloadQueue({
+        type: 'page',
+        resource: `subpages/${pkg}/`,
+        priority: 8,
+        condition: ['network:all']
+      })
+    })
+    
+    // 预加载常用图标（使用正确的路径）
+    const commonIcons = [
+      '/assets/icons/home.png',
+      '/assets/icons/discover.png',
+      '/assets/icons/notification.png',
+      '/assets/icons/user.png'
+    ]
+    
+    commonIcons.forEach(icon => {
+      smartPreloader.addToPreloadQueue({
+        type: 'image',
+        resource: icon,
+        priority: 6,
+        condition: ['network:all']
+      })
+    })
+    
+    // 处理预加载队列
+    setTimeout(() => {
+      smartPreloader.processPreloadQueue()
+    }, 2000) // 延迟2秒执行，等待应用完全启动
   },
 
   onShow() {

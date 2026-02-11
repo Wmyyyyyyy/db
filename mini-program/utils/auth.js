@@ -58,38 +58,36 @@ async function wechatLogin() {
 async function login(code) {
   const request = getRequest()
 
-  // 开发环境特殊处理：如果是开发工具且没有真实AppID，使用测试code
-  if (typeof __wxConfig !== 'undefined' && __wxConfig.envVersion === 'develop') {
-    // 检查是否是测试环境
-    try {
-      const testResponse = await request({
-        url: '/users/wechat/config-test/',
-        method: 'GET'
-      })
-
-      if (isSuccess(testResponse)) {
-        const config = getData(testResponse)
-        console.log('微信配置检查:', config)
-
-        // 如果AppID未配置或是测试AppID，使用测试code
-        if (!config.appid || config.appid === 'NOT_SET' || config.appid.startsWith('wx473b8c')) {
-          console.log('使用开发环境测试登录')
-          code = 'test_code_for_development'
-        }
-      }
-    } catch (error) {
-      console.log('配置检查失败，使用原始code:', error)
-    }
+  // 开发环境自动使用测试code
+  const isDevelopment = true  // 开发阶段设为true，生产部署时改为false
+  
+  if (isDevelopment) {
+    console.log('🔧 开发环境：使用测试登录模式')
+    code = 'test_code_for_development'
   }
 
-  return await request({
-    url: '/users/wechat/login/',
-    method: 'POST',
-    data: { 
-      code,
-      device_type: 'miniprogram'  // 标识为小程序设备
-    }
-  })
+  console.log('📤 发送登录请求，code:', code)
+
+  try {
+    const response = await request({
+      url: '/users/wechat/login/',
+      method: 'POST',
+      data: { 
+        code,
+        device_type: 'miniprogram',
+        user_info: {
+          nickname: '测试用户',
+          avatar_url: '/assets/images/default-avatar.png'
+        }
+      }
+    })
+
+    console.log('📥 登录响应:', response)
+    return response
+  } catch (error) {
+    console.error('❌ 登录请求失败:', error)
+    throw error
+  }
 }
 
 /**

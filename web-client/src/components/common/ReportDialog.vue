@@ -8,7 +8,10 @@
     destroy-on-close
     @close="handleClose"
   >
-    <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
+    <el-form :model="form"
+:rules="rules"
+ref="formRef"
+label-width="100px">
       <!-- 举报原因 -->
       <el-form-item label="举报原因" prop="reason" required>
         <el-select
@@ -39,12 +42,10 @@
       </el-form-item>
 
       <!-- 提示信息 -->
-      <el-alert
-        title="举报须知"
-        type="info"
-        :closable="false"
-        show-icon
-      >
+      <el-alert title="举报须知"
+type="info"
+:closable="false"
+show-icon>
         <template #default>
           <div class="text-xs">
             <p>• 我们会在24小时内处理您的举报</p>
@@ -57,13 +58,7 @@
 
     <template #footer>
       <el-button @click="handleClose">取消</el-button>
-      <el-button
-        type="primary"
-        @click="handleSubmit"
-        :loading="submitting"
-      >
-        提交举报
-      </el-button>
+      <el-button type="primary" @click="handleSubmit" :loading="submitting"> 提交举报 </el-button>
     </template>
   </el-dialog>
 </template>
@@ -105,17 +100,18 @@ const form = reactive({
 })
 
 const rules = {
-  reason: [
-    { required: true, message: '请选择举报原因', trigger: 'change' },
-  ],
+  reason: [{ required: true, message: '请选择举报原因', trigger: 'change' }],
 }
 
 // 监听visible变化
-watch(() => props.visible, (val) => {
-  visible.value = val
-})
+watch(
+  () => props.visible,
+  val => {
+    visible.value = val
+  },
+)
 
-watch(visible, (val) => {
+watch(visible, val => {
   emit('update:visible', val)
 })
 
@@ -140,7 +136,7 @@ const handleSubmit = async () => {
   try {
     const response = await reportApi.createReport({
       content_type: props.contentType,
-      content_id: Number(props.contentId), // 确保是数字类型
+      content_id: props.contentId ? Number(props.contentId) : null,
       reason: form.reason,
       description: form.description || '', // 确保description不为undefined
     })
@@ -150,70 +146,23 @@ const handleSubmit = async () => {
       emit('success')
       handleClose()
     } else {
-      // 特殊处理重复举报的情况
-      const errorCode = response.code
+      // 显示错误信息
       const errorMessage = response.message || '举报提交失败'
-      const errorType = response.error_type
       const errors = response.errors || {}
-      
-      // 检查是否是重复举报错误（409状态码或error_type）
-      if (errorCode === 409 || errorType === 'duplicate_report') {
-        ElMessage.warning({
-          message: '您已经举报过该内容，我们会尽快处理',
-          duration: 3000
-        })
-        handleClose() // 关闭对话框
-      } else if (errors.non_field_errors && 
-          errors.non_field_errors.some(msg => msg.includes('已经举报过'))) {
-        // 兼容旧的错误格式
-        ElMessage.warning({
-          message: '您已经举报过该内容，我们会尽快处理',
-          duration: 3000
-        })
-        handleClose() // 关闭对话框
-      } else if (errorMessage.includes('已经举报过')) {
-        // 兼容错误消息中包含"已经举报过"的情况
-        ElMessage.warning({
-          message: '您已经举报过该内容，我们会尽快处理',
-          duration: 3000
-        })
-        handleClose() // 关闭对话框
+
+      // 检查是否有字段错误
+      if (errors.content_id) {
+        ElMessage.error(errors.content_id[0])
+      } else if (errors.reason) {
+        ElMessage.error(errors.reason[0])
+      } else if (errors.non_field_errors) {
+        ElMessage.error(errors.non_field_errors[0])
       } else {
-        // 其他错误显示具体错误信息
         ElMessage.error(errorMessage)
       }
     }
   } catch (error) {
     console.error('举报失败:', error)
-    
-    // 检查错误响应
-    const errorData = error.response?.data
-    
-    if (errorData) {
-      // 检查是否是409冲突错误
-      if (error.response?.status === 409 || errorData.error_type === 'duplicate_report') {
-        ElMessage.warning({
-          message: '您已经举报过该内容，我们会尽快处理',
-          duration: 3000
-        })
-        handleClose()
-        return
-      }
-      
-      // 检查错误消息中是否包含重复举报信息
-      if (errorData.errors?.non_field_errors) {
-        const errors = errorData.errors.non_field_errors
-        if (errors.some(msg => msg.includes('已经举报过'))) {
-          ElMessage.warning({
-            message: '您已经举报过该内容，我们会尽快处理',
-            duration: 3000
-          })
-          handleClose()
-          return
-        }
-      }
-    }
-    
     ElMessage.error('举报提交失败，请稍后重试')
   } finally {
     submitting.value = false
@@ -232,7 +181,7 @@ const handleClose = () => {
 </script>
 
 <style scoped>
-.text-xs p {
-  margin: 4px 0;
-}
+  .text-xs p {
+    margin: 4px 0;
+  }
 </style>

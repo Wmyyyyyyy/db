@@ -49,19 +49,13 @@
             <el-button size="small" @click="handleEdit(blog)">
               <el-icon><Edit /></el-icon>
             </el-button>
-            <el-button
-              v-if="isDraft"
-              size="small"
-              type="primary"
-              @click="handlePublish(blog)"
-            >
+            <el-button v-if="isDraft"
+size="small"
+type="primary"
+@click="handlePublish(blog)">
               发布
             </el-button>
-            <el-button
-              size="small"
-              type="danger"
-              @click="handleDelete(blog)"
-            >
+            <el-button size="small" type="danger" @click="handleDelete(blog)">
               <el-icon><Delete /></el-icon>
             </el-button>
           </div>
@@ -124,7 +118,7 @@ const props = defineProps({
 const emit = defineEmits(['page-change', 'edit', 'delete', 'publish', 'click'])
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN', {
@@ -135,37 +129,37 @@ const formatDate = (dateString) => {
 }
 
 // 处理点击
-const handleClick = (blog) => {
+const handleClick = blog => {
   emit('click', blog)
 }
 
 // 处理分页
-const handlePageChange = (page) => {
+const handlePageChange = page => {
   emit('page-change', page)
 }
 
 // 处理编辑
-const handleEdit = (blog) => {
+const handleEdit = blog => {
   emit('edit', blog)
 }
 
 // 处理删除
-const handleDelete = (blog) => {
+const handleDelete = blog => {
   emit('delete', blog)
 }
 
 // 处理发布
-const handlePublish = (blog) => {
+const handlePublish = blog => {
   emit('publish', blog)
 }
 </script>
 
 <style scoped>
-.blog-item {
-  transition: all 0.2s ease;
-}
+  .blog-item {
+    transition: all 0.2s ease;
+  }
 
-.blog-item:hover {
-  transform: translateY(-2px);
-}
+  .blog-item:hover {
+    transform: translateY(-2px);
+  }
 </style>

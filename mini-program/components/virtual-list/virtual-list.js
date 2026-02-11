@@ -79,8 +79,10 @@ Component({
       this.itemHeights = {} // 存储每项的实际高度
       this.measureQueue = [] // 待测量的项队列
       
-      // 获取容器高度
-      this.getContainerHeight()
+      // 延迟获取容器高度，确保DOM已渲染
+      setTimeout(() => {
+        this.getContainerHeight()
+      }, 100)
       
       // 初始化可见项
       if (this.properties.items.length > 0) {
@@ -120,11 +122,24 @@ Component({
       query.select('.virtual-list-container').boundingClientRect()
       query.exec((res) => {
         if (res[0]) {
+          const height = res[0].height
+          console.log('虚拟列表容器高度:', height)
+          
           this.setData({
-            containerHeight: res[0].height
+            containerHeight: height
           })
           
           // 容器高度获取后，重新计算可见项
+          if (this.properties.items.length > 0) {
+            this.calculateVisibleItems(this.data.scrollTop)
+          }
+        } else {
+          console.warn('无法获取虚拟列表容器高度，使用默认值')
+          // 使用默认高度
+          this.setData({
+            containerHeight: 600
+          })
+          
           if (this.properties.items.length > 0) {
             this.calculateVisibleItems(this.data.scrollTop)
           }
@@ -136,9 +151,15 @@ Component({
      * 数据变化时的处理
      */
     onItemsChange(newItems, oldItems) {
+      console.log('虚拟列表数据变化:', {
+        newCount: newItems ? newItems.length : 0,
+        oldCount: oldItems ? oldItems.length : 0
+      })
+      
       // 如果是新数据，重置高度缓存
       if (!oldItems || oldItems.length === 0) {
         this.itemHeights = {}
+        console.log('重置高度缓存')
       }
       
       // 重新计算总高度
@@ -155,7 +176,16 @@ Component({
       const { items, estimatedItemHeight, bufferSize } = this.properties
       const { containerHeight } = this.data
       
+      console.log('计算可见项:', {
+        itemsCount: items ? items.length : 0,
+        containerHeight,
+        scrollTop,
+        estimatedItemHeight,
+        bufferSize
+      })
+      
       if (!items || items.length === 0 || containerHeight === 0) {
+        console.log('跳过计算：无数据或容器高度为0')
         this.setData({
           visibleItems: [],
           startIndex: 0,
@@ -211,6 +241,18 @@ Component({
         ...item,
         _index: startIndex + index // 添加原始索引
       }))
+      
+      console.log('计算结果:', {
+        startIndex,
+        endIndex,
+        visibleCount: visibleItems.length,
+        topPlaceholderHeight,
+        bottomPlaceholderHeight,
+        firstVisibleItem: visibleItems[0] ? {
+          id: visibleItems[0].id,
+          contentType: visibleItems[0].content_type
+        } : null
+      })
       
       // 计算占位高度
       const topPlaceholderHeight = this.calculateHeightBeforeIndex(startIndex)

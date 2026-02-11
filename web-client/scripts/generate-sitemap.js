@@ -3,50 +3,50 @@ import { resolve } from 'path'
 
 /**
  * 生成 sitemap.xml
- * 
+ *
  * 这个脚本会在构建后自动运行，生成网站地图
  */
 function generateSitemap() {
   // 网站基础 URL（生产环境替换为实际域名）
   const baseUrl = process.env.VITE_APP_URL || 'https://yourdomain.com'
-  
+
   // 静态路由配置
   const staticRoutes = [
-    { 
-      path: '/', 
-      priority: 1.0, 
+    {
+      path: '/',
+      priority: 1.0,
       changefreq: 'daily',
-      title: '首页'
+      title: '首页',
     },
-    { 
-      path: '/blog', 
-      priority: 0.9, 
+    {
+      path: '/blog',
+      priority: 0.9,
       changefreq: 'daily',
-      title: '博客列表'
+      title: '博客列表',
     },
-    { 
-      path: '/qa', 
-      priority: 0.9, 
+    {
+      path: '/qa',
+      priority: 0.9,
       changefreq: 'daily',
-      title: '问答列表'
+      title: '问答列表',
     },
-    { 
-      path: '/columns', 
-      priority: 0.8, 
+    {
+      path: '/columns',
+      priority: 0.8,
       changefreq: 'weekly',
-      title: '专栏列表'
+      title: '专栏列表',
     },
-    { 
-      path: '/about', 
-      priority: 0.5, 
+    {
+      path: '/about',
+      priority: 0.5,
       changefreq: 'monthly',
-      title: '关于我们'
+      title: '关于我们',
     },
-    { 
-      path: '/dynamics', 
-      priority: 0.7, 
+    {
+      path: '/dynamics',
+      priority: 0.7,
       changefreq: 'daily',
-      title: '动态'
+      title: '动态',
     },
   ]
 
@@ -59,17 +59,21 @@ function generateSitemap() {
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-${staticRoutes.map(route => `  <url>
+${staticRoutes
+    .map(
+      route => `  <url>
     <loc>${baseUrl}${route.path}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
-  </url>`).join('\n')}
+  </url>`,
+    )
+    .join('\n')}
 </urlset>`
 
   // 写入文件到 dist 目录
   const outputPath = resolve(process.cwd(), 'dist/sitemap.xml')
-  
+
   try {
     writeFileSync(outputPath, xml, 'utf-8')
     console.log('✅ Sitemap generated successfully:', outputPath)

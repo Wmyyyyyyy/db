@@ -37,7 +37,8 @@
 
   <!-- 空状态 -->
   <view wx:if="{{isEmpty && !loading}}" class="empty-state">
-    <text class="empty-icon">💬</text>
+    <!-- 空状态图标：使用图片资源替换 emoji，统一图标体系 -->
+    <image class="empty-icon" src="/assets/icons/reply.png" mode="aspectFit" />
     <text class="empty-text">还没有评论，快来抢沙发吧~</text>
   </view>
 

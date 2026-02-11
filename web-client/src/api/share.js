@@ -6,7 +6,7 @@ import request from '@/utils/request'
 export function getShareInfo(contentType, contentId) {
   return request({
     url: `/share/info/${contentType}/${contentId}/`,
-    method: 'get'
+    method: 'get',
   })
 }
 
@@ -17,7 +17,7 @@ export function recordShare(data) {
   return request({
     url: '/share/record/',
     method: 'post',
-    data
+    data,
   })
 }
 
@@ -27,6 +27,6 @@ export function recordShare(data) {
 export function getMyShareRecords() {
   return request({
     url: '/share/my-records/',
-    method: 'get'
+    method: 'get',
   })
 }

@@ -1,34 +1,20 @@
 /**
- * 动态相关API
+ * 动态API接口
  */
 
 const { request } = require('../utils/request')
 
 /**
- * 获取动态流
+ * 获取动态列表
  * @param {Object} params - 查询参数
- * @param {string} params.filter - 筛选类型 (following=关注的动态, all=全部动态)
- * @param {string} params.type - 动态类型 (status, blog, question, answer, follow)
- * @param {string} params.sort - 排序方式 (time=时间倒序, hot=热度)
- * @param {number} params.page - 页码
- * @param {number} params.page_size - 每页数量
+ * @param {Number} params.page - 页码
+ * @param {Number} params.page_size - 每页数量
+ * @param {String} params.sort - 排序方式
+ * @returns {Promise} API响应
  */
-function getDynamicFeed(params) {
+function getDynamicList(params) {
   return request({
-    url: '/dynamics/feed/',
-    method: 'GET',
-    data: params
-  })
-}
-
-/**
- * 获取用户的动态列表
- * @param {number} userId - 用户ID
- * @param {Object} params - 查询参数
- */
-function getUserDynamics(userId, params) {
-  return request({
-    url: `/dynamics/user/${userId}/`,
+    url: '/dynamics/',
     method: 'GET',
     data: params
   })
@@ -36,7 +22,8 @@ function getUserDynamics(userId, params) {
 
 /**
  * 获取动态详情
- * @param {number} dynamicId - 动态ID
+ * @param {Number} dynamicId - 动态ID
+ * @returns {Promise} API响应
  */
 function getDynamicDetail(dynamicId) {
   return request({
@@ -46,15 +33,17 @@ function getDynamicDetail(dynamicId) {
 }
 
 /**
- * 发布状态动态
+ * 创建动态
  * @param {Object} data - 动态数据
- * @param {string} data.content - 动态内容
- * @param {Array<string>} data.images - 图片路径数组（最多9张）
- * @param {string} data.visibility - 可见性 (public, followers, private)
+ * @param {String} data.content - 动态内容
+ * @param {Array} data.images - 图片URL数组
+ * @param {Number} data.topic_id - 话题ID（可选）
+ * @param {Object} data.location - 位置信息（可选）
+ * @returns {Promise} API响应
  */
-function createStatusDynamic(data) {
+function createDynamic(data) {
   return request({
-    url: '/dynamics/status/',
+    url: '/dynamics/',
     method: 'POST',
     data: data
   })
@@ -62,18 +51,20 @@ function createStatusDynamic(data) {
 
 /**
  * 删除动态
- * @param {number} dynamicId - 动态ID
+ * @param {Number} dynamicId - 动态ID
+ * @returns {Promise} API响应
  */
 function deleteDynamic(dynamicId) {
   return request({
-    url: `/dynamics/${dynamicId}/delete/`,
+    url: `/dynamics/${dynamicId}/`,
     method: 'DELETE'
   })
 }
 
 /**
- * 点赞/取消点赞动态
- * @param {number} dynamicId - 动态ID
+ * 点赞动态
+ * @param {Number} dynamicId - 动态ID
+ * @returns {Promise} API响应
  */
 function likeDynamic(dynamicId) {
   return request({
@@ -83,52 +74,22 @@ function likeDynamic(dynamicId) {
 }
 
 /**
- * 评论动态
- * @param {number} dynamicId - 动态ID
- * @param {Object} data - 评论数据
- * @param {string} data.content - 评论内容
- * @param {number} data.parent - 父评论ID（可选）
+ * 取消点赞动态
+ * @param {Number} dynamicId - 动态ID
+ * @returns {Promise} API响应
  */
-function commentDynamic(dynamicId, data) {
+function unlikeDynamic(dynamicId) {
   return request({
-    url: `/dynamics/${dynamicId}/comment/`,
-    method: 'POST',
-    data: data
-  })
-}
-
-/**
- * 获取动态的评论列表
- * @param {number} dynamicId - 动态ID
- * @param {Object} params - 查询参数
- */
-function getDynamicComments(dynamicId, params) {
-  return request({
-    url: `/dynamics/${dynamicId}/comments/`,
-    method: 'GET',
-    data: params
-  })
-}
-
-/**
- * 删除评论
- * @param {number} commentId - 评论ID
- */
-function deleteDynamicComment(commentId) {
-  return request({
-    url: `/dynamics/comments/${commentId}/delete/`,
-    method: 'DELETE'
+    url: `/dynamics/${dynamicId}/unlike/`,
+    method: 'POST'
   })
 }
 
 module.exports = {
-  getDynamicFeed,
-  getUserDynamics,
+  getDynamicList,
   getDynamicDetail,
-  createStatusDynamic,
+  createDynamic,
   deleteDynamic,
   likeDynamic,
-  commentDynamic,
-  getDynamicComments,
-  deleteDynamicComment
+  unlikeDynamic
 }

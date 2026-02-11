@@ -1,2 +1,244 @@
-<!--subpages/dynamic/publish/publish.wxml-->
-<text>subpages/dynamic/publish/publish.wxml</text>
+<!-- subpages/dynamic/publish/publish.wxml -->
+<view class="publish-page">
+  <!-- 导航栏 -->
+  <view class="nav-bar">
+    <view class="nav-left" bindtap="goBack">
+      <text class="nav-icon">←</text>
+    </view>
+    <view class="nav-title">发布动态</view>
+    <view class="nav-right" bindtap="handlePublish">
+      <text class="publish-btn {{canPublish ? 'active' : ''}}">发布</text>
+    </view>
+  </view>
+
+  <!-- 内容编辑区 -->
+  <scroll-view class="content-area" scroll-y>
+    <!-- 文本输入 - 卡片化 -->
+    <view class="input-card">
+      <textarea
+        class="content-textarea"
+        placeholder="分享你的见解与感悟..."
+        placeholder-class="placeholder-zen"
+        value="{{content}}"
+        bindinput="onContentInput"
+        bindblur="onContentBlur"
+        bindfocus="onContentFocus"
+        maxlength="{{maxLength}}"
+        auto-height
+        show-confirm-bar="{{false}}"
+        adjust-position="{{true}}"
+        cursor-spacing="20"
+      />
+      
+      <!-- 字数统计 - 禅意风格 -->
+      <view class="char-counter-zen">
+        <view class="counter-bar">
+          <view class="counter-progress" style="width: {{content.length / maxLength * 100}}%"></view>
+        </view>
+        <text class="counter-text {{content.length >= maxLength * 0.9 ? 'warning' : ''}}">
+          {{content.length}}/{{maxLength}}
+        </text>
+      </view>
+    </view>
+
+    <!-- 已选话题 -->
+    <view wx:if="{{selectedTopic}}" class="selected-topic">
+      <text class="topic-tag">#{{selectedTopic.name}}</text>
+      <text class="topic-remove" bindtap="removeTopic">×</text>
+    </view>
+
+    <!-- 已选位置 -->
+    <view wx:if="{{location}}" class="selected-location">
+      <text class="location-icon">📍</text>
+      <text class="location-name">{{location.name}}</text>
+      <text class="location-remove" bindtap="removeLocation">×</text>
+    </view>
+
+    <!-- 图片网格 - 禅意风格 -->
+    <view wx:if="{{images.length > 0}}" class="image-section">
+      <view class="section-label">图片 ({{images.length}}/9)</view>
+      
+      <view class="image-grid-zen {{images.length === 1 ? 'single' : ''}}">
+        <!-- 图片项 -->
+        <view 
+          wx:for="{{images}}" 
+          wx:key="index"
+          class="image-item"
+          bindtap="previewImage"
+          data-index="{{index}}"
+        >
+          <!-- 上传进度 -->
+          <view wx:if="{{item.uploading}}" class="upload-progress">
+            <view class="progress-ring">
+              <view class="progress-value">{{item.progress}}%</view>
+            </view>
+          </view>
+          
+          <!-- 图片 -->
+          <image 
+            class="grid-image" 
+            src="{{item.url}}" 
+            mode="aspectFill" 
+          />
+          
+          <!-- 删除按钮 - 禅意风格 -->
+          <view class="delete-btn-zen" catchtap="deleteImage" data-index="{{index}}">
+            <view class="delete-icon-zen">×</view>
+          </view>
+          
+          <!-- 图片序号 -->
+          <view class="image-index">{{index + 1}}</view>
+        </view>
+        
+        <!-- 添加按钮 - 禅意风格 -->
+        <view 
+          wx:if="{{images.length < 9}}" 
+          class="add-image-btn-zen"
+          bindtap="chooseImage"
+        >
+          <view class="add-icon-wrapper">
+            <text class="add-icon-zen">+</text>
+          </view>
+          <text class="add-text-zen">添加图片</text>
+          <text class="add-hint">最多9张</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 底部工具栏 - 禅意风格 -->
+  <view class="bottom-toolbar-zen">
+    <view class="toolbar-container">
+      <!-- 工具按钮组 -->
+      <view class="tool-group">
+        <!-- 图片 -->
+        <view class="tool-btn-zen" bindtap="chooseImage">
+          <view class="tool-icon-wrapper {{images.length > 0 ? 'active' : ''}}">
+            <text class="tool-icon">🖼️</text>
+            <view wx:if="{{images.length > 0}}" class="tool-badge-zen">{{images.length}}</view>
+          </view>
+          <text class="tool-label">图片</text>
+        </view>
+        
+        <!-- 话题 -->
+        <view class="tool-btn-zen" bindtap="showTopicPicker">
+          <view class="tool-icon-wrapper {{selectedTopic ? 'active' : ''}}">
+            <text class="tool-icon">#</text>
+            <view wx:if="{{selectedTopic}}" class="tool-badge-dot-zen"></view>
+          </view>
+          <text class="tool-label">话题</text>
+        </view>
+        
+        <!-- 位置 -->
+        <view class="tool-btn-zen" bindtap="showLocationPicker">
+          <view class="tool-icon-wrapper {{location ? 'active' : ''}}">
+            <text class="tool-icon">📍</text>
+            <view wx:if="{{location}}" class="tool-badge-dot-zen"></view>
+          </view>
+          <text class="tool-label">位置</text>
+        </view>
+        
+        <!-- 草稿 -->
+        <view class="tool-btn-zen" bindtap="saveDraft">
+          <view class="tool-icon-wrapper {{hasDraft ? 'active' : ''}}">
+            <text class="tool-icon">💾</text>
+          </view>
+          <text class="tool-label">草稿</text>
+        </view>
+      </view>
+      
+      <!-- 发布按钮 -->
+      <button 
+        class="publish-btn-zen {{canPublish ? 'active' : ''}}"
+        bindtap="handlePublish"
+        disabled="{{!canPublish || publishing}}"
+      >
+        <text wx:if="{{!publishing}}">发布</text>
+        <view wx:else class="publishing-state">
+          <view class="spinner-zen"></view>
+          <text>发布中</text>
+        </view>
+      </button>
+    </view>
+  </view>
+
+  <!-- 话题选择弹窗 - 优化版 -->
+  <view wx:if="{{showTopicPicker}}" class="topic-picker-zen">
+    <view class="picker-mask-zen" bindtap="hideTopicPicker" catchtouchmove="preventMove"></view>
+    
+    <view class="picker-panel-zen" animation="{{pickerAnimation}}">
+      <!-- 顶部指示器 -->
+      <view class="picker-indicator"></view>
+      
+      <!-- 头部 -->
+      <view class="picker-header-zen">
+        <text class="picker-title-zen">选择话题</text>
+        <view class="picker-close-zen" bindtap="hideTopicPicker">
+          <text>完成</text>
+        </view>
+      </view>
+      
+      <!-- 搜索框 -->
+      <view class="topic-search">
+        <view class="search-input-wrapper">
+          <text class="search-icon">🔍</text>
+          <input 
+            class="search-input"
+            placeholder="搜索话题..."
+            value="{{topicSearchKeyword}}"
+            bindinput="onTopicSearch"
+          />
+          <text wx:if="{{topicSearchKeyword}}" class="clear-icon" bindtap="clearTopicSearch">×</text>
+        </view>
+      </view>
+      
+      <!-- 话题列表 -->
+      <scroll-view class="topic-list-zen" scroll-y>
+        <!-- 已选话题 -->
+        <view wx:if="{{selectedTopic}}" class="topic-section-zen">
+          <text class="section-title-zen">已选择</text>
+          <view class="topic-item-zen selected">
+            <view class="topic-info-zen">
+              <text class="topic-name-zen">#{{selectedTopic.name}}</text>
+              <text class="topic-count-zen">{{selectedTopic.count}}人参与</text>
+            </view>
+            <view class="topic-check-zen">✓</view>
+          </view>
+        </view>
+        
+        <!-- 热门话题 -->
+        <view class="topic-section-zen">
+          <text class="section-title-zen">热门话题</text>
+          <view 
+            wx:for="{{filteredTopics}}" 
+            wx:key="id"
+            class="topic-item-zen {{selectedTopic && selectedTopic.id === item.id ? 'selected' : ''}}"
+            bindtap="selectTopic"
+            data-topic="{{item}}"
+          >
+            <view class="topic-info-zen">
+              <text class="topic-name-zen">#{{item.name}}</text>
+              <text class="topic-count-zen">{{item.count}}人参与</text>
+            </view>
+            <view wx:if="{{selectedTopic && selectedTopic.id === item.id}}" class="topic-check-zen">✓</view>
+          </view>
+          
+          <view wx:if="{{filteredTopics.length === 0}}" class="empty-topics">
+            <text>未找到相关话题</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 成功动画 -->
+  <view wx:if="{{showSuccess}}" class="success-overlay">
+    <view class="success-animation">
+      <view class="success-circle">
+        <text class="success-icon">✓</text>
+      </view>
+      <text class="success-text">发布成功</text>
+      <text class="success-hint">正在返回...</text>
+    </view>
+  </view>
+</view>

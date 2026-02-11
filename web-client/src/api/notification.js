@@ -7,7 +7,7 @@ export function getNotifications(params) {
   return request({
     url: '/notifications/',
     method: 'get',
-    params
+    params,
   })
 }
 
@@ -17,7 +17,7 @@ export function getNotifications(params) {
 export function getUnreadCount() {
   return request({
     url: '/notifications/unread-count/',
-    method: 'get'
+    method: 'get',
   })
 }
 
@@ -27,7 +27,7 @@ export function getUnreadCount() {
 export function markAsRead(notificationId) {
   return request({
     url: `/notifications/${notificationId}/mark-as-read/`,
-    method: 'post'
+    method: 'post',
   })
 }
 
@@ -37,7 +37,7 @@ export function markAsRead(notificationId) {
 export function markAllAsRead() {
   return request({
     url: '/notifications/mark-all-as-read/',
-    method: 'post'
+    method: 'post',
   })
 }
 
@@ -47,7 +47,7 @@ export function markAllAsRead() {
 export function deleteNotification(notificationId) {
   return request({
     url: `/notifications/${notificationId}/`,
-    method: 'delete'
+    method: 'delete',
   })
 }
 
@@ -57,6 +57,16 @@ export function deleteNotification(notificationId) {
 export function clearReadNotifications() {
   return request({
     url: '/notifications/clear-read/',
-    method: 'delete'
+    method: 'delete',
+  })
+}
+
+/**
+ * 清空所有通知
+ */
+export function clearAllNotifications() {
+  return request({
+    url: '/notifications/clear-all/',
+    method: 'delete',
   })
 }

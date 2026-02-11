@@ -145,9 +145,9 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { DataAnalysis, Refresh, Key, CircleCheck, Timer, Warning } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import websocket from '@/utils/websocket'
-import { useAuthStore } from '@/stores/auth'
+import { useAdminStore } from '@/stores/admin'
 
-const authStore = useAuthStore()
+const adminStore = useAdminStore()
 
 // Redis 状态
 const redisStatus = ref({
@@ -208,8 +208,8 @@ const refreshCache = () => {
 
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
-  const token = authStore.token
-  if (!token) return
+  const token = adminStore.token
+  if (!token && adminStore.authMode !== 'cookie') return
 
   // 连接到管理后台监控频道
   websocket.connect(token, 'admin/monitoring')

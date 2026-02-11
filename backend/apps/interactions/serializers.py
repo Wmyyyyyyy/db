@@ -1,7 +1,6 @@
 from rest_framework import serializers
 from .models import Collection, Follow, ColumnSubscription, Like
 from apps.blogs.models import BlogPost
-from apps.qa.models import Question, Answer
 from apps.comments.models import Comment
 from apps.dynamics.models import Dynamic
 
@@ -19,17 +18,17 @@ class CollectionSerializer(serializers.ModelSerializer):
         content_type = attrs.get('content_type')
         content_id = attrs.get('content_id')
         
-        # 验证内容类型
-        if content_type not in ['blog', 'question']:
+        # 验证内容类型（只支持blog和dynamic）
+        if content_type not in ['blog', 'dynamic']:
             raise serializers.ValidationError({'content_type': '不支持的内容类型'})
         
         # 验证内容是否存在
         if content_type == 'blog':
             if not BlogPost.objects.filter(id=content_id, status='published').exists():
                 raise serializers.ValidationError({'content_id': '博客文章不存在或未发布'})
-        elif content_type == 'question':
-            if not Question.objects.filter(id=content_id, status='active').exists():
-                raise serializers.ValidationError({'content_id': '问题不存在'})
+        elif content_type == 'dynamic':
+            if not Dynamic.objects.filter(id=content_id).exists():
+                raise serializers.ValidationError({'content_id': '动态不存在'})
         
         return attrs
     
@@ -71,22 +70,20 @@ class CollectionDetailSerializer(serializers.ModelSerializer):
                 }
             except BlogPost.DoesNotExist:
                 return None
-        elif obj.content_type == 'question':
+        elif obj.content_type == 'dynamic':
             try:
-                question = Question.objects.get(id=obj.content_id)
+                dynamic = Dynamic.objects.get(id=obj.content_id)
                 return {
-                    'id': question.id,
-                    'title': question.title,
+                    'id': dynamic.id,
+                    'content': dynamic.content,
                     'author': {
-                        'id': question.author.id,
-                        'username': question.author.username,
-                        'avatar_url': question.author.avatar_url,
+                        'id': dynamic.author.id,
+                        'username': dynamic.author.username,
+                        'avatar_url': dynamic.author.avatar_url,
                     },
-                    'answer_count': question.answer_count,
-                    'has_accepted_answer': question.has_accepted_answer,
-                    'created_at': question.created_at,
+                    'created_at': dynamic.created_at,
                 }
-            except Question.DoesNotExist:
+            except Dynamic.DoesNotExist:
                 return None
         return None
 
@@ -164,20 +161,14 @@ class LikeSerializer(serializers.ModelSerializer):
         content_type = attrs.get('content_type')
         content_id = attrs.get('content_id')
         
-        # 验证内容类型
-        if content_type not in ['blog', 'question', 'answer', 'comment', 'dynamic']:
+        # 验证内容类型（只支持blog、comment、dynamic）
+        if content_type not in ['blog', 'comment', 'dynamic']:
             raise serializers.ValidationError({'content_type': '不支持的内容类型'})
         
         # 验证内容是否存在
         if content_type == 'blog':
             if not BlogPost.objects.filter(id=content_id, status='published').exists():
                 raise serializers.ValidationError({'content_id': '博客文章不存在或未发布'})
-        elif content_type == 'question':
-            if not Question.objects.filter(id=content_id, status='active').exists():
-                raise serializers.ValidationError({'content_id': '问题不存在'})
-        elif content_type == 'answer':
-            if not Answer.objects.filter(id=content_id, status='active').exists():
-                raise serializers.ValidationError({'content_id': '回答不存在'})
         elif content_type == 'comment':
             if not Comment.objects.filter(id=content_id, status='active').exists():
                 raise serializers.ValidationError({'content_id': '评论不存在'})

@@ -145,6 +145,7 @@ import adminAuthAPI from '@/api/admin/auth'
 const router = useRouter()
 const route = useRoute()
 const adminStore = useAdminStore()
+const authMode = import.meta.env.VITE_AUTH_MODE || 'token'
 
 // Form ref
 const loginFormRef = ref(null)
@@ -211,59 +212,61 @@ const handleLogin = async () => {
     loading.value = true
     
     // Call login API
+    // 拦截器已处理错误，response 直接为数据载荷
     const response = await adminAuthAPI.login({
       username: loginForm.username,
       password: loginForm.password,
     })
     
-    if (response.code === 200) {
-      const { user, token } = response.data
+    const { user, token } = response
       
-      // Check if user is admin
-      if (user.role !== 'admin') {
-        ElMessage.error({
-          message: '无权限访问，需要管理员权限',
-          type: 'error',
-          duration: 3000,
-        })
-        triggerShake()
-        return
-      }
-      
-      // Save token and user info
-      adminStore.setToken(token)
-      adminStore.setAdminUser(user)
-      
-      // 如果选择了记住我，保存用户名
-      if (rememberMe.value) {
-        localStorage.setItem('adminRememberedUsername', loginForm.username)
-      } else {
-        localStorage.removeItem('adminRememberedUsername')
-      }
-      
-      ElMessage.success({
-        message: `欢迎回来，${user.username}！`,
-        type: 'success',
-        duration: 2000,
+    // Check if user is admin
+    if (user.role !== 'admin') {
+      ElMessage.error({
+        message: '无权限访问，需要管理员权限',
+        type: 'error',
+        duration: 3000,
       })
-      
-      // 延迟跳转
-      setTimeout(() => {
-        const redirect = route.query.redirect || '/dashboard'
-        router.push(redirect)
-      }, 500)
-    } else {
-      ElMessage.error(response.message || '登录失败')
       triggerShake()
+      return
     }
+    
+    // Save token and user info
+    if (authMode === 'token') {
+      adminStore.setToken(token || '', response.expires_in)
+    }
+    adminStore.setAdminUser(user)
+    
+    // 如果选择了记住我，保存用户名
+    if (rememberMe.value) {
+      localStorage.setItem('adminRememberedUsername', loginForm.username)
+    } else {
+      localStorage.removeItem('adminRememberedUsername')
+    }
+    
+    ElMessage.success({
+      message: `欢迎回来，${user.username}！`,
+      type: 'success',
+      duration: 2000,
+    })
+    
+    // 延迟跳转
+    setTimeout(() => {
+      const redirect = route.query.redirect || '/dashboard'
+      router.push(redirect)
+    }, 500)
+
   } catch (error) {
     console.error('Login error:', error)
     triggerShake()
-    if (error.response?.data?.message) {
+    
+    // 拦截器抛出的 Error 对象包含后端返回的 message
+    if (error.message && error.message !== 'Validation failed') {
+       ElMessage.error(error.message)
+    } else if (error.response?.data?.message) {
       ElMessage.error(error.response.data.message)
-    } else if (error instanceof Error) {
-      // Validation error
-      console.log('Validation failed')
+    } else if (error instanceof Error && error.message === 'Validation failed') {
+       // Validation error already logged
     } else {
       ElMessage.error('登录失败，请稍后重试')
     }
@@ -552,11 +555,11 @@ if (rememberedUsername) {
 
 .form-item-enhanced :deep(.el-input__wrapper) {
   background: #f8fafc;
-  border: 2px solid #e2e8f0;
+  border: 1px solid #e2e8f0; /* 变细，从 2px 减为 1px */
   border-radius: 12px;
   padding: 0.75rem 1rem;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  box-shadow: none; /* 去除内阴影 */
 }
 
 .form-item-enhanced :deep(.el-input__wrapper:hover) {
@@ -566,9 +569,10 @@ if (rememberedUsername) {
 }
 
 .form-item-enhanced :deep(.el-input__wrapper.is-focus) {
-  border-color: #667eea;
+  border-color: #6366f1; /* 使用更现代的靛蓝色 */
   background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1); /* 呼吸灯阴影 */
+  transform: translateY(-1px);
   outline: none;
 }
 

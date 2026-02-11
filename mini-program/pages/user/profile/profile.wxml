@@ -3,7 +3,12 @@
   <!-- 用户信息卡片 -->
   <view class="user-card">
     <view class="user-header">
-      <image class="avatar" src="{{userAvatarUrl}}" mode="aspectFill" lazy-load="{{true}}" />
+      <user-avatar 
+        user="{{userInfo}}" 
+        size="xl" 
+        clickable="{{true}}"
+        class="avatar"
+      />
       <view class="user-info">
         <view class="username">{{userInfo.nickname || userInfo.username}}</view>
         <view class="bio">{{userInfo.bio || '这个人很懒，什么都没写'}}</view>
@@ -67,11 +72,9 @@
       <block wx:for="{{blogs}}" wx:key="id">
         <blog-card blog="{{item}}" />
       </block>
-      <view wx:if="{{loading}}" class="loading">加载中...</view>
+      <ui-loading wx:if="{{loading}}" mode="inline" text="加载中..." />
       <view wx:if="{{!hasMore && blogs.length > 0}}" class="no-more">没有更多了</view>
-      <view wx:if="{{!loading && blogs.length === 0}}" class="empty">
-        <text>暂无博客</text>
-      </view>
+      <ui-empty wx:if="{{!loading && blogs.length === 0}}" type="no-data" text="暂无博客" />
     </view>
     
     <!-- 问答列表 -->
@@ -79,11 +82,9 @@
       <block wx:for="{{questions}}" wx:key="id">
         <question-card question="{{item}}" />
       </block>
-      <view wx:if="{{loading}}" class="loading">加载中...</view>
+      <ui-loading wx:if="{{loading}}" mode="inline" text="加载中..." />
       <view wx:if="{{!hasMore && questions.length > 0}}" class="no-more">没有更多了</view>
-      <view wx:if="{{!loading && questions.length === 0}}" class="empty">
-        <text>暂无问答</text>
-      </view>
+      <ui-empty wx:if="{{!loading && questions.length === 0}}" type="no-data" text="暂无问答" />
     </view>
     
     <!-- 动态列表 -->
@@ -91,11 +92,9 @@
       <block wx:for="{{dynamics}}" wx:key="id">
         <dynamic-card dynamic="{{item}}" />
       </block>
-      <view wx:if="{{loading}}" class="loading">加载中...</view>
+      <ui-loading wx:if="{{loading}}" mode="inline" text="加载中..." />
       <view wx:if="{{!hasMore && dynamics.length > 0}}" class="no-more">没有更多了</view>
-      <view wx:if="{{!loading && dynamics.length === 0}}" class="empty">
-        <text>暂无动态</text>
-      </view>
+      <ui-empty wx:if="{{!loading && dynamics.length === 0}}" type="no-data" text="暂无动态" />
     </view>
   </view>
 </view>

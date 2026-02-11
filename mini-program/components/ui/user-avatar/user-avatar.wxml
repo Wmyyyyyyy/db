@@ -1,0 +1,17 @@
+<!-- components/ui/user-avatar/user-avatar.wxml -->
+<view class="user-avatar {{className}}" bindtap="handleTap">
+  <view class="avatar-container size-{{size}} shape-{{shape}}">
+    <optimized-image
+      src="{{avatarUrl}}"
+      preferred-size="thumbnail"
+      mode="aspectFill"
+      lazy-load="{{true}}"
+      border-radius="{{shape === 'circle' ? '50%' : '8rpx'}}"
+      default-image="/assets/images/default-avatar.png"
+    />
+  </view>
+  
+  <view wx:if="{{showName && username}}" class="username">
+    {{username}}
+  </view>
+</view>

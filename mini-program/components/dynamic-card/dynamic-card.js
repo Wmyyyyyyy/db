@@ -3,6 +3,7 @@ const { isLoggedIn, getCurrentUser } = require('../../utils/auth')
 const { likeDynamic, deleteDynamic } = require('../../api/dynamic')
 const { isSuccess, getData, getErrorMessage } = require('../../utils/response')
 const { getUserAvatarUrl, getImageUrl } = require('../../utils/image')
+const { formatDynamic } = require('../../utils/data-formatter')
 
 Component({
   properties: {
@@ -10,33 +11,22 @@ Component({
       type: Object,
       value: {},
       observer: function(newVal) {
-        if (newVal && newVal.created_at) {
+        if (newVal && newVal.id) {
+          // 使用格式化函数确保数据被正确处理
+          const formattedDynamic = formatDynamic(newVal);
+          
+          // 将格式化后的数据设置到 data 中
           this.setData({
-            'dynamic.created_at': formatRelativeTime(newVal.created_at)
+            formattedDynamic: formattedDynamic
           })
-        }
-        
-        // 处理用户头像
-        if (newVal && newVal.user) {
-          this.setData({
-            userAvatarUrl: getUserAvatarUrl(newVal.user)
-          })
-        }
-        
-        // 处理动态图片URL
-        if (newVal && newVal.images && Array.isArray(newVal.images)) {
-          const processedImages = newVal.images.map(imageUrl => getImageUrl(imageUrl))
-          this.setData({
-            'dynamic.images': processedImages
-          })
-        }
-        
-        // 检查是否是作者
-        if (newVal && newVal.user && isLoggedIn()) {
-          const currentUser = getCurrentUser()
-          this.setData({
-            isAuthor: currentUser && currentUser.id === newVal.user.id
-          })
+          
+          // 检查是否是作者
+          if (formattedDynamic && formattedDynamic.user && isLoggedIn()) {
+            const currentUser = getCurrentUser()
+            this.setData({
+              isAuthor: currentUser && currentUser.id === formattedDynamic.user.id
+            })
+          }
         }
       }
     }
@@ -44,15 +34,18 @@ Component({
 
   data: {
     isAuthor: false,
-    userAvatarUrl: ''
+    formattedDynamic: null
   },
 
   methods: {
     // 点击卡片跳转到详情页
     handleTap() {
-      wx.navigateTo({
-        url: `/subpages/dynamic/detail/detail?id=${this.data.dynamic.id}`
-      })
+      const { formattedDynamic } = this.data
+      if (formattedDynamic && formattedDynamic.id) {
+        wx.navigateTo({
+          url: `/subpages/dynamic/detail/detail?id=${formattedDynamic.id}`
+        })
+      }
     },
 
     // 点赞/取消点赞
@@ -67,30 +60,30 @@ Component({
         return
       }
 
-      const dynamic = this.data.dynamic
-      const originalLiked = dynamic.is_liked
-      const originalCount = dynamic.like_count
+      const { formattedDynamic } = this.data
+      const originalLiked = formattedDynamic.isLiked
+      const originalCount = formattedDynamic.likeCount
 
       // 乐观更新UI
       this.setData({
-        'dynamic.is_liked': !originalLiked,
-        'dynamic.like_count': originalLiked ? originalCount - 1 : originalCount + 1
+        'formattedDynamic.isLiked': !originalLiked,
+        'formattedDynamic.likeCount': originalLiked ? originalCount - 1 : originalCount + 1
       })
 
       try {
-        const response = await likeDynamic(dynamic.id)
+        const response = await likeDynamic(formattedDynamic.id)
         
         if (isSuccess(response)) {
           const data = getData(response)
           this.setData({
-            'dynamic.is_liked': data.liked,
-            'dynamic.like_count': data.like_count
+            'formattedDynamic.isLiked': data.liked,
+            'formattedDynamic.likeCount': data.like_count
           })
         } else {
           // 失败时回滚
           this.setData({
-            'dynamic.is_liked': originalLiked,
-            'dynamic.like_count': originalCount
+            'formattedDynamic.isLiked': originalLiked,
+            'formattedDynamic.likeCount': originalCount
           })
           wx.showToast({
             title: getErrorMessage(response),
@@ -100,8 +93,8 @@ Component({
       } catch (error) {
         // 失败时回滚
         this.setData({
-          'dynamic.is_liked': originalLiked,
-          'dynamic.like_count': originalCount
+          'formattedDynamic.isLiked': originalLiked,
+          'formattedDynamic.likeCount': originalCount
         })
         wx.showToast({
           title: '操作失败',
@@ -114,7 +107,8 @@ Component({
     handlePreviewImage(e) {
       e.stopPropagation()
       const index = e.currentTarget.dataset.index
-      const images = this.data.dynamic.images
+      const { formattedDynamic } = this.data
+      const images = formattedDynamic.images
 
       wx.previewImage({
         current: images[index],
@@ -125,19 +119,19 @@ Component({
     // 点击关联内容
     handleRelatedContent(e) {
       e.stopPropagation()
-      const dynamic = this.data.dynamic
+      const { formattedDynamic } = this.data
       
-      if (dynamic.type === 'blog' && dynamic.content_object_data) {
+      if (formattedDynamic.relatedType === 'blog' && formattedDynamic.relatedObject) {
         wx.navigateTo({
-          url: `/subpages/blog/detail/detail?id=${dynamic.content_object_data.id}`
+          url: `/subpages/blog/detail/detail?id=${formattedDynamic.relatedObject.id}`
         })
-      } else if (dynamic.type === 'question' && dynamic.content_object_data) {
+      } else if (formattedDynamic.relatedType === 'question' && formattedDynamic.relatedObject) {
         wx.navigateTo({
-          url: `/subpages/qa/detail/detail?id=${dynamic.content_object_data.id}`
+          url: `/subpages/qa/detail/detail?id=${formattedDynamic.relatedObject.id}`
         })
-      } else if (dynamic.type === 'follow' && dynamic.content_object_data) {
+      } else if (formattedDynamic.relatedType === 'follow' && formattedDynamic.relatedObject) {
         wx.navigateTo({
-          url: `/subpages/user/profile/profile?id=${dynamic.content_object_data.id}`
+          url: `/subpages/user/profile/profile?id=${formattedDynamic.relatedObject.id}`
         })
       }
     },
@@ -154,7 +148,7 @@ Component({
             wx.showLoading({ title: '删除中...' })
             
             try {
-              const response = await deleteDynamic(this.data.dynamic.id)
+              const response = await deleteDynamic(this.data.formattedDynamic.id)
               
               if (isSuccess(response)) {
                 wx.hideLoading()
@@ -164,7 +158,7 @@ Component({
                 })
                 
                 // 通知父组件刷新列表
-                this.triggerEvent('delete', { id: this.data.dynamic.id })
+                this.triggerEvent('delete', { id: this.data.formattedDynamic.id })
               } else {
                 wx.hideLoading()
                 wx.showToast({

@@ -25,7 +25,7 @@
   
   <!-- 空状态 -->
   <view class="empty-state" wx:if="{{!loading && columns.length === 0}}">
-    <text class="empty-icon">📚</text>
+    <image class="empty-icon" src="/assets/icons/column.png" mode="aspectFit" />
     <text class="empty-text">暂无专栏</text>
   </view>
 </view>

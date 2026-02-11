@@ -6,6 +6,7 @@ user_urlpatterns = [
     path('reports/', views.submit_report, name='submit_report'),
     path('reports/my-reports/', views.my_reports, name='my_reports'),
     path('reports/check/', views.check_report, name='check_report'),
+    path('feedback/', views.submit_feedback, name='submit_feedback'),
 ]
 
 # 管理员接口
@@ -19,6 +20,7 @@ urlpatterns = [
     # 用户管理
     path('users/', views.admin_user_list, name='admin_user_list'),
     path('users/<int:user_id>/', views.admin_user_detail, name='admin_user_detail'),
+    path('users/<int:user_id>/update/', views.admin_update_user, name='admin_update_user'),
     path('users/<int:user_id>/disable/', views.admin_disable_user, name='admin_disable_user'),
     path('users/<int:user_id>/enable/', views.admin_enable_user, name='admin_enable_user'),
     path('users/<int:user_id>/delete/', views.admin_delete_user, name='admin_delete_user'),
@@ -28,10 +30,6 @@ urlpatterns = [
     path('blogs/', views.admin_blog_list, name='admin_blog_list'),
     path('blogs/<int:blog_id>/', views.admin_delete_blog, name='admin_delete_blog'),
     path('blogs/<int:blog_id>/restore/', views.admin_restore_blog, name='admin_restore_blog'),
-    
-    # 内容管理 - 问题
-    path('questions/', views.admin_question_list, name='admin_question_list'),
-    path('questions/<int:question_id>/', views.admin_delete_question, name='admin_delete_question'),
     
     # 内容管理 - 评论
     path('comments/', views.admin_comment_list, name='admin_comment_list'),
@@ -71,4 +69,9 @@ urlpatterns = [
     path('reports/<int:report_id>/', views.admin_report_detail, name='admin_report_detail'),
     path('reports/<int:report_id>/handle/', views.admin_handle_report, name='admin_handle_report'),
     path('reports/stats/', views.admin_report_stats, name='admin_report_stats'),
+    
+    # 反馈建议管理
+    path('feedbacks/', views.admin_feedback_list, name='admin_feedback_list'),
+    path('feedbacks/<int:feedback_id>/', views.admin_feedback_detail, name='admin_feedback_detail'),
+    path('feedbacks/<int:feedback_id>/handle/', views.admin_handle_feedback, name='admin_handle_feedback'),
 ]

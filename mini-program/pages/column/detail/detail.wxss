@@ -1,12 +1,12 @@
 /* 专栏详情页面样式 */
 .column-detail-page {
   min-height: 100vh;
-  background: #fdfcf9;
+  background: var(--color-background);
 }
 
 /* 专栏头部 */
 .column-header {
-  background: #ffffff;
+  background: var(--color-card);
   margin-bottom: 16rpx;
 }
 
@@ -15,7 +15,7 @@
   width: 100%;
   height: 400rpx;
   display: block;
-  background: #f5f3ef;
+  background: var(--color-background-light);
 }
 
 /* 专栏信息 */
@@ -29,7 +29,7 @@
   display: block;
   font-size: 40rpx;
   font-weight: 600;
-  color: #2c2c2c;
+  color: var(--color-text);
   line-height: 1.4;
   margin-bottom: 16rpx;
 }
@@ -38,7 +38,7 @@
 .column-description {
   display: block;
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   line-height: 1.6;
   margin-bottom: 24rpx;
 }
@@ -55,12 +55,12 @@
   height: 56rpx;
   border-radius: 50%;
   margin-right: 16rpx;
-  background: #f5f3ef;
+  background: var(--color-background-light);
 }
 
 .author-name {
   font-size: 28rpx;
-  color: #4a4a3a;
+  color: var(--color-text-secondary);
 }
 
 /* 统计信息 */
@@ -79,13 +79,13 @@
 .stat-value {
   font-size: 32rpx;
   font-weight: 600;
-  color: #2c2c2c;
+  color: var(--color-text);
   margin-bottom: 8rpx;
 }
 
 .stat-label {
   font-size: 24rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
 }
 
 /* 订阅按钮 */
@@ -96,7 +96,7 @@
 .subscribe-button {
   width: 100%;
   height: 88rpx;
-  background: linear-gradient(135deg, #5a7d6e 0%, #7a9d8e 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-light) 100%);
   color: #ffffff;
   font-size: 32rpx;
   font-weight: 500;
@@ -115,8 +115,8 @@
 }
 
 .subscribe-button.subscribed {
-  background: #e8f1ed;
-  color: #5a7d6e;
+  background: var(--color-primary-lighter);
+  color: var(--color-primary);
   box-shadow: none;
 }
 
@@ -129,7 +129,7 @@
   position: absolute;
   top: 16rpx;
   right: 16rpx;
-  background: linear-gradient(135deg, #5a7d6e 0%, #7a9d8e 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-light) 100%);
   color: #ffffff;
   font-size: 20rpx;
   padding: 8rpx 16rpx;
@@ -139,7 +139,7 @@
 
 /* 文章列表区域 */
 .posts-section {
-  background: #ffffff;
+  background: var(--color-card);
   padding: 32rpx;
 }
 
@@ -153,12 +153,12 @@
 .section-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #2c2c2c;
+  color: var(--color-text);
 }
 
 .section-count {
   font-size: 24rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   margin-left: 8rpx;
 }
 
@@ -172,7 +172,7 @@
 /* 文章项 */
 .post-item {
   padding: 24rpx;
-  background: #fdfcf9;
+  background: var(--color-background);
   border-radius: 16rpx;
   border: 1rpx solid rgba(90, 125, 110, 0.1);
   transition: all 0.3s ease;
@@ -180,7 +180,7 @@
 
 .post-item:active {
   transform: scale(0.98);
-  background: #f9f6f0;
+  background: var(--color-background-light);
   box-shadow: 0 2rpx 8rpx rgba(90, 125, 110, 0.08);
 }
 
@@ -189,7 +189,7 @@
   display: block;
   font-size: 32rpx;
   font-weight: 500;
-  color: #2c2c2c;
+  color: var(--color-text);
   line-height: 1.4;
   margin-bottom: 12rpx;
   overflow: hidden;
@@ -203,7 +203,7 @@
 .post-summary {
   display: block;
   font-size: 26rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   line-height: 1.6;
   margin-bottom: 16rpx;
   overflow: hidden;
@@ -222,7 +222,7 @@
 
 .post-date {
   font-size: 24rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
 }
 
 .post-stats {
@@ -231,8 +231,16 @@
 }
 
 .post-stats .stat {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
   font-size: 24rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
+}
+
+.post-stats .stat-icon {
+  width: 24rpx;
+  height: 24rpx;
 }
 
 /* 加载状态 */
@@ -243,7 +251,7 @@
 
 .loading-text {
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
 }
 
 /* 没有更多 */
@@ -251,7 +259,7 @@
   padding: 48rpx 0;
   text-align: center;
   font-size: 28rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
 }
 
 /* 空状态 */
@@ -264,13 +272,14 @@
 }
 
 .empty-icon {
-  font-size: 120rpx;
+  width: 80rpx;
+  height: 80rpx;
   margin-bottom: 24rpx;
 }
 
 .empty-text {
   font-size: 28rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
 }
 
 /* 页面加载中 */
@@ -280,5 +289,5 @@
   justify-content: center;
   min-height: 100vh;
   font-size: 28rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
 }

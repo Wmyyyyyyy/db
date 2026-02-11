@@ -113,7 +113,7 @@ const loadDraftBlogs = async () => {
 }
 
 // 标签页切换
-const handleTabChange = (tab) => {
+const handleTabChange = tab => {
   if (tab === 'published' && publishedBlogs.value.length === 0) {
     loadPublishedBlogs()
   } else if (tab === 'draft' && draftBlogs.value.length === 0) {
@@ -122,14 +122,14 @@ const handleTabChange = (tab) => {
 }
 
 // 已发布文章分页
-const handlePublishedPageChange = (page) => {
+const handlePublishedPageChange = page => {
   publishedPage.value = page
   loadPublishedBlogs()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 // 草稿文章分页
-const handleDraftPageChange = (page) => {
+const handleDraftPageChange = page => {
   draftPage.value = page
   loadDraftBlogs()
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -141,22 +141,18 @@ const goToCreate = () => {
 }
 
 // 编辑文章
-const handleEdit = (blog) => {
+const handleEdit = blog => {
   router.push({ name: 'BlogEdit', params: { id: blog.id } })
 }
 
 // 删除文章
-const handleDelete = async (blog) => {
+const handleDelete = async blog => {
   try {
-    await ElMessageBox.confirm(
-      '确定要删除这篇文章吗？删除后无法恢复。',
-      '确认删除',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+    await ElMessageBox.confirm('确定要删除这篇文章吗？删除后无法恢复。', '确认删除', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
 
     await blogApi.deleteBlog(blog.id)
     ElMessage.success('删除成功')
@@ -177,17 +173,13 @@ const handleDelete = async (blog) => {
 }
 
 // 发布文章
-const handlePublish = async (blog) => {
+const handlePublish = async blog => {
   try {
-    await ElMessageBox.confirm(
-      '确定要发布这篇文章吗？',
-      '确认发布',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'info',
-      }
-    )
+    await ElMessageBox.confirm('确定要发布这篇文章吗？', '确认发布', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'info',
+    })
 
     await blogApi.publishBlog(blog.id)
     ElMessage.success('发布成功')
@@ -228,22 +220,22 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* 标签页样式 */
-:deep(.el-tabs__nav-wrap::after) {
-  display: none;
-}
+  /* 标签页样式 */
+  :deep(.el-tabs__nav-wrap::after) {
+    display: none;
+  }
 
-:deep(.el-tabs__item) {
-  font-size: 16px;
-  font-weight: 500;
-  color: #64748b;
-}
+  :deep(.el-tabs__item) {
+    font-size: 16px;
+    font-weight: 500;
+    color: #64748b;
+  }
 
-:deep(.el-tabs__item.is-active) {
-  color: #3b82f6;
-}
+  :deep(.el-tabs__item.is-active) {
+    color: #3b82f6;
+  }
 
-:deep(.el-tabs__active-bar) {
-  background-color: #3b82f6;
-}
+  :deep(.el-tabs__active-bar) {
+    background-color: #3b82f6;
+  }
 </style>

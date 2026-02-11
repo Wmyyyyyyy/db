@@ -76,11 +76,20 @@ class DefaultImageManager:
             # 临时方案：如果专栏图片不存在，使用头像图片
             image_path = cls.get_random_avatar()
         
-        # 如果是相对路径，添加MEDIA_URL前缀
-        if not image_path.startswith('http'):
-            return f"{settings.MEDIA_URL}{image_path}"
+        # 如果已经是完整URL，直接返回
+        if image_path.startswith('http'):
+            return image_path
         
-        return image_path
+        # 如果路径已经包含MEDIA_URL前缀，直接返回
+        if image_path.startswith(settings.MEDIA_URL):
+            return image_path
+        
+        # 否则添加MEDIA_URL前缀
+        # 确保路径以/开头
+        if not image_path.startswith('/'):
+            image_path = f"/{image_path}"
+        
+        return f"{settings.MEDIA_URL.rstrip('/')}{image_path}"
     
     @classmethod
     def get_avatar_url(cls, avatar_path=None):
@@ -96,11 +105,20 @@ class DefaultImageManager:
         if not avatar_path:
             avatar_path = cls.get_random_avatar()
         
-        # 如果是相对路径，添加MEDIA_URL前缀
-        if not avatar_path.startswith('http'):
-            return f"{settings.MEDIA_URL}{avatar_path}"
+        # 如果已经是完整URL，直接返回
+        if avatar_path.startswith('http'):
+            return avatar_path
         
-        return avatar_path
+        # 如果路径已经包含MEDIA_URL前缀，直接返回
+        if avatar_path.startswith(settings.MEDIA_URL):
+            return avatar_path
+        
+        # 否则添加MEDIA_URL前缀
+        # 确保路径以/开头
+        if not avatar_path.startswith('/'):
+            avatar_path = f"/{avatar_path}"
+        
+        return f"{settings.MEDIA_URL.rstrip('/')}{avatar_path}"
     
     @classmethod
     def ensure_defaults_exist(cls):

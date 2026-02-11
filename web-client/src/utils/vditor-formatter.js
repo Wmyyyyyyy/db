@@ -1,6 +1,6 @@
 /**
  * Vditor 自动排版引擎
- * 
+ *
  * 提供一键自动图文排版功能，包括文本、图片、布局的自动优化
  */
 
@@ -12,23 +12,23 @@ export class AutoFormatEngine {
     this.template = template
     this.templateConfig = templateConfig // 存储传入的模板配置
     this.config = this.loadTemplate(template)
-    
+
     // 性能优化配置
     this.options = {
       chunkSize: options.chunkSize || 5000, // 大文档分块大小（字符数）
       enableChunking: options.enableChunking !== false, // 是否启用分块处理
       progressCallback: options.progressCallback || null, // 进度回调函数
       enableLogging: options.enableLogging || false, // 是否启用性能日志
-      ...options
+      ...options,
     }
-    
+
     // 性能监控数据
     this.performanceData = {
       startTime: 0,
       endTime: 0,
       duration: 0,
       chunkCount: 0,
-      processedChars: 0
+      processedChars: 0,
     }
   }
 
@@ -39,12 +39,12 @@ export class AutoFormatEngine {
     // 从 format-templates.js 导入模板配置
     // 注意：这里需要在构造函数中传入模板配置，而不是在这里动态导入
     // 因为浏览器环境不支持 require()
-    
+
     // 如果已经有配置，直接返回
     if (this.templateConfig) {
       return this.templateConfig
     }
-    
+
     // 返回默认配置（将在构造函数中设置）
     return this.config
   }
@@ -87,7 +87,7 @@ export class AutoFormatEngine {
       return formatted
     } catch (error) {
       console.error('Format error:', error)
-      
+
       // 错误处理：返回原始内容
       this.reportProgress(100, true)
       throw error
@@ -102,20 +102,20 @@ export class AutoFormatEngine {
   formatInChunksSync(markdown) {
     const chunks = this.splitIntoChunks(markdown)
     this.performanceData.chunkCount = chunks.length
-    
+
     const formattedChunks = []
-    
+
     for (let i = 0; i < chunks.length; i++) {
       // 格式化当前块
       const formattedChunk = this.formatContent(chunks[i])
       formattedChunks.push(formattedChunk)
-      
+
       // 更新进度
       this.performanceData.processedChars += chunks[i].length
       const progress = Math.round(((i + 1) / chunks.length) * 100)
       this.reportProgress(progress)
     }
-    
+
     // 合并所有块
     return formattedChunks.join('\n\n')
   }
@@ -130,11 +130,11 @@ export class AutoFormatEngine {
     const lines = markdown.split('\n')
     let currentChunk = []
     let currentSize = 0
-    
+
     for (const line of lines) {
       currentChunk.push(line)
       currentSize += line.length + 1 // +1 for newline
-      
+
       // 当块大小超过阈值时，创建新块
       if (currentSize >= this.options.chunkSize) {
         chunks.push(currentChunk.join('\n'))
@@ -142,12 +142,12 @@ export class AutoFormatEngine {
         currentSize = 0
       }
     }
-    
+
     // 添加最后一块
     if (currentChunk.length > 0) {
       chunks.push(currentChunk.join('\n'))
     }
-    
+
     return chunks
   }
 
@@ -170,7 +170,7 @@ export class AutoFormatEngine {
         progress,
         isError,
         processedChars: this.performanceData.processedChars,
-        chunkCount: this.performanceData.chunkCount
+        chunkCount: this.performanceData.chunkCount,
       })
     }
   }
@@ -182,7 +182,7 @@ export class AutoFormatEngine {
    */
   logPerformance(original, formatted) {
     const stats = this.getFormatStats(original, formatted)
-    
+
     console.group('📊 排版性能统计')
     console.log('⏱️  处理时间:', `${this.performanceData.duration.toFixed(2)}ms`)
     console.log('📝 原始长度:', stats.originalLength, '字符')
@@ -192,13 +192,15 @@ export class AutoFormatEngine {
     console.log('🖼️  图片数量:', stats.imageCount)
     console.log('📌 标题数量:', stats.headingCount)
     console.log('💻 代码块数量:', stats.codeBlockCount)
-    
+
     if (this.performanceData.chunkCount > 0) {
       console.log('🔢 分块数量:', this.performanceData.chunkCount)
-      console.log('⚡ 平均每块处理时间:', 
-        `${(this.performanceData.duration / this.performanceData.chunkCount).toFixed(2)}ms`)
+      console.log(
+        '⚡ 平均每块处理时间:',
+        `${(this.performanceData.duration / this.performanceData.chunkCount).toFixed(2)}ms`,
+      )
     }
-    
+
     console.groupEnd()
   }
 
@@ -212,7 +214,7 @@ export class AutoFormatEngine {
 
     // 检测内容类型
     const contentType = this.detectContentType(formatted)
-    
+
     // 如果是纯文本，先转换为 Markdown
     if (contentType === 'plain-text') {
       formatted = this.convertPlainTextToMarkdown(formatted)
@@ -250,15 +252,15 @@ export class AutoFormatEngine {
   detectContentType(content) {
     // 检测是否包含 Markdown 语法
     const markdownPatterns = [
-      /^#{1,6}\s+/m,           // 标题
-      /^\*\*.*\*\*/m,          // 粗体
-      /^_.*_/m,                // 斜体
-      /^\[.*\]\(.*\)/m,        // 链接
-      /^!\[.*\]\(.*\)/m,       // 图片
-      /^```/m,                 // 代码块
-      /^>\s+/m,                // 引用
-      /^[-*+]\s+/m,            // 无序列表
-      /^\d+\.\s+/m             // 有序列表
+      /^#{1,6}\s+/m, // 标题
+      /^\*\*.*\*\*/m, // 粗体
+      /^_.*_/m, // 斜体
+      /^\[.*\]\(.*\)/m, // 链接
+      /^!\[.*\]\(.*\)/m, // 图片
+      /^```/m, // 代码块
+      /^>\s+/m, // 引用
+      /^[-*+]\s+/m, // 无序列表
+      /^\d+\.\s+/m, // 有序列表
     ]
 
     for (const pattern of markdownPatterns) {
@@ -295,12 +297,11 @@ export class AutoFormatEngine {
 
       // 检测可能的标题（全大写、较短、后面跟空行）
       const nextLine = i < lines.length - 1 ? lines[i + 1].trim() : ''
-      const isLikelyTitle = (
+      const isLikelyTitle =
         trimmed.length < 50 &&
         (trimmed === trimmed.toUpperCase() || // 全大写
-         nextLine === '' || // 后面是空行
-         /^[一二三四五六七八九十、（）()]+$/.test(trimmed)) // 中文序号
-      )
+          nextLine === '' || // 后面是空行
+          /^[一二三四五六七八九十、（）()]+$/.test(trimmed)) // 中文序号
 
       if (isLikelyTitle && !inParagraph) {
         // 转换为二级标题
@@ -310,7 +311,9 @@ export class AutoFormatEngine {
       }
 
       // 检测列表项（以数字、字母、符号开头）
-      const listMatch = trimmed.match(/^([0-9]+[.、)]|[①-⑩]|[一二三四五六七八九十][.、)]|[•·-])\s*(.+)/)
+      const listMatch = trimmed.match(
+        /^([0-9]+[.、)]|[①-⑩]|[一二三四五六七八九十][.、)]|[•·-])\s*(.+)/,
+      )
       if (listMatch) {
         // 转换为 Markdown 列表
         result.push(`- ${listMatch[2]}`)
@@ -319,9 +322,11 @@ export class AutoFormatEngine {
       }
 
       // 检测引用（以"引用"、"摘自"、"——"等开头）
-      if (trimmed.startsWith('——') || 
-          trimmed.startsWith('—') ||
-          trimmed.match(/^(引用|摘自|来源)[：:]/)) {
+      if (
+        trimmed.startsWith('——') ||
+        trimmed.startsWith('—') ||
+        trimmed.match(/^(引用|摘自|来源)[：:]/)
+      ) {
         result.push(`> ${trimmed}`)
         result.push('')
         inParagraph = false
@@ -452,11 +457,16 @@ export class AutoFormatEngine {
         } else {
           formatted.push(line)
         }
-        
+
         // 如果下一行不是空行且不是特殊行，添加空行
         if (i < lines.length - 1) {
           const nextLine = lines[i + 1].trim()
-          if (nextLine !== '' && !nextLine.startsWith('#') && !nextLine.startsWith('>') && !nextLine.startsWith('```')) {
+          if (
+            nextLine !== '' &&
+            !nextLine.startsWith('#') &&
+            !nextLine.startsWith('>') &&
+            !nextLine.startsWith('```')
+          ) {
             formatted.push('')
           }
         }
@@ -473,7 +483,7 @@ export class AutoFormatEngine {
    */
   formatQuotes(markdown) {
     // 确保引用块前后有空行
-    let formatted = markdown.replace(/^(>\s*.+)$/gm, (match) => {
+    let formatted = markdown.replace(/^(>\s*.+)$/gm, match => {
       return `\n${match}\n`
     })
 
@@ -488,7 +498,7 @@ export class AutoFormatEngine {
    */
   formatCodeBlocks(markdown) {
     // 确保代码块前后有空行
-    let formatted = markdown.replace(/(```[\s\S]*?```)/g, (match) => {
+    let formatted = markdown.replace(/(```[\s\S]*?```)/g, match => {
       return `\n${match}\n`
     })
 
@@ -513,7 +523,7 @@ export class AutoFormatEngine {
 
       // 检测列表项
       const listMatch = trimmed.match(/^([-*+]|\d+\.)\s/)
-      
+
       if (listMatch) {
         // 计算缩进级别
         const indent = line.match(/^\s*/)[0].length
@@ -589,7 +599,7 @@ export class AutoFormatEngine {
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim()
-      
+
       if (line.match(imagePattern)) {
         consecutiveImages.push(line)
       } else {
@@ -612,7 +622,7 @@ export class AutoFormatEngine {
           }
           consecutiveImages = []
         }
-        
+
         if (line !== '') {
           formatted.push(lines[i])
         }
@@ -658,15 +668,15 @@ export class AutoFormatEngine {
   detectContentLoss(original, formatted) {
     const originalLength = original.replace(/\s/g, '').length
     const formattedLength = formatted.replace(/\s/g, '').length
-    
+
     // 如果格式化后内容减少超过 10%，可能存在内容丢失
     const lossPercentage = (originalLength - formattedLength) / originalLength
-    
+
     return {
       hasLoss: lossPercentage > 0.1,
       lossPercentage: lossPercentage * 100,
       originalLength,
-      formattedLength
+      formattedLength,
     }
   }
 
@@ -681,7 +691,7 @@ export class AutoFormatEngine {
       formattedLines: formatted.split('\n').length,
       imageCount: (formatted.match(/!\[([^\]]*)\]\(([^)]+)\)/g) || []).length,
       headingCount: (formatted.match(/^#{1,6}\s+.+$/gm) || []).length,
-      codeBlockCount: (formatted.match(/```[\s\S]*?```/g) || []).length
+      codeBlockCount: (formatted.match(/```[\s\S]*?```/g) || []).length,
     }
   }
 }
@@ -708,7 +718,7 @@ export function quickFormat(markdown, options = {}, templateConfig = null) {
 export default {
   AutoFormatEngine,
   createFormatter,
-  quickFormat
+  quickFormat,
 }
 
 /**
@@ -720,54 +730,56 @@ export default {
  */
 export function safeFormat(markdown, options = {}, templateConfig = null) {
   const original = markdown
-  
+
   try {
     // 创建格式化引擎
     const formatter = new AutoFormatEngine(
       options.template || 'default',
       {
         ...options,
-        enableLogging: options.enableLogging !== false
+        enableLogging: options.enableLogging !== false,
       },
-      templateConfig
+      templateConfig,
     )
-    
+
     // 执行格式化
     const formatted = formatter.format(markdown)
-    
+
     // 检测内容丢失
     const lossDetection = formatter.detectContentLoss(original, formatted)
-    
+
     if (lossDetection.hasLoss) {
       console.warn('⚠️ 检测到内容可能丢失:', lossDetection)
-      
+
       // 如果内容丢失超过阈值，返回原始内容
       if (lossDetection.lossPercentage > 10) {
         return {
           success: false,
           formatted: original,
           original,
-          error: new Error(`内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`),
+          error: new Error(
+            `内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`,
+          ),
           stats: formatter.getFormatStats(original, original),
-          rollback: true
+          rollback: true,
         }
       }
     }
-    
+
     // 获取统计信息
     const stats = formatter.getFormatStats(original, formatted)
-    
+
     return {
       success: true,
       formatted,
       original,
       error: null,
       stats,
-      performanceData: formatter.performanceData
+      performanceData: formatter.performanceData,
     }
   } catch (error) {
     console.error('❌ 格式化失败:', error)
-    
+
     // 返回原始内容（回滚）
     return {
       success: false,
@@ -775,7 +787,7 @@ export function safeFormat(markdown, options = {}, templateConfig = null) {
       original,
       error,
       stats: null,
-      rollback: true
+      rollback: true,
     }
   }
 }
@@ -791,25 +803,25 @@ export function checkBrowserCompatibility() {
       performance: typeof performance !== 'undefined' && typeof performance.now === 'function',
       promise: typeof Promise !== 'undefined',
       async: true, // 现代浏览器都支持
-      localStorage: typeof localStorage !== 'undefined'
+      localStorage: typeof localStorage !== 'undefined',
     },
-    warnings: []
+    warnings: [],
   }
-  
+
   // 检查必需特性
   if (!compatibility.features.performance) {
     compatibility.warnings.push('Performance API 不可用，性能监控将被禁用')
   }
-  
+
   if (!compatibility.features.promise) {
     compatibility.isSupported = false
     compatibility.warnings.push('Promise 不可用，无法使用异步格式化')
   }
-  
+
   if (!compatibility.features.localStorage) {
     compatibility.warnings.push('LocalStorage 不可用，无法保存自定义模板')
   }
-  
+
   return compatibility
 }
 

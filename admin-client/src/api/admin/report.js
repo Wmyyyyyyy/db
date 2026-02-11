@@ -19,7 +19,7 @@ export default {
    */
   getReportList(params) {
     return request({
-      url: '/admin/reports',
+      url: '/admin/reports/',
       method: 'get',
       params,
     })
@@ -32,7 +32,7 @@ export default {
    */
   getReportDetail(reportId) {
     return request({
-      url: `/admin/reports/${reportId}`,
+      url: `/admin/reports/${reportId}/`,
       method: 'get',
     })
   },
@@ -47,7 +47,7 @@ export default {
    */
   handleReport(reportId, data) {
     return request({
-      url: `/admin/reports/${reportId}/handle`,
+      url: `/admin/reports/${reportId}/handle/`,
       method: 'post',
       data,
     })
@@ -62,7 +62,7 @@ export default {
    */
   batchHandleReports(data) {
     return request({
-      url: '/admin/reports/batch-handle',
+      url: '/admin/reports/batch-handle/',
       method: 'post',
       data,
     })

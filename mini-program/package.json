@@ -10,10 +10,10 @@
     "test:utils": "mocha utils/**/*.test.js --recursive --timeout 5000"
   },
   "devDependencies": {
-    "mocha": "^10.2.0",
     "chai": "^4.3.10",
-    "sinon": "^17.0.1",
-    "nyc": "^15.1.0"
+    "mocha": "^10.2.0",
+    "nyc": "^15.1.0",
+    "sinon": "^17.0.1"
   },
   "nyc": {
     "include": [
@@ -35,5 +35,8 @@
     "recursive": true,
     "timeout": 5000,
     "reporter": "spec"
+  },
+  "dependencies": {
+    "sharp": "^0.34.5"
   }
 }

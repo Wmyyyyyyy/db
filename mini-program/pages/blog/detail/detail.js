@@ -31,10 +31,7 @@ Page({
     if (id) {
       this.loadBlogDetail(id)
     } else {
-      wx.showToast({
-        title: '博客ID不存在',
-        icon: 'none'
-      })
+      this.showToast('博客ID不存在', 'error')
       setTimeout(() => {
         wx.navigateBack()
       }, 1500)
@@ -43,6 +40,24 @@ Page({
     // 初始化资源引用
     this.timers = []
     this.eventHandlers = []
+  },
+
+  /**
+   * 显示Toast提示
+   * @param {string} message - 提示消息
+   * @param {string} type - 提示类型 (success, error, warning, info)
+   */
+  showToast(message, type = 'info') {
+    const toast = this.selectComponent('#toast')
+    if (toast) {
+      toast.show(message, type)
+    } else {
+      // 降级到系统toast
+      wx.showToast({
+        title: message,
+        icon: type === 'success' ? 'success' : 'none'
+      })
+    }
   },
 
   /**
@@ -138,10 +153,7 @@ Page({
       } else {
         // 如果有缓存数据，即使请求失败也不显示错误
         if (!cachedBlog) {
-          wx.showToast({
-            title: getErrorMessage(response),
-            icon: 'none'
-          })
+          this.showToast(getErrorMessage(response), 'error')
           setTimeout(() => {
             wx.navigateBack()
           }, 1500)
@@ -149,12 +161,9 @@ Page({
       }
     } catch (error) {
       console.error('加载博客详情失败:', error)
-      // 如果有缓存数据，即使请求失败也不显示错误
+      // 如果有缓存数据,即使请求失败也不显示错误
       if (!cachedBlog) {
-        wx.showToast({
-          title: '加载失败',
-          icon: 'none'
-        })
+        this.showToast('加载失败', 'error')
         setTimeout(() => {
           wx.navigateBack()
         }, 1500)
@@ -221,25 +230,16 @@ Page({
       const response = await deleteBlog(blogId)
 
       if (isSuccess(response)) {
-        wx.showToast({
-          title: '删除成功',
-          icon: 'success'
-        })
+        this.showToast('删除成功', 'success')
         setTimeout(() => {
           wx.navigateBack()
         }, 1500)
       } else {
-        wx.showToast({
-          title: getErrorMessage(response),
-          icon: 'none'
-        })
+        this.showToast(getErrorMessage(response), 'error')
       }
     } catch (error) {
       console.error('删除博客失败:', error)
-      wx.showToast({
-        title: '删除失败',
-        icon: 'none'
-      })
+      this.showToast('删除失败', 'error')
     } finally {
       wx.hideLoading()
     }
@@ -269,10 +269,7 @@ Page({
           isLiked: wasLiked,
           likeCount: wasLiked ? this.data.likeCount + 1 : this.data.likeCount - 1
         })
-        wx.showToast({
-          title: getErrorMessage(response),
-          icon: 'none'
-        })
+        this.showToast(getErrorMessage(response), 'error')
       }
     } catch (error) {
       // 失败时回滚
@@ -280,10 +277,7 @@ Page({
         isLiked: wasLiked,
         likeCount: wasLiked ? this.data.likeCount + 1 : this.data.likeCount - 1
       })
-      wx.showToast({
-        title: '操作失败',
-        icon: 'none'
-      })
+      this.showToast('操作失败', 'error')
     }
   },
 
@@ -311,10 +305,7 @@ Page({
           isCollected: wasCollected,
           collectCount: wasCollected ? this.data.collectCount + 1 : this.data.collectCount - 1
         })
-        wx.showToast({
-          title: getErrorMessage(response),
-          icon: 'none'
-        })
+        this.showToast(getErrorMessage(response), 'error')
       }
     } catch (error) {
       // 失败时回滚
@@ -322,10 +313,7 @@ Page({
         isCollected: wasCollected,
         collectCount: wasCollected ? this.data.collectCount + 1 : this.data.collectCount - 1
       })
-      wx.showToast({
-        title: '操作失败',
-        icon: 'none'
-      })
+      this.showToast('操作失败', 'error')
     }
   },
 
@@ -342,10 +330,7 @@ Page({
    * 需要登录
    */
   handleNeedLogin(e) {
-    wx.showToast({
-      title: '请先登录',
-      icon: 'none'
-    })
+    this.showToast('请先登录', 'warning')
     setTimeout(() => {
       wx.navigateTo({
         url: '/pages/auth/login/login'

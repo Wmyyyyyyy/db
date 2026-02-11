@@ -4,6 +4,10 @@
     "ignore": [],
     "include": []
   },
+  "scripts": {
+    "build:prod": "node scripts/remove-console.js",
+    "build:dev": "echo '开发环境构建'"
+  },
   "setting": {
     "bundle": false,
     "userConfirmedBundleSwitch": false,
@@ -48,5 +52,6 @@
   "editorSetting": {
     "tabIndent": "insertSpaces",
     "tabSize": 2
-  }
+  },
+  "simulatorPluginLibVersion": {}
 }

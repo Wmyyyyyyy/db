@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "聊天",
+  "navigationBarBackgroundColor": "#5a7d6e",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": false,
+  "disableScroll": true
+}

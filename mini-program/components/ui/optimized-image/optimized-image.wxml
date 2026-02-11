@@ -1,0 +1,26 @@
+<!-- components/ui/optimized-image/optimized-image.wxml -->
+<view class="optimized-image {{className}}" style="{{containerStyle}}">
+  <!-- 加载状态 -->
+  <view wx:if="{{loading && showLoading}}" class="loading-placeholder">
+    <view class="loading-spinner"></view>
+  </view>
+  
+  <!-- 图片 -->
+  <image
+    wx:if="{{imageUrl}}"
+    class="image"
+    src="{{imageUrl}}"
+    mode="{{mode}}"
+    lazy-load="{{lazyLoad}}"
+    show-menu-by-longpress="{{true}}"
+    style="{{imageStyle}}"
+    bindload="handleLoad"
+    binderror="handleError"
+  />
+  
+  <!-- 错误状态 -->
+  <view wx:if="{{error}}" class="error-placeholder">
+    <image class="error-icon" src="/assets/icons/blog.png" mode="aspectFit" />
+    <text class="error-text">加载失败</text>
+  </view>
+</view>

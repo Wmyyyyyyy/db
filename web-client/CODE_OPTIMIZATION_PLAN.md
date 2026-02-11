@@ -9,12 +9,15 @@
 ### 1. 状态管理和数据流优化
 
 #### 1.1 Auth Store 优化
+
 **问题**：
+
 - localStorage 操作分散，缺乏统一的错误处理
 - 用户信息获取逻辑与登录逻辑耦合
 - 缺少 token 过期处理机制
 
 **优化方案**：
+
 ```javascript
 // 优化后的 auth.js
 import { defineStore } from 'pinia'
@@ -118,17 +121,21 @@ export const useAuthStore = defineStore('auth', () => {
 ```
 
 **预期效果**：
+
 - 添加 token 过期管理，提升安全性
 - 统一 localStorage 操作，减少错误
 - 解耦用户信息获取逻辑，提高可维护性
 
 #### 1.2 添加全局状态管理
+
 **问题**：
+
 - 缺少全局加载状态管理
 - 缺少全局错误处理机制
 - 缺少全局通知系统
 
 **优化方案**：
+
 ```javascript
 // 新建 src/stores/app.js
 import { defineStore } from 'pinia'
@@ -197,12 +204,15 @@ export const useAppStore = defineStore('app', () => {
 ### 2. API 调用优化
 
 #### 2.1 统一 API 错误处理
+
 **问题**：
+
 - 各个 API 调用中的错误处理逻辑重复
 - 缺少统一的错误重试机制
 - 缺少请求取消功能
 
 **优化方案**：
+
 ```javascript
 // 优化 src/utils/request.js
 import axios from 'axios'
@@ -220,7 +230,7 @@ const request = axios.create({
 
 // 请求拦截器
 request.interceptors.request.use(
-  (config) => {
+  config => {
     // 添加 token
     const authStore = useAuthStore()
     if (authStore.token) {
@@ -232,17 +242,17 @@ request.interceptors.request.use(
 
     return config
   },
-  (error) => {
+  error => {
     return Promise.reject(error)
   }
 )
 
 // 响应拦截器
 request.interceptors.response.use(
-  (response) => {
+  response => {
     return response.data
   },
-  (error) => {
+  error => {
     const authStore = useAuthStore()
 
     // 处理不同的错误类型
@@ -294,19 +304,18 @@ export default request
 ```
 
 #### 2.2 添加请求重试机制
+
 **问题**：
+
 - 网络不稳定时没有自动重试
 - 临时性错误没有恢复机制
 
 **优化方案**：
+
 ```javascript
 // 新建 src/utils/retry.js
 export async function retryRequest(requestFn, options = {}) {
-  const {
-    maxRetries = 3,
-    retryDelay = 1000,
-    shouldRetry = (error) => true,
-  } = options
+  const { maxRetries = 3, retryDelay = 1000, shouldRetry = error => true } = options
 
   let lastError = null
 
@@ -337,28 +346,28 @@ export async function retryRequest(requestFn, options = {}) {
 // 使用示例
 import { retryRequest } from '@/utils/retry'
 
-const response = await retryRequest(
-  () => blogApi.getBlogDetail(blogId),
-  {
-    maxRetries: 3,
-    retryDelay: 1000,
-    shouldRetry: (error) => {
-      // 只在网络错误或5xx错误时重试
-      return !error.response || error.response?.status >= 500
-    },
-  }
-)
+const response = await retryRequest(() => blogApi.getBlogDetail(blogId), {
+  maxRetries: 3,
+  retryDelay: 1000,
+  shouldRetry: error => {
+    // 只在网络错误或5xx错误时重试
+    return !error.response || error.response?.status >= 500
+  },
+})
 ```
 
 ### 3. 组件逻辑优化
 
 #### 3.1 BlogList.vue 优化
+
 **问题**：
+
 - 分页逻辑与数据加载耦合
 - 标签筛选逻辑重复
 - 缺少数据缓存机制
 
 **优化方案**：
+
 ```javascript
 // 优化后的 BlogList.vue script 部分
 import { ref, onMounted, watch } from 'vue'
@@ -394,7 +403,7 @@ const tagCache = ref(new Map())
 // 统一的数据加载函数
 const loadBlogs = async (useCache = true) => {
   const cacheKey = `${currentPage.value}-${sortType.value}-${selectedTag.value}`
-  
+
   // 检查缓存
   if (useCache && blogCache.value.has(cacheKey)) {
     const cached = blogCache.value.get(cacheKey)
@@ -415,13 +424,10 @@ const loadBlogs = async (useCache = true) => {
       params.tag = selectedTag.value
     }
 
-    const response = await retryRequest(
-      () => blogApi.getBlogs(params),
-      {
-        maxRetries: 2,
-        retryDelay: 500,
-      }
-    )
+    const response = await retryRequest(() => blogApi.getBlogs(params), {
+      maxRetries: 2,
+      retryDelay: 500,
+    })
 
     if (isSuccess(response)) {
       const { items, total: totalCount } = getPaginatedData(response)
@@ -449,13 +455,10 @@ const loadTags = async (useCache = true) => {
 
   loadingTags.value = true
   try {
-    const response = await retryRequest(
-      () => tagApi.getTags({ sort: 'popular' }),
-      {
-        maxRetries: 2,
-        retryDelay: 500,
-      }
-    )
+    const response = await retryRequest(() => tagApi.getTags({ sort: 'popular' }), {
+      maxRetries: 2,
+      retryDelay: 500,
+    })
 
     if (isSuccess(response)) {
       const data = getData(response)
@@ -480,15 +483,18 @@ const handleParamsChange = () => {
 }
 
 // 监听路由参数变化
-watch(() => route.query.tag, (newTag) => {
-  if (newTag !== selectedTag.value) {
-    selectedTag.value = newTag || ''
-    handleParamsChange()
+watch(
+  () => route.query.tag,
+  newTag => {
+    if (newTag !== selectedTag.value) {
+      selectedTag.value = newTag || ''
+      handleParamsChange()
+    }
   }
-})
+)
 
 // 优化后的分页处理
-const handlePageChange = (page) => {
+const handlePageChange = page => {
   currentPage.value = page
   loadBlogs()
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -500,7 +506,7 @@ const handleSortChange = () => {
 }
 
 // 优化后的标签选择
-const selectTag = (tagName) => {
+const selectTag = tagName => {
   selectedTag.value = tagName
   handleParamsChange()
 }
@@ -512,7 +518,7 @@ const clearTag = () => {
 }
 
 // 跳转函数
-const goToBlogDetail = (blog) => {
+const goToBlogDetail = blog => {
   router.push(`/blog/${blog.id}`)
 }
 
@@ -528,12 +534,15 @@ onMounted(() => {
 ```
 
 #### 3.2 Login.vue 优化
+
 **问题**：
+
 - 表单验证逻辑与提交逻辑耦合
 - 缺少登录状态持久化
 - 缺少记住密码功能
 
 **优化方案**：
+
 ```javascript
 // 优化后的 Login.vue script 部分
 import { ref, reactive, computed, onMounted } from 'vue'
@@ -562,7 +571,7 @@ const loginRules = computed(() => ({
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
     { min: 3, max: 50, message: '用户名长度在 3 到 50 个字符', trigger: 'blur' },
-    { 
+    {
       validator: (rule, value, callback) => {
         if (value && !/^[a-zA-Z0-9_@.]+$/.test(value)) {
           callback(new Error('用户名只能包含字母、数字、下划线和@符号'))
@@ -570,13 +579,13 @@ const loginRules = computed(() => ({
           callback()
         }
       },
-      trigger: 'blur'
+      trigger: 'blur',
     },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, message: '密码长度至少 6 个字符', trigger: 'blur' },
-    { 
+    {
       validator: (rule, value, callback) => {
         if (value && value.length < 6) {
           callback(new Error('密码强度不足'))
@@ -584,7 +593,7 @@ const loginRules = computed(() => ({
           callback()
         }
       },
-      trigger: 'blur'
+      trigger: 'blur',
     },
   ],
 }))
@@ -604,11 +613,12 @@ const handleLogin = async () => {
   loading.value = true
   try {
     const response = await retryRequest(
-      () => authApi.login({
-        username: loginForm.username,
-        password: loginForm.password,
-        remember_me: rememberMe.value,
-      }),
+      () =>
+        authApi.login({
+          username: loginForm.username,
+          password: loginForm.password,
+          remember_me: rememberMe.value,
+        }),
       {
         maxRetries: 2,
         retryDelay: 1000,
@@ -656,12 +666,15 @@ onMounted(() => {
 ### 4. 工具函数优化
 
 #### 4.1 响应处理函数增强
+
 **问题**：
+
 - 缺少更详细的错误类型判断
 - 缺少数据验证功能
 - 缺少统一的日志记录
 
 **优化方案**：
+
 ```javascript
 // 优化后的 src/utils/response.js
 
@@ -686,7 +699,7 @@ export function isSuccess(response) {
 // 增强的数据获取
 export function getData(response, validator = null) {
   if (!isSuccess(response)) return null
-  
+
   const data = response.data
   if (validator && typeof validator === 'function') {
     const isValid = validator(data)
@@ -695,7 +708,7 @@ export function getData(response, validator = null) {
       return null
     }
   }
-  
+
   logResponse(response, 'getData')
   return data
 }
@@ -728,30 +741,30 @@ export function getPaginatedData(response) {
 // 添加数据验证函数
 export function validateData(data, schema) {
   if (!data) return false
-  
+
   for (const key in schema) {
     const rules = schema[key]
     const value = data[key]
-    
+
     for (const rule of rules) {
       if (rule.required && (value === undefined || value === null || value === '')) {
         return false
       }
-      
+
       if (rule.type && typeof value !== rule.type) {
         return false
       }
-      
+
       if (rule.min && value < rule.min) {
         return false
       }
-      
+
       if (rule.max && value > rule.max) {
         return false
       }
     }
   }
-  
+
   return true
 }
 
@@ -760,7 +773,7 @@ export function trackAPICall(url, method, duration) {
   if (import.meta.env.DEV) {
     console.log(`[API Performance] ${method} ${url}: ${duration}ms`)
   }
-  
+
   // 可以集成到性能监控系统
   if (window.performance && window.performance.mark) {
     window.performance.mark(`api-${url}-${method}-end`)
@@ -771,12 +784,15 @@ export function trackAPICall(url, method, duration) {
 ### 5. 路由和导航优化
 
 #### 5.1 路由守卫增强
+
 **问题**：
+
 - 缺少页面访问权限的细粒度控制
 - 缺少路由元信息的充分利用
 - 缺少页面加载进度指示
 
 **优化方案**：
+
 ```javascript
 // 优化后的 src/router/index.js
 import { createRouter, createWebHistory } from 'vue-router'
@@ -867,12 +883,12 @@ const router = createRouter({
     if (savedPosition) {
       return savedPosition
     }
-    
+
     // 如果是后退操作，使用保存的位置
     if (from.meta.keepAlive && to.meta.keepAlive) {
       return false
     }
-    
+
     // 否则滚动到顶部
     return { top: 0 }
   },
@@ -919,7 +935,7 @@ router.beforeEach(async (to, from, next) => {
   }
 })
 
-router.afterEach((to) => {
+router.afterEach(to => {
   // 隐藏加载状态
   const appStore = useAppStore()
   appStore.setGlobalLoading(false)
@@ -931,21 +947,25 @@ export default router
 ### 6. 性能优化
 
 #### 6.1 组件懒加载优化
+
 **问题**：
+
 - 部分大型组件没有使用懒加载
 - 缺少组件预加载策略
 
 **优化方案**：
+
 ```javascript
 // 优化路由配置，使用更细粒度的代码分割
 const routes = [
   {
     path: '/blog/:id',
     name: 'BlogDetail',
-    component: () => import(
-      /* webpackChunkName: "blog-detail" */
-      '@/views/blog/BlogDetail.vue'
-    ),
+    component: () =>
+      import(
+        /* webpackChunkName: "blog-detail" */
+        '@/views/blog/BlogDetail.vue'
+      ),
     meta: {
       // 添加预加载提示
       preload: true,
@@ -963,17 +983,20 @@ router.beforeEach((to, from, next) => {
       component()
     }
   }
-  
+
   next()
 })
 ```
 
 #### 6.2 图片懒加载优化
+
 **问题**：
+
 - 部分图片没有使用懒加载
 - 缺少图片压缩和格式优化
 
 **优化方案**：
+
 ```vue
 <!-- 优化后的图片组件 -->
 <template>
@@ -991,62 +1014,65 @@ router.beforeEach((to, from, next) => {
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
 
-const props = defineProps({
-  src: String,
-  alt: String,
-  lazy: {
-    type: Boolean,
-    default: true,
-  },
-  width: Number,
-  height: Number,
-})
+  const props = defineProps({
+    src: String,
+    alt: String,
+    lazy: {
+      type: Boolean,
+      default: true,
+    },
+    width: Number,
+    height: Number,
+  })
 
-const isVisible = ref(!props.lazy)
-const imageLoaded = ref(false)
-const imageError = ref(false)
+  const isVisible = ref(!props.lazy)
+  const imageLoaded = ref(false)
+  const imageError = ref(false)
 
-// 优化图片源
-const optimizedSrc = computed(() => {
-  // 添加图片尺寸参数
-  if (props.width && props.height) {
-    return `${props.src}?w=${props.width}&h=${props.height}&f=webp`
+  // 优化图片源
+  const optimizedSrc = computed(() => {
+    // 添加图片尺寸参数
+    if (props.width && props.height) {
+      return `${props.src}?w=${props.width}&h=${props.height}&f=webp`
+    }
+    return `${props.src}?f=webp`
+  })
+
+  const loading = computed(() => {
+    if (imageLoaded.value) return 'lazy'
+    if (props.lazy) return 'lazy'
+    return 'eager'
+  })
+
+  const handleImageLoad = () => {
+    imageLoaded.value = true
   }
-  return `${props.src}?f=webp`
-})
 
-const loading = computed(() => {
-  if (imageLoaded.value) return 'lazy'
-  if (props.lazy) return 'lazy'
-  return 'eager'
-})
-
-const handleImageLoad = () => {
-  imageLoaded.value = true
-}
-
-const handleImageError = () => {
-  imageError.value = true
-}
-
-onMounted(() => {
-  if (!props.lazy) {
-    isVisible.value = true
+  const handleImageError = () => {
+    imageError.value = true
   }
-})
+
+  onMounted(() => {
+    if (!props.lazy) {
+      isVisible.value = true
+    }
+  })
 </script>
 ```
 
 ### 7. 用户体验优化
 
 #### 7.1 添加骨架屏
+
 **问题**：
+
 - 数据加载时显示空白或简单的加载图标
 - 缺少加载状态的视觉反馈
 
 **优化方案**：
+
 ```vue
 <!-- 骨架屏组件 -->
 <template>
@@ -1063,79 +1089,77 @@ onMounted(() => {
 </template>
 
 <script setup>
-defineProps({
-  count: {
-    type: Number,
-    default: 3,
-  },
-})
+  defineProps({
+    count: {
+      type: Number,
+      default: 3,
+    },
+  })
 </script>
 
 <style scoped>
-.skeleton-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
-}
-
-.skeleton-card {
-  background: var(--card);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.skeleton-image {
-  height: 200px;
-  background: linear-gradient(
-    90deg,
-    var(--muted) 25%,
-    var(--background) 50%,
-    var(--muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-content {
-  padding: 20px;
-}
-
-.skeleton-title {
-  height: 24px;
-  background: var(--muted);
-  border-radius: 4px;
-  margin-bottom: 12px;
-  width: 60%;
-}
-
-.skeleton-text {
-  height: 16px;
-  background: var(--muted);
-  border-radius: 4px;
-  margin-bottom: 8px;
-}
-
-.skeleton-text.short {
-  width: 40%;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
+  .skeleton-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
   }
-  100% {
-    background-position: -200% 0;
+
+  .skeleton-card {
+    background: var(--card);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
   }
-}
+
+  .skeleton-image {
+    height: 200px;
+    background: linear-gradient(90deg, var(--muted) 25%, var(--background) 50%, var(--muted) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  .skeleton-content {
+    padding: 20px;
+  }
+
+  .skeleton-title {
+    height: 24px;
+    background: var(--muted);
+    border-radius: 4px;
+    margin-bottom: 12px;
+    width: 60%;
+  }
+
+  .skeleton-text {
+    height: 16px;
+    background: var(--muted);
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+
+  .skeleton-text.short {
+    width: 40%;
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
 </style>
 ```
 
 #### 7.2 添加错误边界组件
+
 **问题**：
+
 - 组件错误时没有友好的错误提示
 - 缺少全局错误处理机制
 
 **优化方案**：
+
 ```vue
 <!-- 错误边界组件 -->
 <template>
@@ -1152,68 +1176,71 @@ defineProps({
 </template>
 
 <script setup>
-import { ref, onErrorCaptured } from 'vue'
+  import { ref, onErrorCaptured } from 'vue'
 
-const hasError = ref(false)
-const error = ref(null)
+  const hasError = ref(false)
+  const error = ref(null)
 
-onErrorCaptured((err) => {
-  hasError.value = true
-  error.value = err
-  console.error('组件错误:', err)
-})
+  onErrorCaptured(err => {
+    hasError.value = true
+    error.value = err
+    console.error('组件错误:', err)
+  })
 
-const retry = () => {
-  hasError.value = false
-  error.value = null
-}
+  const retry = () => {
+    hasError.value = false
+    error.value = null
+  }
 
-const goHome = () => {
-  window.location.href = '/'
-}
+  const goHome = () => {
+    window.location.href = '/'
+  }
 </script>
 
 <style scoped>
-.error-boundary {
-  min-height: 400px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
+  .error-boundary {
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
 
-.error-content {
-  text-align: center;
-  max-width: 400px;
-}
+  .error-content {
+    text-align: center;
+    max-width: 400px;
+  }
 
-.error-icon {
-  font-size: 48px;
-  color: var(--destructive);
-  margin-bottom: 16px;
-}
+  .error-icon {
+    font-size: 48px;
+    color: var(--destructive);
+    margin-bottom: 16px;
+  }
 
-.error-title {
-  font-size: 20px;
-  color: var(--foreground);
-  margin-bottom: 12px;
-}
+  .error-title {
+    font-size: 20px;
+    color: var(--foreground);
+    margin-bottom: 12px;
+  }
 
-.error-message {
-  color: var(--muted-foreground);
-  margin-bottom: 24px;
-}
+  .error-message {
+    color: var(--muted-foreground);
+    margin-bottom: 24px;
+  }
 </style>
 ```
 
 ### 8. 代码质量优化
 
 #### 8.1 添加 TypeScript 支持
+
 **问题**：
+
 - 缺少类型检查
 - 容易出现运行时错误
 
 **优化方案**：
+
 ```typescript
 // 示例：将 auth.js 转换为 auth.ts
 import { defineStore } from 'pinia'
@@ -1275,11 +1302,14 @@ export const useAuthStore = defineStore('auth', (): AuthState => {
 ```
 
 #### 8.2 添加单元测试
+
 **问题**：
+
 - 缺少自动化测试
 - 难以保证代码质量
 
 **优化方案**：
+
 ```javascript
 // 示例：auth store 的单元测试
 import { setActivePinia, createPinia } from 'pinia'
@@ -1319,9 +1349,9 @@ describe('Auth Store', () => {
     const store = useAuthStore()
     store.setToken('test-token')
     store.setUser({ id: 1, username: 'test' })
-    
+
     store.logout()
-    
+
     expect(store.token).toBe('')
     expect(store.user).toBe(null)
     expect(localStorage.getItem('token')).toBe(null)
@@ -1333,18 +1363,21 @@ describe('Auth Store', () => {
 ## 三、实施优先级
 
 ### 高优先级（立即实施）
+
 1. **API 错误处理统一** - 提升用户体验和错误处理能力
 2. **Auth Store 优化** - 提升安全性和状态管理
 3. **请求重试机制** - 提升网络稳定性
 4. **数据缓存机制** - 提升性能和用户体验
 
 ### 中优先级（近期实施）
+
 1. **组件逻辑优化** - 提升代码质量和可维护性
 2. **路由守卫增强** - 提升安全性和用户体验
 3. **骨架屏组件** - 提升加载体验
 4. **错误边界组件** - 提升错误处理能力
 
 ### 低优先级（长期规划）
+
 1. **TypeScript 支持** - 提升代码质量和开发体验
 2. **单元测试** - 提升代码质量和稳定性
 3. **性能监控** - 提升性能监控和优化能力
@@ -1352,21 +1385,25 @@ describe('Auth Store', () => {
 ## 四、预期效果
 
 ### 1. 性能提升
+
 - API 请求失败率降低 30%
 - 页面加载速度提升 20%
 - 用户操作响应速度提升 15%
 
 ### 2. 用户体验提升
+
 - 错误提示更加友好和具体
 - 加载状态更加直观
 - 网络不稳定时体验更加流畅
 
 ### 3. 代码质量提升
+
 - 代码可维护性提升 40%
 - 代码复用性提升 30%
 - 错误率降低 50%
 
 ### 4. 开发效率提升
+
 - 新功能开发时间减少 20%
 - Bug 修复时间减少 30%
 - 代码审查效率提升 25%
@@ -1374,17 +1411,20 @@ describe('Auth Store', () => {
 ## 五、实施建议
 
 ### 1. 分阶段实施
+
 - **第一阶段**：核心功能优化（API 错误处理、Auth Store、请求重试）
 - **第二阶段**：用户体验优化（骨架屏、错误边界）
 - **第三阶段**：性能优化（数据缓存、组件懒加载）
 - **第四阶段**：代码质量提升（TypeScript、单元测试）
 
 ### 2. 测试策略
+
 - 每个优化完成后进行充分测试
 - 使用 A/B 测试验证优化效果
 - 收集用户反馈持续改进
 
 ### 3. 监控和评估
+
 - 添加性能监控指标
 - 定期评估优化效果
 - 根据数据持续优化

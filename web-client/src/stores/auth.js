@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { userApi } from '@/api/user'
 import { authApi } from '@/api/auth'
+import { userSyncManager } from '@/utils/user-sync'
 
 // LocalStorage 键名常量
 const TOKEN_KEY = 'token'
@@ -12,7 +13,7 @@ export const useAuthStore = defineStore('auth', () => {
   // 从 localStorage 恢复数据
   const token = ref(localStorage.getItem(TOKEN_KEY) || '')
   const tokenExpiry = ref(localStorage.getItem(TOKEN_EXPIRY_KEY) || null)
-  
+
   // 安全地解析用户数据
   let userData = null
   try {
@@ -29,7 +30,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (!token.value || !user.value) {
       return false
     }
-    
+
     // 检查 token 是否过期
     if (tokenExpiry.value) {
       const now = Date.now()
@@ -39,7 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
         return false
       }
     }
-    
+
     return true
   })
 
@@ -50,15 +51,15 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function setToken(newToken, expiresIn = 24 * 60 * 60 * 1000) {
     token.value = newToken
-    
+
     if (newToken) {
       localStorage.setItem(TOKEN_KEY, newToken)
-      
+
       // 设置过期时间
       const expiry = Date.now() + expiresIn
       tokenExpiry.value = expiry.toString()
       localStorage.setItem(TOKEN_EXPIRY_KEY, expiry.toString())
-      
+
       console.log('Token 已设置，过期时间:', new Date(expiry).toLocaleString())
     } else {
       localStorage.removeItem(TOKEN_KEY)
@@ -73,7 +74,7 @@ export const useAuthStore = defineStore('auth', () => {
    */
   function setUser(userData) {
     user.value = userData
-    
+
     if (userData) {
       try {
         localStorage.setItem(USER_KEY, JSON.stringify(userData))
@@ -94,17 +95,17 @@ export const useAuthStore = defineStore('auth', () => {
     if (!token.value) {
       return false
     }
-    
+
     if (tokenExpiry.value) {
       const now = Date.now()
       const expiry = parseInt(tokenExpiry.value)
-      
+
       if (now >= expiry) {
         console.warn('Token 已过期，自动登出')
         logout()
         return false
       }
-      
+
       // 如果 token 即将过期（剩余时间少于 1 小时），尝试自动刷新
       const remainingTime = expiry - now
       if (remainingTime < 60 * 60 * 1000) {
@@ -115,7 +116,7 @@ export const useAuthStore = defineStore('auth', () => {
         })
       }
     }
-    
+
     return true
   }
 
@@ -131,18 +132,18 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       console.log('正在刷新token...')
       const response = await authApi.refreshToken()
-      
+
       if (response.code === 200 && response.data) {
         const newToken = response.data.token
-        const expiresIn = response.data.expires_in 
-          ? response.data.expires_in * 1000 
+        const expiresIn = response.data.expires_in
+          ? response.data.expires_in * 1000
           : 24 * 60 * 60 * 1000
-        
+
         setToken(newToken, expiresIn)
         console.log('Token刷新成功')
         return true
       }
-      
+
       return false
     } catch (error) {
       console.error('刷新token失败:', error)
@@ -181,7 +182,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (!checkTokenExpiry()) {
       return
     }
-    
+
     // 如果有 token 但没有 user，尝试获取用户信息
     if (token.value && !user.value) {
       await fetchCurrentUser()
@@ -195,11 +196,14 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = ''
     user.value = null
     tokenExpiry.value = null
-    
+
     localStorage.removeItem(TOKEN_KEY)
     localStorage.removeItem(USER_KEY)
     localStorage.removeItem(TOKEN_EXPIRY_KEY)
-    
+
+    // 停止用户同步
+    userSyncManager.stopAutoSync()
+
     console.log('用户已登出')
   }
 

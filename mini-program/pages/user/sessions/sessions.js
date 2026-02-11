@@ -192,11 +192,11 @@ Page({
    */
   getDeviceIcon(deviceType) {
     const icons = {
-      'web': '💻',
-      'admin': '⚙️',
-      'miniprogram': '📱'
+      'web': 'Web',
+      'admin': '管',
+      'miniprogram': '小'
     }
-    return icons[deviceType] || '📱'
+    return icons[deviceType] || '小'
   },
 
   /**

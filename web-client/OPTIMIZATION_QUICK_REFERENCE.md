@@ -13,9 +13,9 @@ const authStore = useAuthStore()
 const response = await authApi.login({ username, password })
 
 // 设置 token（支持自定义过期时间）
-const expiresIn = response.data.expires_in 
-  ? response.data.expires_in * 1000  // 后端返回秒，转换为毫秒
-  : 24 * 60 * 60 * 1000              // 默认 24 小时
+const expiresIn = response.data.expires_in
+  ? response.data.expires_in * 1000 // 后端返回秒，转换为毫秒
+  : 24 * 60 * 60 * 1000 // 默认 24 小时
 
 authStore.setToken(response.data.token, expiresIn)
 authStore.setUser(response.data.user)
@@ -54,42 +54,33 @@ import { retryRequest } from '@/utils/request'
 import { blogApi } from '@/api/blog'
 
 // 获取数据（带重试）
-const response = await retryRequest(
-  () => blogApi.getBlogDetail(blogId),
-  {
-    maxRetries: 2,      // 最多重试 2 次
-    retryDelay: 1000,   // 每次重试延迟 1 秒
-  }
-)
+const response = await retryRequest(() => blogApi.getBlogDetail(blogId), {
+  maxRetries: 2, // 最多重试 2 次
+  retryDelay: 1000, // 每次重试延迟 1 秒
+})
 ```
 
 ### 自定义重试策略
 
 ```javascript
 // 只在网络错误时重试
-const response = await retryRequest(
-  () => userApi.getUserProfile(userId),
-  {
-    maxRetries: 3,
-    retryDelay: 500,
-    shouldRetry: (error) => {
-      return !error.response // 没有响应说明是网络错误
-    }
-  }
-)
+const response = await retryRequest(() => userApi.getUserProfile(userId), {
+  maxRetries: 3,
+  retryDelay: 500,
+  shouldRetry: error => {
+    return !error.response // 没有响应说明是网络错误
+  },
+})
 
 // 只在服务器错误时重试
-const response = await retryRequest(
-  () => blogApi.getBlogs(params),
-  {
-    maxRetries: 2,
-    retryDelay: 2000,
-    shouldRetry: (error) => {
-      const status = error.response?.status
-      return status >= 500 && status < 600
-    }
-  }
-)
+const response = await retryRequest(() => blogApi.getBlogs(params), {
+  maxRetries: 2,
+  retryDelay: 2000,
+  shouldRetry: error => {
+    const status = error.response?.status
+    return status >= 500 && status < 600
+  },
+})
 ```
 
 ### 在 API 模块中使用
@@ -101,12 +92,12 @@ import request, { retryRequest } from '@/utils/request'
 export const blogApi = {
   // 只读操作 - 使用重试
   async getBlogs(params) {
-    return retryRequest(
-      () => request.get('/blogs/', { params }),
-      { maxRetries: 2, retryDelay: 500 }
-    )
+    return retryRequest(() => request.get('/blogs/', { params }), {
+      maxRetries: 2,
+      retryDelay: 500,
+    })
   },
-  
+
   // 创建操作 - 不使用重试
   async createBlog(data) {
     return request.post('/blogs/', data)
@@ -149,18 +140,18 @@ try {
 
 ### 错误类型对照表
 
-| HTTP 状态码 | 错误类型 | 默认提示 |
-|-----------|---------|---------|
-| 400 | 请求参数错误 | 请求参数错误 |
-| 401 | 未认证 | 登录已过期，请重新登录 |
-| 403 | 无权限 | 没有权限执行此操作 |
-| 404 | 资源不存在 | 请求的资源不存在 |
-| 409 | 资源冲突 | 资源冲突 |
-| 422 | 业务逻辑错误 | 操作失败 |
-| 429 | 请求过于频繁 | 请求过于频繁，请稍后再试 |
-| 5xx | 服务器错误 | 服务器错误，请稍后重试 |
-| - | 网络错误 | 网络错误，请检查网络连接 |
-| - | 请求超时 | 请求超时，请检查网络连接 |
+| HTTP 状态码 | 错误类型     | 默认提示                 |
+| ----------- | ------------ | ------------------------ |
+| 400         | 请求参数错误 | 请求参数错误             |
+| 401         | 未认证       | 登录已过期，请重新登录   |
+| 403         | 无权限       | 没有权限执行此操作       |
+| 404         | 资源不存在   | 请求的资源不存在         |
+| 409         | 资源冲突     | 资源冲突                 |
+| 422         | 业务逻辑错误 | 操作失败                 |
+| 429         | 请求过于频繁 | 请求过于频繁，请稍后再试 |
+| 5xx         | 服务器错误   | 服务器错误，请稍后重试   |
+| -           | 网络错误     | 网络错误，请检查网络连接 |
+| -           | 请求超时     | 请求超时，请检查网络连接 |
 
 ---
 
@@ -170,34 +161,34 @@ try {
 
 ```vue
 <script setup>
-import { ref, onMounted } from 'vue'
-import { retryRequest } from '@/utils/request'
-import { blogApi } from '@/api/blog'
-import { useAuthStore } from '@/stores/auth'
+  import { ref, onMounted } from 'vue'
+  import { retryRequest } from '@/utils/request'
+  import { blogApi } from '@/api/blog'
+  import { useAuthStore } from '@/stores/auth'
 
-const authStore = useAuthStore()
-const blogs = ref([])
-const loading = ref(false)
+  const authStore = useAuthStore()
+  const blogs = ref([])
+  const loading = ref(false)
 
-// 加载博客列表（带重试）
-async function loadBlogs() {
-  loading.value = true
-  try {
-    const response = await retryRequest(
-      () => blogApi.getBlogs({ page: 1, page_size: 20 }),
-      { maxRetries: 2, retryDelay: 500 }
-    )
-    blogs.value = response.data.items
-  } catch (error) {
-    console.error('加载博客列表失败:', error)
-  } finally {
-    loading.value = false
+  // 加载博客列表（带重试）
+  async function loadBlogs() {
+    loading.value = true
+    try {
+      const response = await retryRequest(() => blogApi.getBlogs({ page: 1, page_size: 20 }), {
+        maxRetries: 2,
+        retryDelay: 500,
+      })
+      blogs.value = response.data.items
+    } catch (error) {
+      console.error('加载博客列表失败:', error)
+    } finally {
+      loading.value = false
+    }
   }
-}
 
-onMounted(() => {
-  loadBlogs()
-})
+  onMounted(() => {
+    loadBlogs()
+  })
 </script>
 ```
 
@@ -205,55 +196,55 @@ onMounted(() => {
 
 ```vue
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { retryRequest } from '@/utils/request'
-import { blogApi } from '@/api/blog'
-import { useAuthStore } from '@/stores/auth'
-import { ElMessage } from 'element-plus'
+  import { ref, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { retryRequest } from '@/utils/request'
+  import { blogApi } from '@/api/blog'
+  import { useAuthStore } from '@/stores/auth'
+  import { ElMessage } from 'element-plus'
 
-const route = useRoute()
-const router = useRouter()
-const authStore = useAuthStore()
+  const route = useRoute()
+  const router = useRouter()
+  const authStore = useAuthStore()
 
-const blog = ref(null)
-const loading = ref(false)
+  const blog = ref(null)
+  const loading = ref(false)
 
-// 加载博客详情（带重试）
-async function loadBlog() {
-  loading.value = true
-  try {
-    const response = await retryRequest(
-      () => blogApi.getBlogDetail(route.params.id),
-      { maxRetries: 2, retryDelay: 1000 }
-    )
-    blog.value = response.data
-  } catch (error) {
-    console.error('加载博客详情失败:', error)
-  } finally {
-    loading.value = false
+  // 加载博客详情（带重试）
+  async function loadBlog() {
+    loading.value = true
+    try {
+      const response = await retryRequest(() => blogApi.getBlogDetail(route.params.id), {
+        maxRetries: 2,
+        retryDelay: 1000,
+      })
+      blog.value = response.data
+    } catch (error) {
+      console.error('加载博客详情失败:', error)
+    } finally {
+      loading.value = false
+    }
   }
-}
 
-// 删除博客（不使用重试）
-async function deleteBlog() {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    return
-  }
-  
-  try {
-    await blogApi.deleteBlog(blog.value.id)
-    ElMessage.success('删除成功')
-    router.push('/blogs')
-  } catch (error) {
-    console.error('删除博客失败:', error)
-  }
-}
+  // 删除博客（不使用重试）
+  async function deleteBlog() {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      return
+    }
 
-onMounted(() => {
-  loadBlog()
-})
+    try {
+      await blogApi.deleteBlog(blog.value.id)
+      ElMessage.success('删除成功')
+      router.push('/blogs')
+    } catch (error) {
+      console.error('删除博客失败:', error)
+    }
+  }
+
+  onMounted(() => {
+    loadBlog()
+  })
 </script>
 ```
 
@@ -261,40 +252,40 @@ onMounted(() => {
 
 ```vue
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { blogApi } from '@/api/blog'
-import { useAuthStore } from '@/stores/auth'
-import { ElMessage } from 'element-plus'
+  import { ref } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { blogApi } from '@/api/blog'
+  import { useAuthStore } from '@/stores/auth'
+  import { ElMessage } from 'element-plus'
 
-const router = useRouter()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const authStore = useAuthStore()
 
-const formData = ref({
-  title: '',
-  content: '',
-})
-const loading = ref(false)
+  const formData = ref({
+    title: '',
+    content: '',
+  })
+  const loading = ref(false)
 
-// 提交表单（不使用重试）
-async function handleSubmit() {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    return
+  // 提交表单（不使用重试）
+  async function handleSubmit() {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      return
+    }
+
+    loading.value = true
+    try {
+      const response = await blogApi.createBlog(formData.value)
+      ElMessage.success('创建成功')
+      router.push(`/blog/${response.data.id}`)
+    } catch (error) {
+      console.error('创建博客失败:', error)
+      // 错误已在拦截器中处理
+    } finally {
+      loading.value = false
+    }
   }
-  
-  loading.value = true
-  try {
-    const response = await blogApi.createBlog(formData.value)
-    ElMessage.success('创建成功')
-    router.push(`/blog/${response.data.id}`)
-  } catch (error) {
-    console.error('创建博客失败:', error)
-    // 错误已在拦截器中处理
-  } finally {
-    loading.value = false
-  }
-}
 </script>
 ```
 
@@ -305,12 +296,14 @@ async function handleSubmit() {
 ### ✅ 推荐做法
 
 1. **只读操作使用重试**
+
    ```javascript
    // GET 请求使用重试
    await retryRequest(() => blogApi.getBlogs())
    ```
 
 2. **检查登录状态**
+
    ```javascript
    if (!authStore.isAuthenticated) {
      ElMessage.warning('请先登录')
@@ -319,6 +312,7 @@ async function handleSubmit() {
    ```
 
 3. **使用 try-catch 处理异步操作**
+
    ```javascript
    try {
      await someAsyncOperation()
@@ -334,26 +328,25 @@ async function handleSubmit() {
    // 在 api/blog.js 中
    export const blogApi = {
      async getBlogs(params) {
-       return retryRequest(
-         () => request.get('/blogs/', { params }),
-         { maxRetries: 2 }
-       )
-     }
+       return retryRequest(() => request.get('/blogs/', { params }), { maxRetries: 2 })
+     },
    }
    ```
 
 ### ❌ 避免做法
 
 1. **不要对非幂等操作使用重试**
+
    ```javascript
    // ❌ 错误：创建操作不应该重试
    await retryRequest(() => blogApi.createBlog(data))
-   
+
    // ✅ 正确：直接调用
    await blogApi.createBlog(data)
    ```
 
 2. **不要忽略错误**
+
    ```javascript
    // ❌ 错误：忽略错误
    try {
@@ -361,7 +354,7 @@ async function handleSubmit() {
    } catch (error) {
      // 什么都不做
    }
-   
+
    // ✅ 正确：至少记录日志
    try {
      await someOperation()
@@ -371,22 +364,24 @@ async function handleSubmit() {
    ```
 
 3. **不要手动处理 token 过期**
+
    ```javascript
    // ❌ 错误：手动检查和处理
    if (response.status === 401) {
      authStore.logout()
      router.push('/login')
    }
-   
+
    // ✅ 正确：由拦截器自动处理
    // 无需手动处理 401 错误
    ```
 
 4. **不要过度重试**
+
    ```javascript
    // ❌ 错误：重试次数过多
    await retryRequest(() => api.getData(), { maxRetries: 10 })
-   
+
    // ✅ 正确：合理的重试次数
    await retryRequest(() => api.getData(), { maxRetries: 2 })
    ```
@@ -401,12 +396,12 @@ async function handleSubmit() {
 async function handleLogin() {
   try {
     const response = await authApi.login({ username, password })
-    
+
     // 设置 token 和用户信息
     const expiresIn = response.data.expires_in * 1000 || 24 * 60 * 60 * 1000
     authStore.setToken(response.data.token, expiresIn)
     authStore.setUser(response.data.user)
-    
+
     ElMessage.success('登录成功')
     router.push('/')
   } catch (error) {
@@ -422,10 +417,10 @@ async function handleLogin() {
 async function loadList() {
   loading.value = true
   try {
-    const response = await retryRequest(
-      () => blogApi.getBlogs({ page: currentPage.value }),
-      { maxRetries: 2, retryDelay: 500 }
-    )
+    const response = await retryRequest(() => blogApi.getBlogs({ page: currentPage.value }), {
+      maxRetries: 2,
+      retryDelay: 500,
+    })
     items.value = response.data.items
     total.value = response.data.total
   } catch (error) {
@@ -445,7 +440,7 @@ async function handleSubmit() {
     ElMessage.warning('请先登录')
     return
   }
-  
+
   loading.value = true
   try {
     // 不使用重试
@@ -470,7 +465,7 @@ async function handleDelete(id) {
     cancelButtonText: '取消',
     type: 'warning',
   })
-  
+
   try {
     // 不使用重试
     await blogApi.deleteBlog(id)
@@ -516,15 +511,12 @@ import { retryRequest } from '@/utils/request'
 const mockApi = {
   async getData() {
     throw new Error('Network Error')
-  }
+  },
 }
 
 // 测试重试
 try {
-  await retryRequest(
-    () => mockApi.getData(),
-    { maxRetries: 2, retryDelay: 500 }
-  )
+  await retryRequest(() => mockApi.getData(), { maxRetries: 2, retryDelay: 500 })
 } catch (error) {
   console.log('重试 2 次后仍然失败')
 }
@@ -537,11 +529,13 @@ try {
 ### 问题 1: Token 过期但没有自动登出
 
 **检查**:
+
 1. 确认 `tokenExpiry` 是否正确设置
 2. 检查 `checkTokenExpiry()` 是否被调用
 3. 查看路由守卫是否正常工作
 
 **解决**:
+
 ```javascript
 // 手动检查
 const authStore = useAuthStore()
@@ -553,11 +547,13 @@ console.log('是否过期:', !authStore.checkTokenExpiry())
 ### 问题 2: 请求重试没有生效
 
 **检查**:
+
 1. 确认使用了 `retryRequest` 函数
 2. 检查重试策略是否正确
 3. 查看控制台是否有重试日志
 
 **解决**:
+
 ```javascript
 // 添加日志查看重试过程
 await retryRequest(
@@ -571,7 +567,7 @@ await retryRequest(
     shouldRetry: (error, attempt) => {
       console.log('重试判断:', error, attempt)
       return true
-    }
+    },
   }
 )
 ```
@@ -579,11 +575,13 @@ await retryRequest(
 ### 问题 3: 错误提示没有显示
 
 **检查**:
+
 1. 确认 Element Plus 是否正确安装
 2. 检查拦截器是否正常工作
 3. 查看控制台是否有错误日志
 
 **解决**:
+
 ```javascript
 // 手动测试错误处理
 import { ElMessage } from 'element-plus'

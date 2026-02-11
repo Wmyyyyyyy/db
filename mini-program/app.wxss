@@ -5,6 +5,11 @@
  * 融入传统文化元素
  */
 
+/* ==================== 引入样式规范 ==================== */
+@import "styles/variables.wxss";  /* 全局变量 */
+@import "styles/common.wxss";     /* 通用样式 */
+@import "styles/weui-custom.wxss"; /* WeUI禅意风格定制版 */
+
 /* ==================== 字体导入 ==================== */
 /**
  * 思源字体系列
@@ -392,7 +397,7 @@ page {
   align-items: center;
   justify-content: center;
   padding: 64rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   font-size: 28rpx;
 }
 
@@ -409,21 +414,22 @@ page {
   align-items: center;
   justify-content: center;
   padding: 128rpx 32rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
   font-size: 28rpx;
 }
 
 .empty-icon {
-  font-size: 128rpx;
+  width: 128rpx;
+  height: 128rpx;
   margin-bottom: 32rpx;
   opacity: 0.3;
-  color: #5a7d6e;
+  color: var(--color-primary);
 }
 
 .empty-text {
   font-family: "Noto Serif SC", "STSong", "SimSun", serif;
   font-size: 32rpx;
-  color: #6a6a5a;
+  color: var(--color-text-tertiary);
   margin-bottom: 16rpx;
   text-align: center;
   letter-spacing: 0.05em;
@@ -431,7 +437,7 @@ page {
 
 .empty-hint {
   font-size: 28rpx;
-  color: #9a9a8a;
+  color: var(--color-text-disabled);
   text-align: center;
   line-height: 1.6;
   margin-bottom: 32rpx;
@@ -446,33 +452,12 @@ page {
   padding: 160rpx 32rpx;
 }
 
-.empty-no-content .empty-text::before {
-  content: "📖 ";
-  font-size: 48rpx;
-  display: block;
-  margin-bottom: 16rpx;
-}
-
 .empty-no-search {
   padding: 160rpx 32rpx;
 }
 
-.empty-no-search .empty-text::before {
-  content: "🔍 ";
-  font-size: 48rpx;
-  display: block;
-  margin-bottom: 16rpx;
-}
-
 .empty-no-data {
   padding: 160rpx 32rpx;
-}
-
-.empty-no-data .empty-text::before {
-  content: "📝 ";
-  font-size: 48rpx;
-  display: block;
-  margin-bottom: 16rpx;
 }
 
 /* ==================== 工具类 ==================== */

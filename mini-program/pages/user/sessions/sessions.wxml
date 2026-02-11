@@ -30,19 +30,19 @@
         <view class="session-details">
           <!-- IP 地址 -->
           <view class="detail-item">
-            <text class="detail-icon">📍</text>
+            <text class="detail-icon">IP</text>
             <text class="detail-text">{{item.ip_address}}</text>
           </view>
           
           <!-- 最后活跃时间 -->
           <view class="detail-item">
-            <text class="detail-icon">🕐</text>
+            <text class="detail-icon">时</text>
             <text class="detail-text">最后活跃: {{formatTime(item.last_active)}}</text>
           </view>
           
           <!-- 登录时间 -->
           <view class="detail-item">
-            <text class="detail-icon">📅</text>
+            <text class="detail-icon">登</text>
             <text class="detail-text">登录时间: {{formatTime(item.created_at)}}</text>
           </view>
         </view>
@@ -65,7 +65,7 @@
 
   <!-- 空状态 -->
   <view wx:if="{{!loading && isEmpty}}" class="empty-state">
-    <text class="empty-icon">📱</text>
+    <text class="empty-icon">空</text>
     <text class="empty-text">暂无登录会话</text>
     <text class="empty-hint">登录后会显示您的设备信息</text>
   </view>
@@ -86,7 +86,7 @@
   <!-- 安全提示 -->
   <view class="security-tips">
     <view class="tips-title">
-      <text class="tips-icon">🔒</text>
+      <text class="tips-icon">安</text>
       <text class="tips-title-text">安全提示</text>
     </view>
     <view class="tips-content">

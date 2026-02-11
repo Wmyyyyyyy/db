@@ -70,7 +70,7 @@
                 >
                   删除
                 </el-button>
-                
+
                 <!-- 举报按钮 -->
                 <ReportButton
                   content-type="comment"
@@ -141,7 +141,7 @@ const hasMoreComments = computed(() => {
   return comments.value.length < totalComments.value
 })
 
-const isCommentAuthor = (comment) => {
+const isCommentAuthor = comment => {
   return authStore.user && comment && authStore.user.id === comment.user?.id
 }
 
@@ -151,7 +151,7 @@ const loadComments = async () => {
   try {
     const response = await getDynamicComments(props.dynamicId, {
       page: commentPage.value,
-      page_size: commentPageSize.value
+      page_size: commentPageSize.value,
     })
     if (isSuccess(response)) {
       const data = getData(response)
@@ -172,7 +172,7 @@ const loadMoreComments = async () => {
   try {
     const response = await getDynamicComments(props.dynamicId, {
       page: commentPage.value,
-      page_size: commentPageSize.value
+      page_size: commentPageSize.value,
     })
     if (isSuccess(response)) {
       const data = getData(response)
@@ -191,11 +191,11 @@ const handleComment = async () => {
     ElMessage.warning('请输入评论内容')
     return
   }
-  
+
   commenting.value = true
   try {
     const response = await commentDynamic(props.dynamicId, {
-      content: commentContent.value
+      content: commentContent.value,
     })
     if (isSuccess(response)) {
       ElMessage.success('评论成功')
@@ -214,14 +214,14 @@ const handleComment = async () => {
 }
 
 // 删除评论
-const handleDeleteComment = async (commentId) => {
+const handleDeleteComment = async commentId => {
   try {
     await ElMessageBox.confirm('确定要删除这条评论吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning',
     })
-    
+
     const response = await deleteComment(commentId)
     if (isSuccess(response)) {
       ElMessage.success('删除成功')
@@ -238,17 +238,17 @@ const handleDeleteComment = async (commentId) => {
 }
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   const now = new Date()
   const diff = now - date
-  
+
   if (diff < 60000) return '刚刚'
   if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
   if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
-  
+
   return date.toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: 'long',
@@ -265,5 +265,5 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 组件样式已通过 Tailwind 类名实现 */
+  /* 组件样式已通过 Tailwind 类名实现 */
 </style>

@@ -200,7 +200,7 @@ describe('AutoFormatEngine', () => {
 `
       const formatted = formatter.format(original)
       const stats = formatter.getFormatStats(original, formatted)
-      
+
       expect(stats.headingCount).toBe(2)
       expect(stats.imageCount).toBe(2)
       expect(stats.codeBlockCount).toBe(1)

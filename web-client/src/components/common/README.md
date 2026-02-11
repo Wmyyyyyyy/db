@@ -22,15 +22,15 @@
 
 ### Props
 
-| 属性 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| user | Object | null | 用户对象 |
-| avatarUrl | String | '' | 直接传入的头像URL |
-| size | String | 'md' | 尺寸：xs/sm/md/lg/xl/2xl |
-| clickable | Boolean | false | 是否可点击 |
-| bordered | Boolean | false | 是否显示边框 |
-| borderColor | String | 'slate-100' | 边框颜色 |
-| customClass | String | '' | 自定义类名 |
+| 属性        | 类型    | 默认值      | 说明                     |
+| ----------- | ------- | ----------- | ------------------------ |
+| user        | Object  | null        | 用户对象                 |
+| avatarUrl   | String  | ''          | 直接传入的头像URL        |
+| size        | String  | 'md'        | 尺寸：xs/sm/md/lg/xl/2xl |
+| clickable   | Boolean | false       | 是否可点击               |
+| bordered    | Boolean | false       | 是否显示边框             |
+| borderColor | String  | 'slate-100' | 边框颜色                 |
+| customClass | String  | ''          | 自定义类名               |
 
 ### 尺寸对照
 
@@ -66,27 +66,22 @@
 <UserName :user="user" clickable @click="goToProfile" />
 
 <!-- 自定义样式 -->
-<UserName 
-  :user="user" 
-  size="lg" 
-  weight="bold" 
-  custom-class="text-blue-600" 
-/>
+<UserName :user="user" size="lg" weight="bold" custom-class="text-blue-600" />
 ```
 
 ### Props
 
-| 属性 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| user | Object | null | 用户对象 |
-| username | String | '' | 直接传入的用户名 |
-| nickname | String | '' | 直接传入的昵称 |
-| displayType | String | 'username' | 显示类型：username/nickname/both |
-| maxLength | Number | 0 | 最大长度，0表示不截断 |
-| clickable | Boolean | false | 是否可点击 |
-| size | String | 'base' | 字体大小：xs/sm/base/lg/xl |
-| weight | String | 'medium' | 字体粗细：light/normal/medium/semibold/bold |
-| customClass | String | '' | 自定义类名 |
+| 属性        | 类型    | 默认值     | 说明                                        |
+| ----------- | ------- | ---------- | ------------------------------------------- |
+| user        | Object  | null       | 用户对象                                    |
+| username    | String  | ''         | 直接传入的用户名                            |
+| nickname    | String  | ''         | 直接传入的昵称                              |
+| displayType | String  | 'username' | 显示类型：username/nickname/both            |
+| maxLength   | Number  | 0          | 最大长度，0表示不截断                       |
+| clickable   | Boolean | false      | 是否可点击                                  |
+| size        | String  | 'base'     | 字体大小：xs/sm/base/lg/xl                  |
+| weight      | String  | 'medium'   | 字体粗细：light/normal/medium/semibold/bold |
+| customClass | String  | ''         | 自定义类名                                  |
 
 ---
 
@@ -104,11 +99,7 @@
 <UserInfo :user="user" layout="vertical" />
 
 <!-- 大尺寸头像 + 粗体用户名 -->
-<UserInfo 
-  :user="user" 
-  avatar-size="lg" 
-  name-weight="bold" 
-/>
+<UserInfo :user="user" avatar-size="lg" name-weight="bold" />
 
 <!-- 可点击 -->
 <UserInfo :user="user" clickable @click="goToProfile" />
@@ -130,22 +121,22 @@
 
 ### Props
 
-| 属性 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| user | Object | 必填 | 用户对象 |
-| layout | String | 'horizontal' | 布局：horizontal/vertical |
-| avatarSize | String | 'md' | 头像尺寸 |
-| avatarBordered | Boolean | false | 头像是否显示边框 |
-| showName | Boolean | true | 是否显示名称 |
-| nameDisplayType | String | 'username' | 名称显示类型 |
-| nameMaxLength | Number | 0 | 名称最大长度 |
-| nameSize | String | 'base' | 名称字体大小 |
-| nameWeight | String | 'medium' | 名称字体粗细 |
-| nameClass | String | 'text-slate-800' | 名称自定义类名 |
-| showExtra | Boolean | true | 是否显示额外信息 |
-| clickable | Boolean | false | 是否可点击 |
-| gap | String | '3' | 间距大小 |
-| customClass | String | '' | 自定义容器类名 |
+| 属性            | 类型    | 默认值           | 说明                      |
+| --------------- | ------- | ---------------- | ------------------------- |
+| user            | Object  | 必填             | 用户对象                  |
+| layout          | String  | 'horizontal'     | 布局：horizontal/vertical |
+| avatarSize      | String  | 'md'             | 头像尺寸                  |
+| avatarBordered  | Boolean | false            | 头像是否显示边框          |
+| showName        | Boolean | true             | 是否显示名称              |
+| nameDisplayType | String  | 'username'       | 名称显示类型              |
+| nameMaxLength   | Number  | 0                | 名称最大长度              |
+| nameSize        | String  | 'base'           | 名称字体大小              |
+| nameWeight      | String  | 'medium'         | 名称字体粗细              |
+| nameClass       | String  | 'text-slate-800' | 名称自定义类名            |
+| showExtra       | Boolean | true             | 是否显示额外信息          |
+| clickable       | Boolean | false            | 是否可点击                |
+| gap             | String  | '3'              | 间距大小                  |
+| customClass     | String  | ''               | 自定义容器类名            |
 
 ### Slots
 
@@ -163,10 +154,10 @@
   <div class="blog-card">
     <h3>{{ blog.title }}</h3>
     <p>{{ blog.summary }}</p>
-    
+
     <!-- 使用 UserInfo 组件 -->
-    <UserInfo 
-      :user="blog.author" 
+    <UserInfo
+      :user="blog.author"
       avatar-size="sm"
       name-size="sm"
       clickable
@@ -183,12 +174,7 @@
   <div class="comment-item">
     <UserAvatar :user="comment.author" size="md" />
     <div class="comment-content">
-      <UserName 
-        :user="comment.author" 
-        weight="semibold"
-        clickable
-        @click="goToProfile"
-      />
+      <UserName :user="comment.author" weight="semibold" clickable @click="goToProfile" />
       <p>{{ comment.content }}</p>
     </div>
   </div>
@@ -211,9 +197,7 @@
       @click="goToProfile(author.id)"
     >
       <template #extra>
-        <p class="text-sm text-slate-500">
-          {{ author.blog_count }} 篇文章
-        </p>
+        <p class="text-sm text-slate-500">{{ author.blog_count }} 篇文章</p>
       </template>
       <template #actions>
         <button class="btn-sm">关注</button>
@@ -273,9 +257,10 @@ extractSummary(html, 50) // '这是一段HTML内容'
 ### 替换现有代码
 
 **之前：**
+
 ```vue
-<img 
-  :src="user.avatar_url || '/default-avatar.png'" 
+<img
+  :src="user.avatar_url || '/default-avatar.png'"
   class="w-10 h-10 rounded-full"
   :alt="user.username"
 />
@@ -283,11 +268,13 @@ extractSummary(html, 50) // '这是一段HTML内容'
 ```
 
 **之后：**
+
 ```vue
 <UserInfo :user="user" />
 ```
 
 或者分开使用：
+
 ```vue
 <UserAvatar :user="user" size="md" />
 <UserName :user="user" weight="medium" />

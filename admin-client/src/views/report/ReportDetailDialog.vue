@@ -113,7 +113,6 @@
 import { ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { reportApi } from '@/api/report'
-import { isSuccess, getData } from '@/utils/response'
 
 const props = defineProps({
   visible: {
@@ -155,9 +154,7 @@ const loadReportDetail = async () => {
   loading.value = true
   try {
     const response = await reportApi.getReportDetail(props.reportId)
-    if (isSuccess(response)) {
-      report.value = getData(response)
-    }
+    report.value = response
   } catch (error) {
     console.error('加载举报详情失败:', error)
     ElMessage.error('加载举报详情失败')
@@ -194,13 +191,9 @@ const handleSubmit = async () => {
       handle_note: handleForm.value.handle_note,
     })
 
-    if (isSuccess(response)) {
-      ElMessage.success('处理成功')
-      emit('handled')
-      handleClose()
-    } else {
-      ElMessage.error(response.message || '处理失败')
-    }
+    ElMessage.success('处理成功')
+    emit('handled')
+    handleClose()
   } catch (error) {
     console.error('处理举报失败:', error)
     ElMessage.error('处理失败')

@@ -29,8 +29,6 @@ from apps.common.pagination import StandardPagination
 from apps.common.ratelimit import api_ratelimit, get_rate_limit
 from apps.blogs.models import BlogPost
 from apps.blogs.serializers import BlogPostListSerializer
-from apps.qa.models import Question
-from apps.qa.serializers import QuestionListSerializer
 from apps.dynamics.models import Dynamic
 from apps.dynamics.serializers import DynamicSerializer
 
@@ -181,15 +179,28 @@ class LoginView(APIView):
         from django.conf import settings
         expires_in = settings.JWT_EXPIRATION_HOURS * 3600
         
-        return Response({
+        response = Response({
             'code': 200,
             'message': '登录成功',
             'data': {
                 'user': user_data,
                 'token': token,
-                'expires_in': expires_in  # 添加过期时间（秒）
+                'expires_in': expires_in
             }
         }, status=status.HTTP_200_OK)
+
+        # 为管理员设置 HttpOnly Cookie (安全加固 P4)
+        if user.role == 'admin':
+            response.set_cookie(
+                key='admin_token',
+                value=token,
+                httponly=True,
+                max_age=expires_in,
+                samesite='Lax',
+                secure=not settings.DEBUG # 生产环境开启 Secure
+            )
+        
+        return response
 
 
 class LogoutView(APIView):
@@ -302,14 +313,27 @@ class CurrentUserView(APIView):
 
 class AvatarUploadView(APIView):
     """
-    头像上传接口
+    头像上传接口（符合图片处理规范）
     POST /api/v1/users/me/avatar
+    
+    功能：
+    - 自动压缩为WebP格式（质量80%）
+    - 生成多尺寸版本（thumbnail: 150x150, medium: 300x300）
+    - 使用CompressedImage模型存储
+    - 返回完整的图片元数据和多尺寸URL
+    - 向后兼容（保留avatar_url字段）
     """
     permission_classes = [IsAuthenticated]
     
     @method_decorator(api_ratelimit(key='user', rate=get_rate_limit('file_upload'), method='POST'))
     def post(self, request):
         """处理头像上传"""
+        import logging
+        from apps.common.image_utils import ImageUploadHandler, ImageProcessor
+        from apps.common.models import CompressedImage
+        
+        logger = logging.getLogger(__name__)
+        
         # 检查是否有文件
         if 'file' not in request.FILES:
             return Response({
@@ -317,55 +341,129 @@ class AvatarUploadView(APIView):
                 'message': '请选择要上传的文件'
             }, status=status.HTTP_400_BAD_REQUEST)
         
-        file = request.FILES['file']
+        image_file = request.FILES['file']
         
-        # 验证图片
         try:
-            validate_image(file)
-        except DjangoValidationError as e:
+            # 1. 验证图片（使用标准验证）
+            ImageProcessor.validate_image(image_file, max_size_mb=5)
+            
+            # 2. 获取原始图片信息
+            image_info = ImageProcessor.get_image_info(image_file)
+            if not image_info:
+                return Response({
+                    'code': 400,
+                    'message': '无效的图片文件'
+                }, status=status.HTTP_400_BAD_REQUEST)
+            
+            # 3. 使用标准图片处理工具类处理上传
+            # 自动压缩为WebP、生成多尺寸（thumbnail: 150x150, medium: 300x300）
+            results = ImageUploadHandler.process_upload(
+                image_file,
+                upload_type='avatar',
+                generate_sizes=True  # 必须生成多尺寸
+            )
+            
+            # 4. 创建CompressedImage记录
+            compressed_image = CompressedImage.objects.create(
+                name=image_file.name,
+                image_type='avatar',
+                uploader=request.user,
+                original_image=image_file,
+                original_size=image_file.size,
+                original_width=image_info['width'],
+                original_height=image_info['height'],
+                original_format=image_info['format'],
+                status='processing'
+            )
+            
+            # 5. 保存压缩后的图片
+            compressed_file = results['compressed']
+            compressed_image.compressed_image.save(
+                compressed_file.name,
+                compressed_file,
+                save=False
+            )
+            compressed_image.compressed_size = compressed_file.size
+            
+            # 6. 保存多尺寸图片并记录URL
+            size_variants = {}
+            for size_name, size_file in results['sizes'].items():
+                # 保存文件到media目录
+                file_field = compressed_image.compressed_image
+                file_path = file_field.storage.save(
+                    f'avatars/{size_name}_{size_file.name}',
+                    size_file
+                )
+                # 生成完整URL
+                size_url = file_field.storage.url(file_path)
+                size_variants[size_name] = size_url
+            
+            compressed_image.size_variants = size_variants
+            compressed_image.status = 'completed'
+            compressed_image.save()
+            
+            # 7. 更新用户头像URL（使用压缩后的WebP图片）
+            user = request.user
+            # 保存压缩图片的URL（向后兼容）
+            user.avatar_url = compressed_image.compressed_image.url
+            user.save()
+            
+            # 8. 构建完整响应（符合图片处理规范）
+            response_data = {
+                # 向后兼容字段
+                'avatar_url': request.build_absolute_uri(compressed_image.compressed_image.url),
+                
+                # 新增字段：完整的图片元数据
+                'image_id': str(compressed_image.id),
+                'original_url': request.build_absolute_uri(compressed_image.original_image.url),
+                'compressed_url': request.build_absolute_uri(compressed_image.compressed_image.url),
+                
+                # 多尺寸版本（响应式图片）
+                'size_variants': {
+                    'thumbnail': request.build_absolute_uri(size_variants.get('thumbnail', '')),
+                    'medium': request.build_absolute_uri(size_variants.get('medium', ''))
+                },
+                
+                # 图片元数据
+                'metadata': {
+                    'original_size': compressed_image.original_size,
+                    'compressed_size': compressed_image.compressed_size,
+                    'compression_percentage': compressed_image.compression_percentage,
+                    'original_width': compressed_image.original_width,
+                    'original_height': compressed_image.original_height,
+                    'format': 'WEBP',
+                    'quality': 80
+                }
+            }
+            
+            logger.info(
+                f"用户 {user.username} 上传头像成功: "
+                f"原始大小 {compressed_image.original_size_mb}MB, "
+                f"压缩后 {compressed_image.compressed_size_mb}MB, "
+                f"压缩率 {compressed_image.compression_percentage}%"
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '头像上传成功',
+                'data': response_data
+            }, status=status.HTTP_200_OK)
+            
+        except ValueError as e:
+            # 验证错误或处理错误
+            logger.warning(f"头像上传验证失败: {str(e)}")
             return Response({
                 'code': 400,
                 'message': str(e)
             }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # 处理图片
-        try:
-            processed_file = process_image(file, max_width=400, max_height=400)
+            
         except Exception as e:
+            # 未预期的错误
+            logger.error(f"头像上传失败: {str(e)}", exc_info=True)
             return Response({
                 'code': 500,
-                'message': '图片处理失败'
+                'message': '头像上传失败，请稍后重试'
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        # 生成唯一文件名
-        unique_filename = generate_unique_filename(file.name)
-        
-        # 确保目录存在
-        avatar_dir = os.path.join(settings.MEDIA_ROOT, 'avatars')
-        os.makedirs(avatar_dir, exist_ok=True)
-        
-        # 保存文件
-        file_path = os.path.join(avatar_dir, unique_filename)
-        with open(file_path, 'wb+') as destination:
-            for chunk in processed_file.chunks():
-                destination.write(chunk)
-        
-        # 更新用户头像URL（只保存相对路径，不包含 /media/ 前缀）
-        user = request.user
-        avatar_url = f'avatars/{unique_filename}'
-        user.avatar_url = avatar_url
-        user.save()
-        
-        # 返回完整URL
-        full_avatar_url = f'{settings.MEDIA_URL}{avatar_url}'
-        
-        return Response({
-            'code': 200,
-            'message': '上传成功',
-            'data': {
-                'avatar_url': full_avatar_url
-            }
-        }, status=status.HTTP_200_OK)
 
 
 class UserListView(APIView):
@@ -506,42 +604,6 @@ class UserBlogListView(APIView):
         
         # 序列化
         serializer = BlogPostListSerializer(paginated_blogs, many=True)
-        
-        # 返回分页响应
-        return paginator.get_paginated_response(serializer.data)
-
-
-class UserQuestionListView(APIView):
-    """
-    获取用户问题列表接口
-    GET /api/v1/users/{user_id}/questions
-    """
-    permission_classes = [AllowAny]
-    pagination_class = StandardPagination
-    
-    def get(self, request, user_id):
-        """获取用户的问题列表"""
-        # 查找用户
-        try:
-            user = User.objects.get(id=user_id, status='active')
-        except User.DoesNotExist:
-            return Response({
-                'code': 404,
-                'message': '用户不存在'
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        # 查询用户的问题
-        questions = Question.objects.filter(
-            author_id=user_id,
-            status='active'
-        ).select_related('author').order_by('-created_at')
-        
-        # 分页
-        paginator = self.pagination_class()
-        paginated_questions = paginator.paginate_queryset(questions, request)
-        
-        # 序列化
-        serializer = QuestionListSerializer(paginated_questions, many=True)
         
         # 返回分页响应
         return paginator.get_paginated_response(serializer.data)

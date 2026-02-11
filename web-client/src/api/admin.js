@@ -111,27 +111,6 @@ export const adminApi = {
   },
 
   /**
-   * 获取问题列表
-   */
-  getQuestions(params) {
-    return request({
-      url: '/admin/questions',
-      method: 'get',
-      params,
-    })
-  },
-
-  /**
-   * 删除问题
-   */
-  deleteQuestion(questionId) {
-    return request({
-      url: `/admin/questions/${questionId}`,
-      method: 'delete',
-    })
-  },
-
-  /**
    * 获取评论列表
    */
   getComments(params) {

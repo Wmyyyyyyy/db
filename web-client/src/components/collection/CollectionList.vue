@@ -37,44 +37,14 @@
                   <el-icon class="mr-1"><ChatDotRound /></el-icon>
                   {{ item.content?.comment_count || 0 }}
                 </span>
-                <span class="ml-auto">
-                  收藏于 {{ formatDate(item.created_at) }}
-                </span>
-              </div>
-            </template>
-
-            <!-- 问答收藏 -->
-            <template v-else-if="contentType === 'question'">
-              <h3 class="text-xl font-semibold font-serif text-slate-800 mb-2 hover:text-blue-500">
-                {{ item.content?.title || '未知标题' }}
-              </h3>
-              <div class="flex items-center gap-4 text-sm text-slate-500">
-                <span v-if="item.content?.author">
-                  <el-icon class="mr-1"><User /></el-icon>
-                  {{ item.content.author.username }}
-                </span>
-                <span>
-                  <el-icon class="mr-1"><ChatDotRound /></el-icon>
-                  {{ item.content?.answer_count || 0 }} 回答
-                </span>
-                <span v-if="item.content?.has_accepted_answer" class="text-emerald-600">
-                  <el-icon class="mr-1"><Check /></el-icon>
-                  已解决
-                </span>
-                <span class="ml-auto">
-                  收藏于 {{ formatDate(item.created_at) }}
-                </span>
+                <span class="ml-auto"> 收藏于 {{ formatDate(item.created_at) }} </span>
               </div>
             </template>
           </div>
 
           <!-- 取消收藏按钮 -->
           <div class="flex-shrink-0">
-            <el-button
-              size="small"
-              type="danger"
-              @click="handleUncollect(item)"
-            >
+            <el-button size="small" type="danger" @click="handleUncollect(item)">
               <el-icon><Delete /></el-icon>
             </el-button>
           </div>
@@ -127,7 +97,7 @@ const props = defineProps({
   contentType: {
     type: String,
     required: true,
-    validator: (value) => ['blog', 'question'].includes(value),
+    validator: value => ['blog'].includes(value),
   },
 })
 
@@ -136,11 +106,11 @@ const emit = defineEmits(['page-change', 'uncollect', 'click'])
 
 // 计算属性
 const emptyText = computed(() => {
-  return props.contentType === 'blog' ? '暂无收藏的博客' : '暂无收藏的问答'
+  return '暂无收藏的博客'
 })
 
 // 格式化日期
-const formatDate = (dateString) => {
+const formatDate = dateString => {
   if (!dateString) return ''
   const date = new Date(dateString)
   return date.toLocaleDateString('zh-CN', {
@@ -151,27 +121,27 @@ const formatDate = (dateString) => {
 }
 
 // 处理点击
-const handleClick = (item) => {
+const handleClick = item => {
   emit('click', item)
 }
 
 // 处理分页
-const handlePageChange = (page) => {
+const handlePageChange = page => {
   emit('page-change', page)
 }
 
 // 处理取消收藏
-const handleUncollect = (item) => {
+const handleUncollect = item => {
   emit('uncollect', item)
 }
 </script>
 
 <style scoped>
-.collection-item {
-  transition: all 0.2s ease;
-}
+  .collection-item {
+    transition: all 0.2s ease;
+  }
 
-.collection-item:hover {
-  transform: translateY(-2px);
-}
+  .collection-item:hover {
+    transform: translateY(-2px);
+  }
 </style>

@@ -1,6 +1,7 @@
 {
   "component": true,
   "usingComponents": {
-    "comment-item": "../comment-item/comment-item"
+    "comment-item": "../comment-item/comment-item",
+    "user-avatar": "/components/ui/user-avatar/user-avatar"
   }
 }

@@ -8,12 +8,13 @@ const devConfig = {
   // 开发环境使用HTTP
   // 需要在微信开发者工具中勾选"不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书"
   // 使用本机IP地址，不能使用localhost（小程序无法访问localhost）
-  apiBaseUrl: 'http://192.168.110.239:8000/api/v1',
-  imageBaseUrl: 'http://192.168.110.239:8000',
-  wsBaseUrl: 'ws://192.168.110.239:8000',
+  apiBaseUrl: 'http://127.0.0.1:8000/api/v1',
+  imageBaseUrl: 'http://127.0.0.1:8000',
+  wsBaseUrl: 'ws://127.0.0.1:8000',
   defaultAvatar: '/assets/images/default-avatar.png',
   defaultCover: '/assets/images/default-cover.png',
-  env: 'development'
+  env: 'development',
+  enableSensitiveLogging: true
 }
 
 // 生产环境配置
@@ -23,7 +24,8 @@ const prodConfig = {
   wsBaseUrl: 'wss://api.benevolence.com.cn',
   defaultAvatar: '/assets/images/default-avatar.png',
   defaultCover: '/assets/images/default-cover.png',
-  env: 'production'
+  env: 'production',
+  enableSensitiveLogging: false
 }
 
 /**

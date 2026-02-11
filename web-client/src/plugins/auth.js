@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 
 export async function initAuth() {
   const authStore = useAuthStore()
-  
+
   // 如果有 token 但没有 user，尝试获取用户信息
   if (authStore.token && !authStore.user) {
     try {
@@ -24,5 +24,5 @@ export default {
   install(app) {
     // 在应用挂载前初始化认证状态
     initAuth()
-  }
+  },
 }

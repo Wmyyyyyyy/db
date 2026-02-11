@@ -13,7 +13,6 @@ from .serializers import (
     ColumnSubscriptionSerializer
 )
 from apps.blogs.models import BlogPost
-from apps.qa.models import Question
 from apps.common.pagination import StandardPagination
 
 
@@ -88,10 +87,6 @@ class CollectionListCreateView(APIView):
                 BlogPost.objects.filter(id=content_id).update(
                     collection_count=models.F('collection_count') + 1
                 )
-            elif content_type == 'question':
-                Question.objects.filter(id=content_id).update(
-                    collection_count=models.F('collection_count') + 1
-                )
         
         return Response({
             'code': 201,
@@ -118,10 +113,6 @@ class CollectionDetailView(APIView):
             # 更新内容的收藏计数
             if content_type == 'blog':
                 BlogPost.objects.filter(id=content_id).update(
-                    collection_count=models.F('collection_count') - 1
-                )
-            elif content_type == 'question':
-                Question.objects.filter(id=content_id).update(
                     collection_count=models.F('collection_count') - 1
                 )
         
@@ -267,49 +258,6 @@ class LikeCreateView(APIView):
                     }
                 )
                 
-            elif content_type == 'question':
-                Question.objects.filter(id=content_id).update(
-                    like_count=models.F('like_count') + 1
-                )
-                question = Question.objects.get(id=content_id)
-                content_object = question
-                content_author = question.author
-                content_title = question.title
-                
-                # 实时推送点赞数更新
-                from apps.realtime.services import RealtimeService
-                RealtimeService.update_like_count(
-                    content_type='question',
-                    content_id=content_id,
-                    like_count=question.like_count,
-                    user_data={
-                        'id': request.user.id,
-                        'username': request.user.username
-                    }
-                )
-                
-            elif content_type == 'answer':
-                from apps.qa.models import Answer
-                Answer.objects.filter(id=content_id).update(
-                    like_count=models.F('like_count') + 1
-                )
-                answer = Answer.objects.get(id=content_id)
-                content_object = answer
-                content_author = answer.author
-                content_title = f'对问题《{answer.question.title}》的回答'
-                
-                # 实时推送点赞数更新
-                from apps.realtime.services import RealtimeService
-                RealtimeService.update_like_count(
-                    content_type='answer',
-                    content_id=content_id,
-                    like_count=answer.like_count,
-                    user_data={
-                        'id': request.user.id,
-                        'username': request.user.username
-                    }
-                )
-                
             elif content_type == 'comment':
                 from apps.comments.models import Comment
                 Comment.objects.filter(id=content_id).update(
@@ -422,43 +370,6 @@ class LikeDeleteView(APIView):
                         'id': request.user.id,
                         'username': request.user.username,
                         'avatar': request.user.avatar_url if hasattr(request.user, 'avatar_url') else None
-                    }
-                )
-                
-            elif content_type == 'question':
-                Question.objects.filter(id=content_id).update(
-                    like_count=models.F('like_count') - 1
-                )
-                question = Question.objects.get(id=content_id)
-                
-                # 实时推送点赞数更新
-                from apps.realtime.services import RealtimeService
-                RealtimeService.update_like_count(
-                    content_type='question',
-                    content_id=content_id,
-                    like_count=question.like_count,
-                    user_data={
-                        'id': request.user.id,
-                        'username': request.user.username
-                    }
-                )
-                
-            elif content_type == 'answer':
-                from apps.qa.models import Answer
-                Answer.objects.filter(id=content_id).update(
-                    like_count=models.F('like_count') - 1
-                )
-                answer = Answer.objects.get(id=content_id)
-                
-                # 实时推送点赞数更新
-                from apps.realtime.services import RealtimeService
-                RealtimeService.update_like_count(
-                    content_type='answer',
-                    content_id=content_id,
-                    like_count=answer.like_count,
-                    user_data={
-                        'id': request.user.id,
-                        'username': request.user.username
                     }
                 )
                 

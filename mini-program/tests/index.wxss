@@ -1,0 +1,64 @@
+.test-container {
+  padding: 40rpx;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+}
+
+.test-header {
+  text-align: center;
+  margin-bottom: 60rpx;
+}
+
+.test-title {
+  font-size: 48rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 20rpx;
+}
+
+.test-subtitle {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.test-list {
+  display: flex;
+  flex-direction: column;
+  gap: 30rpx;
+}
+
+.test-button {
+  display: flex;
+  align-items: center;
+  padding: 30rpx 40rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+}
+
+.test-button:active {
+  transform: scale(0.98);
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.12);
+}
+
+.button-icon {
+  font-size: 48rpx;
+  margin-right: 30rpx;
+}
+
+.button-text {
+  font-size: 32rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+.test-footer {
+  margin-top: 80rpx;
+  text-align: center;
+}
+
+.footer-text {
+  font-size: 24rpx;
+  color: #999;
+}

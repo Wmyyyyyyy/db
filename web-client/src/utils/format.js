@@ -9,50 +9,50 @@
  */
 export function formatDistanceToNow(date) {
   if (!date) return ''
-  
+
   const now = new Date()
   const targetDate = typeof date === 'string' ? new Date(date) : date
   const diffInSeconds = Math.floor((now - targetDate) / 1000)
-  
+
   if (diffInSeconds < 0) {
     return '刚刚'
   }
-  
+
   // 小于 1 分钟
   if (diffInSeconds < 60) {
     return '刚刚'
   }
-  
+
   // 小于 1 小时
   const diffInMinutes = Math.floor(diffInSeconds / 60)
   if (diffInMinutes < 60) {
     return `${diffInMinutes}分钟前`
   }
-  
+
   // 小于 1 天
   const diffInHours = Math.floor(diffInMinutes / 60)
   if (diffInHours < 24) {
     return `${diffInHours}小时前`
   }
-  
+
   // 小于 7 天
   const diffInDays = Math.floor(diffInHours / 24)
   if (diffInDays < 7) {
     return `${diffInDays}天前`
   }
-  
+
   // 小于 30 天
   if (diffInDays < 30) {
     const weeks = Math.floor(diffInDays / 7)
     return `${weeks}周前`
   }
-  
+
   // 小于 365 天
   if (diffInDays < 365) {
     const months = Math.floor(diffInDays / 30)
     return `${months}个月前`
   }
-  
+
   // 超过 1 年
   const years = Math.floor(diffInDays / 365)
   return `${years}年前`
@@ -66,16 +66,16 @@ export function formatDistanceToNow(date) {
  */
 export function formatDateTime(date, format = 'YYYY-MM-DD HH:mm:ss') {
   if (!date) return ''
-  
+
   const d = typeof date === 'string' ? new Date(date) : date
-  
+
   const year = d.getFullYear()
   const month = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
   const hours = String(d.getHours()).padStart(2, '0')
   const minutes = String(d.getMinutes()).padStart(2, '0')
   const seconds = String(d.getSeconds()).padStart(2, '0')
-  
+
   return format
     .replace('YYYY', year)
     .replace('MM', month)
@@ -110,11 +110,11 @@ export function formatTime(date) {
  */
 export function formatFileSize(bytes) {
   if (!bytes || bytes === 0) return '0 B'
-  
+
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   const k = 1024
   const i = Math.floor(Math.log(bytes) / Math.log(k))
-  
+
   return `${(bytes / Math.pow(k, i)).toFixed(2)} ${units[i]}`
 }
 
@@ -137,7 +137,7 @@ export function formatNumber(num) {
  */
 export function formatPercent(value, decimals = 2, isDecimal = true) {
   if (value === null || value === undefined) return '0%'
-  
+
   const percent = isDecimal ? value * 100 : value
   return `${percent.toFixed(decimals)}%`
 }
@@ -152,7 +152,7 @@ export function formatPercent(value, decimals = 2, isDecimal = true) {
 export function truncateText(text, maxLength, suffix = '...') {
   if (!text) return ''
   if (text.length <= maxLength) return text
-  
+
   return text.substring(0, maxLength) + suffix
 }
 

@@ -12,7 +12,6 @@ from .models import Comment
 from .serializers import CommentCreateSerializer, CommentSerializer, CommentListSerializer
 from apps.users.authentication import JWTAuthentication
 from apps.blogs.models import BlogPost
-from apps.qa.models import Question, Answer
 from apps.common.query_optimization import optimize_comment
 from apps.interactions.models import Like
 
@@ -86,33 +85,6 @@ class CommentCreateListView(APIView):
                             'created_at': comment.created_at.isoformat()
                         }
                     )
-                    
-                elif content_type == 'answer':
-                    Answer.objects.filter(id=content_id).update(
-                        comment_count=Answer.objects.get(id=content_id).comment_count + 1
-                    )
-                    answer = Answer.objects.get(id=content_id)
-                    content_author = answer.author
-                    content_title = f'对问题《{answer.question.title}》的回答'
-                    
-                    # 实时推送评论数更新
-                    from apps.realtime.services import RealtimeService
-                    RealtimeService.update_comment_count(
-                        content_type='answer',
-                        content_id=content_id,
-                        comment_count=answer.comment_count,
-                        latest_comment={
-                            'id': comment.id,
-                            'author': request.user.username,
-                            'content': content[:100],
-                            'created_at': comment.created_at.isoformat()
-                        }
-                    )
-                    
-                elif content_type == 'question':
-                    question = Question.objects.get(id=content_id)
-                    content_author = question.author
-                    content_title = question.title
                 
                 # 创建通知
                 from apps.notifications.utils import create_comment_notification, create_reply_notification
@@ -167,7 +139,7 @@ class CommentCreateListView(APIView):
         获取评论列表
         
         查询参数：
-        - content_type: 内容类型（blog/question/answer）
+        - content_type: 内容类型（blog）
         - content_id: 内容ID
         - page: 页码（默认1）
         - page_size: 每页数量（默认20）
@@ -183,11 +155,11 @@ class CommentCreateListView(APIView):
                 'message': 'content_type和content_id参数不能为空'
             }, status=status.HTTP_400_BAD_REQUEST)
         
-        # 验证content_type
-        if content_type not in ['blog', 'question', 'answer']:
+        # 验证content_type（只支持blog）
+        if content_type != 'blog':
             return Response({
                 'code': 400,
-                'message': 'content_type必须是blog、question或answer之一'
+                'message': 'content_type必须是blog'
             }, status=status.HTTP_400_BAD_REQUEST)
         
         # 验证content_id
@@ -297,11 +269,6 @@ class CommentDeleteView(APIView):
                     if blog.comment_count > 0:
                         blog.comment_count -= 1
                         blog.save()
-                elif content_type == 'answer':
-                    answer = Answer.objects.get(id=content_id)
-                    if answer.comment_count > 0:
-                        answer.comment_count -= 1
-                        answer.save()
                 
                 return Response({
                     'code': 200,

@@ -1,6 +1,9 @@
 {
   "navigationBarTitleText": "博客详情",
   "usingComponents": {
-    "comment-system": "/components/comment-system/comment-system"
+    "comment-system": "/components/comment-system/comment-system",
+    "ui-loading": "/components/ui/loading/loading",
+    "ui-toast": "/components/ui/toast/toast",
+    "user-avatar": "/components/ui/user-avatar/user-avatar"
   }
 }
