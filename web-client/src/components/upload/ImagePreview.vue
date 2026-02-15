@@ -181,7 +181,7 @@ import {
   Delete,
   Loading,
   CircleClose,
-  Rank
+  Rank,
 } from '@element-plus/icons-vue'
 import { ElImageViewer } from 'element-plus'
 
@@ -189,27 +189,27 @@ const props = defineProps({
   // v-model 绑定的图片列表
   modelValue: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   // 最大上传数量
   max: {
     type: Number,
-    default: 9
+    default: 9,
   },
   // 最大文件大小（MB）
   maxSizeMB: {
     type: Number,
-    default: 20
+    default: 20,
   },
   // 是否显示文件大小
   showSize: {
     type: Boolean,
-    default: true
+    default: true,
   },
   // 是否可排序
   sortable: {
     type: Boolean,
-    default: false
+    default: false,
   },
   // 网格列数（响应式）
   columns: {
@@ -218,9 +218,9 @@ const props = defineProps({
       xs: 2,  // 移动端 2 列
       sm: 3,  // 平板 3 列
       md: 4,  // 桌面 4 列
-      lg: 4   // 大屏 4 列
-    })
-  }
+      lg: 4,   // 大屏 4 列
+    }),
+  },
 })
 
 const emit = defineEmits(['update:modelValue', 'add', 'remove', 'preview', 'retry'])
@@ -265,14 +265,14 @@ const handleRemove = (item, index) => {
 const handlePreview = (index) => {
   // 过滤掉失败和上传中的图片
   const validImages = props.modelValue.filter(
-    item => item.url && item.status !== 'fail' && item.status !== 'uploading'
+    item => item.url && item.status !== 'fail' && item.status !== 'uploading',
   )
   
   if (validImages.length === 0) return
   
   // 找到当前图片在有效图片列表中的索引
   const validIndex = validImages.findIndex(
-    img => img.uid === props.modelValue[index].uid
+    img => img.uid === props.modelValue[index].uid,
   )
   
   if (validIndex !== -1) {

@@ -769,6 +769,7 @@ def admin_update_user(request, user_id):
     
     请求体：
     - email: 邮箱（可选）
+    - real_name: 真实姓名（可选）
     - nickname: 昵称（可选）
     - bio: 个人简介（可选）
     
@@ -803,6 +804,13 @@ def admin_update_user(request, user_id):
                     }, status=status.HTTP_400_BAD_REQUEST)
                 user.email = new_email
                 updated_fields.append('邮箱')
+        
+        # 更新真实姓名
+        if 'real_name' in data:
+            new_real_name = data['real_name'].strip()
+            if new_real_name != (user.real_name or ''):
+                user.real_name = new_real_name
+                updated_fields.append('真实姓名')
         
         # 更新昵称
         if 'nickname' in data:
@@ -840,6 +848,7 @@ def admin_update_user(request, user_id):
                     'user_id': user.id,
                     'username': user.username,
                     'email': user.email,
+                    'real_name': user.real_name,
                     'nickname': user.nickname,
                     'bio': user.bio,
                     'updated_fields': updated_fields
@@ -853,6 +862,7 @@ def admin_update_user(request, user_id):
                     'user_id': user.id,
                     'username': user.username,
                     'email': user.email,
+                    'real_name': user.real_name,
                     'nickname': user.nickname,
                     'bio': user.bio
                 }
@@ -1645,11 +1655,17 @@ def admin_statistics_user_growth(request):
         end_date = timezone.now().date()
         
         # 将查询结果转换为字典，便于查找
-        data_dict = {item['date']: item['count'] for item in user_growth_data}
+        # 注意：不同数据库返回的 date 类型可能不同，统一转换为字符串
+        data_dict = {}
+        for item in user_growth_data:
+            date_key = item['date']
+            if hasattr(date_key, 'strftime'):
+                date_key = date_key.strftime('%Y-%m-%d')
+            data_dict[str(date_key)] = item['count']
         
         while current_date <= end_date:
             date_str = current_date.strftime('%Y-%m-%d')
-            count = data_dict.get(current_date, 0)
+            count = data_dict.get(date_str, 0)
             growth_data.append({
                 'date': date_str,
                 'count': count
@@ -1724,11 +1740,16 @@ def admin_statistics_content_growth(request):
         end_date = timezone.now().date()
         
         # 将查询结果转换为字典
-        blog_dict = {item['date']: item['count'] for item in blog_growth_data}
+        blog_dict = {}
+        for item in blog_growth_data:
+            date_key = item['date']
+            if hasattr(date_key, 'strftime'):
+                date_key = date_key.strftime('%Y-%m-%d')
+            blog_dict[str(date_key)] = item['count']
         
         while current_date <= end_date:
             date_str = current_date.strftime('%Y-%m-%d')
-            blog_count = blog_dict.get(current_date, 0)
+            blog_count = blog_dict.get(date_str, 0)
             
             blog_data.append({
                 'date': date_str,
@@ -1888,20 +1909,25 @@ def admin_statistics_hot_content(request):
     查询参数：
     - limit: 返回数量限制（默认20，最大100）
     - content_type: 内容类型（blog，默认blog）
-    - sort_by: 排序方式（view_count/collection_count，默认view_count）
+    - sort_by: 排序方式（hot_score/view_count/collection_count/comment_count，默认hot_score）
     - days: 时间范围（7/30/90，默认30天内的内容）
     
-    返回按浏览量或收藏数排序的内容列表
+    热度算法说明：
+    hot_score = view_count * 1 + comment_count * 5 + collection_count * 10
+    然后应用时间衰减因子：score * (days_since_publish + 1) ^ -0.5
+    
+    返回按热度评分排序的内容列表
     
     需要管理员权限
     """
     try:
         from datetime import timedelta
+        import math
         
         # 获取查询参数
         limit = int(request.GET.get('limit', 20))
         content_type = request.GET.get('content_type', 'blog').strip()
-        sort_by = request.GET.get('sort_by', 'view_count').strip()
+        sort_by = request.GET.get('sort_by', 'hot_score').strip()
         days = int(request.GET.get('days', 30))
         
         # 参数验证
@@ -1914,8 +1940,8 @@ def admin_statistics_hot_content(request):
         if content_type != 'blog':
             content_type = 'blog'
         
-        if sort_by not in ['view_count', 'collection_count']:
-            sort_by = 'view_count'
+        if sort_by not in ['hot_score', 'view_count', 'collection_count', 'comment_count']:
+            sort_by = 'hot_score'
         
         if days not in [7, 30, 90]:
             days = 30
@@ -1929,17 +1955,55 @@ def admin_statistics_hot_content(request):
             published_at__gte=time_threshold
         ).select_related('author', 'column')
         
-        if sort_by == 'view_count':
-            queryset = queryset.order_by('-view_count', '-published_at')
+        # 获取所有符合条件的内容
+        content_list = list(queryset)
+        
+        # 计算热度评分
+        now = timezone.now()
+        content_with_score = []
+        
+        for item in content_list:
+            # 基础热度评分
+            # 浏览量权重: 1, 评论权重: 5, 收藏权重: 10
+            base_score = (
+                item.view_count * 1 +
+                item.comment_count * 5 +
+                item.collection_count * 10
+            )
+            
+            # 时间衰减因子
+            # 使用幂律衰减: score * (days + 1) ^ -0.5
+            if item.published_at:
+                days_since_publish = (now - item.published_at).days
+            else:
+                days_since_publish = (now - item.created_at).days
+            
+            time_decay = math.pow(days_since_publish + 1, -0.5)
+            hot_score = base_score * time_decay
+            
+            content_with_score.append({
+                'item': item,
+                'hot_score': round(hot_score, 2),
+                'base_score': base_score,
+            })
+        
+        # 排序
+        if sort_by == 'hot_score':
+            content_with_score.sort(key=lambda x: x['hot_score'], reverse=True)
+        elif sort_by == 'view_count':
+            content_with_score.sort(key=lambda x: x['item'].view_count, reverse=True)
+        elif sort_by == 'comment_count':
+            content_with_score.sort(key=lambda x: x['item'].comment_count, reverse=True)
         else:
-            queryset = queryset.order_by('-collection_count', '-published_at')
+            content_with_score.sort(key=lambda x: x['item'].collection_count, reverse=True)
         
         # 限制数量
-        content_list = queryset[:limit]
+        content_with_score = content_with_score[:limit]
         
         # 构建返回数据
         content_data = []
-        for item in content_list:
+        for entry in content_with_score:
+            item = entry['item']
             content_data.append({
                 'id': item.id,
                 'title': item.title,
@@ -1956,6 +2020,8 @@ def admin_statistics_hot_content(request):
                 'view_count': item.view_count,
                 'comment_count': item.comment_count,
                 'collection_count': item.collection_count,
+                'hot_score': entry['hot_score'],
+                'base_score': entry['base_score'],
                 'published_at': item.published_at.isoformat() if item.published_at else None,
                 'created_at': item.created_at.isoformat()
             })
@@ -1978,6 +2044,15 @@ def admin_statistics_hot_content(request):
                 'days': days,
                 'limit': limit,
                 'total_count': len(content_data),
+                'algorithm': {
+                    'name': 'weighted_time_decay',
+                    'formula': 'hot_score = (views*1 + comments*5 + collections*10) * (days+1)^-0.5',
+                    'weights': {
+                        'view': 1,
+                        'comment': 5,
+                        'collection': 10
+                    }
+                },
                 'generated_at': timezone.now().isoformat()
             }
         })

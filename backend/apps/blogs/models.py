@@ -22,6 +22,7 @@ class BlogPost(models.Model):
     view_count = models.IntegerField(default=0, db_index=True, verbose_name='浏览量')
     comment_count = models.IntegerField(default=0, verbose_name='评论数')
     collection_count = models.IntegerField(default=0, verbose_name='收藏数')
+    like_count = models.IntegerField(default=0, verbose_name='点赞数')
     published_at = models.DateTimeField(null=True, blank=True, db_index=True, verbose_name='发布时间')
     created_at = models.DateTimeField(default=timezone.now, verbose_name='创建时间')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')

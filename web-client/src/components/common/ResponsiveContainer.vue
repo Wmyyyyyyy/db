@@ -1,6 +1,6 @@
 <template>
   <div :class="containerClass">
-    <slot />
+    <slot ></slot>
   </div>
 </template>
 
@@ -12,18 +12,18 @@ const props = defineProps({
   // 容器最大宽度
   maxWidth: {
     type: String,
-    default: '7xl' // 对应 896px
+    default: '7xl', // 对应 896px
   },
   // 内边距
   padding: {
     type: String,
-    default: '4'
+    default: '4',
   },
   // 响应式内边距
   responsivePadding: {
     type: Boolean,
-    default: true
-  }
+    default: true,
+  },
 })
 
 const { isMobile, isTablet, isDesktop } = useResponsive()

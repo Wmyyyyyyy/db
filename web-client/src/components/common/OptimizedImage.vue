@@ -8,9 +8,9 @@
     }"
     ref="imageContainer"
   >
-    <!-- 加载状态 -->
+    <!-- 加载状态骨架屏 -->
     <div 
-      v-if="isLoading" 
+      v-if="isLoading && !hasError" 
       class="image-skeleton"
       :class="`skeleton-${getSizeClass()} ${getSizeClass()}-placeholder`"
     >
@@ -26,7 +26,7 @@
 
     <!-- 错误状态 -->
     <div 
-      v-else-if="hasError" 
+      v-if="hasError" 
       class="image-error"
       :class="getSizeClass()"
       role="img" 
@@ -51,9 +51,9 @@
       </div>
     </div>
 
-    <!-- 图片内容 -->
+    <!-- 图片内容 - 始终渲染以便触发加载事件 -->
     <picture 
-      v-else 
+      v-show="!hasError"
       class="image-picture"
       :class="`picture-${getSizeClass()} ${imageClass}`"
     >
@@ -284,29 +284,11 @@ const getResponsiveSizes = () => {
 // 获取响应式 srcset
 const getResponsiveSrcSet = (srcSet, isModernFormat = false) => {
   if (srcSet) return srcSet
-  
-  // 自动生成响应式 srcset
-  const baseSrc = isModernFormat ? 
-    (props.webpSrc || props.avifSrc || props.src) : 
-    props.src
-  
-  const widths = isMobile.value ? [320, 480, 640] : 
-                 isTablet.value ? [640, 768, 1024] : 
-                 [1024, 1280, 1536, 1920]
-  
-  return widths.map(width => 
-    `${baseSrc}?w=${width}&q=${props.quality}&f=${isModernFormat ? 'webp' : 'jpg'} ${width}w`
-  ).join(', ')
+  return ''
 }
 
 // 获取优化后的图片源
 const getOptimizedSrc = () => {
-  // 移动端使用较小尺寸
-  if (isMobile.value) {
-    return `${props.src}?w=640&q=${props.quality}&f=jpg`
-  } else if (isTablet.value) {
-    return `${props.src}?w=1024&q=${props.quality}&f=jpg`
-  }
   return props.src
 }
 
@@ -339,7 +321,7 @@ const retryLoad = () => {
   
   // 重新设置图片源
   if (imageRef.value) {
-    imageRef.value.src = getOptimizedSrc() + `&retry=${retryCount.value}`
+    imageRef.value.src = props.src
   }
 }
 
@@ -395,7 +377,7 @@ watch(
       retryCount.value = 0
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 // 组件挂载

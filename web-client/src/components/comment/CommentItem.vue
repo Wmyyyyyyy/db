@@ -22,7 +22,7 @@
         </div>
 
         <!-- 操作按钮 -->
-        <div class="flex items-center gap-4 text-sm">
+        <div class="flex items-center gap-4 text-sm" role="group" aria-label="评论操作">
           <!-- 点赞 -->
           <button
             :class="[
@@ -32,9 +32,14 @@
                 : 'text-muted-foreground hover:text-primary',
               { liked: isLiking },
             ]"
+            :aria-label="comment.is_liked ? '取消点赞' : '点赞'"
+            :aria-pressed="comment.is_liked"
+            :disabled="likePending"
             @click="handleLike"
+            @keydown.enter="handleLike"
+            @keydown.space.prevent="handleLike"
           >
-            <el-icon :size="18">
+            <el-icon :size="18" aria-hidden="true">
               <Promotion />
             </el-icon>
             <span class="transition-all duration-200">{{ comment.like_count || 0 }}</span>
@@ -43,9 +48,12 @@
           <!-- 回复 -->
           <button
             class="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors duration-300"
+            aria-label="回复评论"
             @click="handleReply"
+            @keydown.enter="handleReply"
+            @keydown.space.prevent="handleReply"
           >
-            <el-icon><ChatDotRound /></el-icon>
+            <el-icon aria-hidden="true"><ChatDotRound /></el-icon>
             <span>回复</span>
           </button>
 
@@ -53,9 +61,12 @@
           <button
             v-if="canDelete"
             class="flex items-center gap-1 text-muted-foreground hover:text-destructive transition-colors duration-300"
+            aria-label="删除评论"
             @click="handleDelete"
+            @keydown.enter="handleDelete"
+            @keydown.space.prevent="handleDelete"
           >
-            <el-icon><Delete /></el-icon>
+            <el-icon aria-hidden="true"><Delete /></el-icon>
             <span>删除</span>
           </button>
 
@@ -63,9 +74,12 @@
           <button
             v-if="!isOwnComment"
             class="flex items-center gap-1 text-muted-foreground hover:text-destructive transition-colors duration-300"
+            aria-label="举报评论"
             @click="handleReport"
+            @keydown.enter="handleReport"
+            @keydown.space.prevent="handleReport"
           >
-            <el-icon><Warning /></el-icon>
+            <el-icon aria-hidden="true"><Warning /></el-icon>
             <span>举报</span>
           </button>
         </div>
@@ -124,6 +138,8 @@ const router = useRouter()
 
 // 点赞动画状态
 const isLiking = ref(false)
+// 点赞防抖状态
+const likePending = ref(false)
 
 // 计算缩进大小（每层16px，最大48px）
 const indentSize = computed(() => {
@@ -173,13 +189,17 @@ const formatDate = dateString => {
   })
 }
 
-// 处理点赞
+// 处理点赞（带防抖）
 const handleLike = async () => {
   if (!authStore.isAuthenticated) {
     ElMessage.warning('请先登录')
     router.push('/login')
     return
   }
+
+  // 防抖：如果正在处理中，忽略新请求
+  if (likePending.value) return
+  likePending.value = true
 
   // 触发动画
   isLiking.value = true
@@ -192,7 +212,6 @@ const handleLike = async () => {
     if (isSuccess(response)) {
       const data = getData(response)
 
-      // 更新评论的点赞状态
       emit('like', {
         commentId: props.comment.id,
         liked: data.is_liked,
@@ -204,6 +223,11 @@ const handleLike = async () => {
   } catch (error) {
     console.error('点赞失败:', error)
     ElMessage.error('操作失败')
+  } finally {
+    // 延迟释放防抖锁，避免快速重复点击
+    setTimeout(() => {
+      likePending.value = false
+    }, 500)
   }
 }
 

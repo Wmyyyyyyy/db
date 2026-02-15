@@ -12,31 +12,27 @@ from .serializers import NotificationSerializer
 @permission_classes([IsAuthenticated])
 def notification_list(request):
     """获取通知列表"""
-    # 筛选条件
-    queryset = Notification.objects.filter(recipient=request.user)
+    queryset = Notification.objects.filter(
+        recipient=request.user
+    ).select_related('sender')
     
-    # 状态筛选
     status = request.GET.get('status')
     if status:
         queryset = queryset.filter(status=status)
     
-    # 类型筛选
     notification_type = request.GET.get('type')
     if notification_type:
         queryset = queryset.filter(notification_type=notification_type)
     
-    # 分页
     paginator = StandardPagination()
     page = paginator.paginate_queryset(queryset, request)
     serializer = NotificationSerializer(page, many=True)
     
-    # 获取未读数量
     unread_count = Notification.objects.filter(
         recipient=request.user,
         status='unread'
     ).count()
     
-    # 自定义响应，添加未读数量
     response_data = {
         'items': serializer.data,
         'total': paginator.page.paginator.count,
@@ -165,7 +161,7 @@ def notification_summary(request):
     recent_notifications = Notification.objects.filter(
         recipient=request.user,
         status='unread'
-    ).order_by('-created_at')[:5]
+    ).select_related('sender').order_by('-created_at')[:5]
     
     return APIResponse.success(data={
         'total_unread': total_unread,
@@ -239,4 +235,60 @@ def clear_read_notifications(request):
     return APIResponse.success(
         data={'deleted_count': deleted_count},
         message=f'已清空{deleted_count}条已读通知'
+    )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def batch_mark_read(request):
+    """批量标记已读"""
+    ids = request.data.get('ids', [])
+    
+    if not ids:
+        return APIResponse.error('请提供通知ID列表')
+    
+    if not isinstance(ids, list):
+        return APIResponse.error('ids 必须是数组')
+    
+    if len(ids) > 100:
+        return APIResponse.error('单次最多操作100条通知')
+    
+    updated_count = Notification.objects.filter(
+        id__in=ids,
+        recipient=request.user,
+        status='unread'
+    ).update(
+        status='read',
+        read_at=timezone.now()
+    )
+    
+    return APIResponse.success(
+        data={'updated_count': updated_count},
+        message=f'已标记{updated_count}条通知为已读'
+    )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def batch_delete(request):
+    """批量删除通知"""
+    ids = request.data.get('ids', [])
+    
+    if not ids:
+        return APIResponse.error('请提供通知ID列表')
+    
+    if not isinstance(ids, list):
+        return APIResponse.error('ids 必须是数组')
+    
+    if len(ids) > 100:
+        return APIResponse.error('单次最多操作100条通知')
+    
+    deleted_count, _ = Notification.objects.filter(
+        id__in=ids,
+        recipient=request.user
+    ).delete()
+    
+    return APIResponse.success(
+        data={'deleted_count': deleted_count},
+        message=f'已删除{deleted_count}条通知'
     )

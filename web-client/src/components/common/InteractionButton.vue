@@ -7,9 +7,16 @@
       customClass,
     ]"
     :disabled="disabled || loading"
+    :aria-label="ariaLabel || defaultAriaLabel"
+    :aria-pressed="ariaPressed"
+    :aria-busy="loading"
+    :role="role"
+    :tabindex="disabled ? -1 : tabindex"
     @click="handleClick"
+    @keydown.enter="handleClick"
+    @keydown.space.prevent="handleClick"
   >
-    <el-icon :size="iconSize">
+    <el-icon :size="iconSize" aria-hidden="true">
       <component :is="currentIcon" />
     </el-icon>
     <span v-if="showCount || showText" class="transition-all duration-200">
@@ -89,6 +96,26 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  // 可访问性：aria-label
+  ariaLabel: {
+    type: String,
+    default: '',
+  },
+  // 可访问性：aria-pressed
+  ariaPressed: {
+    type: Boolean,
+    default: undefined,
+  },
+  // 可访问性：role
+  role: {
+    type: String,
+    default: 'button',
+  },
+  // 可访问性：tabindex
+  tabindex: {
+    type: Number,
+    default: 0,
+  },
 })
 
 const emit = defineEmits(['click'])
@@ -140,6 +167,14 @@ const displayText = computed(() => {
     return props.count || 0
   }
   return ''
+})
+
+// 默认 aria-label
+const defaultAriaLabel = computed(() => {
+  const actionText = textMap[props.type] || '操作'
+  const stateText = props.isActive ? '已' : ''
+  const countText = props.showCount && props.count ? `，${props.count}人` : ''
+  return `${stateText}${actionText}${countText}`
 })
 
 // 激活状态样式

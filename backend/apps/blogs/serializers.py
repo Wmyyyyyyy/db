@@ -46,17 +46,21 @@ class BlogPostDetailSerializer(serializers.ModelSerializer):
     tags = serializers.SerializerMethodField()
     column_name = serializers.CharField(source='column.name', read_only=True, allow_null=True)
     is_collected = serializers.SerializerMethodField()
+    collection_id = serializers.SerializerMethodField()
+    is_liked = serializers.SerializerMethodField()
+    like_id = serializers.SerializerMethodField()
     
     class Meta:
         model = BlogPost
         fields = [
             'id', 'title', 'summary', 'content_markdown', 'content_html',
             'cover_image', 'author', 'column', 'column_name', 'tags',
-            'view_count', 'comment_count', 'collection_count',
-            'is_collected', 'status', 'published_at', 'created_at', 'updated_at'
+            'view_count', 'comment_count', 'collection_count', 'like_count',
+            'is_collected', 'collection_id', 'is_liked', 'like_id',
+            'status', 'published_at', 'created_at', 'updated_at'
         ]
         read_only_fields = [
-            'id', 'author', 'view_count', 'comment_count', 'collection_count',
+            'id', 'author', 'view_count', 'comment_count', 'collection_count', 'like_count',
             'published_at', 'created_at', 'updated_at'
         ]
     
@@ -65,25 +69,62 @@ class BlogPostDetailSerializer(serializers.ModelSerializer):
         blog_tags = BlogPostTag.objects.filter(blog_post=obj).select_related('tag')
         return [{'id': bt.tag.id, 'name': bt.tag.name} for bt in blog_tags]
     
+    def _get_authenticated_user(self):
+        """获取已认证用户"""
+        request = self.context.get('request')
+        if request and hasattr(request, 'user') and request.user and request.user.is_authenticated:
+            return request.user
+        return None
+    
     def get_is_collected(self, obj):
         """获取是否已收藏"""
-        request = self.context.get('request')
-        # 安全地检查用户认证状态
-        is_authenticated = (
-            request and 
-            hasattr(request, 'user') and 
-            request.user and 
-            request.user.is_authenticated
-        )
-        
-        if is_authenticated:
+        user = self._get_authenticated_user()
+        if user:
             from apps.interactions.models import Collection
             return Collection.objects.filter(
-                user=request.user,
+                user=user,
                 content_type='blog',
                 content_id=obj.id
             ).exists()
         return False
+    
+    def get_collection_id(self, obj):
+        """获取收藏ID"""
+        user = self._get_authenticated_user()
+        if user:
+            from apps.interactions.models import Collection
+            collection = Collection.objects.filter(
+                user=user,
+                content_type='blog',
+                content_id=obj.id
+            ).first()
+            return collection.id if collection else None
+        return None
+    
+    def get_is_liked(self, obj):
+        """获取是否已点赞"""
+        user = self._get_authenticated_user()
+        if user:
+            from apps.interactions.models import Like
+            return Like.objects.filter(
+                user=user,
+                content_type='blog',
+                content_id=obj.id
+            ).exists()
+        return False
+    
+    def get_like_id(self, obj):
+        """获取点赞ID"""
+        user = self._get_authenticated_user()
+        if user:
+            from apps.interactions.models import Like
+            like = Like.objects.filter(
+                user=user,
+                content_type='blog',
+                content_id=obj.id
+            ).first()
+            return like.id if like else None
+        return None
 
 
 class BlogPostCreateSerializer(serializers.ModelSerializer):

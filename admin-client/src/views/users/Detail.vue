@@ -14,6 +14,7 @@
         <el-descriptions :column="2" border>
           <el-descriptions-item label="用户ID">{{ userDetail.id }}</el-descriptions-item>
           <el-descriptions-item label="用户名">{{ userDetail.username }}</el-descriptions-item>
+          <el-descriptions-item label="真实姓名">{{ userDetail.real_name || '-' }}</el-descriptions-item>
           <el-descriptions-item label="邮箱">{{ userDetail.email }}</el-descriptions-item>
           <el-descriptions-item label="昵称">{{ userDetail.nickname || '-' }}</el-descriptions-item>
           <el-descriptions-item label="角色">
@@ -49,6 +50,9 @@
         >
           <el-form-item label="邮箱" prop="email">
             <el-input v-model="editForm.email" placeholder="请输入邮箱" />
+          </el-form-item>
+          <el-form-item label="真实姓名" prop="real_name">
+            <el-input v-model="editForm.real_name" placeholder="请输入真实姓名" />
           </el-form-item>
           <el-form-item label="昵称" prop="nickname">
             <el-input v-model="editForm.nickname" placeholder="请输入昵称" />
@@ -159,6 +163,7 @@ const editLoading = ref(false)
 const editFormRef = ref(null)
 const editForm = ref({
   email: '',
+  real_name: '',
   nickname: '',
   bio: ''
 })
@@ -168,6 +173,9 @@ const editRules = {
   email: [
     { required: true, message: '请输入邮箱', trigger: 'blur' },
     { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ],
+  real_name: [
+    { max: 100, message: '真实姓名最多100个字符', trigger: 'blur' }
   ],
   nickname: [
     { max: 50, message: '昵称最多50个字符', trigger: 'blur' }
@@ -314,6 +322,7 @@ const handleEdit = () => {
   // Populate form with current user data
   editForm.value = {
     email: userDetail.value.email || '',
+    real_name: userDetail.value.real_name || '',
     nickname: userDetail.value.nickname || '',
     bio: userDetail.value.bio || ''
   }

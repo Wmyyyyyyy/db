@@ -17,7 +17,7 @@ class AdminUserListSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'email', 'nickname', 'role', 'status',
+            'id', 'username', 'real_name', 'email', 'nickname', 'role', 'status',
             'created_at', 'updated_at'
         ]
 
@@ -34,7 +34,7 @@ class AdminUserDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'email', 'nickname', 'bio', 'avatar_url',
+            'id', 'username', 'real_name', 'email', 'nickname', 'bio', 'avatar_url',
             'role', 'status', 'created_at', 'updated_at',
             'post_count', 'comment_count',
             'follower_count', 'following_count'

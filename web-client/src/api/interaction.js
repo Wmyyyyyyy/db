@@ -30,6 +30,22 @@ export const interactionApi = {
   },
 
   /**
+   * 通过内容类型和ID取消收藏
+   * @param {string} contentType - 内容类型 (blog/column/dynamic)
+   * @param {number} contentId - 内容ID
+   */
+  uncollectByContent(contentType, contentId) {
+    return request({
+      url: '/interactions/collections/',
+      method: 'delete',
+      params: {
+        content_type: contentType,
+        content_id: contentId,
+      },
+    })
+  },
+
+  /**
    * 收藏内容 (别名)
    * @param {Object} data - 收藏数据
    * @param {string} data.content_type - 内容类型 (blog/column/dynamic)
@@ -45,6 +61,15 @@ export const interactionApi = {
    */
   deleteCollection(collectionId) {
     return this.uncollect(collectionId)
+  },
+
+  /**
+   * 通过内容类型和ID取消收藏 (别名)
+   * @param {string} contentType - 内容类型 (blog/column/dynamic)
+   * @param {number} contentId - 内容ID
+   */
+  deleteCollectionByContent(contentType, contentId) {
+    return this.uncollectByContent(contentType, contentId)
   },
 
   /**
@@ -99,12 +124,30 @@ export const interactionApi = {
 
   /**
    * 取消点赞
-   * @param {number} likeId - 点赞ID
+   * @param {number} likeId - 点赞ID (已废弃，请使用 unlikeByContent)
+   * @deprecated 使用 unlikeByContent 代替
    */
   unlike(likeId) {
+    console.warn('unlike(likeId) is deprecated, use unlikeByContent(contentType, contentId) instead')
     return request({
-      url: `/interactions/likes/${likeId}/`,
+      url: '/interactions/likes/delete/',
       method: 'delete',
+    })
+  },
+
+  /**
+   * 通过内容类型和ID取消点赞
+   * @param {string} contentType - 内容类型 (blog/comment/dynamic)
+   * @param {number} contentId - 内容ID
+   */
+  unlikeByContent(contentType, contentId) {
+    return request({
+      url: '/interactions/likes/delete/',
+      method: 'delete',
+      params: {
+        content_type: contentType,
+        content_id: contentId,
+      },
     })
   },
 

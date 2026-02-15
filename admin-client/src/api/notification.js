@@ -3,31 +3,34 @@ import request from '@/utils/request'
 /**
  * 获取通知列表
  */
-export function getNotifications(params) {
+export function getNotifications(params, signal = null) {
   return request({
     url: '/notifications/',
     method: 'get',
-    params
+    params,
+    signal
   })
 }
 
 /**
  * 获取未读通知数量
  */
-export function getUnreadCount() {
+export function getUnreadCount(signal = null) {
   return request({
     url: '/notifications/unread-count/',
-    method: 'get'
+    method: 'get',
+    signal
   })
 }
 
 /**
  * 获取通知摘要
  */
-export function getNotificationSummary() {
+export function getNotificationSummary(signal = null) {
   return request({
     url: '/notifications/summary/',
-    method: 'get'
+    method: 'get',
+    signal
   })
 }
 
@@ -38,6 +41,17 @@ export function markAsRead(notificationId) {
   return request({
     url: `/notifications/${notificationId}/mark-as-read/`,
     method: 'post'
+  })
+}
+
+/**
+ * 批量标记已读
+ */
+export function batchMarkAsRead(ids) {
+  return request({
+    url: '/notifications/batch-mark-read/',
+    method: 'post',
+    data: { ids }
   })
 }
 
@@ -58,6 +72,17 @@ export function deleteNotification(notificationId) {
   return request({
     url: `/notifications/${notificationId}/`,
     method: 'delete'
+  })
+}
+
+/**
+ * 批量删除通知
+ */
+export function batchDeleteNotifications(ids) {
+  return request({
+    url: '/notifications/batch-delete/',
+    method: 'post',
+    data: { ids }
   })
 }
 

@@ -2,12 +2,12 @@
   <div class="responsive-sidebar">
     <!-- 桌面端：正常侧边栏 -->
     <div class="sidebar-desktop hidden md:block">
-      <slot name="desktop" />
+      <slot name="desktop" ></slot>
     </div>
 
     <!-- 平板端：侧边栏内容移到页面下方 -->
     <div class="sidebar-tablet block-tablet">
-      <slot name="tablet" :content="$slots.default" />
+      <slot name="tablet" :content="$slots.default" ></slot>
     </div>
 
     <!-- 移动端：使用标签页或折叠面板 -->
@@ -36,8 +36,8 @@ import { ref, computed } from 'vue'
 const props = defineProps({
   tabs: {
     type: Array,
-    default: () => []
-  }
+    default: () => [],
+  },
 })
 
 const activeTab = ref(props.tabs[0]?.name || '')

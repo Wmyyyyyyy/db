@@ -28,7 +28,7 @@
         <el-form-item prop="realName">
           <el-input
             v-model="registerForm.realName"
-            placeholder="为了安全，请您填写真实姓名"
+            placeholder="姓名(为了安全，请您填写真实姓名)"
             size="large"
             :prefix-icon="User"
             clearable

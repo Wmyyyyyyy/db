@@ -196,7 +196,25 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['nickname', 'bio']
+        fields = ['real_name', 'nickname', 'bio']
+
+    def validate_real_name(self, value):
+        """验证真实姓名"""
+        if value is None:
+            return value
+
+        # 清理空白字符
+        value = value.strip()
+
+        # 检查是否包含空字符
+        if '\x00' in value:
+            raise serializers.ValidationError('真实姓名不能包含空字符')
+
+        # 验证长度
+        if len(value) > 100:
+            raise serializers.ValidationError('真实姓名长度不能超过100个字符')
+
+        return value
 
     def validate_nickname(self, value):
         """验证昵称"""

@@ -97,13 +97,12 @@ class UserSyncManager {
         }
       }
     } catch (error) {
-      // 请求被中止时不输出错误日志（如页面跳转时）
-      if (!error.message?.includes('ERR_ABORTED')) {
-        console.error('[UserSync] 同步失败:', error)
+      if (error.name === 'CanceledError' || error.code === 'ERR_CANCELED' || error.message?.includes('ERR_ABORTED')) {
+        return
       }
+      
+      console.error('[UserSync] 同步失败:', error)
 
-      // 如果是401错误，说明token失效，已在request.js中处理
-      // 这里不需要再次调用logout
       if (error.response?.status === 401) {
         console.log('[UserSync] Token失效，停止同步')
         this.stopAutoSync()

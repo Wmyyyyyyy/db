@@ -13,14 +13,14 @@ export const BREAKPOINTS = {
   md: 768,    // 中屏（平板竖屏）
   lg: 1024,   // 大屏（平板横屏/小笔记本）
   xl: 1280,   // 超大屏（桌面）
-  '2xl': 1536 // 超宽屏
+  '2xl': 1536, // 超宽屏
 }
 
 // 设备类型检测辅助函数
 export const DEVICE_TYPES = {
   MOBILE: '(max-width: 767.98px)',
   TABLET: '(min-width: 768px) and (max-width: 1023.98px)',
-  DESKTOP: '(min-width: 1024px)'
+  DESKTOP: '(min-width: 1024px)',
 }
 
 // 响应式工具类名
@@ -28,5 +28,5 @@ export const RESPONSIVE_CLASSES = {
   CONTAINER: 'container-responsive',
   GRID_MOBILE: 'grid-cols-1',
   GRID_TABLET: 'grid-cols-2',
-  GRID_DESKTOP: 'grid-cols-3'
+  GRID_DESKTOP: 'grid-cols-3',
 }

@@ -1,9 +1,24 @@
 <template>
   <PageContainer title="通知中心">
     <template #actions>
-      <el-button 
-        type="primary" 
-        @click="handleMarkAllAsRead" 
+      <el-button
+        v-if="selectedIds.length > 0"
+        type="primary"
+        @click="handleBatchMarkRead"
+      >
+        标记已读 ({{ selectedIds.length }})
+      </el-button>
+      <el-button
+        v-if="selectedIds.length > 0"
+        type="danger"
+        plain
+        @click="handleBatchDelete"
+      >
+        删除 ({{ selectedIds.length }})
+      </el-button>
+      <el-button
+        type="primary"
+        @click="handleMarkAllAsRead"
         :disabled="unreadCount === 0"
         :loading="markingAll"
       >
@@ -13,65 +28,147 @@
         清空已读
       </el-button>
     </template>
-    
-    <!-- 标签页 -->
-    <el-tabs v-model="activeTab" @tab-change="handleTabChange">
-      <el-tab-pane label="全部" name="all" />
-      <el-tab-pane name="unread">
-        <template #label>
-          未读
-          <el-badge v-if="unreadCount > 0" :value="unreadCount" class="tab-badge" />
-        </template>
-      </el-tab-pane>
-      <el-tab-pane label="已读" name="read" />
-    </el-tabs>
-    
-    <!-- 通知列表容器 -->
-    <div v-loading="loading" class="notification-list-container">
-      <notification-list
-        :notifications="notifications"
-        @mark-read="handleMarkAsRead"
-        @delete="handleDelete"
-      />
-      
-      <!-- 分页区域 -->
-      <div class="pagination-container" v-if="total > 0">
-        <el-pagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          @size-change="handleSizeChange"
-          @current-change="handlePageChange"
-        />
+
+    <div class="flex justify-between items-center mb-4">
+      <el-tabs v-model="activeTab" @tab-change="handleTabChange">
+        <el-tab-pane label="全部" name="all" />
+        <el-tab-pane name="unread">
+          <template #label>
+            未读
+            <el-badge v-if="unreadCount > 0" :value="unreadCount" class="tab-badge" />
+          </template>
+        </el-tab-pane>
+        <el-tab-pane label="已读" name="read" />
+        <el-tab-pane label="系统" name="system" />
+        <el-tab-pane label="审核" name="audit" />
+      </el-tabs>
+
+      <el-checkbox
+        v-if="notifications.length > 0"
+        v-model="isAllSelected"
+        :indeterminate="isIndeterminate"
+        @change="handleSelectAll"
+      >
+        全选
+      </el-checkbox>
+    </div>
+
+    <div
+      v-loading="loading"
+      class="notification-list-container"
+      ref="notificationListRef"
+      tabindex="0"
+      @keydown="handleKeydown"
+    >
+      <div v-if="notifications.length === 0 && !loading">
+        <el-empty description="暂无通知" />
       </div>
-      
-      <!-- 无数据状态 -->
-      <el-empty v-else-if="!loading" description="暂无通知" />
+
+      <template v-else>
+        <div
+          v-for="(notification, index) in notifications"
+          :key="notification.id"
+          class="notification-item"
+          :class="{
+            unread: notification.status === 'unread',
+            selected: selectedIds.includes(notification.id),
+          }"
+          role="listitem"
+          :tabindex="index === focusedIndex ? 0 : -1"
+          @click="handleNotificationClick(notification)"
+        >
+          <div class="notification-checkbox" @click.stop>
+            <el-checkbox
+              v-model="selectedIds"
+              :label="notification.id"
+            />
+          </div>
+
+          <div class="notification-icon">
+            <el-icon :size="24" :color="getNotificationColor(notification.notification_type)">
+              <component :is="getNotificationIcon(notification.notification_type)" />
+            </el-icon>
+          </div>
+
+          <div class="notification-content">
+            <div class="notification-title">{{ notification.title }}</div>
+            <div class="notification-message">{{ notification.content }}</div>
+            <div class="notification-meta">
+              <span class="notification-time">{{ formatTime(notification.created_at) }}</span>
+              <el-tag :type="getTypeTagType(notification.notification_type)" size="small">
+                {{ getTypeLabel(notification.notification_type) }}
+              </el-tag>
+            </div>
+          </div>
+
+          <div class="notification-actions">
+            <el-button
+              v-if="notification.status === 'unread'"
+              type="primary"
+              size="small"
+              text
+              @click.stop="handleMarkAsRead(notification.id)"
+            >
+              标记已读
+            </el-button>
+            <el-button
+              type="danger"
+              size="small"
+              text
+              @click.stop="handleDelete(notification.id)"
+            >
+              删除
+            </el-button>
+          </div>
+
+          <div v-if="notification.status === 'unread'" class="unread-dot"></div>
+        </div>
+
+        <div v-if="hasMore" class="load-more-container">
+          <el-button v-if="!loadingMore" type="primary" text @click="loadMore">
+            加载更多
+          </el-button>
+          <el-icon v-else class="is-loading"><Loading /></el-icon>
+        </div>
+
+        <div v-if="!hasMore && notifications.length > 0" class="text-center py-4 text-gray-500">
+          已加载全部通知 (共 {{ total }} 条)
+        </div>
+      </template>
     </div>
   </PageContainer>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  Bell,
+  ChatDotRound,
+  Star,
+  User,
+  Document,
+  Warning,
+  InfoFilled,
+  Loading,
+} from '@element-plus/icons-vue'
+import {
   getNotifications,
-  getUnreadCount,
+  getNotificationSummary,
   markAsRead,
   markAllAsRead,
   deleteNotification,
-  clearReadNotifications
+  clearReadNotifications,
 } from '@/api/notification'
-import NotificationList from '@/components/notification/NotificationList.vue'
-// 导入通用组件
 import PageContainer from '@/components/common/PageContainer.vue'
 
-// 状态管理
+const router = useRouter()
+
 const activeTab = ref('all')
 const notifications = ref([])
 const loading = ref(false)
+const loadingMore = ref(false)
 const markingAll = ref(false)
 const clearing = ref(false)
 const currentPage = ref(1)
@@ -79,24 +176,67 @@ const pageSize = ref(20)
 const total = ref(0)
 const unreadCount = ref(0)
 
-/**
- * 加载通知列表
- */
+const selectedIds = ref([])
+const focusedIndex = ref(-1)
+const notificationListRef = ref(null)
+
+const hasMore = computed(() => notifications.value.length < total.value)
+
+const isAllSelected = computed({
+  get: () => {
+    return notifications.value.length > 0 && selectedIds.value.length === notifications.value.length
+  },
+  set: () => {},
+})
+
+const isIndeterminate = computed(() => {
+  return selectedIds.value.length > 0 && selectedIds.value.length < notifications.value.length
+})
+
+const notificationIcons = {
+  like: Star,
+  comment: ChatDotRound,
+  follow: User,
+  system: InfoFilled,
+  reply: ChatDotRound,
+  answer: ChatDotRound,
+  subscribe: Bell,
+  audit: Warning,
+}
+
+const notificationColors = {
+  like: '#f56c6c',
+  comment: '#409eff',
+  follow: '#67c23a',
+  system: '#909399',
+  reply: '#409eff',
+  answer: '#409eff',
+  subscribe: '#e6a23c',
+  audit: '#f56c6c',
+}
+
 async function loadNotifications() {
   loading.value = true
+  currentPage.value = 1
+
   try {
     const params = {
       page: currentPage.value,
-      page_size: pageSize.value
+      page_size: pageSize.value,
     }
-    
-    if (activeTab.value !== 'all') {
-      params.status = activeTab.value
+
+    if (activeTab.value === 'unread') {
+      params.status = 'unread'
+    } else if (activeTab.value === 'read') {
+      params.status = 'read'
+    } else if (activeTab.value !== 'all') {
+      params.type = activeTab.value
     }
-    
+
     const response = await getNotifications(params)
-    notifications.value = response.items
-    total.value = response.total
+    notifications.value = response.items || []
+    total.value = response.total || 0
+    unreadCount.value = response.unread_count || 0
   } catch (error) {
     console.error('加载通知失败:', error)
     ElMessage.error('加载通知失败')
@@ -105,64 +245,87 @@ async function loadNotifications() {
   }
 }
 
-/**
- * 加载未读数量
- */
+async function loadMore() {
+  if (loadingMore.value || !hasMore.value) return
+
+  loadingMore.value = true
+  currentPage.value++
+
+  try {
+    const params = {
+      page: currentPage.value,
+      page_size: pageSize.value,
+    }
+
+    if (activeTab.value === 'unread') {
+      params.status = 'unread'
+    } else if (activeTab.value === 'read') {
+      params.status = 'read'
+    } else if (activeTab.value !== 'all') {
+      params.type = activeTab.value
+    }
+
+    const response = await getNotifications(params)
+    notifications.value = [...notifications.value, ...(response.items || [])]
+  } catch (error) {
+    console.error('加载更多失败:', error)
+    currentPage.value--
+  } finally {
+    loadingMore.value = false
+  }
+}
+
 async function loadUnreadCount() {
   try {
-    const response = await getUnreadCount()
-    unreadCount.value = response.count
+    const response = await getNotificationSummary()
+    unreadCount.value = response.total_unread || 0
   } catch (error) {
     console.error('加载未读数失败:', error)
   }
 }
 
-/**
- * 处理标签页切换
- */
 function handleTabChange() {
   currentPage.value = 1
+  selectedIds.value = []
   loadNotifications()
 }
 
-/**
- * 分页大小改变
- */
-function handleSizeChange(size) {
-  pageSize.value = size
-  currentPage.value = 1
-  loadNotifications()
+function handleSelectAll(val) {
+  selectedIds.value = val ? notifications.value.map(n => n.id) : []
 }
 
-/**
- * 页码改变
- */
-function handlePageChange(page) {
-  currentPage.value = page
-  loadNotifications()
+async function handleNotificationClick(notification) {
+  if (notification.status === 'unread') {
+    await handleMarkAsRead(notification.id)
+  }
+
+  if (notification.notification_type === 'audit') {
+    router.push('/content/blogs')
+  } else if (notification.notification_type === 'system') {
+    router.push('/monitoring')
+  } else if (notification.link) {
+    router.push(notification.link)
+  }
 }
 
-/**
- * 标记单条通知为已读
- */
 async function handleMarkAsRead(notificationId) {
   try {
     await markAsRead(notificationId)
+    const notification = notifications.value.find(n => n.id === notificationId)
+    if (notification) {
+      notification.status = 'read'
+      unreadCount.value = Math.max(0, unreadCount.value - 1)
+    }
     ElMessage.success('已标记为已读')
-    loadNotifications()
-    loadUnreadCount()
   } catch (error) {
     console.error('标记已读失败:', error)
     ElMessage.error('操作失败')
   }
 }
 
-/**
- * 全部标记为已读
- */
 async function handleMarkAllAsRead() {
   if (unreadCount.value === 0) return
-  
+
   try {
     await ElMessageBox.confirm(
       `确定要将所有 ${unreadCount.value} 条未读通知标记为已读吗？`,
@@ -170,15 +333,17 @@ async function handleMarkAllAsRead() {
       {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'warning'
+        type: 'warning',
       }
     )
-    
+
     markingAll.value = true
     await markAllAsRead()
+    notifications.value.forEach(n => {
+      n.status = 'read'
+    })
+    unreadCount.value = 0
     ElMessage.success('已全部标记为已读')
-    loadNotifications()
-    loadUnreadCount()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('全部标记已读失败:', error)
@@ -189,25 +354,45 @@ async function handleMarkAllAsRead() {
   }
 }
 
-/**
- * 处理通知删除
- */
+async function handleBatchMarkRead() {
+  if (selectedIds.value.length === 0) return
+
+  try {
+    const promises = selectedIds.value.map(id => markAsRead(id))
+    await Promise.all(promises)
+
+    notifications.value.forEach(n => {
+      if (selectedIds.value.includes(n.id)) {
+        n.status = 'read'
+      }
+    })
+
+    unreadCount.value = Math.max(0, unreadCount.value - selectedIds.value.length)
+    selectedIds.value = []
+    ElMessage.success('批量标记成功')
+  } catch (error) {
+    console.error('批量标记失败:', error)
+    ElMessage.error('批量标记失败')
+  }
+}
+
 async function handleDelete(notificationId) {
   try {
-    await ElMessageBox.confirm(
-      '确定要删除这条通知吗？',
-      '确认删除',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }
-    )
-    
+    await ElMessageBox.confirm('确定要删除这条通知吗？', '确认删除', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+
     await deleteNotification(notificationId)
+    const notification = notifications.value.find(n => n.id === notificationId)
+    if (notification && notification.status === 'unread') {
+      unreadCount.value = Math.max(0, unreadCount.value - 1)
+    }
+    notifications.value = notifications.value.filter(n => n.id !== notificationId)
+    total.value = Math.max(0, total.value - 1)
+    selectedIds.value = selectedIds.value.filter(id => id !== notificationId)
     ElMessage.success('删除成功')
-    loadNotifications()
-    loadUnreadCount()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('删除通知失败:', error)
@@ -216,25 +401,51 @@ async function handleDelete(notificationId) {
   }
 }
 
-/**
- * 清空已读通知
- */
-async function handleClearRead() {
+async function handleBatchDelete() {
+  if (selectedIds.value.length === 0) return
+
   try {
     await ElMessageBox.confirm(
-      '确定要清空所有已读通知吗？此操作不可恢复。',
-      '确认清空',
+      `确定要删除选中的 ${selectedIds.value.length} 条通知吗？`,
+      '确认删除',
       {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
-        type: 'warning'
+        type: 'warning',
       }
     )
-    
+
+    const promises = selectedIds.value.map(id => deleteNotification(id))
+    await Promise.all(promises)
+
+    const deletedUnread = notifications.value.filter(
+      n => selectedIds.value.includes(n.id) && n.status === 'unread'
+    ).length
+
+    notifications.value = notifications.value.filter(n => !selectedIds.value.includes(n.id))
+    total.value = Math.max(0, total.value - selectedIds.value.length)
+    unreadCount.value = Math.max(0, unreadCount.value - deletedUnread)
+    selectedIds.value = []
+    ElMessage.success('批量删除成功')
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('批量删除失败:', error)
+    }
+  }
+}
+
+async function handleClearRead() {
+  try {
+    await ElMessageBox.confirm('确定要清空所有已读通知吗？此操作不可恢复。', '确认清空', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+
     clearing.value = true
     await clearReadNotifications()
+    notifications.value = notifications.value.filter(n => n.status === 'unread')
     ElMessage.success('已清空已读通知')
-    loadNotifications()
   } catch (error) {
     if (error !== 'cancel') {
       console.error('清空已读失败:', error)
@@ -245,6 +456,100 @@ async function handleClearRead() {
   }
 }
 
+function handleKeydown(event) {
+  const items = notifications.value
+
+  switch (event.key) {
+  case 'ArrowDown':
+    event.preventDefault()
+    focusedIndex.value = Math.min(focusedIndex.value + 1, items.length - 1)
+    break
+  case 'ArrowUp':
+    event.preventDefault()
+    focusedIndex.value = Math.max(focusedIndex.value - 1, 0)
+    break
+  case 'Enter':
+    event.preventDefault()
+    if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
+      handleNotificationClick(items[focusedIndex.value])
+    }
+    break
+  case 'Delete':
+    event.preventDefault()
+    if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
+      handleDelete(items[focusedIndex.value].id)
+    }
+    break
+  case 'Escape':
+    event.preventDefault()
+    selectedIds.value = []
+    break
+  case 'a':
+  case 'A':
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault()
+      handleSelectAll(!isAllSelected.value)
+    }
+    break
+  }
+}
+
+function getNotificationIcon(type) {
+  return notificationIcons[type] || Document
+}
+
+function getNotificationColor(type) {
+  return notificationColors[type] || '#909399'
+}
+
+function getTypeTagType(type) {
+  const typeMap = {
+    like: 'danger',
+    comment: 'primary',
+    follow: 'success',
+    system: 'info',
+    reply: 'primary',
+    answer: 'primary',
+    subscribe: 'warning',
+    audit: 'danger',
+  }
+  return typeMap[type] || 'info'
+}
+
+function getTypeLabel(type) {
+  const labelMap = {
+    like: '点赞',
+    comment: '评论',
+    follow: '关注',
+    system: '系统',
+    reply: '回复',
+    answer: '回答',
+    subscribe: '订阅',
+    audit: '审核',
+  }
+  return labelMap[type] || '通知'
+}
+
+function formatTime(time) {
+  if (!time) return ''
+
+  const date = new Date(time)
+  const now = new Date()
+  const diff = now - date
+
+  if (diff < 60000) return '刚刚'
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
+  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
+
+  return date.toLocaleDateString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 onMounted(() => {
   loadNotifications()
   loadUnreadCount()
@@ -253,23 +558,122 @@ onMounted(() => {
 
 <style scoped>
 .notification-list-container {
-  margin-top: 16px;
   min-height: 400px;
+  outline: none;
 }
 
 .tab-badge {
   margin-left: 4px;
 }
 
-.pagination-container {
-  margin-top: 24px;
+.notification-item {
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 16px;
+  background: #f5f7fa;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  position: relative;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.notification-item:hover {
+  background: #e8edf3;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.notification-item.unread {
+  background: #ecf5ff;
+  border-left: 3px solid #409eff;
+}
+
+.notification-item.unread:hover {
+  background: #d9ecff;
+}
+
+.notification-item.selected {
+  background: #d9ecff;
+  box-shadow: 0 0 0 2px #409eff;
+}
+
+.notification-checkbox {
+  margin-right: 12px;
+  margin-top: 4px;
+}
+
+.notification-icon {
+  flex-shrink: 0;
+  margin-right: 16px;
+  margin-top: 4px;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 8px;
+}
+
+.notification-message {
+  font-size: 14px;
+  color: #606266;
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+
+.notification-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.notification-time {
+  font-size: 12px;
+  color: #909399;
+}
+
+.notification-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 16px;
+}
+
+.unread-dot {
+  position: absolute;
+  top: 20px;
+  right: 16px;
+  width: 8px;
+  height: 8px;
+  background-color: #409eff;
+  border-radius: 50%;
+}
+
+.load-more-container {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
 }
 
 @media (max-width: 768px) {
-  .pagination-container {
-    justify-content: center;
+  .notification-item {
+    flex-wrap: wrap;
+  }
+
+  .notification-actions {
+    width: 100%;
+    flex-direction: row;
+    margin-left: 0;
+    margin-top: 12px;
+    justify-content: flex-end;
   }
 }
 </style>

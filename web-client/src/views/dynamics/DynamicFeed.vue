@@ -54,7 +54,10 @@
             <!-- 输入区域 -->
             <div class="p-6">
               <div class="flex gap-4">
-                <UserAvatar :user="authStore.user" size="lg" bordered border-color="primary/20" />
+                <UserAvatar :user="authStore.user"
+size="lg"
+bordered
+border-color="primary/20" />
                 <div class="flex-1">
                   <el-input
                     v-model="statusContent"
@@ -354,6 +357,7 @@ const handleDelete = dynamicId => {
 }
 
 .zen-textarea :deep(.el-textarea__inner):focus {
+  outline: none;
   border-color: hsl(var(--primary));
   background: hsl(var(--card));
   box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);

@@ -71,6 +71,9 @@ class Notification(models.Model):
         indexes = [
             models.Index(fields=['recipient', 'status']),
             models.Index(fields=['recipient', '-created_at']),
+            models.Index(fields=['recipient', 'status', '-created_at']),
+            models.Index(fields=['recipient', 'notification_type', 'status']),
+            models.Index(fields=['recipient', 'created_at']),
         ]
         verbose_name = '通知'
         verbose_name_plural = '通知'

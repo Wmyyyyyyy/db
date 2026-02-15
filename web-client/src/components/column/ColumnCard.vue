@@ -14,7 +14,10 @@
         @error="handleImageError"
       />
       <div v-else class="cover-placeholder">
-        <svg class="placeholder-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="placeholder-icon"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
           <path
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -60,7 +63,10 @@
       <!-- 响应式统计信息 -->
       <div class="stats-container">
         <div class="stat-item touch-target">
-          <svg class="stat-icon text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="stat-icon text-primary"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -74,7 +80,10 @@
           </div>
         </div>
         <div class="stat-item touch-target">
-          <svg class="stat-icon text-destructive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="stat-icon text-destructive"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"

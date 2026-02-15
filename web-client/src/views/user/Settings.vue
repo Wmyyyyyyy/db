@@ -65,6 +65,16 @@
           <div class="text-xs text-muted-foreground mt-1">用户名不可修改</div>
         </el-form-item>
 
+        <!-- 真实姓名 -->
+        <el-form-item label="真实姓名" prop="real_name">
+          <el-input
+            v-model="formData.real_name"
+            placeholder="请输入真实姓名"
+            maxlength="100"
+            show-word-limit
+          />
+        </el-form-item>
+
         <!-- 邮箱（只读） -->
         <el-form-item label="邮箱">
           <el-input v-model="formData.email" disabled />
@@ -167,6 +177,7 @@ const formRef = ref(null)
 const formData = reactive({
   username: '',
   email: '',
+  real_name: '',
   nickname: '',
   bio: '',
   avatar_url: '',
@@ -184,6 +195,7 @@ const uploadHeaders = ref({
 
 // 表单验证规则
 const rules = {
+  real_name: [{ max: 100, message: '真实姓名长度不能超过100个字符', trigger: 'blur' }],
   nickname: [{ max: 50, message: '昵称长度不能超过50个字符', trigger: 'blur' }],
   bio: [{ max: 500, message: '个人简介长度不能超过500个字符', trigger: 'blur' }],
 }
@@ -215,6 +227,7 @@ const loadUserInfo = async () => {
     Object.assign(formData, {
       username: userData.username,
       email: userData.email,
+      real_name: userData.real_name || '',
       nickname: userData.nickname || '',
       bio: userData.bio || '',
       avatar_url: userData.avatar_url || '',
@@ -323,6 +336,7 @@ const handleSubmit = async () => {
 
     // 只提交修改的字段
     const updateData = {
+      real_name: formData.real_name,
       nickname: formData.nickname,
       bio: formData.bio,
     }
@@ -344,6 +358,7 @@ const handleSubmit = async () => {
 
     // 更新authStore中的用户信息
     if (authStore.user) {
+      authStore.user.real_name = formData.real_name
       authStore.user.nickname = formData.nickname
     }
 

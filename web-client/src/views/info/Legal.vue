@@ -149,7 +149,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { 
   Files, 
   Lock, 
-  Copyright, 
+  DocumentCopy,
 } from '@element-plus/icons-vue'
 
 const activeSection = ref('terms')
@@ -157,7 +157,7 @@ const activeSection = ref('terms')
 const navItems = [
   { id: 'terms', label: '服务条款', icon: Files },
   { id: 'privacy', label: '隐私政策', icon: Lock },
-  { id: 'copyright', label: '版权声明', icon: Copyright },
+  { id: 'copyright', label: '版权声明', icon: DocumentCopy },
 ]
 
 const scrollToSection = (id) => {

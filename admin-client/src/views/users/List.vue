@@ -42,6 +42,7 @@
     >
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="username" label="用户名" min-width="120" />
+      <el-table-column prop="real_name" label="真实姓名" min-width="120" />
       <el-table-column prop="email" label="邮箱" min-width="180" />
       <el-table-column prop="role" label="角色" width="100">
         <template #default="{ row }">

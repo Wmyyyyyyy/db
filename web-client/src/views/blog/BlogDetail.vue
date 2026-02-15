@@ -85,19 +85,42 @@
 
           <!-- 操作按钮区域 -->
           <div class="flex items-center justify-between pb-8 mb-8 border-b border-border">
-            <div class="flex items-center gap-3">
-              <el-button
-                :type="blog.is_collected ? 'primary' : 'default'"
-                :icon="blog.is_collected ? StarFilled : Star"
+            <div class="flex items-center gap-3 flex-wrap">
+              <!-- 点赞按钮 -->
+              <InteractionButton
+                ref="likeButtonRef"
+                type="like"
+                :is-active="blog.is_liked"
+                :count="blog.like_count"
+                :loading="likeLoading"
+                :is-animating="likeAnimating"
+                show-text
+                :aria-label="blog.is_liked ? '取消点赞' : '点赞'"
+                :aria-pressed="blog.is_liked"
+                role="button"
+                :tabindex="0"
+                @click="toggleLike"
+                @keydown.enter="toggleLike"
+                @keydown.space.prevent="toggleLike"
+              />
+
+              <!-- 收藏按钮 -->
+              <InteractionButton
+                ref="collectButtonRef"
+                type="collect"
+                :is-active="blog.is_collected"
+                :count="blog.collection_count"
                 :loading="collectLoading"
-                size="large"
+                :is-animating="collectAnimating"
+                show-text
+                :aria-label="blog.is_collected ? '取消收藏' : '收藏'"
+                :aria-pressed="blog.is_collected"
+                role="button"
+                :tabindex="0"
                 @click="toggleCollection"
-              >
-                {{ blog.is_collected ? '已收藏' : '收藏' }}
-                <span v-if="blog.collection_count > 0" class="ml-1 text-xs opacity-75">
-                  {{ blog.collection_count }}
-                </span>
-              </el-button>
+                @keydown.enter="toggleCollection"
+                @keydown.space.prevent="toggleCollection"
+              />
 
               <!-- 分享按钮组件 -->
               <ShareButton content-type="blog" :content-id="blog.id" />
@@ -151,6 +174,7 @@
         class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
       >
         <CommentList
+          ref="commentListRef"
           content-type="blog"
           :content-id="blog.id"
           @comment-added="handleCommentAdded"
@@ -176,14 +200,13 @@ import { ElMessage } from 'element-plus'
 import {
   View,
   ChatDotRound,
-  Star,
-  StarFilled,
   Collection,
   ArrowRight,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import CommentList from '@/components/comment/CommentList.vue'
 import UserInfo from '@/components/common/UserInfo.vue'
+import InteractionButton from '@/components/common/InteractionButton.vue'
 import ReportButton from '@/components/common/ReportButton.vue'
 import ShareButton from '@/components/common/ShareButton.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
@@ -195,6 +218,43 @@ import { sanitizeHtmlWithLinks } from '@/utils/sanitize'
 import { generateBlogSEO } from '@/utils/seo'
 import websocket from '@/utils/websocket'
 
+// 添加本地缓存功能
+const LOCAL_CACHE_KEY = 'blog_detail_cache'
+const CACHE_DURATION = 5 * 60 * 1000 // 5分钟缓存
+
+// 从本地存储获取缓存的博客数据
+const getCachedBlog = (blogId) => {
+  try {
+    const cache = localStorage.getItem(LOCAL_CACHE_KEY)
+    if (cache) {
+      const parsed = JSON.parse(cache)
+      const cachedItem = parsed[blogId]
+      
+      if (cachedItem && Date.now() - cachedItem.timestamp < CACHE_DURATION) {
+        return cachedItem.data
+      }
+    }
+    return null
+  } catch (error) {
+    console.error('读取缓存失败:', error)
+    return null
+  }
+}
+
+// 将博客数据缓存到本地存储
+const setCachedBlog = (blogId, data) => {
+  try {
+    const cache = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}')
+    cache[blogId] = {
+      data,
+      timestamp: Date.now(),
+    }
+    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cache))
+  } catch (error) {
+    console.error('写入缓存失败:', error)
+  }
+}
+
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
@@ -203,9 +263,13 @@ const authStore = useAuthStore()
 const blog = ref(null)
 const loading = ref(false)
 const loadError = ref(false)
+const likeLoading = ref(false)
+const likeAnimating = ref(false)
 const collectLoading = ref(false)
+const collectAnimating = ref(false)
 const showRawHtml = ref(false)
 const mainContentRef = ref(null)
+const commentListRef = ref(null)
 
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)
@@ -226,16 +290,68 @@ const loadBlogDetail = async () => {
   loadError.value = false
   try {
     const blogId = route.params.id
+    
+    // 验证博客ID格式
+    if (!blogId || isNaN(parseInt(blogId))) {
+      console.error('无效的博客ID:', blogId)
+      loadError.value = true
+      blog.value = null
+      return
+    }
+    
+    // 尝试从缓存加载
+    const cachedBlog = getCachedBlog(blogId)
+    if (cachedBlog) {
+      blog.value = cachedBlog
+      loading.value = false
+      // 同时发起后台更新请求
+      try {
+        const response = await blogApi.getBlogDetail(blogId)
+        if (response.code === 200 && response.data) {
+          blog.value = response.data
+          setCachedBlog(blogId, response.data)
+        }
+      } catch (e) {
+        console.error('后台更新失败:', e)
+      }
+      return
+    }
+    
     const response = await blogApi.getBlogDetail(blogId)
 
     if (response.code === 200 && response.data) {
       blog.value = response.data
+      // 缓存数据
+      setCachedBlog(blogId, response.data)
+    } else if (response.code === 404) {
+      // 明确的404处理
+      blog.value = null
+    } else {
+      // 其他错误情况
+      console.error('API响应错误:', response)
+      loadError.value = true
+      blog.value = null
     }
   } catch (error) {
     console.error('加载博客详情失败:', error)
-    if (error.response?.status === 404) {
+    
+    // 根据错误类型进行不同处理
+    if (error.response) {
+      // 服务器响应了错误状态码
+      if (error.response.status === 404) {
+        blog.value = null
+      } else {
+        loadError.value = true
+        blog.value = null
+      }
+    } else if (error.request) {
+      // 请求已发出但没有收到响应（网络错误）
+      console.error('网络错误:', error.request)
+      loadError.value = true
       blog.value = null
     } else {
+      // 其他错误
+      console.error('请求错误:', error.message)
       loadError.value = true
       blog.value = null
     }
@@ -249,7 +365,62 @@ const handleRetry = () => {
   loadBlogDetail()
 }
 
-// 切换收藏状态
+// 切换点赞状态（乐观更新）
+const toggleLike = async () => {
+  if (!isAuthenticated.value) {
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return
+  }
+
+  if (likeLoading.value) return
+
+  const previousState = {
+    is_liked: blog.value.is_liked,
+    like_count: blog.value.like_count,
+    like_id: blog.value.like_id,
+  }
+
+  likeLoading.value = true
+  likeAnimating.value = true
+
+  try {
+    if (blog.value.is_liked) {
+      blog.value.is_liked = false
+      blog.value.like_count = Math.max(0, blog.value.like_count - 1)
+
+      await interactionApi.unlikeByContent('blog', blog.value.id)
+      blog.value.like_id = null
+      ElMessage.success('已取消点赞')
+    } else {
+      blog.value.is_liked = true
+      blog.value.like_count += 1
+
+      const response = await interactionApi.like({
+        content_type: 'blog',
+        content_id: blog.value.id,
+      })
+      if (response.data?.id) {
+        blog.value.like_id = response.data.id
+      }
+      ElMessage.success('点赞成功')
+    }
+  } catch (error) {
+    blog.value.is_liked = previousState.is_liked
+    blog.value.like_count = previousState.like_count
+    blog.value.like_id = previousState.like_id
+    console.error('点赞操作失败:', error)
+    const errorMessage = error.response?.data?.message || error.message || '操作失败'
+    ElMessage.error(errorMessage)
+  } finally {
+    likeLoading.value = false
+    setTimeout(() => {
+      likeAnimating.value = false
+    }, 300)
+  }
+}
+
+// 切换收藏状态（乐观更新）
 const toggleCollection = async () => {
   if (!isAuthenticated.value) {
     ElMessage.warning('请先登录')
@@ -257,34 +428,54 @@ const toggleCollection = async () => {
     return
   }
 
+  if (collectLoading.value) return
+
+  const previousState = {
+    is_collected: blog.value.is_collected,
+    collection_count: blog.value.collection_count,
+    collection_id: blog.value.collection_id,
+  }
+
   collectLoading.value = true
+  collectAnimating.value = true
+
   try {
     if (blog.value.is_collected) {
-      // 取消收藏
-      // 注意：这里需要collection_id，实际应该从blog对象中获取
-      // 简化处理：重新加载博客详情来获取最新状态
-      await interactionApi.deleteCollection(blog.value.collection_id)
       blog.value.is_collected = false
       blog.value.collection_count = Math.max(0, blog.value.collection_count - 1)
+
+      if (blog.value.collection_id) {
+        await interactionApi.deleteCollection(blog.value.collection_id)
+      } else {
+        await interactionApi.deleteCollectionByContent('blog', blog.value.id)
+      }
+      blog.value.collection_id = null
       ElMessage.success('已取消收藏')
     } else {
-      // 添加收藏
+      blog.value.is_collected = true
+      blog.value.collection_count += 1
+
       const response = await interactionApi.createCollection({
         content_type: 'blog',
         content_id: blog.value.id,
       })
-      blog.value.is_collected = true
-      blog.value.collection_count += 1
       if (response.data?.id) {
         blog.value.collection_id = response.data.id
       }
       ElMessage.success('收藏成功')
     }
   } catch (error) {
+    blog.value.is_collected = previousState.is_collected
+    blog.value.collection_count = previousState.collection_count
+    blog.value.collection_id = previousState.collection_id
     console.error('收藏操作失败:', error)
-    ElMessage.error(error.response?.data?.message || '操作失败')
+    const errorMessage = error.response?.data?.message || error.message || '操作失败'
+    ElMessage.error(errorMessage)
   } finally {
     collectLoading.value = false
+    setTimeout(() => {
+      collectAnimating.value = false
+    }, 300)
   }
 }
 
@@ -337,47 +528,71 @@ const setupWebSocket = () => {
 
   if (!token || !blogId) return
 
-  // 连接到内容频道
-  websocket.connect(token, `content/blog/${blogId}`)
-
-  // 监听点赞数更新
-  websocket.on('interaction.like', data => {
-    if (blog.value && data.content_id === blog.value.id) {
-      blog.value.like_count = data.like_count
-      console.log('📊 实时更新点赞数:', data.like_count)
-    }
-  })
-
-  // 监听评论数更新
-  websocket.on('interaction.comment', data => {
-    if (blog.value && data.content_id === blog.value.id) {
-      blog.value.comment_count = data.comment_count
-      console.log('📊 实时更新评论数:', data.comment_count)
-
-      // 如果有最新评论信息，可以显示提示
-      if (data.latest_comment) {
-        ElMessage.info({
-          message: `${data.latest_comment.author} 发表了新评论`,
-          duration: 3000,
-        })
+  try {
+    websocket.connect(token, `content/blog/${blogId}`)
+    
+    websocket.on('interaction.like', data => {
+      if (blog.value && data.content_id === blog.value.id) {
+        blog.value.like_count = data.like_count
+        blog.value.is_liked = data.is_liked
+        blog.value.like_id = data.like_id
+        console.log('📊 实时更新点赞数:', data.like_count)
       }
-    }
-  })
+    })
 
-  // 监听浏览量更新
-  websocket.on('interaction.view', data => {
-    if (blog.value && data.content_id === blog.value.id) {
-      blog.value.view_count = data.view_count
-      console.log('📊 实时更新浏览量:', data.view_count)
-    }
-  })
+    websocket.on('interaction.comment', data => {
+      if (blog.value && data.content_id === blog.value.id) {
+        blog.value.comment_count = data.comment_count
+        console.log('📊 实时更新评论数:', data.comment_count)
+
+        if (data.action === 'create' && data.comment) {
+          if (commentListRef.value?.prependComment) {
+            commentListRef.value.prependComment(data.comment)
+          }
+          ElMessage.info({
+            message: `${data.comment.author?.nickname || data.comment.author?.username || '有人'} 发表了新评论`,
+            duration: 3000,
+          })
+        } else if (data.latest_comment) {
+          ElMessage.info({
+            message: `${data.latest_comment.author} 发表了新评论`,
+            duration: 3000,
+          })
+        }
+      }
+    })
+
+    websocket.on('interaction.view', data => {
+      if (blog.value && data.content_id === blog.value.id) {
+        blog.value.view_count = data.view_count
+        console.log('📊 实时更新浏览量:', data.view_count)
+      }
+    })
+
+    websocket.on('interaction.collect', data => {
+      if (blog.value && data.content_id === blog.value.id) {
+        blog.value.collection_count = data.collection_count
+        blog.value.is_collected = data.is_collected
+        blog.value.collection_id = data.collection_id
+        console.log('📊 实时更新收藏数:', data.collection_count)
+      }
+    })
+  } catch (error) {
+    console.error('WebSocket连接失败:', error)
+  }
 }
 
 // 清理 WebSocket 连接
 const cleanupWebSocket = () => {
-  websocket.off('interaction.like')
-  websocket.off('interaction.comment')
-  websocket.off('interaction.view')
+  try {
+    websocket.off('interaction.like')
+    websocket.off('interaction.comment')
+    websocket.off('interaction.view')
+    websocket.off('interaction.collect')
+    websocket.disconnect() // 添加断开连接
+  } catch (error) {
+    console.error('WebSocket清理失败:', error)
+  }
 }
 
 // 初始化

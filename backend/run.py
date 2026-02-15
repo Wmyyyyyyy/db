@@ -50,6 +50,96 @@ def check_dependencies():
 # 检查 Redis 连接
 
 
+def start_redis():
+    """启动 Redis 服务"""
+    try:
+        import subprocess
+        import platform
+        import os
+        
+        print("🔍 检查 Redis 服务状态...")
+        
+        # 检查 Redis 是否已经在运行
+        try:
+            result = subprocess.run(
+                ['redis-cli', '-a', 'qwe112233', 'ping'],
+                capture_output=True,
+                text=True,
+                timeout=2
+            )
+            if 'PONG' in result.stdout:
+                print("✅ Redis 服务已在运行")
+                return True
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            pass
+        
+        # Redis 未运行，尝试启动
+        print("🚀 启动 Redis 服务...")
+        
+        # 创建 Redis 配置文件路径
+        redis_config_path = BASE_DIR / 'redis.conf'
+        
+        # 检查操作系统类型
+        system = platform.system()
+        
+        if system == 'Windows':
+            # Windows 环境
+            redis_cmd = 'redis-server'
+            redis_args = ['--requirepass', 'qwe112233', '--port', '6379']
+        else:
+            # Linux/Mac 环境
+            redis_cmd = 'redis-server'
+            redis_args = ['--requirepass', 'qwe112233', '--port', '6379']
+        
+        # 启动 Redis（在后台运行）
+        if system == 'Windows':
+            # Windows 使用 start 命令在新窗口启动
+            subprocess.Popen(
+                [redis_cmd] + redis_args,
+                creationflags=subprocess.CREATE_NEW_CONSOLE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+        else:
+            # Linux/Mac 使用 nohup 在后台启动
+            subprocess.Popen(
+                [redis_cmd] + redis_args,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+        
+        # 等待 Redis 启动
+        print("⏳ 等待 Redis 启动...")
+        time.sleep(2)
+        
+        # 验证 Redis 是否启动成功
+        try:
+            result = subprocess.run(
+                ['redis-cli', '-a', 'qwe112233', 'ping'],
+                capture_output=True,
+                text=True,
+                timeout=2
+            )
+            if 'PONG' in result.stdout:
+                print("✅ Redis 启动成功")
+                print("   - 密码: qwe112233")
+                print("   - 端口: 6379")
+                return True
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            pass
+        
+        print("❌ Redis 启动失败")
+        print("💡 请手动启动 Redis:")
+        print("   redis-server --requirepass qwe112233")
+        return False
+        
+    except Exception as e:
+        print(f"❌ Redis 启动失败: {e}")
+        print("💡 请手动启动 Redis:")
+        print("   redis-server --requirepass qwe112233")
+        return False
+
+
 def check_redis():
     """检查 Redis 连接"""
     try:
@@ -132,10 +222,8 @@ def main():
     if not check_dependencies():
         return
 
-    # 检查 Redis
-    if not check_redis():
-        print("⚠️  继续启动，但 WebSocket 可能无法正常工作")
-        time.sleep(2)
+    # 启动 Redis（如果未运行）
+    start_redis()
 
     # 启动服务器
     start_daphne()

@@ -34,6 +34,14 @@
                 </svg>
                 <span class="progress-text">{{ image.progress }}%</span>
               </div>
+              <!-- 取消按钮 -->
+              <button
+                class="cancel-button"
+                @click="handleCancelUpload(index)"
+                aria-label="取消上传"
+              >
+                <el-icon><Close /></el-icon>
+              </button>
             </div>
 
             <!-- 操作按钮 -->
@@ -100,7 +108,7 @@
     <div v-if="imageList.length === 0" class="upload-tips">
       <div class="tip-item">
         <el-icon class="tip-icon"><Picture /></el-icon>
-        <span class="tip-text">支持 JPG、PNG、GIF 格式</span>
+        <span class="tip-text">支持 JPG、PNG、GIF、WebP 格式</span>
       </div>
       <div class="tip-item">
         <el-icon class="tip-icon"><Files /></el-icon>
@@ -133,12 +141,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus, ZoomIn, Delete, Picture, Files, Grid } from '@element-plus/icons-vue'
+import { Plus, ZoomIn, Delete, Picture, Files, Grid, Close } from '@element-plus/icons-vue'
 import ImagePreview from './ImagePreview.vue'
-import { compressImage } from '@/utils/imageCompress'
-import { uploadApi } from '@/api/upload'
+import { uploadApi, UploadError, UploadErrorType } from '@/api/upload'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 
 const props = defineProps({
@@ -152,7 +159,7 @@ const props = defineProps({
   },
   maxSize: {
     type: Number,
-    default: 5, // MB
+    default: 5,
   },
   compress: {
     type: Boolean,
@@ -168,32 +175,29 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'upload-success', 'upload-error'])
 
 const fileInputRef = ref(null)
 const imageList = ref([...props.modelValue])
 const showPreview = ref(false)
 const previewIndex = ref(0)
 const uploading = ref(false)
+const uploadControllers = ref(new Map())
 
-// 计算进度环偏移量
 const progressOffset = (progress) => {
   const circumference = 2 * Math.PI * 20
   return circumference - (progress / 100) * circumference
 }
 
-// 选择图片
 const handleSelectImage = () => {
   if (uploading.value) return
   fileInputRef.value?.click()
 }
 
-// 文件选择变化
 const handleFileChange = async (event) => {
   const files = Array.from(event.target.files)
   if (!files.length) return
 
-  // 检查数量限制
   const remainingCount = props.maxCount - imageList.value.length
   if (files.length > remainingCount) {
     ElMessage.warning({
@@ -205,21 +209,14 @@ const handleFileChange = async (event) => {
   }
 
   uploading.value = true
+  let successCount = 0
+  let failCount = 0
 
   try {
     for (const file of files) {
-      // 检查文件大小
-      if (file.size > props.maxSize * 1024 * 1024) {
-        ElMessage.warning({
-          message: `图片 ${file.name} 大小超过${props.maxSize}MB`,
-          duration: 3000,
-          showClose: true,
-        })
-        continue
-      }
-
-      // 创建临时图片对象
+      const tempId = Date.now() + Math.random()
       const tempImage = {
+        id: tempId,
         url: URL.createObjectURL(file),
         file: file,
         uploading: true,
@@ -227,48 +224,44 @@ const handleFileChange = async (event) => {
       }
       imageList.value.push(tempImage)
 
-      // 模拟上传进度
-      const progressInterval = setInterval(() => {
-        if (tempImage.progress < 90) {
-          tempImage.progress += 10
-        }
-      }, 100)
+      const { controller, signal, cancel } = uploadApi.createUploadController()
+      uploadControllers.value.set(tempId, { controller, cancel })
+
+      const findImageIndex = () => imageList.value.findIndex(img => img.id === tempId)
 
       try {
-        // 压缩图片（如果需要）
-        let fileToUpload = file
-        
-        if (props.compress && file.size > 1024 * 1024) {
-          fileToUpload = await compressImage(file, {
-            maxWidth: props.compressOptions.maxWidth,
-            maxHeight: props.compressOptions.maxHeight,
-            quality: props.compressOptions.quality,
-          })
-        }
-
-        // 直接传递 File 对象，让 uploadImage 函数处理
-        const response = await uploadApi.uploadImage(fileToUpload, {
-          compress: false,  // 已经压缩过了
+        const response = await uploadApi.uploadImage(file, {
+          compress: props.compress,
+          maxWidth: props.compressOptions.maxWidth,
+          maxHeight: props.compressOptions.maxHeight,
+          quality: props.compressOptions.quality,
+          maxSize: props.maxSize * 1024 * 1024,
           type: 'general',
-          generateSizes: false
-        })
-
-        clearInterval(progressInterval)
+          generateSizes: false,
+          onProgress: (progressInfo) => {
+            const idx = findImageIndex()
+            if (idx > -1 && imageList.value[idx]) {
+              imageList.value[idx].progress = progressInfo.percentage
+            }
+          },
+        }, signal)
 
         if (isSuccess(response)) {
           const data = getData(response)
-          // 更新图片URL（兼容不同的响应格式）
           const imageUrl = data.compressed_image || data.original_image || data.url
           
           if (imageUrl) {
-            tempImage.url = imageUrl
-            tempImage.uploading = false
-            tempImage.progress = 100
-            
-            // 释放临时URL
-            if (tempImage.url.startsWith('blob:')) {
-              URL.revokeObjectURL(tempImage.url)
+            const idx = findImageIndex()
+            if (idx > -1) {
+              const currentImage = imageList.value[idx]
+              if (currentImage?.url?.startsWith('blob:')) {
+                URL.revokeObjectURL(currentImage.url)
+              }
+              imageList.value[idx].url = imageUrl
+              imageList.value[idx].uploading = false
+              imageList.value[idx].progress = 100
             }
+            successCount++
           } else {
             throw new Error('无法获取图片URL')
           }
@@ -276,66 +269,89 @@ const handleFileChange = async (event) => {
           throw new Error(getErrorMessage(response))
         }
       } catch (error) {
-        clearInterval(progressInterval)
-        // 上传失败，移除临时图片
-        const index = imageList.value.indexOf(tempImage)
-        if (index > -1) {
-          imageList.value.splice(index, 1)
+        const idx = findImageIndex()
+        if (idx > -1) {
+          const currentImage = imageList.value[idx]
+          if (currentImage?.url?.startsWith('blob:')) {
+            URL.revokeObjectURL(currentImage.url)
+          }
+          imageList.value.splice(idx, 1)
         }
         
-        console.error('上传图片失败:', error)
-        ElMessage.error({
-          message: error.message || '图片上传失败',
-          duration: 3000,
-          showClose: true,
-        })
+        if (error instanceof UploadError && error.type === UploadErrorType.CANCELLED) {
+          ElMessage.info({
+            message: '已取消上传',
+            duration: 2000,
+          })
+        } else {
+          failCount++
+          const errorMsg = error instanceof UploadError ? error.message : (error.message || '图片上传失败')
+          ElMessage.error({
+            message: errorMsg,
+            duration: 3000,
+            showClose: true,
+          })
+          emit('upload-error', { file, error })
+        }
+      } finally {
+        uploadControllers.value.delete(tempId)
       }
     }
 
-    // 更新父组件（只传递已上传成功的图片URL）
     const uploadedUrls = imageList.value
       .filter(img => !img.uploading && img.url)
       .map(img => img.url)
     
     emit('update:modelValue', uploadedUrls)
     
-    // 触发上传成功事件
-    if (uploadedUrls.length > 0) {
+    if (successCount > 0) {
       emit('upload-success', uploadedUrls)
+      if (failCount === 0) {
+        ElMessage.success({
+          message: `成功上传 ${successCount} 张图片`,
+          duration: 2000,
+          showClose: true,
+        })
+      } else {
+        ElMessage.warning({
+          message: `成功上传 ${successCount} 张，失败 ${failCount} 张`,
+          duration: 3000,
+          showClose: true,
+        })
+      }
     }
-    
-    ElMessage.success({
-      message: `成功上传 ${uploadedUrls.length} 张图片`,
-      duration: 2000,
-      showClose: true,
-    })
   } finally {
     uploading.value = false
-    // 清空文件输入
     if (fileInputRef.value) {
       fileInputRef.value.value = ''
     }
   }
 }
 
-// 预览图片
+const handleCancelUpload = (index) => {
+  const image = imageList.value[index]
+  if (image && image.uploading) {
+    const controllerInfo = uploadControllers.value.get(image.id)
+    if (controllerInfo) {
+      controllerInfo.cancel()
+    }
+  }
+}
+
 const handlePreview = (index) => {
   previewIndex.value = index
   showPreview.value = true
 }
 
-// 删除图片
 const handleRemove = (index) => {
   const removedImage = imageList.value[index]
   
-  // 释放临时URL
   if (removedImage.url && removedImage.url.startsWith('blob:')) {
     URL.revokeObjectURL(removedImage.url)
   }
   
   imageList.value.splice(index, 1)
   
-  // 更新父组件（只传递URL数组）
   const uploadedUrls = imageList.value
     .filter(img => !img.uploading && img.url)
     .map(img => img.url)
@@ -347,6 +363,17 @@ const handleRemove = (index) => {
     duration: 2000,
   })
 }
+
+onUnmounted(() => {
+  uploadControllers.value.forEach(({ cancel }) => cancel())
+  uploadControllers.value.clear()
+  
+  imageList.value.forEach(img => {
+    if (img.url?.startsWith('blob:')) {
+      URL.revokeObjectURL(img.url)
+    }
+  })
+})
 </script>
 
 <style scoped>
@@ -441,8 +468,10 @@ const handleRemove = (index) => {
   width: 100%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(4px);
 }
@@ -482,6 +511,30 @@ const handleRemove = (index) => {
   color: white;
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+/* ===== 取消按钮 ===== */
+.cancel-button {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: white;
+}
+
+.cancel-button:hover {
+  background: rgba(217, 122, 106, 0.9);
+  border-color: #d97a6a;
+}
+
+.cancel-button .el-icon {
+  font-size: 1rem;
 }
 
 /* ===== 操作按钮 ===== */
@@ -839,6 +892,11 @@ const handleRemove = (index) => {
 
 .action-button:focus-visible {
   outline: 2px solid #5a7d6e;
+  outline-offset: 2px;
+}
+
+.cancel-button:focus-visible {
+  outline: 2px solid white;
   outline-offset: 2px;
 }
 

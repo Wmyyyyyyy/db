@@ -78,6 +78,7 @@ export default {
    * @param {number} userId - User ID
    * @param {Object} data - User data to update
    * @param {string} data.email - User email
+   * @param {string} data.real_name - User real name
    * @param {string} data.nickname - User nickname
    * @param {string} data.bio - User bio
    * @returns {Promise} Response

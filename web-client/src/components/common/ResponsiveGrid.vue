@@ -1,6 +1,6 @@
 <template>
   <div :class="gridClass" :style="gridStyle">
-    <slot />
+    <slot ></slot>
   </div>
 </template>
 
@@ -12,28 +12,28 @@ const props = defineProps({
   // 移动端列数
   mobileCols: {
     type: Number,
-    default: 1
+    default: 1,
   },
   // 平板端列数
   tabletCols: {
     type: Number,
-    default: 2
+    default: 2,
   },
   // 桌面端列数
   desktopCols: {
     type: Number,
-    default: 3
+    default: 3,
   },
   // 间距
   gap: {
     type: String,
-    default: '4'
+    default: '4',
   },
   // 响应式间距
   responsiveGap: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 const { isMobile, isTablet, isDesktop } = useResponsive()
@@ -66,7 +66,7 @@ const gridStyle = computed(() => {
   return {
     '--grid-mobile-cols': props.mobileCols,
     '--grid-tablet-cols': props.tabletCols,
-    '--grid-desktop-cols': props.desktopCols
+    '--grid-desktop-cols': props.desktopCols,
   }
 })
 </script>

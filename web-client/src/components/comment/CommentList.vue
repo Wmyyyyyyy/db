@@ -335,6 +335,22 @@ const goToLogin = () => {
   router.push('/login')
 }
 
+// 预添加评论（用于实时更新）
+const prependComment = comment => {
+  if (!comment) return
+  
+  const exists = comments.value.some(c => c.id === comment.id)
+  if (exists) return
+  
+  comments.value.unshift(comment)
+  total.value += 1
+}
+
+// 暴露方法给父组件
+defineExpose({
+  prependComment,
+})
+
 // 初始化
 onMounted(() => {
   loadComments()

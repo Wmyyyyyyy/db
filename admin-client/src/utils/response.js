@@ -8,6 +8,38 @@
  */
 
 /**
+ * 检查响应是否成功
+ * 注意：新拦截器模式下，失败会直接抛出异常
+ * 如果代码执行到这里，说明请求已成功
+ * @param {any} response - API响应数据
+ * @returns {boolean}
+ */
+export function isSuccess(response) {
+  return response !== undefined && response !== null
+}
+
+/**
+ * 获取响应数据
+ * 注意：新拦截器模式下，response 已经是数据载荷
+ * @param {any} response - API响应数据
+ * @returns {any|null}
+ */
+export function getData(response) {
+  return response
+}
+
+/**
+ * 获取错误消息
+ * @param {Error|any} error - 错误对象
+ * @returns {string}
+ */
+export function getErrorMessage(error) {
+  if (!error) return '请求失败'
+  if (typeof error === 'string') return error
+  return error.message || '操作失败'
+}
+
+/**
  * 获取分页数据
  * @param {Object} data - 数据载荷 (包含 items, total 等)
  * @returns {Object} 包含items和total的对象

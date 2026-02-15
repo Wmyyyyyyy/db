@@ -118,7 +118,8 @@
         </div>
         
         <div class="header-right">
-          <!-- Admin User Info -->
+          <NotificationBell ref="notificationBell" />
+          
           <el-dropdown @command="handleCommand">
             <span class="user-info">
               <el-avatar :size="32" :icon="UserFilled" />
@@ -163,7 +164,6 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAdminStore } from '@/stores/admin'
 import { useAppStore } from '@/stores/app'
 import adminAuthAPI from '@/api/admin/auth'
-import websocket from '@/utils/websocket'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import {
   House,
@@ -183,6 +183,7 @@ import {
   Monitor,
   ChatDotRound,
 } from '@element-plus/icons-vue'
+import NotificationBell from '@/components/notification/NotificationBell.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -227,31 +228,17 @@ const breadcrumbs = computed(() => {
   return breadcrumbList
 })
 
-// 初始化 WebSocket 连接
-const initWebSocket = () => {
-  const token = adminStore.token
-  // 在 cookie 模式下，即便 token 为空也可以连接（后端从 cookie 中获取身份）
-  if (token || adminStore.authMode === 'cookie') {
-    websocket.connect(token, 'notifications')
-    
-    // 监听全局通知
-    websocket.on('system.notification', (data) => {
-      ElMessage({
-        message: data.message,
-        type: data.type || 'info',
-        duration: 5000
-      })
-    })
-  }
-}
+onMounted(() => {
+})
 
-// 切换侧边栏折叠状态
-const toggleCollapse = () => {
+onUnmounted(() => {
+})
+
+function toggleCollapse() {
   appStore.toggleSidebar()
 }
 
-// Handle dropdown commands
-const handleCommand = (command) => {
+function handleCommand(command) {
   switch (command) {
     case 'profile':
       router.push('/profile')
@@ -265,39 +252,27 @@ const handleCommand = (command) => {
   }
 }
 
-// Handle logout
-const handleLogout = () => {
-  ElMessageBox.confirm('确定要退出登录吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  })
-    .then(async () => {
-      try {
-        // 【安全加固 P4】在 cookie 模式下，必须调用后端退出接口以清除 HttpOnly Cookie
-        await adminAuthAPI.logout()
-      } catch (error) {
-        console.error('退出登录失败:', error)
-      } finally {
-        // 无论后端清除是否成功，前端状态都要清空并跳转
-        adminStore.logout()
-        websocket.disconnect() // 退出时断开 WebSocket
-        router.push('/login')
-        ElMessage.success('已退出登录')
-      }
+async function handleLogout() {
+  try {
+    await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
     })
-    .catch(() => {
-      // User cancelled
-    })
+
+    try {
+      await adminAuthAPI.logout()
+    } catch (error) {
+      console.error('退出登录失败:', error)
+    }
+
+    adminStore.logout()
+    router.push('/login')
+    ElMessage.success('已退出登录')
+  } catch (error) {
+    // User cancelled
+  }
 }
-
-onMounted(() => {
-  initWebSocket()
-})
-
-onUnmounted(() => {
-  websocket.disconnect()
-})
 </script>
 
 <style scoped>
