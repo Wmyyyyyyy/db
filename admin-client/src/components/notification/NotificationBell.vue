@@ -1,6 +1,6 @@
 <template>
   <div class="notification-bell" role="region" aria-label="通知中心">
-    <el-badge :value="displayUnreadCount" :hidden="unreadCount === 0" :max="99">
+    <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99">
       <el-button
         :icon="Bell"
         circle
@@ -117,68 +117,76 @@
           </div>
 
           <template v-else>
-            <div
-              v-for="(notification, index) in notifications"
-              :key="notification.id"
-              class="notification-item"
-              :class="{
-                unread: notification.status === 'unread',
-                selected: selectedIds.includes(notification.id),
-              }"
-              role="listitem"
-              :tabindex="index === focusedIndex ? 0 : -1"
-              :aria-selected="selectedIds.includes(notification.id)"
-              :aria-label="`${notification.status === 'unread' ? '未读：' : ''}${notification.title}`"
-              @click="handleNotificationClick(notification)"
+            <VirtualScroll
+              ref="virtualScrollRef"
+              :items="notifications"
+              :item-height="88"
+              :container-height="400"
+              @scroll-end="handleVirtualScrollEnd"
             >
-              <div class="notification-checkbox" @click.stop>
-                <el-checkbox
-                  v-model="selectedIds"
-                  :label="notification.id"
-                  :aria-label="`选择通知：${notification.title}`"
-                />
-              </div>
-
-              <div class="notification-icon">
-                <el-icon :size="24" :color="getNotificationColor(notification.notification_type)">
-                  <component :is="getNotificationIcon(notification.notification_type)" />
-                </el-icon>
-              </div>
-
-              <div class="notification-content">
-                <div class="notification-title">{{ notification.title }}</div>
-                <div class="notification-text">{{ notification.content }}</div>
-                <div class="notification-meta">
-                  <span class="notification-time">{{ formatTime(notification.created_at) }}</span>
-                  <el-tag :type="getTypeTagType(notification.notification_type)" size="small">
-                    {{ getTypeLabel(notification.notification_type) }}
-                  </el-tag>
-                </div>
-              </div>
-
-              <div class="notification-actions">
-                <el-button
-                  v-if="notification.status === 'unread'"
-                  type="primary"
-                  size="small"
-                  text
-                  @click.stop="handleMarkRead(notification)"
-                  aria-label="标记为已读"
+              <template #default="{ item: notification }">
+                <div
+                  class="notification-item"
+                  :class="{
+                    unread: notification.status === 'unread',
+                    selected: selectedIds.includes(notification.id),
+                  }"
+                  role="listitem"
+                  :aria-selected="selectedIds.includes(notification.id)"
+                  :aria-label="`${notification.status === 'unread' ? '未读：' : ''}${notification.title}`"
+                  @click="handleNotificationClick(notification)"
                 >
-                  已读
-                </el-button>
-                <el-button
-                  type="danger"
-                  size="small"
-                  text
-                  :icon="Delete"
-                  @click.stop="handleDelete(notification.id)"
-                  aria-label="删除通知"
-                />
-              </div>
+                  <div class="notification-checkbox" @click.stop>
+                    <el-checkbox
+                      :checked="isSelected(notification.id)"
+                      :label="notification.id"
+                      :aria-label="`选择通知：${notification.title}`"
+                      @change="toggleSelection(notification.id)"
+                    />
+                  </div>
 
-              <div v-if="notification.status === 'unread'" class="unread-dot" aria-hidden="true"></div>
-            </div>
+                  <div class="notification-icon">
+                    <el-icon :size="24" :color="getNotificationColor(notification.notification_type)">
+                      <component :is="getNotificationIcon(notification.notification_type)" />
+                    </el-icon>
+                  </div>
+
+                  <div class="notification-content">
+                    <div class="notification-title">{{ notification.title }}</div>
+                    <div class="notification-text">{{ notification.content }}</div>
+                    <div class="notification-meta">
+                      <span class="notification-time">{{ formatTime(notification.created_at) }}</span>
+                      <el-tag :type="getTypeTagType(notification.notification_type)" size="small">
+                        {{ getTypeLabel(notification.notification_type) }}
+                      </el-tag>
+                    </div>
+                  </div>
+
+                  <div class="notification-actions">
+                    <el-button
+                      v-if="notification.status === 'unread'"
+                      type="primary"
+                      size="small"
+                      text
+                      @click.stop="handleMarkRead(notification)"
+                      aria-label="标记为已读"
+                    >
+                      已读
+                    </el-button>
+                    <el-button
+                      type="danger"
+                      size="small"
+                      text
+                      :icon="Delete"
+                      @click.stop="handleDelete(notification.id)"
+                      aria-label="删除通知"
+                    />
+                  </div>
+
+                  <div v-if="notification.status === 'unread'" class="unread-dot" aria-hidden="true"></div>
+                </div>
+              </template>
+            </VirtualScroll>
 
             <div v-if="hasMore" class="load-more">
               <el-button v-if="!loadingMore" text @click="loadMore">加载更多</el-button>
@@ -263,6 +271,7 @@ import {
   clearAllNotifications,
 } from '@/api/notification'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
+import VirtualScroll from '@/components/common/VirtualScroll.vue'
 
 const router = useRouter()
 const adminStore = useAdminStore()
@@ -281,6 +290,7 @@ const hasMore = computed(() => notifications.value.length < total.value)
 const selectedIds = ref([])
 const focusedIndex = ref(-1)
 const notificationListRef = ref(null)
+const virtualScrollRef = ref(null)
 
 const undoQueue = ref([])
 const UNDO_TIMEOUT = 5000
@@ -293,9 +303,7 @@ const notificationSettings = ref({
   frequency: 'realtime',
 })
 
-const displayUnreadCount = computed(() => {
-  return unreadCount.value > 99 ? '99+' : unreadCount.value
-})
+
 
 const isAllSelected = computed({
   get: () => {
@@ -317,6 +325,7 @@ const notificationIcons = {
   answer: ChatDotRound,
   subscribe: Bell,
   audit: Warning,
+  moderation: Warning,
 }
 
 const notificationColors = {
@@ -328,6 +337,7 @@ const notificationColors = {
   answer: '#409eff',
   subscribe: '#e6a23c',
   audit: '#f56c6c',
+  moderation: '#e6a23c',
 }
 
 let pollingTimer = null
@@ -357,6 +367,7 @@ function initNotificationSystem() {
       websocket.on('connection.success', handleWsConnected)
       websocket.on('notification.new', handleNewNotification)
       websocket.on('notification.count', handleCountUpdate)
+      websocket.on('admin.moderation_alert', handleModerationAlert)
       websocket.on('error', handleWsError)
     } catch (error) {
       console.warn('WebSocket 连接失败，启用轮询模式', error)
@@ -393,6 +404,23 @@ function stopPolling() {
   }
 }
 
+function handleModerationAlert(data) {
+  console.log('🚨 收到审核提醒:', data)
+  
+  const moderationNotification = {
+    id: Date.now(),
+    type: 'moderation',
+    notification_type: 'moderation',
+    title: `审核提醒 - ${data.content_type}`,
+    content: data.content_preview,
+    ...data,
+    status: 'unread',
+    created_at: data.created_at || new Date().toISOString()
+  }
+  
+  handleNewNotification(moderationNotification)
+}
+
 function handleNewNotification(data) {
   console.log('📬 管理后台收到新通知:', data)
 
@@ -402,7 +430,43 @@ function handleNewNotification(data) {
 
   unreadCount.value++
 
-  showInAppNotification(data)
+  if (data.type === 'moderation') {
+    showModerationNotification(data)
+  } else {
+    showInAppNotification(data)
+  }
+}
+
+function showModerationNotification(notification) {
+  const riskLevelMap = {
+    'LOW': { type: 'info', label: '低风险' },
+    'MEDIUM': { type: 'warning', label: '中风险' },
+    'HIGH': { type: 'warning', label: '高风险' },
+    'CRITICAL': { type: 'error', label: '严重' }
+  }
+  const riskInfo = riskLevelMap[notification.risk_level] || { type: 'warning', label: '未知' }
+  
+  const contentTypeMap = {
+    'blog': '博客',
+    'comment': '评论',
+    'dynamic': '动态',
+    'question': '问题',
+    'answer': '回答',
+    'text': '文本'
+  }
+  const contentTypeLabel = contentTypeMap[notification.content_type] || notification.content_type
+
+  ElNotification({
+    title: `🚨 审核提醒 - ${contentTypeLabel}`,
+    message: `用户: ${notification.username}\n风险: ${riskInfo.label}\n敏感词: ${notification.detected_words?.join(', ') || '无'}`,
+    type: riskInfo.type,
+    duration: 0,
+    position: 'top-right',
+    customClass: 'moderation-notification',
+    onClick: () => {
+      handleNotificationClick(notification)
+    },
+  })
 }
 
 function handleCountUpdate(data) {
@@ -507,11 +571,25 @@ async function loadMore() {
   }
 }
 
+function handleVirtualScrollEnd() {
+  if (hasMore.value && !loadingMore.value) {
+    loadMore()
+  }
+}
+
 function toggleNotifications() {
+  console.log('🔔 [NotificationBell] 点击通知按钮')
+  console.log('🔔 [NotificationBell] 当前 drawerVisible:', drawerVisible.value)
+  console.log('🔔 [NotificationBell] notifications 数量:', notifications.value.length)
+  console.log('🔔 [NotificationBell] unreadCount:', unreadCount.value)
+  
   drawerVisible.value = !drawerVisible.value
+  
+  console.log('🔔 [NotificationBell] 切换后 drawerVisible:', drawerVisible.value)
 }
 
 function handleDrawerOpen() {
+  console.log('🔔 [NotificationBell] Drawer 打开')
   loadNotifications()
   focusedIndex.value = -1
   nextTick(() => {
@@ -520,6 +598,7 @@ function handleDrawerOpen() {
 }
 
 function handleDrawerClose() {
+  console.log('🔔 [NotificationBell] Drawer 关闭')
   selectedIds.value = []
   focusedIndex.value = -1
 }
@@ -534,6 +613,19 @@ function handleSelectAll(val) {
   selectedIds.value = val ? notifications.value.map(n => n.id) : []
 }
 
+function isSelected(notificationId) {
+  return selectedIds.value.includes(notificationId)
+}
+
+function toggleSelection(notificationId) {
+  const index = selectedIds.value.indexOf(notificationId)
+  if (index === -1) {
+    selectedIds.value.push(notificationId)
+  } else {
+    selectedIds.value.splice(index, 1)
+  }
+}
+
 async function handleNotificationClick(notification) {
   if (notification.status === 'unread') {
     await handleMarkRead(notification)
@@ -541,7 +633,15 @@ async function handleNotificationClick(notification) {
 
   drawerVisible.value = false
 
-  if (notification.notification_type === 'audit') {
+  if (notification.type === 'moderation') {
+    if (notification.content_type === 'blog') {
+      router.push('/content/blogs')
+    } else if (notification.content_type === 'comment') {
+      router.push('/content/comments')
+    } else {
+      router.push('/sensitive-words')
+    }
+  } else if (notification.notification_type === 'audit') {
     router.push('/content/blogs')
   } else if (notification.notification_type === 'system') {
     router.push('/monitoring')
@@ -820,6 +920,7 @@ function getNotificationType(type) {
     follow: 'success',
     system: 'info',
     audit: 'warning',
+    moderation: 'warning',
   }
   return typeMap[type] || 'info'
 }
@@ -834,6 +935,7 @@ function getTypeTagType(type) {
     answer: 'primary',
     subscribe: 'warning',
     audit: 'danger',
+    moderation: 'warning',
   }
   return typeMap[type] || 'info'
 }
@@ -848,6 +950,7 @@ function getTypeLabel(type) {
     answer: '回答',
     subscribe: '订阅',
     audit: '审核',
+    moderation: '审核',
   }
   return labelMap[type] || '通知'
 }
@@ -996,6 +1099,8 @@ defineExpose({
   position: relative;
   margin-bottom: 8px;
   background: var(--el-fill-color-lighter);
+  width: calc(100% - 16px);
+  margin-left: 8px;
 
   &:hover {
     background: var(--el-fill-color);

@@ -1,6 +1,0 @@
-{
-  "navigationBarTitleText": "发布动态",
-  "usingComponents": {
-    "image-uploader": "/components/ui/image-uploader/image-uploader"
-  }
-}

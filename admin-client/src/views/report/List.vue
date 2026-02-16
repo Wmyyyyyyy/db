@@ -210,7 +210,7 @@ const stats = ref({
 })
 
 // 筛选条件
-const filters = ref({
+let filters = ref({
   status: '',
   content_type: '',
 })

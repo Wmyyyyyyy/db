@@ -1,6 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "comment-item": "../comment-item/comment-item"
-  }
-}

@@ -3,6 +3,22 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import NotificationBell from '@/components/common/NotificationBell.vue'
 
+vi.mock('element-plus', () => {
+  const ElMessage = vi.fn()
+  ElMessage.success = vi.fn()
+  ElMessage.error = vi.fn()
+  ElMessage.warning = vi.fn()
+  ElMessage.info = vi.fn()
+  
+  return {
+    ElNotification: vi.fn(),
+    ElMessage,
+    ElMessageBox: {
+      confirm: vi.fn().mockResolvedValue(true),
+    },
+  }
+})
+
 const mockNotifications = [
   {
     id: 1,
@@ -40,6 +56,8 @@ vi.mock('@/api/notification', () => ({
   markAllAsRead: vi.fn(),
   deleteNotification: vi.fn(),
   clearAllNotifications: vi.fn(),
+  batchMarkAsRead: vi.fn(),
+  batchDeleteNotifications: vi.fn(),
 }))
 
 vi.mock('@/stores/auth', () => ({
@@ -73,6 +91,8 @@ import {
   markAllAsRead,
   deleteNotification,
   clearAllNotifications,
+  batchMarkAsRead,
+  batchDeleteNotifications,
 } from '@/api/notification'
 
 const commonStubs = {
@@ -147,6 +167,10 @@ const commonStubs = {
   'el-radio-group': {
     template: '<div class="el-radio-group"><slot /></div>',
     props: ['modelValue'],
+  },
+  'el-input': {
+    template: '<input class="el-input" />',
+    props: ['modelValue', 'placeholder', 'prefixIcon', 'clearable', 'size'],
   },
 }
 
@@ -224,10 +248,13 @@ describe('NotificationBell.vue', () => {
       await vm.loadNotifications()
       await flushPromises()
 
-      expect(getNotifications).toHaveBeenCalledWith({
-        page: 1,
-        page_size: 20,
-      })
+      expect(getNotifications).toHaveBeenCalledWith(
+        {
+          page: 1,
+          page_size: 20,
+        },
+        expect.any(AbortSignal),
+      )
     })
 
     it('应该正确显示通知列表', async () => {
@@ -441,6 +468,280 @@ describe('NotificationBell.vue', () => {
 
       expect(vm.notifications).toEqual([])
       expect(vm.total).toBe(0)
+    })
+  })
+
+  describe('TC-016: 单条删除撤销功能测试', () => {
+    it('删除通知后应该添加到撤销队列', async () => {
+      deleteNotification.mockResolvedValue({ success: true })
+
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+
+      const notificationToDelete = mockNotifications[0]
+      await vm.handleDelete(notificationToDelete.id)
+      await flushPromises()
+
+      expect(vm.undoQueue.length).toBe(1)
+      expect(vm.undoQueue[0].type).toBe('delete')
+      expect(vm.undoQueue[0].notificationId).toBe(notificationToDelete.id)
+    })
+
+    it('撤销删除应该恢复通知到列表', async () => {
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+
+      const notificationToDelete = mockNotifications[0]
+      await vm.handleDelete(notificationToDelete.id)
+      await flushPromises()
+
+      expect(vm.notifications.length).toBe(2)
+
+      const undoId = vm.undoQueue[0].id
+      vm.handleUndo(undoId)
+      await flushPromises()
+
+      expect(vm.notifications.length).toBe(3)
+      expect(vm.undoQueue.length).toBe(0)
+    })
+
+    it('撤销删除未读通知应该恢复未读计数', async () => {
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+
+      const unreadNotification = mockNotifications[0]
+      await vm.handleDelete(unreadNotification.id)
+      await flushPromises()
+
+      expect(vm.unreadCount).toBe(1)
+
+      const undoId = vm.undoQueue[0].id
+      vm.handleUndo(undoId)
+      await flushPromises()
+
+      expect(vm.unreadCount).toBe(2)
+    })
+  })
+
+  describe('TC-017: 批量删除撤销功能测试', () => {
+    it('批量删除后应该添加到撤销队列', async () => {
+      batchDeleteNotifications.mockResolvedValue({ success: true })
+
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+      vm.selectedIds = [1, 2, 3]
+
+      await vm.handleBatchDelete()
+      await flushPromises()
+
+      expect(vm.undoQueue.length).toBe(1)
+      expect(vm.undoQueue[0].type).toBe('batch_delete')
+      expect(vm.undoQueue[0].notificationIds).toEqual([1, 2, 3])
+    })
+
+    it('撤销批量删除应该恢复所有通知', async () => {
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+      vm.selectedIds = [1, 2, 3]
+
+      await vm.handleBatchDelete()
+      await flushPromises()
+
+      expect(vm.notifications.length).toBe(0)
+      expect(vm.total).toBe(0)
+
+      const undoId = vm.undoQueue[0].id
+      vm.handleUndo(undoId)
+      await flushPromises()
+
+      expect(vm.notifications.length).toBe(3)
+      expect(vm.total).toBe(3)
+      expect(vm.undoQueue.length).toBe(0)
+    })
+
+    it('撤销批量删除应该正确恢复未读计数', async () => {
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+      vm.selectedIds = [1, 3]
+
+      await vm.handleBatchDelete()
+      await flushPromises()
+
+      expect(vm.unreadCount).toBe(0)
+
+      const undoId = vm.undoQueue[0].id
+      vm.handleUndo(undoId)
+      await flushPromises()
+
+      expect(vm.unreadCount).toBe(2)
+    })
+  })
+
+  describe('TC-018: 撤销超时测试', () => {
+    it('撤销超时后应该执行实际删除操作', async () => {
+      vi.useFakeTimers()
+      batchDeleteNotifications.mockResolvedValue({ success: true })
+
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+      vm.selectedIds = [1, 2, 3]
+
+      await vm.handleBatchDelete()
+      await flushPromises()
+
+      expect(vm.undoQueue.length).toBe(1)
+
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+
+      expect(vm.undoQueue.length).toBe(0)
+      expect(batchDeleteNotifications).toHaveBeenCalledWith([1, 2, 3])
+
+      vi.useRealTimers()
+    })
+
+    it('撤销后不应该执行实际删除操作', async () => {
+      vi.useFakeTimers()
+      batchDeleteNotifications.mockResolvedValue({ success: true })
+
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+      vm.selectedIds = [1, 2, 3]
+
+      await vm.handleBatchDelete()
+      await flushPromises()
+
+      const undoId = vm.undoQueue[0].id
+      vm.handleUndo(undoId)
+      await flushPromises()
+
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+
+      expect(batchDeleteNotifications).not.toHaveBeenCalled()
+
+      vi.useRealTimers()
+    })
+  })
+
+  describe('TC-019: 撤销队列管理测试', () => {
+    it('多次删除操作应该分别添加到撤销队列', async () => {
+      deleteNotification.mockResolvedValue({ success: true })
+
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+      vm.unreadCount = 2
+
+      await vm.handleDelete(1)
+      await flushPromises()
+
+      await vm.handleDelete(2)
+      await flushPromises()
+
+      expect(vm.undoQueue.length).toBe(2)
+    })
+
+    it('撤销应该按正确的顺序恢复通知', async () => {
+      wrapper = mount(NotificationBell, {
+        global: { stubs: commonStubs },
+      })
+
+      await flushPromises()
+
+      const vm = wrapper.vm
+      vm.notifications = [...mockNotifications]
+      vm.total = 3
+
+      await vm.handleDelete(1)
+      await flushPromises()
+
+      await vm.handleDelete(2)
+      await flushPromises()
+
+      expect(vm.notifications.length).toBe(1)
+
+      const firstUndoId = vm.undoQueue[0].id
+      vm.handleUndo(firstUndoId)
+      await flushPromises()
+
+      expect(vm.notifications.length).toBe(2)
+
+      const secondUndoId = vm.undoQueue[0].id
+      vm.handleUndo(secondUndoId)
+      await flushPromises()
+
+      expect(vm.notifications.length).toBe(3)
     })
   })
 })

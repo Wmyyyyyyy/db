@@ -145,14 +145,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
 import { 
   Files, 
   Lock, 
   DocumentCopy,
 } from '@element-plus/icons-vue'
-
-const activeSection = ref('terms')
+import { useScrollNavigation } from '@/composables/useScrollNavigation'
 
 const navItems = [
   { id: 'terms', label: '服务条款', icon: Files },
@@ -160,43 +158,7 @@ const navItems = [
   { id: 'copyright', label: '版权声明', icon: DocumentCopy },
 ]
 
-const scrollToSection = (id) => {
-  const element = document.getElementById(id)
-  if (element) {
-    const offset = 80
-    const bodyRect = document.body.getBoundingClientRect().top
-    const elementRect = element.getBoundingClientRect().top
-    const elementPosition = elementRect - bodyRect
-    const offsetPosition = elementPosition - offset
-
-    window.scrollTo({
-      top: offsetPosition,
-      behavior: 'smooth',
-    })
-    activeSection.value = id
-  }
-}
-
-const handleScroll = () => {
-  const sections = navItems.map(item => document.getElementById(item.id))
-  const scrollPosition = window.scrollY + 100
-
-  for (let i = sections.length - 1; i >= 0; i--) {
-    const section = sections[i]
-    if (section && scrollPosition >= section.offsetTop) {
-      activeSection.value = navItems[i].id
-      break
-    }
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('scroll', handleScroll)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
-})
+const { activeSection, scrollToSection } = useScrollNavigation(navItems)
 </script>
 
 <style scoped>

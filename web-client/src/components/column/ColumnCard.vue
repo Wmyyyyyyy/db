@@ -102,7 +102,7 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { getUserAvatarUrl, getImageUrl, getDefaultAvatar } from '@/utils/image'
+import { getImageUrl } from '@/utils/image'
 import UserInfo from '@/components/common/UserInfo.vue'
 
 const props = defineProps({

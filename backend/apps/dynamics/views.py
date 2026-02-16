@@ -10,6 +10,7 @@ from .serializers import DynamicSerializer, StatusDynamicSerializer, DynamicComm
 from apps.users.models import User
 from apps.common.response_utils import APIResponse
 from apps.common.pagination import StandardPagination
+from apps.common.sensitive_word_utils import validate_sensitive_content
 
 
 @api_view(['GET'])
@@ -136,6 +137,24 @@ def get_dynamic_detail(request, dynamic_id):
 @permission_classes([IsAuthenticated])
 def create_status_dynamic(request):
     """发布状态动态（纯文字/图片）"""
+    content = request.data.get('content', '')
+    
+    is_blocked, error_response = validate_sensitive_content(
+        content=content,
+        user=request.user,
+        content_type='dynamic',
+        request=request
+    )
+    
+    if is_blocked:
+        return APIResponse.error(
+            message=error_response.get('message'),
+            errors={
+                'risk_level': error_response.get('risk_level'),
+                'detected_words': error_response.get('detected_words')
+            }
+        )
+    
     serializer = StatusDynamicSerializer(data=request.data)
     if serializer.is_valid():
         dynamic = serializer.save(user=request.user, type='status')
@@ -196,6 +215,24 @@ def like_dynamic(request, dynamic_id):
 def comment_dynamic(request, dynamic_id):
     """评论动态"""
     dynamic = get_object_or_404(Dynamic, id=dynamic_id)
+    
+    content = request.data.get('content', '')
+    is_blocked, error_response = validate_sensitive_content(
+        content=content,
+        user=request.user,
+        content_type='dynamic_comment',
+        request=request
+    )
+    
+    if is_blocked:
+        return APIResponse.error(
+            message=error_response.get('message'),
+            errors={
+                'risk_level': error_response.get('risk_level'),
+                'detected_words': error_response.get('detected_words')
+            }
+        )
+    
     serializer = DynamicCommentSerializer(data=request.data)
     
     if serializer.is_valid():

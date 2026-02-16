@@ -2,6 +2,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
+from django.db import models
 from apps.common.response_utils import APIResponse
 from apps.common.pagination import StandardPagination
 from .models import Notification
@@ -23,6 +24,13 @@ def notification_list(request):
     notification_type = request.GET.get('type')
     if notification_type:
         queryset = queryset.filter(notification_type=notification_type)
+    
+    search = request.GET.get('search')
+    if search:
+        queryset = queryset.filter(
+            models.Q(title__icontains=search) | 
+            models.Q(content__icontains=search)
+        )
     
     paginator = StandardPagination()
     page = paginator.paginate_queryset(queryset, request)

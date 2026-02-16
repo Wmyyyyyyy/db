@@ -1,8 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "blog-card": "../blog-card/blog-card",
-    "column-card": "../column-card/column-card",
-    "dynamic-card": "../dynamic-card/dynamic-card"
-  }
-}

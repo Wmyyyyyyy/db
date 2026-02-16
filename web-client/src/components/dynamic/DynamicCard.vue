@@ -185,7 +185,7 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['refresh', 'delete'])
+const emit = defineEmits(['refresh', 'delete', 'update'])
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -272,8 +272,11 @@ const handleLike = async () => {
     const response = await likeDynamic(props.dynamic.id)
     if (isSuccess(response)) {
       const data = getData(response)
-      props.dynamic.is_liked = data.liked
-      props.dynamic.like_count = data.like_count
+      emit('update', {
+        ...props.dynamic,
+        is_liked: data.liked,
+        like_count: data.like_count,
+      })
     }
   } catch (error) {
     console.error('点赞失败:', error)
@@ -295,7 +298,10 @@ const handleComment = async () => {
     if (isSuccess(response)) {
       ElMessage.success('评论成功')
       commentContent.value = ''
-      props.dynamic.comment_count++
+      emit('update', {
+        ...props.dynamic,
+        comment_count: props.dynamic.comment_count + 1,
+      })
       loadComments()
     }
   } finally {

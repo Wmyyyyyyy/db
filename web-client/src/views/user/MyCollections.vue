@@ -26,6 +26,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { interactionApi } from '@/api/interaction'
 import { useAuthStore } from '@/stores/auth'
+import { getErrorMessage } from '@/utils/response'
 import CollectionList from '@/components/collection/CollectionList.vue'
 
 const router = useRouter()
@@ -85,7 +86,7 @@ const handleUncollect = async collection => {
       return
     }
     console.error('取消收藏失败:', error)
-    ElMessage.error(error.response?.data?.message || '取消收藏失败')
+    ElMessage.error(getErrorMessage(error) || '取消收藏失败')
   }
 }
 

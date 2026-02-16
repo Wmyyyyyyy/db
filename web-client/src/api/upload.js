@@ -1,4 +1,3 @@
-/* global AbortController */
 import request from '@/utils/request'
 import { compressImage, validateImageDimensions } from '@/utils/imageCompress'
 

@@ -717,8 +717,20 @@ class TextModerationService:
     def __init__(self):
         self.validator = InputValidator()
         self.logger = logging.getLogger('text_moderation')
+        self._sensitive_word_service = None
+    
+    @property
+    def sensitive_word_service(self):
+        """延迟加载敏感词服务"""
+        if self._sensitive_word_service is None:
+            try:
+                from apps.common.sensitive_word_service import sensitive_word_service
+                self._sensitive_word_service = sensitive_word_service
+            except ImportError:
+                self.logger.warning("Sensitive word service not available")
+        return self._sensitive_word_service
 
-    def moderate_content(self, content, content_type="text", user=None, strict_mode=False):
+    def moderate_content(self, content, content_type="text", user=None, strict_mode=False, ip_address=None, content_id=None):
         """
         审查内容
 
@@ -727,6 +739,8 @@ class TextModerationService:
             content_type: 内容类型 (text, title, comment, blog_content等)
             user: 用户对象
             strict_mode: 是否启用严格模式
+            ip_address: 用户IP地址
+            content_id: 内容ID（可选）
 
         Returns:
             dict: 审查结果
@@ -737,17 +751,16 @@ class TextModerationService:
             'violations': [],
             'suggestions': [],
             'moderation_time': datetime.now().isoformat(),
-            'detailed_analysis': {}
+            'detailed_analysis': {},
+            'detected_sensitive_words': []
         }
 
         if not content:
             return result
 
-        # 根据内容类型调整审查策略
         max_length = self._get_max_length_for_type(content_type)
         allow_html = self._should_allow_html(content_type)
 
-        # 执行文本验证
         is_valid, error_msg, risk_level = self.validator.validate_text(
             content, max_length, allow_html, strict_mode
         )
@@ -757,23 +770,65 @@ class TextModerationService:
         if not is_valid:
             result['is_approved'] = False
             result['violations'].append(error_msg)
-
-            # 提供修改建议
             suggestions = self._generate_suggestions(content, error_msg)
             result['suggestions'].extend(suggestions)
 
-        # 获取安全评分
+        sensitive_result = self._check_sensitive_words(content)
+        if sensitive_result:
+            result['detected_sensitive_words'] = sensitive_result['words']
+            if sensitive_result['max_level']:
+                level_priority = {'LOW': 1, 'MEDIUM': 2, 'HIGH': 3, 'CRITICAL': 4}
+                if level_priority.get(sensitive_result['max_level'], 0) > level_priority.get(result['risk_level'], 0):
+                    result['risk_level'] = sensitive_result['max_level']
+            
+            if sensitive_result['has_block_word']:
+                result['is_approved'] = False
+                result['violations'].append(f"包含禁止词汇: {', '.join(sensitive_result['words'][:3])}")
+            
+            result['sensitive_word_details'] = sensitive_result.get('details', [])
+
         safety_score = self.validator.get_text_safety_score(content)
+        if sensitive_result and sensitive_result['words']:
+            score_penalty = min(len(sensitive_result['words']) * 5, 30)
+            safety_score['score'] = max(0, safety_score['score'] - score_penalty)
+            safety_score['issues'].extend([f"敏感词: {w}" for w in sensitive_result['words'][:3]])
         result['safety_score'] = safety_score
 
-        # 详细分析（包括jieba和snownlp的结果）
         detailed_analysis = self._detailed_analysis(content)
         result['detailed_analysis'] = detailed_analysis
 
-        # 记录审查日志
-        self._log_moderation(content_type, user, result)
+        self._log_moderation(content_type, user, result, ip_address, content, content_id)
 
         return result
+
+    def _check_sensitive_words(self, content):
+        """使用DFA敏感词服务检测"""
+        if not self.sensitive_word_service:
+            return None
+        
+        try:
+            detected = self.sensitive_word_service.find_all(content)
+            if not detected:
+                return None
+            
+            words = [d['word'] for d in detected]
+            levels = [d['level'] for d in detected]
+            
+            level_priority = {'low': 1, 'medium': 2, 'high': 3, 'critical': 4}
+            max_level = max(levels, key=lambda x: level_priority.get(x, 0))
+            max_level_upper = max_level.upper()
+            
+            has_block = any(d['action'] == 'block' for d in detected)
+            
+            return {
+                'words': words,
+                'max_level': max_level_upper,
+                'has_block_word': has_block,
+                'details': detected
+            }
+        except Exception as e:
+            self.logger.warning(f"Sensitive word check failed: {str(e)}")
+            return None
 
     def _detailed_analysis(self, content):
         """详细分析内容"""
@@ -879,7 +934,7 @@ class TextModerationService:
 
         return suggestions[:3]  # 最多返回3个建议
 
-    def _log_moderation(self, content_type, user, result):
+    def _log_moderation(self, content_type, user, result, ip_address=None, content_preview=None, content_id=None):
         """记录审查日志"""
         log_data = {
             'content_type': content_type,
@@ -889,13 +944,110 @@ class TextModerationService:
             'risk_level': result['risk_level'],
             'violations': result['violations'],
             'safety_score': result.get('safety_score', {}).get('score', 0),
-            'political_keywords': result.get('detailed_analysis', {}).get('political_keywords', [])
+            'political_keywords': result.get('detailed_analysis', {}).get('political_keywords', []),
+            'detected_sensitive_words': result.get('detected_sensitive_words', []),
+            'ip_address': ip_address
         }
 
         if result['is_approved']:
             self.logger.info("Content moderation approved", extra=log_data)
         else:
             self.logger.warning("Content moderation rejected", extra=log_data)
+        
+        self._save_moderation_log(content_type, user, result, ip_address, content_preview, content_id)
+        
+        only_notify_high_risk_or_blocked = self._should_notify_admin(result)
+        if only_notify_high_risk_or_blocked:
+            self._notify_admins(content_type, user, result, content_preview, content_id)
+    
+    def _save_moderation_log(self, content_type, user, result, ip_address=None, content_preview=None, content_id=None):
+        """保存审查日志到数据库"""
+        try:
+            from apps.admin_panel.models import TextModerationLog
+            
+            TextModerationLog.objects.create(
+                content_type=content_type,
+                content_id=content_id,
+                content_preview=content_preview[:200] if content_preview else None,
+                user=user,
+                ip_address=ip_address or '',
+                result='approved' if result['is_approved'] else 'rejected',
+                risk_level=result['risk_level'],
+                safety_score=result.get('safety_score', {}).get('score', 100),
+                detected_words=result.get('detected_sensitive_words', []),
+                violations=result.get('violations', [])
+            )
+        except Exception as e:
+            self.logger.warning(f"Failed to save moderation log: {str(e)}")
+
+    def _should_notify_admin(self, result):
+        """
+        判断是否应该通知管理员
+        
+        只在以下情况通知管理员：
+        1. 内容被拦截（is_approved = False）
+        2. 风险等级为 HIGH 或 CRITICAL
+        3. 包含需要人工审核的敏感词（action = review 或 block）
+        
+        Args:
+            result: 审查结果字典
+        
+        Returns:
+            bool: 是否应该通知管理员
+        """
+        if not result['is_approved']:
+            return True
+        
+        risk_level = result.get('risk_level', 'LOW')
+        if risk_level in ['HIGH', 'CRITICAL']:
+            return True
+        
+        sensitive_details = result.get('sensitive_word_details', [])
+        for detail in sensitive_details:
+            if detail.get('action') in ['review', 'block']:
+                return True
+        
+        return False
+
+    def _notify_admins(self, content_type, user, result, content_preview=None, content_id=None):
+        """通知管理员审核事件"""
+        try:
+            from apps.realtime.services import RealtimeService
+            from apps.users.models import User
+            
+            admin_users = User.objects.filter(role='admin', status='active').values_list('id', flat=True)
+            
+            if not admin_users:
+                return
+            
+            action = 'block' if not result['is_approved'] else 'warn'
+            sensitive_details = result.get('sensitive_word_details', [])
+            if sensitive_details:
+                for detail in sensitive_details:
+                    if detail.get('action') == 'block':
+                        action = 'block'
+                        break
+                    elif detail.get('action') == 'review':
+                        action = 'review'
+            
+            moderation_data = {
+                'content_type': content_type,
+                'content_id': content_id,
+                'content_preview': content_preview[:100] if content_preview else '',
+                'user_id': user.id if user else None,
+                'username': user.username if user else '匿名用户',
+                'risk_level': result['risk_level'],
+                'detected_words': result.get('detected_sensitive_words', [])[:5],
+                'violations': result.get('violations', [])[:3],
+                'action': action,
+                'created_at': datetime.now().isoformat()
+            }
+            
+            RealtimeService.send_moderation_alert(list(admin_users), moderation_data)
+            
+            self.logger.info(f"Moderation alert sent to {len(admin_users)} admins")
+        except Exception as e:
+            self.logger.warning(f"Failed to notify admins: {str(e)}")
 
     def batch_moderate(self, contents, content_type="text", user=None):
         """

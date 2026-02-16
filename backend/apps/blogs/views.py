@@ -28,6 +28,7 @@ from apps.common.models import Tag, BlogPostTag
 from apps.dynamics.models import Dynamic
 from apps.common.query_optimization import optimize_blog_list, optimize_blog_detail
 from apps.common.cache_utils import HotBlogsCache, BlogDetailCache
+from apps.common.sensitive_word_utils import validate_sensitive_content
 
 
 class BlogListCreateView(APIView):
@@ -104,6 +105,20 @@ class BlogListCreateView(APIView):
         - column: 专栏ID（可选）
         - tags: 标签列表（可选）
         """
+        title = request.data.get('title', '')
+        content_markdown = request.data.get('content_markdown', '')
+        full_content = f"{title} {content_markdown}"
+        
+        is_blocked, error_response = validate_sensitive_content(
+            content=full_content,
+            user=request.user,
+            content_type='blog',
+            request=request
+        )
+        
+        if is_blocked:
+            return Response(error_response, status=status.HTTP_400_BAD_REQUEST)
+        
         serializer = BlogPostCreateSerializer(
             data=request.data, context={'request': request})
 
@@ -263,6 +278,21 @@ class BlogDetailView(APIView):
                 'code': 403,
                 'message': '无权限修改此博客'
             }, status=status.HTTP_403_FORBIDDEN)
+
+        title = request.data.get('title', blog_post.title)
+        content_markdown = request.data.get('content_markdown', blog_post.content_markdown)
+        full_content = f"{title} {content_markdown}"
+        
+        is_blocked, error_response = validate_sensitive_content(
+            content=full_content,
+            user=request.user,
+            content_type='blog',
+            content_id=blog_post.id,
+            request=request
+        )
+        
+        if is_blocked:
+            return Response(error_response, status=status.HTTP_400_BAD_REQUEST)
 
         # 记录更新前的状态和专栏
         old_status = blog_post.status

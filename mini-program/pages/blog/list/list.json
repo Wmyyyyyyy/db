@@ -1,8 +1,0 @@
-{
-  "navigationBarTitleText": "博客列表",
-  "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark",
-  "usingComponents": {
-    "blog-card": "/components/blog-card/blog-card"
-  }
-}

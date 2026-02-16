@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    v-model="visible"
+    v-model="dialogVisible"
     title="举报内容"
     width="500px"
     :close-on-click-modal="false"
@@ -87,12 +87,9 @@ const props = defineProps({
 
 const emit = defineEmits(['update:visible', 'success'])
 
-const visible = ref(false)
+const dialogVisible = ref(false)
 const formRef = ref(null)
 const submitting = ref(false)
-
-// 生成唯一ID，避免多个对话框冲突
-const dialogId = computed(() => `report-dialog-${props.contentType}-${props.contentId || 'new'}`)
 
 const form = reactive({
   reason: '',
@@ -107,11 +104,11 @@ const rules = {
 watch(
   () => props.visible,
   val => {
-    visible.value = val
+    dialogVisible.value = val
   },
 )
 
-watch(visible, val => {
+watch(dialogVisible, val => {
   emit('update:visible', val)
 })
 
@@ -171,7 +168,7 @@ const handleSubmit = async () => {
 
 // 关闭对话框
 const handleClose = () => {
-  visible.value = false
+  dialogVisible.value = false
   form.reason = ''
   form.description = ''
   if (formRef.value) {

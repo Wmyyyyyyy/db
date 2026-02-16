@@ -1,6 +1,0 @@
-{
-  "navigationBarTitleText": "设置",
-  "usingComponents": {
-    "ui-list-item": "/components/ui/list-item/list-item"
-  }
-}

@@ -51,7 +51,13 @@
               class="relative aspect-square overflow-hidden rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
               @click="handleImagePreview(index)"
             >
-              <img :src="image" :alt="`图片${index + 1}`" class="w-full h-full object-cover" />
+              <OptimizedImage
+                :src="image"
+                :alt="`图片${index + 1}`"
+                image-class="w-full h-full object-cover"
+                :lazy-load="true"
+                :fetch-priority="index === 0 ? 'high' : 'low'"
+              />
             </div>
           </div>
         </div>
@@ -144,6 +150,7 @@ import UserInfo from '@/components/common/UserInfo.vue'
 import ShareButton from '@/components/common/ShareButton.vue'
 import ReportButton from '@/components/common/ReportButton.vue'
 import DynamicCommentList from '@/components/dynamic/DynamicCommentList.vue'
+import OptimizedImage from '@/components/common/OptimizedImage.vue'
 import { getDynamicDetail, deleteDynamic } from '@/api/dynamic'
 import { likeDynamic } from '@/api/interaction'
 import { isSuccess, getData } from '@/utils/response'

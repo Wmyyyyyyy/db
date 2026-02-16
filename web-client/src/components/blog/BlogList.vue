@@ -83,7 +83,7 @@ type="primary"
 import { View, ChatDotRound, Star, Edit, Delete, Loading } from '@element-plus/icons-vue'
 
 // Props
-const props = defineProps({
+defineProps({
   blogs: {
     type: Array,
     default: () => [],

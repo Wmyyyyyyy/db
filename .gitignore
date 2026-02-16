@@ -112,6 +112,7 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 *.mo
+*.7z
 *.pot
 *.log
 local_settings.py

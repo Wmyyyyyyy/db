@@ -1,7 +1,0 @@
-{
-  "navigationBarTitleText": "粉丝列表",
-  "enablePullDownRefresh": true,
-  "usingComponents": {
-    "user-avatar": "/components/ui/user-avatar/user-avatar"
-  }
-}

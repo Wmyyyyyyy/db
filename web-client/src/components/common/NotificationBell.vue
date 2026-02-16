@@ -1,6 +1,6 @@
 <template>
   <div class="notification-bell" role="region" aria-label="通知中心">
-    <el-badge :value="displayUnreadCount" :hidden="unreadCount === 0" :max="99">
+    <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99">
       <el-button
         :icon="Bell"
         circle
@@ -20,6 +20,7 @@
       :with-header="true"
       :modal="true"
       :lock-scroll="true"
+      append-to-body
       role="dialog"
       aria-modal="true"
       aria-label="通知列表"
@@ -112,7 +113,19 @@ size="small"
           <el-tab-pane label="系统" name="system" />
         </el-tabs>
 
+        <div class="notification-search">
+          <el-input
+            v-model="searchKeyword"
+            placeholder="搜索通知..."
+            :prefix-icon="Search"
+            clearable
+            size="small"
+            @input="handleSearchDebounced"
+          />
+        </div>
+
         <div
+          v-if="!useVirtualScroll"
           class="notification-list"
           ref="notificationListRef"
           role="list"
@@ -145,9 +158,10 @@ size="small"
             >
               <div class="notification-checkbox" @click.stop>
                 <el-checkbox
-                  v-model="selectedIds"
+                  :checked="isSelected(notification.id)"
                   :label="notification.id"
                   :aria-label="`选择通知：${notification.title}`"
+                  @change="toggleSelection(notification.id)"
                 />
               </div>
 
@@ -198,6 +212,81 @@ size="small"
             </div>
           </template>
         </div>
+
+        <VirtualScroll
+          v-else
+          ref="virtualScrollRef"
+          :items="notifications"
+          :item-height="80"
+          :container-height="400"
+          @scroll-end="handleVirtualScrollEnd"
+        >
+          <template #default="{ item: notification }">
+            <div
+              class="notification-item"
+              :class="{
+                unread: notification.status === 'unread',
+                selected: selectedIds.includes(notification.id),
+              }"
+              role="listitem"
+              :aria-selected="selectedIds.includes(notification.id)"
+              :aria-label="`${notification.status === 'unread' ? '未读：' : ''}${notification.title}`"
+              @click="handleNotificationClick(notification)"
+            >
+              <div class="notification-checkbox" @click.stop>
+                <el-checkbox
+                  :checked="isSelected(notification.id)"
+                  :label="notification.id"
+                  :aria-label="`选择通知：${notification.title}`"
+                  @change="toggleSelection(notification.id)"
+                />
+              </div>
+
+              <div class="notification-icon">
+                <el-icon :size="24" :color="getNotificationColor(notification.notification_type)">
+                  <component :is="getNotificationIcon(notification.notification_type)" />
+                </el-icon>
+              </div>
+
+              <div class="notification-content">
+                <div class="notification-title">{{ notification.title }}</div>
+                <div class="notification-text">{{ notification.content }}</div>
+                <div class="notification-meta">
+                  <span class="notification-time">{{ formatTime(notification.created_at) }}</span>
+                  <el-tag :type="getTypeTagType(notification.notification_type)" size="small">
+                    {{ getTypeLabel(notification.notification_type) }}
+                  </el-tag>
+                </div>
+              </div>
+
+              <div class="notification-actions">
+                <el-button
+                  v-if="notification.status === 'unread'"
+                  type="primary"
+                  size="small"
+                  text
+                  @click.stop="handleMarkRead(notification)"
+                  aria-label="标记为已读"
+                >
+                  已读
+                </el-button>
+                <el-button
+                  type="danger"
+                  size="small"
+                  text
+                  :icon="Delete"
+                  @click.stop="handleDelete(notification.id)"
+                  aria-label="删除通知"
+                />
+              </div>
+
+              <div v-if="notification.status === 'unread'" class="unread-dot" aria-hidden="true"></div>
+            </div>
+          </template>
+          <template #empty>
+            <el-empty description="暂无通知" :image-size="120" />
+          </template>
+        </VirtualScroll>
 
         <div class="drawer-footer">
           <el-button text @click="goToNotificationCenter">
@@ -251,7 +340,7 @@ append-to-body>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElNotification, ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -267,6 +356,7 @@ import {
   Document,
   Warning,
   InfoFilled,
+  Search,
 } from '@element-plus/icons-vue'
 import websocket from '@/utils/websocket'
 import { useAuthStore } from '@/stores/auth'
@@ -281,6 +371,7 @@ import {
   clearAllNotifications,
 } from '@/api/notification'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
+import VirtualScroll from './VirtualScroll.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -295,12 +386,17 @@ const currentPage = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
 const hasMore = computed(() => notifications.value.length < total.value)
+const useVirtualScroll = computed(() => notifications.value.length > 100)
+const virtualScrollRef = ref(null)
 
 const selectedIds = ref([])
 const focusedIndex = ref(-1)
 const notificationListRef = ref(null)
 const loadMoreRef = ref(null)
 const drawerContent = ref(null)
+
+const searchKeyword = ref('')
+let searchDebounceTimer = null
 
 const showSettings = ref(false)
 const notificationSettings = ref({
@@ -313,9 +409,7 @@ const notificationSettings = ref({
 const undoQueue = ref([])
 const UNDO_TIMEOUT = 5000
 
-const displayUnreadCount = computed(() => {
-  return unreadCount.value > 99 ? '99+' : unreadCount.value
-})
+
 
 const isAllSelected = computed({
   get: () => {
@@ -337,6 +431,7 @@ const notificationIcons = {
   answer: ChatDotRound,
   subscribe: Bell,
   audit: Warning,
+  moderation: Warning,
 }
 
 const notificationColors = {
@@ -348,11 +443,16 @@ const notificationColors = {
   answer: '#409eff',
   subscribe: '#e6a23c',
   audit: '#f56c6c',
+  moderation: '#e6a23c',
 }
 
 let pollingTimer = null
 let usePolling = false
 let abortController = null
+let notificationQueue = []
+let queueProcessTimer = null
+const QUEUE_PROCESS_DELAY = 500
+const MAX_QUEUE_SIZE = 10
 
 onMounted(() => {
   abortController = new AbortController()
@@ -365,6 +465,14 @@ onUnmounted(() => {
   if (abortController) {
     abortController.abort()
     abortController = null
+  }
+  if (queueProcessTimer) {
+    clearTimeout(queueProcessTimer)
+    queueProcessTimer = null
+  }
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer)
+    searchDebounceTimer = null
   }
   cleanup()
 })
@@ -415,21 +523,69 @@ function stopPolling() {
 function handleNewNotification(data) {
   console.log('📬 收到新通知:', data)
 
-  if (drawerVisible.value) {
-    notifications.value.unshift(data)
+  notificationQueue.push(data)
+
+  if (notificationQueue.length >= MAX_QUEUE_SIZE) {
+    processNotificationQueue()
+    return
   }
 
-  unreadCount.value++
-
-  if (notificationSettings.value.sound) {
-    playNotificationSound()
+  if (queueProcessTimer) {
+    clearTimeout(queueProcessTimer)
   }
 
-  if (notificationSettings.value.desktop && Notification.permission === 'granted') {
-    showDesktopNotification(data)
-  }
+  queueProcessTimer = setTimeout(() => {
+    processNotificationQueue()
+  }, QUEUE_PROCESS_DELAY)
+}
 
-  showInAppNotification(data)
+function processNotificationQueue() {
+  if (notificationQueue.length === 0) return
+
+  const notificationsToProcess = [...notificationQueue]
+  notificationQueue = []
+  queueProcessTimer = null
+
+  if (notificationsToProcess.length === 1) {
+    const data = notificationsToProcess[0]
+    if (drawerVisible.value) {
+      notifications.value.unshift(data)
+    }
+    unreadCount.value++
+
+    if (notificationSettings.value.sound) {
+      playNotificationSound()
+    }
+
+    if (notificationSettings.value.desktop && Notification.permission === 'granted') {
+      showDesktopNotification(data)
+    }
+
+    showInAppNotification(data)
+  } else {
+    if (drawerVisible.value) {
+      notifications.value.unshift(...notificationsToProcess)
+    }
+    unreadCount.value += notificationsToProcess.length
+
+    if (notificationSettings.value.sound) {
+      playNotificationSound()
+    }
+
+    if (notificationSettings.value.desktop && Notification.permission === 'granted') {
+      showDesktopNotification({
+        title: `${notificationsToProcess.length} 条新通知`,
+        content: `您收到了 ${notificationsToProcess.length} 条新通知`,
+        id: 'batch',
+      })
+    }
+
+    showInAppNotification({
+      title: `${notificationsToProcess.length} 条新通知`,
+      content: `您收到了 ${notificationsToProcess.length} 条新通知`,
+      notification_type: 'system',
+    })
+  }
 }
 
 function handleCountUpdate(data) {
@@ -486,7 +642,14 @@ async function loadUnreadCount() {
 }
 
 async function loadNotifications() {
-  if (!abortController?.signal) return
+  console.log('🔔 [NotificationBell] 开始加载通知')
+  console.log('🔔 [NotificationBell] 当前标签页:', activeTab.value)
+  console.log('🔔 [NotificationBell] 当前页码:', currentPage.value)
+  
+  if (!abortController?.signal) {
+    console.warn('🔔 [NotificationBell] 没有 abortController，取消加载')
+    return
+  }
   
   loading.value = true
   currentPage.value = 1
@@ -503,20 +666,33 @@ async function loadNotifications() {
       params.type = activeTab.value
     }
 
+    if (searchKeyword.value.trim()) {
+      params.search = searchKeyword.value.trim()
+    }
+
+    console.log('🔔 [NotificationBell] 请求参数:', params)
+    
     const response = await getNotifications(params, abortController.signal)
+    console.log('🔔 [NotificationBell] API响应:', response)
+    
     if (isSuccess(response)) {
       const data = getData(response)
+      console.log('🔔 [NotificationBell] 通知数据:', data)
       notifications.value = data.items || []
       total.value = data.total || 0
       unreadCount.value = data.unread_count || 0
+      console.log('🔔 [NotificationBell] 加载完成，通知数量:', notifications.value.length)
+    } else {
+      console.error('🔔 [NotificationBell] API请求失败:', response)
     }
   } catch (error) {
     if (error.name !== 'CanceledError' && !error.message?.includes('ERR_ABORTED')) {
-      console.error('加载通知失败:', error)
+      console.error('🔔 [NotificationBell] 加载通知失败:', error)
       ElMessage.error('加载通知失败')
     }
   } finally {
     loading.value = false
+    console.log('🔔 [NotificationBell] 加载结束，loading状态:', loading.value)
   }
 }
 
@@ -553,14 +729,29 @@ async function loadMore() {
   }
 }
 
+function handleVirtualScrollEnd() {
+  if (hasMore.value && !loadingMore.value) {
+    loadMore()
+  }
+}
+
 function toggleNotifications() {
+  console.log('🔔 [NotificationBell] 点击通知按钮')
+  console.log('🔔 [NotificationBell] 当前 drawerVisible:', drawerVisible.value)
+  console.log('🔔 [NotificationBell] 通知数量:', notifications.value.length)
+  console.log('🔔 [NotificationBell] 未读数量:', unreadCount.value)
+  
   drawerVisible.value = !drawerVisible.value
+  
+  console.log('🔔 [NotificationBell] 切换后 drawerVisible:', drawerVisible.value)
 }
 
 function handleDrawerOpen() {
+  console.log('🔔 [NotificationBell] Drawer 打开事件触发')
   loadNotifications()
   focusedIndex.value = -1
   nextTick(() => {
+    console.log('🔔 [NotificationBell] 尝试聚焦通知列表')
     notificationListRef.value?.focus()
   })
 }
@@ -576,8 +767,31 @@ function handleTabChange() {
   loadNotifications()
 }
 
+function handleSearchDebounced() {
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer)
+  }
+
+  searchDebounceTimer = setTimeout(() => {
+    loadNotifications()
+  }, 300)
+}
+
 function handleSelectAll(val) {
   selectedIds.value = val ? notifications.value.map(n => n.id) : []
+}
+
+function isSelected(notificationId) {
+  return selectedIds.value.includes(notificationId)
+}
+
+function toggleSelection(notificationId) {
+  const index = selectedIds.value.indexOf(notificationId)
+  if (index === -1) {
+    selectedIds.value.push(notificationId)
+  } else {
+    selectedIds.value.splice(index, 1)
+  }
 }
 
 async function handleNotificationClick(notification) {
@@ -846,6 +1060,7 @@ function getNotificationType(type) {
     follow: 'success',
     system: 'info',
     warning: 'warning',
+    moderation: 'warning',
   }
   return typeMap[type] || 'info'
 }
@@ -860,6 +1075,7 @@ function getTypeTagType(type) {
     answer: 'primary',
     subscribe: 'warning',
     audit: 'danger',
+    moderation: 'warning',
   }
   return typeMap[type] || 'info'
 }
@@ -874,6 +1090,7 @@ function getTypeLabel(type) {
     answer: '回答',
     subscribe: '订阅',
     audit: '审核',
+    moderation: '审核',
   }
   return labelMap[type] || '通知'
 }
@@ -952,6 +1169,14 @@ defineExpose({
       outline-offset: 2px;
     }
   }
+  
+  :deep(.el-drawer) {
+    z-index: 9999 !important;
+  }
+  
+  :deep(.el-drawer__body) {
+    padding: 0;
+  }
 }
 
 @keyframes bell-ring {
@@ -1022,6 +1247,11 @@ defineExpose({
   }
 }
 
+.notification-search {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
 .notification-list {
   flex: 1;
   overflow-y: auto;
@@ -1043,6 +1273,8 @@ defineExpose({
   position: relative;
   margin-bottom: 8px;
   background: var(--el-fill-color-lighter);
+  width: calc(100% - 16px);
+  margin-left: 8px;
 
   &:hover {
     background: var(--el-fill-color);

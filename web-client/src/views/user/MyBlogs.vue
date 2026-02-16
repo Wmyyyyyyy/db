@@ -54,6 +54,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { userApi } from '@/api/user'
 import { blogApi } from '@/api/blog'
 import { useAuthStore } from '@/stores/auth'
+import { getErrorMessage } from '@/utils/response'
 import BlogList from '@/components/blog/BlogList.vue'
 
 const router = useRouter()
@@ -192,7 +193,7 @@ const handlePublish = async blog => {
       return
     }
     console.error('发布文章失败:', error)
-    ElMessage.error(error.response?.data?.message || '发布文章失败')
+    ElMessage.error(getErrorMessage(error) || '发布文章失败')
   }
 }
 

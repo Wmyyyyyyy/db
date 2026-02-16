@@ -6,12 +6,23 @@
 import request from './request'
 import { useAuthStore } from '@/stores/auth'
 
+// 延迟创建authStore实例，避免模块初始化时的循环依赖
+let authStore = null
+
+// 初始化authStore
+function initAuthStore() {
+  if (!authStore) {
+    authStore = useAuthStore()
+  }
+  return authStore
+}
+
 class UserSyncManager {
   constructor() {
     this.syncInterval = null
     this.localVersion = 0
     this.syncIntervalTime = 5 * 60 * 1000 // 5分钟
-    this.isSync = false
+    this.isSyncing = false
   }
 
   /**
@@ -71,14 +82,15 @@ class UserSyncManager {
       return // 正在同步中，跳过
     }
 
-    const authStore = useAuthStore()
-    if (!authStore.isAuthenticated) {
+    const currentAuthStore = initAuthStore()
+    if (!currentAuthStore.isAuthenticated) {
       return // 未登录，跳过
     }
 
     this.isSyncing = true
 
     try {
+      console.log('[UserSync] 开始同步用户信息，版本:', this.localVersion)
       const response = await request.post('/users/sync/', {
         version: this.localVersion,
       })
@@ -120,8 +132,8 @@ class UserSyncManager {
     localStorage.setItem('user', JSON.stringify(userData))
 
     // 更新Pinia store
-    const authStore = useAuthStore()
-    authStore.setUser(userData)
+    const currentAuthStore = initAuthStore()
+    currentAuthStore.setUser(userData)
 
     // 触发全局事件
     window.dispatchEvent(

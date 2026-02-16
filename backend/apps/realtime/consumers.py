@@ -266,3 +266,7 @@ class AdminMonitoringConsumer(BaseConsumer):
     async def admin_cache_stats(self, event):
         """Handle cache stats update event"""
         await self.send_message('admin.cache_stats', event['data'])
+    
+    async def admin_moderation_alert(self, event):
+        """Handle moderation alert event"""
+        await self.send_message('admin.moderation_alert', event['data'])

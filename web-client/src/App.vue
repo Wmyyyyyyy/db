@@ -20,7 +20,7 @@ import Footer from '@/components/common/Footer.vue'
 import ErrorHandler from '@/components/common/ErrorHandler.vue'
 
 // 全局错误处理
-function handleGlobalError({ error, component, info }) {
+function handleGlobalError({ error, component: _component, info: _info }) {
   console.error('Global error caught:', error)
   ElMessage.error('应用出现错误，请刷新页面重试')
 }

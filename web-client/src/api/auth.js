@@ -1,18 +1,13 @@
 import request from '@/utils/request'
 
-/**
- * 认证相关API
- */
 export const authApi = {
-  /**
-   * 用户注册
-   * @param {Object} data - 注册数据
-   * @param {string} data.username - 用户名
-   * @param {string} data.real_name - 真实姓名
-   * @param {string} data.email - 邮箱
-   * @param {string} data.verification_code - 邮箱验证码
-   * @param {string} data.password - 密码
-   */
+  getPasswordPolicy() {
+    return request({
+      url: '/admin/password-policy/',
+      method: 'get',
+    })
+  },
+
   register(data) {
     return request({
       url: '/auth/register/',

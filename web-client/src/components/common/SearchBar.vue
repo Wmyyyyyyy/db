@@ -80,14 +80,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, Clock, TrendCharts, CaretTop, CaretBottom } from '@element-plus/icons-vue'
 import { commonApi } from '@/api/common'
 import { isSuccess, getData } from '@/utils/response'
 import { useResponsive } from '@/composables/useResponsive'
 
-const props = defineProps({
+defineProps({
   placeholder: {
     type: String,
     default: '搜索博客、专栏、动态...',

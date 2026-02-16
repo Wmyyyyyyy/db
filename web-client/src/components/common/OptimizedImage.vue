@@ -240,8 +240,7 @@ const retryCount = ref(0)
 const maxRetries = 3
 
 // 使用统一的响应式检测
-const { isMobile, isTablet, isDesktop } = useResponsive()
-const isTouch = ref('ontouchstart' in window)
+const { isMobile, isTablet } = useResponsive()
 const isSmallScreen = ref(window.innerWidth < 480)
 
 // 模拟性能检测

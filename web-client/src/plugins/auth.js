@@ -21,7 +21,7 @@ export async function initAuth() {
 }
 
 export default {
-  install(app) {
+  install(_app) {
     // 在应用挂载前初始化认证状态
     initAuth()
   },

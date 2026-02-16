@@ -62,6 +62,7 @@ export default {
         md: 'var(--radius-md)',
         lg: 'var(--radius-lg)',
         xl: 'var(--radius-xl)',
+        '4xl': '2rem',
       },
       fontFamily: {
         serif: ['Noto Serif TC', 'serif'],
@@ -70,9 +71,6 @@ export default {
       spacing: {
         128: '32rem',
         144: '36rem',
-      },
-      borderRadius: {
-        '4xl': '2rem',
       },
       animation: {
         'slide-in': 'slideIn 0.3s ease-out',

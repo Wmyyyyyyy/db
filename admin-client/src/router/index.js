@@ -126,6 +126,13 @@ const routes = [
         component: () => import('@/views/report/List.vue'),
         meta: { title: '举报处理', icon: 'Warning' },
       },
+      // Sensitive word management routes
+      {
+        path: 'sensitive-words',
+        name: 'SensitiveWordManagement',
+        component: () => import('@/views/sensitive-word/List.vue'),
+        meta: { title: '敏感词管理', icon: 'WarningFilled' },
+      },
       // Feedback management routes
       {
         path: 'feedbacks',

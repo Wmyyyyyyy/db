@@ -17,11 +17,10 @@ service.interceptors.request.use(
   config => {
     const authStore = useAuthStore()
 
-    if (authStore.token && !authStore.checkTokenExpiry()) {
-      return Promise.reject(new Error('Token expired'))
-    }
-
     if (authStore.token) {
+      if (!authStore.checkTokenExpiry()) {
+        return Promise.reject(new Error('Token expired'))
+      }
       config.headers['Authorization'] = `Bearer ${authStore.token}`
     }
 

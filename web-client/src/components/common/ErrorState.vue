@@ -63,7 +63,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-const props = defineProps({
+defineProps({
   /** 标题，如「加载失败」 */
   title: {
     type: String,

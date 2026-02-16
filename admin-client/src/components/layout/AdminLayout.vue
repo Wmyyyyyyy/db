@@ -81,6 +81,12 @@
           <template #title>举报处理</template>
         </el-menu-item>
         
+        <!-- Sensitive Words -->
+        <el-menu-item index="/sensitive-words">
+          <el-icon><WarningFilled /></el-icon>
+          <template #title>敏感词管理</template>
+        </el-menu-item>
+        
         <!-- Notification Center -->
         <el-menu-item index="/notifications">
           <el-icon><ChatDotRound /></el-icon>
@@ -175,6 +181,7 @@ import {
   Tickets,
   Bell,
   Warning,
+  WarningFilled,
   Fold,
   Expand,
   UserFilled,

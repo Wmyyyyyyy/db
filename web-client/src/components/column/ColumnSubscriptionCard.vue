@@ -76,7 +76,7 @@
 </template>
 
 <script setup>
-import { getUserAvatarUrl, getImageUrl } from '@/utils/image.js'
+import { getImageUrl } from '@/utils/image.js'
 import UserInfo from '@/components/common/UserInfo.vue'
 
 // Props

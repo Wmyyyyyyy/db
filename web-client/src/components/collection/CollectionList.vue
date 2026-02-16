@@ -70,7 +70,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { User, View, ChatDotRound, Check, Delete, Loading } from '@element-plus/icons-vue'
+import { User, View, ChatDotRound, Delete, Loading } from '@element-plus/icons-vue'
 
 // Props
 const props = defineProps({

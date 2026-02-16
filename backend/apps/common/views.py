@@ -573,14 +573,15 @@ def get_tag_detail(request, tag_id):
 # ==================== 搜索接口 ====================
 
 @api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def search_global(request):
     """
-    全局搜索和单类型搜索（公开接口）
+    全局搜索和单类型搜索（需要登录）
     
     全局搜索: GET /api/v1/search/?q=关键词
     单类型搜索: GET /api/v1/search/?q=关键词&type=blog&page=1&page_size=20
     
-    支持的类型: blog, question, column, user
+    支持的类型: blog, question, column, user, dynamic
     支持的排序: relevance(相关度), time(时间), views(浏览量), likes(点赞数)
     """
     from django.db.models import Q
@@ -627,10 +628,12 @@ def search_global(request):
             'blogs': [],
             'columns': [],
             'users': [],
+            'dynamics': [],
             'total': {
                 'blogs': 0,
                 'columns': 0,
-                'users': 0
+                'users': 0,
+                'dynamics': 0
             }
         }
         
@@ -696,6 +699,31 @@ def search_global(request):
         except Exception as e:
             logger.warning(f'搜索用户失败: {str(e)}')
         
+        # 搜索动态
+        try:
+            from apps.dynamics.models import Dynamic
+            from apps.dynamics.serializers import DynamicSerializer
+            
+            # 构建动态查询
+            dynamic_query = Q(content__icontains=query)
+            
+            # 如果用户已登录，包含自己的所有动态
+            if hasattr(request.user, 'is_authenticated') and request.user.is_authenticated:
+                dynamic_query &= (Q(visibility='public') | Q(user=request.user))
+            else:
+                dynamic_query &= Q(visibility='public')
+            
+            dynamics = Dynamic.objects.filter(
+                dynamic_query
+            ).select_related('user').order_by('-created_at')[:5]
+            
+            result['dynamics'] = DynamicSerializer(dynamics, many=True, context={'request': request}).data
+            result['total']['dynamics'] = Dynamic.objects.filter(
+                dynamic_query
+            ).count()
+        except Exception as e:
+            logger.warning(f'搜索动态失败: {str(e)}')
+        
         # 记录搜索历史（仅已认证用户）
         if hasattr(request.user, 'is_authenticated') and request.user.is_authenticated:
             save_search_history(request.user, query, 'all')
@@ -720,14 +748,16 @@ def search_global(request):
         return APIResponse.error(message='搜索失败', code=500)
 
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def search_by_type(request, query, search_type):
     """
-    单类型搜索（带分页）
+    单类型搜索（带分页，需要登录）
     
     Args:
         request: 请求对象
         query: 搜索关键词
-        search_type: 搜索类型 (blog, question, column, user)
+        search_type: 搜索类型 (blog, question, column, user, dynamic)
     """
     from django.db.models import Q
     from apps.common.pagination import StandardPagination
@@ -798,13 +828,40 @@ def search_by_type(request, query, search_type):
             
             serializer_class = UserPublicSerializer
             
+        elif search_type == 'dynamic':
+            from apps.dynamics.models import Dynamic
+            from apps.dynamics.serializers import DynamicSerializer
+            
+            # 构建动态查询
+            dynamic_query = Q(content__icontains=query)
+            
+            # 如果用户已登录，包含自己的所有动态
+            if hasattr(request.user, 'is_authenticated') and request.user.is_authenticated:
+                dynamic_query &= (Q(visibility='public') | Q(user=request.user))
+            else:
+                dynamic_query &= Q(visibility='public')
+            
+            queryset = Dynamic.objects.filter(
+                dynamic_query
+            ).select_related('user')
+            
+            # 排序
+            if sort == 'time':
+                queryset = queryset.order_by('-created_at')
+            elif sort == 'likes':
+                queryset = queryset.order_by('-like_count')
+            else:  # relevance
+                queryset = queryset.order_by('-created_at')
+            
+            serializer_class = DynamicSerializer
+            
         else:
             return APIResponse.error(message='不支持的搜索类型', code=400)
         
         # 分页
         paginator = StandardPagination()
         page = paginator.paginate_queryset(queryset, request)
-        serializer = serializer_class(page, many=True)
+        serializer = serializer_class(page, many=True, context={'request': request})
         
         # 记录搜索历史
         if hasattr(request.user, 'is_authenticated') and request.user.is_authenticated:

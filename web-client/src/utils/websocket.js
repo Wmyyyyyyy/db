@@ -4,7 +4,7 @@
  * 提供统一的 WebSocket 连接管理、消息处理和自动重连功能
  */
 
-import { ElNotification, ElMessage } from 'element-plus'
+import { ElMessage } from 'element-plus'
 
 class WebSocketClient {
   constructor() {

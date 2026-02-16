@@ -7,6 +7,7 @@ user_urlpatterns = [
     path('reports/my-reports/', views.my_reports, name='my_reports'),
     path('reports/check/', views.check_report, name='check_report'),
     path('feedback/', views.submit_feedback, name='submit_feedback'),
+    path('password-policy/', views.get_password_policy, name='get_password_policy'),
 ]
 
 # 管理员接口
@@ -74,4 +75,21 @@ urlpatterns = [
     path('feedbacks/', views.admin_feedback_list, name='admin_feedback_list'),
     path('feedbacks/<int:feedback_id>/', views.admin_feedback_detail, name='admin_feedback_detail'),
     path('feedbacks/<int:feedback_id>/handle/', views.admin_handle_feedback, name='admin_handle_feedback'),
+    
+    # 敏感词管理
+    path('sensitive-words/stats/', views.admin_sensitive_word_stats, name='admin_sensitive_word_stats'),
+    path('sensitive-words/test/', views.admin_sensitive_word_test, name='admin_sensitive_word_test'),
+    path('sensitive-words/reload/', views.admin_sensitive_word_reload, name='admin_sensitive_word_reload'),
+    path('sensitive-words/batch-import/', views.admin_sensitive_word_batch_import, name='admin_sensitive_word_batch_import'),
+    path('sensitive-words/whitelist/', views.admin_sensitive_word_whitelist_list, name='admin_sensitive_word_whitelist_list'),
+    path('sensitive-words/whitelist/<int:whitelist_id>/', views.admin_sensitive_word_whitelist_delete, name='admin_sensitive_word_whitelist_delete'),
+    path('sensitive-words/', views.admin_sensitive_word_list, name='admin_sensitive_word_list'),
+    path('sensitive-words/<int:word_id>/', views.admin_sensitive_word_detail, name='admin_sensitive_word_detail'),
+    
+    # 敏感词分类管理
+    path('sensitive-word-categories/', views.admin_sensitive_word_category_list, name='admin_sensitive_word_category_list'),
+    path('sensitive-word-categories/<int:category_id>/', views.admin_sensitive_word_category_detail, name='admin_sensitive_word_category_detail'),
+    
+    # 文本审查日志
+    path('moderation-logs/', views.admin_moderation_log_list, name='admin_moderation_log_list'),
 ]

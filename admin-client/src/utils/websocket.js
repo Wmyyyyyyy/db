@@ -162,6 +162,7 @@ class WebSocketClient {
         position: 'bottom-right'
       })
     }
+    // 审核通知由 NotificationBell 统一处理，这里不再重复弹窗
   }
 
   /**

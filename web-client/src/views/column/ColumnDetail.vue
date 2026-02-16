@@ -7,6 +7,35 @@
 
     <!-- 专栏内容 -->
     <div v-else-if="column" class="max-w-7xl mx-auto px-4 py-8">
+      <!-- 组合导航栏 -->
+      <nav class="flex items-center justify-between mb-6 text-sm">
+        <div class="flex items-center gap-2">
+          <button
+            @click="goBack"
+            class="flex items-center gap-1 px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-md transition-all duration-200"
+          >
+            <svg class="w-4 h-4"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+              <path stroke-linecap="round"
+stroke-linejoin="round"
+stroke-width="2"
+d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>返回</span>
+          </button>
+          <span class="text-border">/</span>
+        </div>
+        <div class="flex items-center gap-1 text-muted-foreground">
+          <router-link to="/" class="hover:text-primary transition-colors">首页</router-link>
+          <span class="mx-1">/</span>
+          <router-link to="/columns" class="hover:text-primary transition-colors">专栏</router-link>
+          <span class="mx-1">/</span>
+          <span class="text-foreground">{{ column.name }}</span>
+        </div>
+      </nav>
+
       <!-- 专栏头部 -->
       <div
         class="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
@@ -15,12 +44,14 @@
         <div
           class="w-full h-48 md:h-64 bg-gradient-to-br from-secondary to-muted overflow-hidden relative"
         >
-          <img
-            v-if="column.cover_image"
+          <OptimizedImage
+            v-if="column.cover_image && !coverError"
             :src="getImageUrl(column.cover_image)"
             :alt="column.name"
-            class="w-full h-full object-cover"
-            @error="handleCoverError"
+            image-class="w-full h-full object-cover"
+            :lazy-load="false"
+            :fetch-priority="'high'"
+            @error="coverError = true"
           />
           <div v-else class="w-full h-full flex items-center justify-center text-muted-foreground">
             <svg class="w-20 h-20"
@@ -312,17 +343,17 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { columnApi } from '@/api/column'
-import { blogApi } from '@/api/blog'
 import { useAuthStore } from '@/stores/auth'
 import { isSuccess, getData, getPaginatedData } from '@/utils/response'
 import { getUserAvatarUrl, getImageUrl, getDefaultAvatar } from '@/utils/image'
 import { generateColumnSEO } from '@/utils/seo'
 import ReportButton from '@/components/common/ReportButton.vue'
+import OptimizedImage from '@/components/common/OptimizedImage.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -335,7 +366,9 @@ const loading = ref(false)
 const loadingBlogs = ref(false)
 const isSubscribed = ref(false)
 const subscribing = ref(false)
-const blogCount = ref(0) // 实际文章数量
+const blogCount = ref(0)
+const coverError = ref(false)
+let abortController = null
 
 // 动态 SEO
 const seoData = computed(() => generateColumnSEO(column.value))
@@ -367,15 +400,21 @@ const formatDate = dateString => {
 // 获取专栏详情
 const fetchColumnDetail = async () => {
   loading.value = true
+  coverError.value = false
+  abortController = new AbortController()
   try {
-    const response = await columnApi.getColumnDetail(columnId.value)
+    const response = await columnApi.getColumnDetail(columnId.value, {
+      signal: abortController.signal,
+    })
     if (isSuccess(response)) {
       column.value = getData(response)
       isSubscribed.value = column.value?.is_subscribed || false
-      // 获取专栏文章
       fetchColumnBlogs()
     }
   } catch (error) {
+    if (error.name === 'AbortError' || error.name === 'CanceledError') {
+      return
+    }
     console.error('获取专栏详情失败:', error)
     ElMessage.error('获取专栏详情失败')
   } finally {
@@ -394,25 +433,13 @@ const fetchColumnBlogs = async () => {
     if (isSuccess(response)) {
       const { items, total } = getPaginatedData(response)
       blogs.value = items
-      blogCount.value = total // 使用实际的总数
+      blogCount.value = total
     }
   } catch (error) {
     console.error('获取专栏文章失败:', error)
   } finally {
     loadingBlogs.value = false
   }
-}
-
-// 处理封面图加载失败
-const handleCoverError = event => {
-  event.target.style.display = 'none'
-  event.target.parentElement.innerHTML = `
-    <div class="w-full h-full flex items-center justify-center text-slate-400">
-      <svg class="w-20 h-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-      </svg>
-    </div>
-  `
 }
 
 // 处理头像加载失败
@@ -469,6 +496,11 @@ const handleBlogClick = blog => {
   router.push(`/blog/${blog.id}`)
 }
 
+// 返回上一页
+const goBack = () => {
+  router.back()
+}
+
 // 处理登录
 const handleLogin = () => {
   router.push('/login')
@@ -482,6 +514,14 @@ const handleEdit = () => {
 // 初始化
 onMounted(() => {
   fetchColumnDetail()
+})
+
+// 清理
+onUnmounted(() => {
+  if (abortController) {
+    abortController.abort()
+    abortController = null
+  }
 })
 </script>
 

@@ -42,21 +42,32 @@ const emit = defineEmits(['search', 'reset', 'update:modelValue'])
   margin-bottom: 20px;
   background-color: #f5f7fa;
   border: none;
+  overflow: visible;
 }
 
 :deep(.el-card__body) {
   padding: 18px 20px;
+  overflow: visible;
 }
 
 .search-form {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  align-items: flex-start;
 }
 
 :deep(.el-form-item) {
   margin-bottom: 0;
   margin-right: 0;
+}
+
+:deep(.el-select) {
+  min-width: 120px;
+}
+
+:deep(.el-select .el-select__wrapper) {
+  min-width: 120px;
 }
 
 .search-actions {

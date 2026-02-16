@@ -22,6 +22,11 @@
             专栏 <span class="count">({{ totalCounts.columns }})</span>
           </template>
         </el-tab-pane>
+        <el-tab-pane name="dynamic">
+          <template #label>
+            动态 <span class="count">({{ totalCounts.dynamics }})</span>
+          </template>
+        </el-tab-pane>
         <el-tab-pane name="user">
           <template #label>
             用户 <span class="count">({{ totalCounts.users }})</span>
@@ -57,6 +62,19 @@
           </div>
         </div>
 
+        <!-- 动态结果 -->
+        <div v-if="allResults.dynamics.length > 0" class="result-section">
+          <div class="section-header">
+            <h3 class="title">动态</h3>
+            <el-button text @click="viewMore('dynamic')">
+              查看更多 <el-icon><ArrowRight /></el-icon>
+            </el-button>
+          </div>
+          <div class="result-list">
+            <DynamicCard v-for="dynamic in allResults.dynamics" :key="dynamic.id" :dynamic="dynamic" />
+          </div>
+        </div>
+
         <!-- 用户结果 -->
         <div v-if="allResults.users.length > 0" class="result-section">
           <div class="section-header">
@@ -88,30 +106,41 @@
 label="subscribers"
               >订阅数</el-radio-button
             >
+            <el-radio-button v-if="activeType === 'dynamic'" label="time">最新</el-radio-button>
+            <el-radio-button v-if="activeType === 'dynamic'" label="likes">点赞数</el-radio-button>
             <el-radio-button v-if="activeType === 'user'" label="followers">粉丝数</el-radio-button>
           </el-radio-group>
         </div>
 
         <!-- 结果列表 -->
-        <div v-loading="loading" class="result-list">
-          <template v-if="activeType === 'blog'">
-            <BlogCard v-for="blog in items" :key="blog.id" :blog="blog" />
+        <div class="result-list">
+          <template v-if="loading">
+            <SkeletonCard v-for="i in 5" :key="'skeleton-' + i" />
           </template>
+          <template v-else>
+            <template v-if="activeType === 'blog'">
+              <BlogCard v-for="blog in items" :key="blog.id" :blog="blog" />
+            </template>
 
-          <template v-else-if="activeType === 'column'">
-            <ColumnCard v-for="column in items" :key="column.id" :column="column" />
+            <template v-else-if="activeType === 'column'">
+              <ColumnCard v-for="column in items" :key="column.id" :column="column" />
+            </template>
+
+            <template v-else-if="activeType === 'dynamic'">
+              <DynamicCard v-for="dynamic in items" :key="dynamic.id" :dynamic="dynamic" />
+            </template>
+
+            <template v-else-if="activeType === 'user'">
+              <UserCard v-for="user in items" :key="user.id" :user="user" />
+            </template>
+
+            <!-- 空状态 -->
+            <el-empty
+              v-if="items.length === 0"
+              description="没有找到相关内容"
+              :image-size="200"
+            />
           </template>
-
-          <template v-else-if="activeType === 'user'">
-            <UserCard v-for="user in items" :key="user.id" :user="user" />
-          </template>
-
-          <!-- 空状态 -->
-          <el-empty
-            v-if="!loading && items.length === 0"
-            description="没有找到相关内容"
-            :image-size="200"
-          />
         </div>
 
         <!-- 分页 -->
@@ -130,34 +159,42 @@ label="subscribers"
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import BlogCard from '@/components/blog/BlogCard.vue'
 import ColumnCard from '@/components/column/ColumnCard.vue'
+import DynamicCard from '@/components/dynamic/DynamicCard.vue'
 import UserCard from '@/components/user/UserCard.vue'
+import SkeletonCard from '@/components/common/SkeletonCard.vue'
 import { commonApi } from '@/api/common'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
-import { ElMessage } from 'element-plus'
+import { debounce } from '@/utils/debounce'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 
 const keyword = ref('')
 const activeType = ref('all')
 const sortType = ref('relevance')
 const loading = ref(false)
+const showLoginDialog = ref(false)
 
 // 全部结果
 const allResults = ref({
   blogs: [],
   columns: [],
+  dynamics: [],
   users: [],
 })
 const totalCounts = ref({
   blogs: 0,
   columns: 0,
+  dynamics: 0,
   users: 0,
 })
 
@@ -172,12 +209,13 @@ const isAllEmpty = computed(() => {
   return (
     allResults.value.blogs.length === 0 &&
       allResults.value.columns.length === 0 &&
+      allResults.value.dynamics.length === 0 &&
       allResults.value.users.length === 0
   )
 })
 
-// 加载搜索结果
-const loadResults = async () => {
+// 创建防抖的搜索函数
+const debouncedLoadResults = debounce(async () => {
   if (!keyword.value) return
 
   if (activeType.value === 'all') {
@@ -185,6 +223,31 @@ const loadResults = async () => {
   } else {
     await loadTypeResults()
   }
+}, 300)
+
+// 加载搜索结果
+const loadResults = async () => {
+  if (!keyword.value) return
+  
+  // 检查用户是否登录
+  if (!authStore.isAuthenticated) {
+    await ElMessageBox.alert(
+      '搜索功能需要登录后使用',
+      '请登录',
+      {
+        confirmButtonText: '去登录',
+        cancelButtonText: '取消',
+        showCancelButton: true,
+      }
+    ).then(() => {
+      router.push('/login?redirect=' + encodeURIComponent(route.fullPath))
+    }).catch(() => {
+      // 用户取消
+    })
+    return
+  }
+  
+  debouncedLoadResults()
 }
 
 // 加载全部结果
@@ -199,11 +262,13 @@ const loadAllResults = async () => {
       allResults.value = {
         blogs: data.blogs || [],
         columns: data.columns || [],
+        dynamics: data.dynamics || [],
         users: data.users || [],
       }
       totalCounts.value = data.total || {
         blogs: 0,
         columns: 0,
+        dynamics: 0,
         users: 0,
       }
     } else {

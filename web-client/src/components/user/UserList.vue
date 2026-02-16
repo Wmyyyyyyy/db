@@ -79,7 +79,7 @@ import { Loading } from '@element-plus/icons-vue'
 import { getUserAvatarUrl } from '@/utils/image.js'
 
 // Props
-const props = defineProps({
+defineProps({
   users: {
     type: Array,
     default: () => [],

@@ -8,7 +8,10 @@ from apps.blogs.models import BlogPost
 from apps.comments.models import Comment
 from apps.columns.models import Column
 from apps.common.models import Tag, BlogPostTag
-from .models import SystemConfig, Announcement, Report, Feedback
+from .models import (
+    SystemConfig, Announcement, Report, Feedback,
+    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog
+)
 
 
 class AdminUserListSerializer(serializers.ModelSerializer):
@@ -346,6 +349,12 @@ class AdminSystemConfigUpdateSerializer(serializers.Serializer):
             'content_review_mode': {'choices': ['auto', 'manual'], 'required': True, 'description': '内容审核模式'},
             'max_upload_size': {'type': 'int', 'min_value': 1024, 'max_value': 50*1024*1024, 'required': True, 'description': '最大上传文件大小（字节）'},
             'allowed_file_types': {'max_length': 200, 'required': True, 'description': '允许的文件类型（逗号分隔）'},
+            'password_min_length': {'type': 'int', 'min_value': 4, 'max_value': 32, 'required': False, 'description': '密码最小长度'},
+            'password_max_length': {'type': 'int', 'min_value': 8, 'max_value': 128, 'required': False, 'description': '密码最大长度'},
+            'password_require_letter': {'choices': ['true', 'false'], 'required': False, 'description': '密码是否需要字母'},
+            'password_require_number': {'choices': ['true', 'false'], 'required': False, 'description': '密码是否需要数字'},
+            'password_require_symbol': {'choices': ['true', 'false'], 'required': False, 'description': '密码是否需要符号'},
+            'password_min_types': {'type': 'int', 'min_value': 1, 'max_value': 3, 'required': False, 'description': '密码最少需要包含的字符类型数量'},
         }
         
         validated_configs = {}
@@ -661,3 +670,195 @@ class ReportHandleSerializer(serializers.Serializer):
         required=False,
         allow_blank=True
     )
+
+
+class SensitiveWordCategorySerializer(serializers.ModelSerializer):
+    """敏感词分类序列化器"""
+    
+    word_count = serializers.SerializerMethodField()
+    type_display = serializers.CharField(source='get_type_display', read_only=True)
+    
+    class Meta:
+        model = SensitiveWordCategory
+        fields = [
+            'id', 'name', 'code', 'type', 'type_display', 'description',
+            'priority', 'is_active', 'word_count', 'created_at', 'updated_at'
+        ]
+    
+    def get_word_count(self, obj):
+        return obj.words.filter(status='active').count()
+
+
+class SensitiveWordCategoryCreateSerializer(serializers.ModelSerializer):
+    """创建敏感词分类序列化器"""
+    
+    class Meta:
+        model = SensitiveWordCategory
+        fields = ['name', 'code', 'type', 'description', 'priority', 'is_active']
+    
+    def validate_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError('分类名称不能为空')
+        return value.strip()
+    
+    def validate_code(self, value):
+        if not value.strip():
+            raise serializers.ValidationError('分类代码不能为空')
+        if not value.replace('_', '').isalnum():
+            raise serializers.ValidationError('分类代码只能包含字母、数字和下划线')
+        return value.strip().lower()
+
+
+class SensitiveWordSerializer(serializers.ModelSerializer):
+    """敏感词序列化器"""
+    
+    category_name = serializers.CharField(source='category.name', read_only=True)
+    level_display = serializers.CharField(source='get_level_display', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    action_display = serializers.CharField(source='get_action_display', read_only=True)
+    created_by_name = serializers.CharField(source='created_by.username', read_only=True)
+    
+    class Meta:
+        model = SensitiveWord
+        fields = [
+            'id', 'word', 'category', 'category_name', 'level', 'level_display',
+            'status', 'status_display', 'action', 'action_display', 'replace_word',
+            'description', 'source', 'hit_count', 'last_hit_at',
+            'created_by', 'created_by_name', 'created_at', 'updated_at'
+        ]
+
+
+class SensitiveWordCreateSerializer(serializers.ModelSerializer):
+    """创建敏感词序列化器"""
+    
+    class Meta:
+        model = SensitiveWord
+        fields = [
+            'word', 'category', 'level', 'status', 'action',
+            'replace_word', 'description', 'source'
+        ]
+    
+    def validate_word(self, value):
+        if not value.strip():
+            raise serializers.ValidationError('敏感词不能为空')
+        if len(value.strip()) > 100:
+            raise serializers.ValidationError('敏感词长度不能超过100个字符')
+        return value.strip()
+    
+    def validate(self, attrs):
+        action = attrs.get('action', 'replace')
+        replace_word = attrs.get('replace_word')
+        
+        if action == 'replace' and not replace_word:
+            attrs['replace_word'] = '*' * len(attrs.get('word', ''))
+        
+        return attrs
+
+
+class SensitiveWordUpdateSerializer(serializers.ModelSerializer):
+    """更新敏感词序列化器"""
+    
+    class Meta:
+        model = SensitiveWord
+        fields = [
+            'category', 'level', 'status', 'action',
+            'replace_word', 'description', 'source'
+        ]
+
+
+class SensitiveWordBatchImportSerializer(serializers.Serializer):
+    """批量导入敏感词序列化器"""
+    
+    words = serializers.ListField(
+        child=serializers.CharField(max_length=100),
+        required=True,
+        min_length=1
+    )
+    category_id = serializers.IntegerField(required=False, allow_null=True)
+    level = serializers.ChoiceField(
+        choices=['low', 'medium', 'high', 'critical'],
+        default='medium'
+    )
+    action = serializers.ChoiceField(
+        choices=['block', 'replace', 'review', 'warn'],
+        default='replace'
+    )
+    source = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    
+    def validate_words(self, value):
+        if not value:
+            raise serializers.ValidationError('敏感词列表不能为空')
+        
+        cleaned_words = []
+        for word in value:
+            word = word.strip()
+            if word and len(word) <= 100:
+                cleaned_words.append(word)
+        
+        if not cleaned_words:
+            raise serializers.ValidationError('没有有效的敏感词')
+        
+        return cleaned_words
+    
+    def validate_category_id(self, value):
+        if value is None:
+            return None
+        
+        try:
+            SensitiveWordCategory.objects.get(id=value)
+        except SensitiveWordCategory.DoesNotExist:
+            raise serializers.ValidationError('分类不存在')
+        
+        return value
+
+
+class SensitiveWordWhitelistSerializer(serializers.ModelSerializer):
+    """敏感词白名单序列化器"""
+    
+    created_by_name = serializers.CharField(source='created_by.username', read_only=True)
+    
+    class Meta:
+        model = SensitiveWordWhitelist
+        fields = ['id', 'word', 'description', 'created_by', 'created_by_name', 'created_at']
+
+
+class SensitiveWordWhitelistCreateSerializer(serializers.ModelSerializer):
+    """创建敏感词白名单序列化器"""
+    
+    class Meta:
+        model = SensitiveWordWhitelist
+        fields = ['word', 'description']
+    
+    def validate_word(self, value):
+        if not value.strip():
+            raise serializers.ValidationError('白名单词汇不能为空')
+        return value.strip()
+
+
+class SensitiveWordTestSerializer(serializers.Serializer):
+    """敏感词测试序列化器"""
+    
+    text = serializers.CharField(
+        max_length=5000,
+        required=True,
+        error_messages={
+            'required': '测试文本不能为空',
+            'max_length': '测试文本长度不能超过5000个字符'
+        }
+    )
+
+
+class TextModerationLogSerializer(serializers.ModelSerializer):
+    """文本审查日志序列化器"""
+    
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    result_display = serializers.CharField(source='get_result_display', read_only=True)
+    
+    class Meta:
+        model = TextModerationLog
+        fields = [
+            'id', 'content_type', 'content_id', 'content_preview',
+            'user', 'user_name', 'ip_address', 'result', 'result_display',
+            'risk_level', 'safety_score', 'detected_words', 'violations',
+            'created_at'
+        ]

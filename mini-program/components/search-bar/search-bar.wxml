@@ -1,9 +1,0 @@
-<!--components/search-bar/search-bar.wxml-->
-<view class="search-container">
-  <view class="search-bar" bindtap="handleTap">
-    <view class="search-icon">
-      <text class="icon">🔍</text>
-    </view>
-    <text class="search-placeholder">{{placeholder}}</text>
-  </view>
-</view>

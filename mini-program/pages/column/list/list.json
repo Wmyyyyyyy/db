@@ -1,8 +1,0 @@
-{
-  "navigationBarTitleText": "专栏",
-  "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark",
-  "usingComponents": {
-    "column-card": "/components/column-card/column-card"
-  }
-}

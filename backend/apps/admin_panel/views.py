@@ -3051,6 +3051,12 @@ def admin_system_configs(request):
                     {'key': 'content_review_mode', 'value': 'auto', 'description': '内容审核模式'},
                     {'key': 'max_upload_size', 'value': '5242880', 'description': '最大上传文件大小（字节）'},
                     {'key': 'allowed_file_types', 'value': 'jpg,jpeg,png,gif,webp', 'description': '允许的文件类型（逗号分隔）'},
+                    {'key': 'password_min_length', 'value': '6', 'description': '密码最小长度'},
+                    {'key': 'password_max_length', 'value': '50', 'description': '密码最大长度'},
+                    {'key': 'password_require_letter', 'value': 'true', 'description': '密码是否需要字母'},
+                    {'key': 'password_require_number', 'value': 'true', 'description': '密码是否需要数字'},
+                    {'key': 'password_require_symbol', 'value': 'false', 'description': '密码是否需要符号'},
+                    {'key': 'password_min_types', 'value': '2', 'description': '密码最少需要包含的字符类型数量（字母、数字、符号）'},
                 ]
                 
                 for config_data in default_configs:
@@ -3115,6 +3121,12 @@ def admin_system_configs(request):
                         'content_review_mode': '内容审核模式',
                         'max_upload_size': '最大上传文件大小（字节）',
                         'allowed_file_types': '允许的文件类型（逗号分隔）',
+                        'password_min_length': '密码最小长度',
+                        'password_max_length': '密码最大长度',
+                        'password_require_letter': '密码是否需要字母',
+                        'password_require_number': '密码是否需要数字',
+                        'password_require_symbol': '密码是否需要符号',
+                        'password_min_types': '密码最少需要包含的字符类型数量',
                     }
                     
                     # 更新或创建配置
@@ -3159,6 +3171,73 @@ def admin_system_configs(request):
                 'message': f'更新系统配置失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def get_password_policy(request):
+    """
+    获取密码策略配置（公开接口）
+    
+    GET /api/v1/admin/password-policy/
+    
+    返回密码策略配置，供前端注册页面使用
+    """
+    try:
+        password_keys = [
+            'password_min_length',
+            'password_max_length',
+            'password_require_letter',
+            'password_require_number',
+            'password_require_symbol',
+            'password_min_types',
+        ]
+        
+        configs = SystemConfig.objects.filter(key__in=password_keys)
+        
+        policy = {
+            'min_length': 6,
+            'max_length': 50,
+            'require_letter': True,
+            'require_number': True,
+            'require_symbol': False,
+            'min_types': 2,
+        }
+        
+        for config in configs:
+            if config.key == 'password_min_length':
+                policy['min_length'] = int(config.value)
+            elif config.key == 'password_max_length':
+                policy['max_length'] = int(config.value)
+            elif config.key == 'password_require_letter':
+                policy['require_letter'] = config.value.lower() == 'true'
+            elif config.key == 'password_require_number':
+                policy['require_number'] = config.value.lower() == 'true'
+            elif config.key == 'password_require_symbol':
+                policy['require_symbol'] = config.value.lower() == 'true'
+            elif config.key == 'password_min_types':
+                policy['min_types'] = int(config.value)
+        
+        return Response({
+            'code': 200,
+            'message': '获取密码策略成功',
+            'data': policy
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 200,
+            'message': '获取密码策略成功（使用默认值）',
+            'data': {
+                'min_length': 6,
+                'max_length': 50,
+                'require_letter': True,
+                'require_number': True,
+                'require_symbol': False,
+                'min_types': 2,
+            }
+        })
+
 
 @api_view(['GET'])
 @permission_classes([IsAdminUser])
@@ -4318,5 +4397,669 @@ def admin_handle_feedback(request, feedback_id):
         return Response({
             'code': 500,
             'message': f'处理反馈失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ==================== 敏感词管理接口 ====================
+
+from .models import (
+    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog
+)
+from .serializers import (
+    SensitiveWordCategorySerializer, SensitiveWordCategoryCreateSerializer,
+    SensitiveWordSerializer, SensitiveWordCreateSerializer, SensitiveWordUpdateSerializer,
+    SensitiveWordBatchImportSerializer, SensitiveWordWhitelistSerializer,
+    SensitiveWordWhitelistCreateSerializer, SensitiveWordTestSerializer,
+    TextModerationLogSerializer
+)
+from apps.common.sensitive_word_service import sensitive_word_service
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_stats(request):
+    """
+    获取敏感词统计信息
+    
+    GET /api/v1/admin/sensitive-words/stats
+    """
+    try:
+        stats = sensitive_word_service.get_stats()
+        return Response({
+            'code': 200,
+            'message': '获取统计信息成功',
+            'data': stats
+        })
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取统计信息失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_category_list(request):
+    """
+    敏感词分类列表 / 创建分类
+    
+    GET /api/v1/admin/sensitive-word-categories
+    POST /api/v1/admin/sensitive-word-categories
+    """
+    if request.method == 'GET':
+        try:
+            categories = SensitiveWordCategory.objects.all()
+            serializer = SensitiveWordCategorySerializer(categories, many=True)
+            return Response({
+                'code': 200,
+                'message': '获取分类列表成功',
+                'data': serializer.data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取分类列表失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'POST':
+        serializer = SensitiveWordCategoryCreateSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '数据验证失败',
+                'data': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            category = serializer.save()
+            log_admin_operation(
+                operator=request.user,
+                action_type='create_sensitive_word_category',
+                target_type='sensitive_word_category',
+                target_id=category.id,
+                description=f'创建敏感词分类：{category.name}',
+                ip_address=get_client_ip(request)
+            )
+            return Response({
+                'code': 200,
+                'message': '创建分类成功',
+                'data': SensitiveWordCategorySerializer(category).data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'创建分类失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_category_detail(request, category_id):
+    """
+    敏感词分类详情 / 更新 / 删除
+    
+    GET /api/v1/admin/sensitive-word-categories/{id}
+    PUT /api/v1/admin/sensitive-word-categories/{id}
+    DELETE /api/v1/admin/sensitive-word-categories/{id}
+    """
+    try:
+        category = SensitiveWordCategory.objects.get(id=category_id)
+    except SensitiveWordCategory.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '分类不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == 'GET':
+        serializer = SensitiveWordCategorySerializer(category)
+        return Response({
+            'code': 200,
+            'message': '获取分类详情成功',
+            'data': serializer.data
+        })
+    
+    elif request.method == 'PUT':
+        serializer = SensitiveWordCategoryCreateSerializer(
+            category, data=request.data, partial=True
+        )
+        
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '数据验证失败',
+                'data': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            category = serializer.save()
+            log_admin_operation(
+                operator=request.user,
+                action_type='update_sensitive_word_category',
+                target_type='sensitive_word_category',
+                target_id=category.id,
+                description=f'更新敏感词分类：{category.name}',
+                ip_address=get_client_ip(request)
+            )
+            return Response({
+                'code': 200,
+                'message': '更新分类成功',
+                'data': SensitiveWordCategorySerializer(category).data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'更新分类失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'DELETE':
+        try:
+            category_name = category.name
+            category.delete()
+            log_admin_operation(
+                operator=request.user,
+                action_type='delete_sensitive_word_category',
+                target_type='sensitive_word_category',
+                target_id=category_id,
+                description=f'删除敏感词分类：{category_name}',
+                ip_address=get_client_ip(request)
+            )
+            return Response({
+                'code': 200,
+                'message': '删除分类成功',
+                'data': None
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'删除分类失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_list(request):
+    """
+    敏感词列表 / 创建敏感词
+    
+    GET /api/v1/admin/sensitive-words
+    POST /api/v1/admin/sensitive-words
+    """
+    if request.method == 'GET':
+        try:
+            page = int(request.GET.get('page', 1))
+            page_size = int(request.GET.get('page_size', 20))
+            keyword = request.GET.get('keyword', '')
+            category_id = request.GET.get('category', '')
+            level = request.GET.get('level', '')
+            status_filter = request.GET.get('status', 'active')
+            
+            words = SensitiveWord.objects.select_related('category', 'created_by').all()
+            
+            if keyword:
+                words = words.filter(word__icontains=keyword)
+            
+            if category_id:
+                words = words.filter(category_id=category_id)
+            
+            if level:
+                words = words.filter(level=level)
+            
+            if status_filter:
+                words = words.filter(status=status_filter)
+            
+            total_count = words.count()
+            
+            paginator = Paginator(words, page_size)
+            page_obj = paginator.get_page(page)
+            
+            serializer = SensitiveWordSerializer(page_obj.object_list, many=True)
+            
+            return Response({
+                'code': 200,
+                'message': '获取敏感词列表成功',
+                'data': {
+                    'items': serializer.data,
+                    'total': total_count,
+                    'page': page,
+                    'page_size': page_size,
+                    'total_pages': paginator.num_pages
+                }
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取敏感词列表失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'POST':
+        serializer = SensitiveWordCreateSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '数据验证失败',
+                'data': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        word_text = serializer.validated_data['word']
+        
+        if SensitiveWord.objects.filter(word=word_text).exists():
+            return Response({
+                'code': 400,
+                'message': '该敏感词已存在',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            word = serializer.save(created_by=request.user)
+            sensitive_word_service.reload(force=True)
+            
+            log_admin_operation(
+                operator=request.user,
+                action_type='create_sensitive_word',
+                target_type='sensitive_word',
+                target_id=word.id,
+                description=f'创建敏感词：{word.word}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '创建敏感词成功',
+                'data': SensitiveWordSerializer(word).data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'创建敏感词失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_detail(request, word_id):
+    """
+    敏感词详情 / 更新 / 删除
+    
+    GET /api/v1/admin/sensitive-words/{id}
+    PUT /api/v1/admin/sensitive-words/{id}
+    DELETE /api/v1/admin/sensitive-words/{id}
+    """
+    try:
+        word = SensitiveWord.objects.select_related('category', 'created_by').get(id=word_id)
+    except SensitiveWord.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '敏感词不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    
+    if request.method == 'GET':
+        serializer = SensitiveWordSerializer(word)
+        return Response({
+            'code': 200,
+            'message': '获取敏感词详情成功',
+            'data': serializer.data
+        })
+    
+    elif request.method == 'PUT':
+        serializer = SensitiveWordUpdateSerializer(
+            word, data=request.data, partial=True
+        )
+        
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '数据验证失败',
+                'data': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            word = serializer.save()
+            sensitive_word_service.reload(force=True)
+            
+            log_admin_operation(
+                operator=request.user,
+                action_type='update_sensitive_word',
+                target_type='sensitive_word',
+                target_id=word.id,
+                description=f'更新敏感词：{word.word}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '更新敏感词成功',
+                'data': SensitiveWordSerializer(word).data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'更新敏感词失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'DELETE':
+        try:
+            word_text = word.word
+            word.delete()
+            sensitive_word_service.reload(force=True)
+            
+            log_admin_operation(
+                operator=request.user,
+                action_type='delete_sensitive_word',
+                target_type='sensitive_word',
+                target_id=word_id,
+                description=f'删除敏感词：{word_text}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '删除敏感词成功',
+                'data': None
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'删除敏感词失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_batch_import(request):
+    """
+    批量导入敏感词
+    
+    POST /api/v1/admin/sensitive-words/batch-import
+    """
+    serializer = SensitiveWordBatchImportSerializer(data=request.data)
+    
+    if not serializer.is_valid():
+        return Response({
+            'code': 400,
+            'message': '数据验证失败',
+            'data': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    words = serializer.validated_data['words']
+    category_id = serializer.validated_data.get('category_id')
+    level = serializer.validated_data['level']
+    action = serializer.validated_data['action']
+    source = serializer.validated_data.get('source', '')
+    
+    created_count = 0
+    skipped_count = 0
+    created_words = []
+    
+    try:
+        for word_text in words:
+            if SensitiveWord.objects.filter(word=word_text).exists():
+                skipped_count += 1
+                continue
+            
+            word = SensitiveWord.objects.create(
+                word=word_text,
+                category_id=category_id,
+                level=level,
+                action=action,
+                source=source or '批量导入',
+                created_by=request.user
+            )
+            created_words.append(word_text)
+            created_count += 1
+        
+        if created_count > 0:
+            sensitive_word_service.reload(force=True)
+        
+        log_admin_operation(
+            operator=request.user,
+            action_type='batch_import_sensitive_words',
+            target_type='sensitive_word',
+            description=f'批量导入敏感词：成功{created_count}个，跳过{skipped_count}个',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': f'批量导入完成：成功{created_count}个，跳过{skipped_count}个',
+            'data': {
+                'created_count': created_count,
+                'skipped_count': skipped_count,
+                'created_words': created_words[:100]
+            }
+        })
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'批量导入失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_test(request):
+    """
+    测试敏感词检测
+    
+    POST /api/v1/admin/sensitive-words/test
+    """
+    serializer = SensitiveWordTestSerializer(data=request.data)
+    
+    if not serializer.is_valid():
+        return Response({
+            'code': 400,
+            'message': '数据验证失败',
+            'data': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    text = serializer.validated_data['text']
+    
+    try:
+        detected_words = sensitive_word_service.find_all(text, include_position=True)
+        replaced_text = sensitive_word_service.replace(text)
+        is_valid, error_msg, risk_level, _ = sensitive_word_service.validate(text)
+        
+        return Response({
+            'code': 200,
+            'message': '检测完成',
+            'data': {
+                'original_text': text,
+                'replaced_text': replaced_text,
+                'detected_words': detected_words,
+                'detected_count': len(detected_words),
+                'is_valid': is_valid,
+                'error_msg': error_msg,
+                'risk_level': risk_level
+            }
+        })
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'检测失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_reload(request):
+    """
+    重新加载敏感词库
+    
+    POST /api/v1/admin/sensitive-words/reload
+    """
+    try:
+        sensitive_word_service.reload(force=True)
+        stats = sensitive_word_service.get_stats()
+        
+        return Response({
+            'code': 200,
+            'message': '敏感词库重新加载成功',
+            'data': stats
+        })
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'重新加载失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_whitelist_list(request):
+    """
+    白名单列表 / 添加白名单
+    
+    GET /api/v1/admin/sensitive-words/whitelist
+    POST /api/v1/admin/sensitive-words/whitelist
+    """
+    if request.method == 'GET':
+        try:
+            whitelist = SensitiveWordWhitelist.objects.select_related('created_by').all()
+            serializer = SensitiveWordWhitelistSerializer(whitelist, many=True)
+            return Response({
+                'code': 200,
+                'message': '获取白名单列表成功',
+                'data': serializer.data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取白名单列表失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'POST':
+        serializer = SensitiveWordWhitelistCreateSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '数据验证失败',
+                'data': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        word_text = serializer.validated_data['word']
+        
+        if SensitiveWordWhitelist.objects.filter(word=word_text).exists():
+            return Response({
+                'code': 400,
+                'message': '该词汇已在白名单中',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            whitelist = serializer.save(created_by=request.user)
+            sensitive_word_service.reload(force=True)
+            
+            return Response({
+                'code': 200,
+                'message': '添加白名单成功',
+                'data': SensitiveWordWhitelistSerializer(whitelist).data
+            })
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'添加白名单失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_whitelist_delete(request, whitelist_id):
+    """
+    删除白名单
+    
+    DELETE /api/v1/admin/sensitive-words/whitelist/{id}
+    """
+    try:
+        whitelist = SensitiveWordWhitelist.objects.get(id=whitelist_id)
+        word_text = whitelist.word
+        whitelist.delete()
+        sensitive_word_service.reload(force=True)
+        
+        return Response({
+            'code': 200,
+            'message': f'已从白名单移除：{word_text}',
+            'data': None
+        })
+    except SensitiveWordWhitelist.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '白名单记录不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'删除白名单失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_moderation_log_list(request):
+    """
+    文本审查日志列表
+    
+    GET /api/v1/admin/moderation-logs
+    """
+    try:
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        result_filter = request.GET.get('result', '')
+        risk_level = request.GET.get('risk_level', '')
+        content_type = request.GET.get('content_type', '')
+        
+        logs = TextModerationLog.objects.select_related('user').all()
+        
+        if result_filter:
+            logs = logs.filter(result=result_filter)
+        
+        if risk_level:
+            logs = logs.filter(risk_level=risk_level)
+        
+        if content_type:
+            logs = logs.filter(content_type=content_type)
+        
+        total_count = logs.count()
+        
+        paginator = Paginator(logs, page_size)
+        page_obj = paginator.get_page(page)
+        
+        serializer = TextModerationLogSerializer(page_obj.object_list, many=True)
+        
+        return Response({
+            'code': 200,
+            'message': '获取审查日志成功',
+            'data': {
+                'items': serializer.data,
+                'total': total_count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取审查日志失败: {str(e)}',
             'data': None
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

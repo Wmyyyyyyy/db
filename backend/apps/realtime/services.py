@@ -301,3 +301,99 @@ class RealtimeService:
             logger.info(f'消息已发送给 {len(user_ids)} 个用户')
         except Exception as e:
             logger.error(f'群发消息失败: {e}')
+
+    @staticmethod
+    def send_moderation_alert(admin_user_ids, moderation_data):
+        """
+        发送审核提醒给管理员
+        
+        Args:
+            admin_user_ids: 管理员用户ID列表
+            moderation_data: 审核数据字典，包含：
+                - content_type: 内容类型 (blog, comment, dynamic)
+                - content_id: 内容ID
+                - content_preview: 内容预览
+                - user_id: 发布用户ID
+                - username: 发布用户名
+                - risk_level: 风险等级 (LOW, MEDIUM, HIGH, CRITICAL)
+                - detected_words: 检测到的敏感词列表
+                - violations: 违规项列表
+                - action: 处理方式 (block, review, warn)
+                - created_at: 创建时间
+        
+        Example:
+            RealtimeService.send_moderation_alert(
+                [1, 2, 3],
+                {
+                    'content_type': 'blog',
+                    'content_id': 456,
+                    'content_preview': '这是一篇包含敏感词的博客...',
+                    'user_id': 789,
+                    'username': 'test_user',
+                    'risk_level': 'HIGH',
+                    'detected_words': ['敏感词1', '敏感词2'],
+                    'violations': ['包含敏感词汇'],
+                    'action': 'review',
+                    'created_at': '2026-01-21T20:00:00Z'
+                }
+            )
+        """
+        try:
+            channel_layer = get_channel_layer()
+            
+            notification_data = {
+                'type': 'moderation',
+                'title': f"内容审核提醒 - {moderation_data.get('content_type', '未知类型')}",
+                'content': moderation_data.get('content_preview', '')[:100],
+                'risk_level': moderation_data.get('risk_level', 'LOW'),
+                'detected_words': moderation_data.get('detected_words', []),
+                'violations': moderation_data.get('violations', []),
+                'user_id': moderation_data.get('user_id'),
+                'username': moderation_data.get('username'),
+                'content_type': moderation_data.get('content_type'),
+                'content_id': moderation_data.get('content_id'),
+                'action': moderation_data.get('action'),
+                'created_at': moderation_data.get('created_at'),
+                'is_read': False
+            }
+            
+            for admin_id in admin_user_ids:
+                async_to_sync(channel_layer.group_send)(
+                    f"user.{admin_id}",
+                    {
+                        'type': 'admin.moderation_alert',
+                        'data': notification_data
+                    }
+                )
+            
+            logger.info(f'审核提醒已发送给 {len(admin_user_ids)} 位管理员')
+        except Exception as e:
+            logger.error(f'发送审核提醒失败: {e}')
+
+    @staticmethod
+    def broadcast_to_admins(message_type, data):
+        """
+        向所有管理员广播消息
+        
+        Args:
+            message_type: 消息类型
+            data: 消息数据
+        
+        Example:
+            RealtimeService.broadcast_to_admins(
+                'admin.moderation_alert',
+                {'message': '有新内容需要审核'}
+            )
+        """
+        try:
+            channel_layer = get_channel_layer()
+            async_to_sync(channel_layer.group_send)(
+                "admin.monitoring",
+                {
+                    'type': message_type,
+                    'data': data
+                }
+            )
+            logger.info(f'已向管理员频道广播消息: {message_type}')
+        except Exception as e:
+            logger.error(f'广播消息到管理员频道失败: {e}')

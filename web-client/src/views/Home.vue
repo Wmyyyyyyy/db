@@ -193,7 +193,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
@@ -201,7 +201,6 @@ import { useAuthStore } from '@/stores/auth'
 import { ArrowRight, Collection } from '@element-plus/icons-vue'
 import BlogCard from '@/components/blog/BlogCard.vue'
 import UserInfo from '@/components/common/UserInfo.vue'
-import ResponsiveSidebar from '@/components/common/ResponsiveSidebar.vue'
 import { blogApi } from '@/api/blog'
 import { columnApi } from '@/api/column'
 import { tagApi } from '@/api/tag'
@@ -209,11 +208,12 @@ import { userApi } from '@/api/user'
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
 import { useSEO } from '@/utils/seo'
+import { useHomeDataCache } from '@/composables/useHomeDataCache'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const { getCache, setCache } = useHomeDataCache()
 
-// 设置首页 SEO
 useHead(
   useSEO({
     title: '首页',
@@ -224,22 +224,25 @@ useHead(
   }),
 )
 
-// 数据状态
 const hotBlogs = ref([])
 const recommendedColumns = ref([])
 const hotTags = ref([])
 const activeUsers = ref([])
 
-// 加载状态
 const loadingBlogs = ref(false)
 const loadingColumns = ref(false)
 const loadingTags = ref(false)
 const loadingActiveUsers = ref(false)
 
-/**
-   * 加载热门文章
-   */
-const loadHotBlogs = async () => {
+const loadHotBlogs = async (forceRefresh = false) => {
+  if (!forceRefresh) {
+    const cached = getCache()
+    if (cached?.hotBlogs) {
+      hotBlogs.value = cached.hotBlogs
+      return
+    }
+  }
+  
   loadingBlogs.value = true
   try {
     const response = await blogApi.getBlogs({
@@ -250,6 +253,7 @@ const loadHotBlogs = async () => {
     if (isSuccess(response)) {
       const data = getData(response)
       hotBlogs.value = data.items || []
+      updateCache({ hotBlogs: hotBlogs.value })
     }
   } catch (error) {
     console.error('加载热门文章失败:', error)
@@ -259,10 +263,15 @@ const loadHotBlogs = async () => {
   }
 }
 
-/**
-   * 加载推荐专栏
-   */
-const loadRecommendedColumns = async () => {
+const loadRecommendedColumns = async (forceRefresh = false) => {
+  if (!forceRefresh) {
+    const cached = getCache()
+    if (cached?.recommendedColumns) {
+      recommendedColumns.value = cached.recommendedColumns
+      return
+    }
+  }
+  
   loadingColumns.value = true
   try {
     const response = await columnApi.getColumns({
@@ -273,6 +282,7 @@ const loadRecommendedColumns = async () => {
     if (isSuccess(response)) {
       const data = getData(response)
       recommendedColumns.value = data.items || []
+      updateCache({ recommendedColumns: recommendedColumns.value })
     }
   } catch (error) {
     console.error('加载推荐专栏失败:', error)
@@ -282,24 +292,23 @@ const loadRecommendedColumns = async () => {
   }
 }
 
-/**
-   * 跳转到博客详情
-   */
 const goToBlogDetail = blogId => {
   router.push(`/blog/${blogId}`)
 }
 
-/**
-   * 跳转到专栏详情
-   */
 const goToColumnDetail = columnId => {
   router.push(`/columns/${columnId}`)
 }
 
-/**
-   * 加载热门标签
-   */
-const loadHotTags = async () => {
+const loadHotTags = async (forceRefresh = false) => {
+  if (!forceRefresh) {
+    const cached = getCache()
+    if (cached?.hotTags) {
+      hotTags.value = cached.hotTags
+      return
+    }
+  }
+  
   loadingTags.value = true
   try {
     const response = await tagApi.getTags({
@@ -310,6 +319,7 @@ const loadHotTags = async () => {
     if (isSuccess(response)) {
       const data = getData(response)
       hotTags.value = data.items || []
+      updateCache({ hotTags: hotTags.value })
     }
   } catch (error) {
     console.error('加载热门标签失败:', error)
@@ -319,10 +329,15 @@ const loadHotTags = async () => {
   }
 }
 
-/**
-   * 加载活跃用户
-   */
-const loadActiveUsers = async () => {
+const loadActiveUsers = async (forceRefresh = false) => {
+  if (!forceRefresh) {
+    const cached = getCache()
+    if (cached?.activeUsers) {
+      activeUsers.value = cached.activeUsers
+      return
+    }
+  }
+  
   loadingActiveUsers.value = true
   try {
     const response = await userApi.getUsers({
@@ -333,6 +348,7 @@ const loadActiveUsers = async () => {
     if (isSuccess(response)) {
       const data = getData(response)
       activeUsers.value = data.items || []
+      updateCache({ activeUsers: activeUsers.value })
     }
   } catch (error) {
     console.error('加载活跃用户失败:', error)
@@ -340,6 +356,11 @@ const loadActiveUsers = async () => {
   } finally {
     loadingActiveUsers.value = false
   }
+}
+
+const updateCache = (newData) => {
+  const cached = getCache() || {}
+  setCache({ ...cached, ...newData })
 }
 
 /**

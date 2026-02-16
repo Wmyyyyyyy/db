@@ -26,7 +26,7 @@ const props = defineProps({
   },
 })
 
-const { isMobile, isTablet, isDesktop } = useResponsive()
+useResponsive()
 
 const containerClass = computed(() => {
   let classes = 'responsive-container '

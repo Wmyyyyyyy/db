@@ -1,8 +1,0 @@
-{
-  "navigationBarTitleText": "通知",
-  "enablePullDownRefresh": true,
-  "usingComponents": {
-    "loading": "/components/ui/loading/loading",
-    "empty": "/components/ui/empty/empty"
-  }
-}

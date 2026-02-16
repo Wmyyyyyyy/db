@@ -1,9 +1,0 @@
-{
-  "navigationBarTitleText": "写文章",
-  "navigationBarBackgroundColor": "#ffffff",
-  "navigationBarTextStyle": "black",
-  "backgroundColor": "#f5f3ef",
-  "usingComponents": {
-    "image-uploader": "/components/ui/image-uploader/image-uploader"
-  }
-}

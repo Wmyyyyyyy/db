@@ -1,9 +1,0 @@
-{
-  "navigationBarTitleText": "全部标签",
-  "enablePullDownRefresh": true,
-  "backgroundTextStyle": "light",
-  "usingComponents": {
-    "loading": "/components/ui/loading/loading",
-    "empty": "/components/ui/empty/empty"
-  }
-}

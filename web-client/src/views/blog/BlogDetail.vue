@@ -17,6 +17,25 @@
 
     <!-- 博客内容 -->
     <div v-else-if="blog" class="max-w-5xl mx-auto px-4 py-8" ref="mainContentRef">
+      <!-- 组合导航栏 -->
+      <nav class="flex items-center justify-between mb-6 text-sm">
+        <div class="flex items-center gap-2">
+          <button
+            @click="goBack"
+            class="flex items-center gap-1 px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-md transition-all duration-200"
+          >
+            <el-icon><ArrowLeft /></el-icon>
+            <span>返回</span>
+          </button>
+          <span class="text-border">/</span>
+        </div>
+        <div class="flex items-center gap-1 text-muted-foreground">
+          <router-link to="/" class="hover:text-primary transition-colors">首页</router-link>
+          <span class="mx-1">/</span>
+          <span class="text-foreground">{{ blog.title }}</span>
+        </div>
+      </nav>
+
       <!-- 文章头部 -->
       <article
         class="bg-card rounded-xl shadow-sm border border-border overflow-hidden mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
@@ -135,17 +154,7 @@
           </div>
 
           <!-- 文章内容 -->
-          <div class="mb-4">
-            <el-button size="small" @click="showRawHtml = !showRawHtml">
-              {{ showRawHtml ? '显示渲染内容' : '显示原始HTML' }}
-            </el-button>
-          </div>
-
-          <div v-if="showRawHtml" class="bg-gray-100 p-4 rounded mb-4 overflow-auto">
-            <pre class="text-xs">{{ blog.content_html }}</pre>
-          </div>
-
-          <div v-else class="prose prose-slate max-w-none" v-html="sanitizedContent"></div>
+          <div class="prose prose-slate max-w-none" v-html="sanitizedContent"></div>
 
           <!-- 专栏信息 -->
           <div
@@ -202,6 +211,7 @@ import {
   ChatDotRound,
   Collection,
   ArrowRight,
+  ArrowLeft,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import CommentList from '@/components/comment/CommentList.vue'
@@ -220,7 +230,8 @@ import websocket from '@/utils/websocket'
 
 // 添加本地缓存功能
 const LOCAL_CACHE_KEY = 'blog_detail_cache'
-const CACHE_DURATION = 5 * 60 * 1000 // 5分钟缓存
+const CACHE_DURATION = 5 * 60 * 1000
+const MAX_CACHE_SIZE = 20
 
 // 从本地存储获取缓存的博客数据
 const getCachedBlog = (blogId) => {
@@ -245,9 +256,23 @@ const getCachedBlog = (blogId) => {
 const setCachedBlog = (blogId, data) => {
   try {
     const cache = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}')
+    const now = Date.now()
+    
+    Object.keys(cache).forEach(key => {
+      if (now - cache[key].timestamp > CACHE_DURATION) {
+        delete cache[key]
+      }
+    })
+    
+    const keys = Object.keys(cache)
+    if (keys.length >= MAX_CACHE_SIZE) {
+      const oldestKey = keys.sort((a, b) => cache[a].timestamp - cache[b].timestamp)[0]
+      delete cache[oldestKey]
+    }
+    
     cache[blogId] = {
       data,
-      timestamp: Date.now(),
+      timestamp: now,
     }
     localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cache))
   } catch (error) {
@@ -267,9 +292,9 @@ const likeLoading = ref(false)
 const likeAnimating = ref(false)
 const collectLoading = ref(false)
 const collectAnimating = ref(false)
-const showRawHtml = ref(false)
 const mainContentRef = ref(null)
 const commentListRef = ref(null)
+let animationTimer = null
 
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)
@@ -414,7 +439,7 @@ const toggleLike = async () => {
     ElMessage.error(errorMessage)
   } finally {
     likeLoading.value = false
-    setTimeout(() => {
+    animationTimer = setTimeout(() => {
       likeAnimating.value = false
     }, 300)
   }
@@ -473,7 +498,7 @@ const toggleCollection = async () => {
     ElMessage.error(errorMessage)
   } finally {
     collectLoading.value = false
-    setTimeout(() => {
+    animationTimer = setTimeout(() => {
       collectAnimating.value = false
     }, 300)
   }
@@ -529,21 +554,21 @@ const setupWebSocket = () => {
   if (!token || !blogId) return
 
   try {
-    websocket.connect(token, `content/blog/${blogId}`)
+    if (!websocket.isConnected()) {
+      websocket.connect(token, `content/blog/${blogId}`)
+    }
     
     websocket.on('interaction.like', data => {
       if (blog.value && data.content_id === blog.value.id) {
         blog.value.like_count = data.like_count
         blog.value.is_liked = data.is_liked
         blog.value.like_id = data.like_id
-        console.log('📊 实时更新点赞数:', data.like_count)
       }
     })
 
     websocket.on('interaction.comment', data => {
       if (blog.value && data.content_id === blog.value.id) {
         blog.value.comment_count = data.comment_count
-        console.log('📊 实时更新评论数:', data.comment_count)
 
         if (data.action === 'create' && data.comment) {
           if (commentListRef.value?.prependComment) {
@@ -565,7 +590,6 @@ const setupWebSocket = () => {
     websocket.on('interaction.view', data => {
       if (blog.value && data.content_id === blog.value.id) {
         blog.value.view_count = data.view_count
-        console.log('📊 实时更新浏览量:', data.view_count)
       }
     })
 
@@ -574,7 +598,6 @@ const setupWebSocket = () => {
         blog.value.collection_count = data.collection_count
         blog.value.is_collected = data.is_collected
         blog.value.collection_id = data.collection_id
-        console.log('📊 实时更新收藏数:', data.collection_count)
       }
     })
   } catch (error) {
@@ -603,6 +626,10 @@ onMounted(() => {
 
 // 组件卸载时清理
 onUnmounted(() => {
+  if (animationTimer) {
+    clearTimeout(animationTimer)
+    animationTimer = null
+  }
   cleanupWebSocket()
 })
 </script>

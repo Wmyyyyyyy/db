@@ -72,11 +72,24 @@
           <el-input
             v-model="registerForm.password"
             type="password"
-            placeholder="密码（至少6个字符）"
+            :placeholder="passwordPlaceholder"
             size="large"
             :prefix-icon="Lock"
             show-password
+            @input="handlePasswordInput"
           />
+          <div v-if="registerForm.password && passwordStrength.isValid" class="password-strength">
+            <div class="strength-bar">
+              <div
+                class="strength-fill"
+                :class="`strength-${passwordStrength.score}`"
+                :style="{ width: `${passwordStrength.score * 25}%` }"
+              ></div>
+            </div>
+            <span class="strength-text" :class="`text-${passwordStrength.score}`">
+              {{ passwordStrength.message }}
+            </span>
+          </div>
         </el-form-item>
 
         <el-form-item prop="confirmPassword">
@@ -87,6 +100,7 @@
             size="large"
             :prefix-icon="Lock"
             show-password
+            @input="handleConfirmPasswordInput"
             @keyup.enter="handleRegister"
           />
         </el-form-item>
@@ -116,20 +130,21 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Message } from '@element-plus/icons-vue'
 import { authApi } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
+import { validatePasswordStrength, convertChineseToEnglishSymbols } from '@/utils/text'
 
 const router = useRouter()
 const authStore = useAuthStore()
 
 const registerFormRef = ref(null)
 const loading = ref(false)
+const passwordPolicy = ref(null)
 
-// Register form data
 const registerForm = reactive({
   username: '',
   realName: '',
@@ -143,7 +158,56 @@ const countdown = ref(0)
 const sendingCode = ref(false)
 let countdownTimer = null
 
-// Custom validator for confirm password
+const passwordStrength = computed(() => {
+  return validatePasswordStrength(registerForm.password, passwordPolicy.value)
+})
+
+const passwordPlaceholder = computed(() => {
+  if (!passwordPolicy.value) return '密码（至少6个字符）'
+  const { min_length, min_types } = passwordPolicy.value
+  return `密码（至少${min_length}个字符，需包含字母、数字、符号中的${min_types}种）`
+})
+
+const loadPasswordPolicy = async () => {
+  try {
+    const response = await authApi.getPasswordPolicy()
+    if (response?.data) {
+      passwordPolicy.value = response.data
+    }
+  } catch (error) {
+    console.warn('Failed to load password policy, using defaults:', error)
+  }
+}
+
+onMounted(() => {
+  loadPasswordPolicy()
+})
+
+const handlePasswordInput = (value) => {
+  const converted = convertChineseToEnglishSymbols(value)
+  if (converted !== value) {
+    registerForm.password = converted
+    ElMessage.info('已自动将中文符号转换为英文符号')
+  }
+}
+
+const handleConfirmPasswordInput = (value) => {
+  const converted = convertChineseToEnglishSymbols(value)
+  if (converted !== value) {
+    registerForm.confirmPassword = converted
+    ElMessage.info('已自动将中文符号转换为英文符号')
+  }
+}
+
+const validatePassword = (rule, value, callback) => {
+  const result = validatePasswordStrength(value, passwordPolicy.value)
+  if (!result.isValid) {
+    callback(new Error(result.message))
+  } else {
+    callback()
+  }
+}
+
 const validateConfirmPassword = (rule, value, callback) => {
   if (value === '') {
     callback(new Error('请再次输入密码'))
@@ -154,7 +218,6 @@ const validateConfirmPassword = (rule, value, callback) => {
   }
 }
 
-// Custom validator for email
 const validateEmail = (rule, value, callback) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (value === '') {
@@ -166,7 +229,6 @@ const validateEmail = (rule, value, callback) => {
   }
 }
 
-// Custom validator for username
 const validateUsername = (rule, value, callback) => {
   const usernameRegex = /^[a-zA-Z0-9_]+$/
   if (value === '') {
@@ -180,16 +242,12 @@ const validateUsername = (rule, value, callback) => {
   }
 }
 
-// Form validation rules
 const registerRules = {
   username: [{ required: true, validator: validateUsername, trigger: 'blur' }],
   realName: [{ required: true, message: '请填写真实姓名', trigger: 'blur' }],
   email: [{ required: true, validator: validateEmail, trigger: 'blur' }],
   verificationCode: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 3, message: '密码长度至少 3 个字符', trigger: 'blur' },
-  ],
+  password: [{ required: true, validator: validatePassword, trigger: 'blur' }],
   confirmPassword: [{ required: true, validator: validateConfirmPassword, trigger: 'blur' }],
 }
 
@@ -335,7 +393,64 @@ const handleRegister = async () => {
     font-size: 0.875rem;
   }
 
-  /* 响应式 */
+  .password-strength {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .strength-bar {
+    flex: 1;
+    height: 4px;
+    background-color: var(--muted);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .strength-fill {
+    height: 100%;
+    transition: width 0.3s ease, background-color 0.3s ease;
+    border-radius: 2px;
+  }
+
+  .strength-1 {
+    background-color: #f56c6c;
+  }
+
+  .strength-2 {
+    background-color: #e6a23c;
+  }
+
+  .strength-3 {
+    background-color: #67c23a;
+  }
+
+  .strength-4 {
+    background-color: #409eff;
+  }
+
+  .strength-text {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .text-1 {
+    color: #f56c6c;
+  }
+
+  .text-2 {
+    color: #e6a23c;
+  }
+
+  .text-3 {
+    color: #67c23a;
+  }
+
+  .text-4 {
+    color: #409eff;
+  }
+
   @media (max-width: 767px) {
     .register-card {
       padding: 2rem 1.5rem;

@@ -152,3 +152,113 @@ export function kebabToCamel(str) {
   if (!str) return ''
   return str.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
 }
+
+const CHINESE_TO_ENGLISH_SYMBOLS = {
+  '，': ',',
+  '。': '.',
+  '！': '!',
+  '？': '?',
+  '；': ';',
+  '：': ':',
+  '\u201c': '\u0022',
+  '\u201d': '\u0022',
+  '\u2018': '\u0027',
+  '\u2019': '\u0027',
+  '（': '(',
+  '）': ')',
+  '【': '[',
+  '】': ']',
+  '｛': '{',
+  '｝': '}',
+  '、': ',',
+  '～': '~',
+  '·': '`',
+  '……': '^',
+  '——': '_',
+  '￥': '$',
+}
+
+export function convertChineseToEnglishSymbols(text) {
+  if (!text) return ''
+  
+  let result = text
+  for (const [chinese, english] of Object.entries(CHINESE_TO_ENGLISH_SYMBOLS)) {
+    result = result.split(chinese).join(english)
+  }
+  return result
+}
+
+export function validatePasswordStrength(password, policy = null) {
+  const result = {
+    isValid: false,
+    message: '',
+    score: 0,
+  }
+  
+  const config = policy || {
+    min_length: 6,
+    max_length: 50,
+    require_letter: true,
+    require_number: true,
+    require_symbol: false,
+    min_types: 2,
+  }
+  
+  if (!password) {
+    result.message = '请输入密码'
+    return result
+  }
+  
+  if (password.length < config.min_length) {
+    result.message = `密码长度至少 ${config.min_length} 个字符`
+    return result
+  }
+  
+  if (password.length > config.max_length) {
+    result.message = `密码长度不能超过 ${config.max_length} 个字符`
+    return result
+  }
+  
+  const hasLetter = /[a-zA-Z]/.test(password)
+  const hasNumber = /[0-9]/.test(password)
+  const hasSymbol = /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(password)
+  
+  const typeCount = (hasLetter ? 1 : 0) + (hasNumber ? 1 : 0) + (hasSymbol ? 1 : 0)
+  
+  if (typeCount < config.min_types) {
+    const typeNames = []
+    if (config.require_letter) typeNames.push('字母')
+    if (config.require_number) typeNames.push('数字')
+    if (config.require_symbol) typeNames.push('符号')
+    
+    if (typeNames.length > 0) {
+      result.message = `密码必须包含${typeNames.join('、')}中的至少 ${config.min_types} 种`
+    } else {
+      result.message = `密码必须包含字母、数字、符号中的至少 ${config.min_types} 种`
+    }
+    return result
+  }
+  
+  if (config.require_letter && !hasLetter) {
+    result.message = '密码必须包含字母'
+    return result
+  }
+  
+  if (config.require_number && !hasNumber) {
+    result.message = '密码必须包含数字'
+    return result
+  }
+  
+  if (config.require_symbol && !hasSymbol) {
+    result.message = '密码必须包含符号'
+    return result
+  }
+  
+  result.isValid = true
+  result.score = typeCount + (password.length >= 10 ? 1 : 0)
+  
+  const strengthLabels = ['', '弱', '中', '强', '很强']
+  result.message = `密码强度：${strengthLabels[result.score]}`
+  
+  return result
+}

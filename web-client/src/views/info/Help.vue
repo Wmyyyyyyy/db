@@ -123,7 +123,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, reactive } from 'vue'
 import {
   Document,
   QuestionFilled,
@@ -133,8 +133,8 @@ import {
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { feedbackApi } from '@/api/feedback'
+import { useScrollNavigation } from '@/composables/useScrollNavigation'
 
-const activeSection = ref('guide')
 const activeFaqs = ref(['1'])
 
 const navItems = [
@@ -144,6 +144,8 @@ const navItems = [
   { id: 'feedback', label: '反馈建议', icon: Edit },
 ]
 
+const { activeSection, scrollToSection } = useScrollNavigation(navItems)
+
 const feedbackForm = reactive({
   type: '',
   content: '',
@@ -151,23 +153,6 @@ const feedbackForm = reactive({
 })
 
 const submitting = ref(false)
-
-const scrollToSection = (id) => {
-  const element = document.getElementById(id)
-  if (element) {
-    const offset = 80
-    const bodyRect = document.body.getBoundingClientRect().top
-    const elementRect = element.getBoundingClientRect().top
-    const elementPosition = elementRect - bodyRect
-    const offsetPosition = elementPosition - offset
-
-    window.scrollTo({
-      top: offsetPosition,
-      behavior: 'smooth',
-    })
-    activeSection.value = id
-  }
-}
 
 const submitFeedback = async () => {
   if (!feedbackForm.type) {
@@ -202,28 +187,6 @@ const submitFeedback = async () => {
     submitting.value = false
   }
 }
-
-// 监听滚动来更新侧边栏激活状态
-const handleScroll = () => {
-  const sections = navItems.map(item => document.getElementById(item.id))
-  const scrollPosition = window.scrollY + 100
-
-  for (let i = sections.length - 1; i >= 0; i--) {
-    const section = sections[i]
-    if (section && scrollPosition >= section.offsetTop) {
-      activeSection.value = navItems[i].id
-      break
-    }
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('scroll', handleScroll)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll)
-})
 </script>
 
 <style scoped>

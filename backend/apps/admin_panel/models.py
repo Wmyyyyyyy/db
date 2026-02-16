@@ -322,3 +322,176 @@ class OperationLog(models.Model):
     
     def __str__(self):
         return f'{self.operator.username} - {self.action_type}'
+
+
+class SensitiveWordCategory(models.Model):
+    """敏感词分类模型"""
+    
+    TYPE_CHOICES = [
+        ('politics', '政治敏感'),
+        ('pornography', '色情低俗'),
+        ('violence', '暴力恐怖'),
+        ('gambling', '赌博诈骗'),
+        ('drugs', '毒品相关'),
+        ('advertising', '广告营销'),
+        ('insult', '侮辱谩骂'),
+        ('privacy', '隐私信息'),
+        ('other', '其他类型'),
+    ]
+    
+    name = models.CharField(max_length=50, unique=True, verbose_name='分类名称')
+    code = models.CharField(max_length=30, unique=True, verbose_name='分类代码')
+    type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='other', verbose_name='分类类型')
+    description = models.TextField(blank=True, null=True, verbose_name='分类描述')
+    priority = models.IntegerField(default=0, verbose_name='优先级（数字越大优先级越高）')
+    is_active = models.BooleanField(default=True, db_index=True, verbose_name='是否启用')
+    created_at = models.DateTimeField(default=timezone.now, verbose_name='创建时间')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')
+    
+    class Meta:
+        db_table = 'sensitive_word_categories'
+        verbose_name = '敏感词分类'
+        verbose_name_plural = '敏感词分类'
+        ordering = ['-priority', 'name']
+    
+    def __str__(self):
+        return self.name
+
+
+class SensitiveWord(models.Model):
+    """敏感词模型"""
+    
+    LEVEL_CHOICES = [
+        ('low', '低风险'),
+        ('medium', '中风险'),
+        ('high', '高风险'),
+        ('critical', '严重'),
+    ]
+    
+    STATUS_CHOICES = [
+        ('active', '启用'),
+        ('inactive', '禁用'),
+    ]
+    
+    ACTION_CHOICES = [
+        ('block', '直接拦截'),
+        ('replace', '替换处理'),
+        ('review', '人工审核'),
+        ('warn', '警告提示'),
+    ]
+    
+    word = models.CharField(max_length=100, unique=True, db_index=True, verbose_name='敏感词')
+    category = models.ForeignKey(
+        SensitiveWordCategory,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='words',
+        verbose_name='所属分类'
+    )
+    level = models.CharField(max_length=20, choices=LEVEL_CHOICES, default='medium', verbose_name='风险等级')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', db_index=True, verbose_name='状态')
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES, default='replace', verbose_name='处理方式')
+    replace_word = models.CharField(max_length=100, blank=True, null=True, verbose_name='替换词')
+    description = models.TextField(blank=True, null=True, verbose_name='备注说明')
+    source = models.CharField(max_length=100, blank=True, null=True, verbose_name='来源')
+    hit_count = models.IntegerField(default=0, verbose_name='命中次数')
+    last_hit_at = models.DateTimeField(null=True, blank=True, verbose_name='最后命中时间')
+    created_by = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_sensitive_words',
+        verbose_name='创建者'
+    )
+    created_at = models.DateTimeField(default=timezone.now, db_index=True, verbose_name='创建时间')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')
+    
+    class Meta:
+        db_table = 'sensitive_words'
+        verbose_name = '敏感词'
+        verbose_name_plural = '敏感词'
+        ordering = ['-level', 'word']
+        indexes = [
+            models.Index(fields=['status', 'word']),
+            models.Index(fields=['category', 'status']),
+            models.Index(fields=['level', 'status']),
+        ]
+    
+    def __str__(self):
+        return f'{self.word} ({self.get_level_display()})'
+    
+    def increment_hit_count(self):
+        """增加命中次数"""
+        self.hit_count += 1
+        self.last_hit_at = timezone.now()
+        self.save(update_fields=['hit_count', 'last_hit_at'])
+
+
+class SensitiveWordWhitelist(models.Model):
+    """敏感词白名单模型"""
+    
+    word = models.CharField(max_length=100, unique=True, db_index=True, verbose_name='白名单词汇')
+    description = models.TextField(blank=True, null=True, verbose_name='说明')
+    created_by = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_whitelist_words',
+        verbose_name='创建者'
+    )
+    created_at = models.DateTimeField(default=timezone.now, verbose_name='创建时间')
+    
+    class Meta:
+        db_table = 'sensitive_word_whitelist'
+        verbose_name = '敏感词白名单'
+        verbose_name_plural = '敏感词白名单'
+        ordering = ['word']
+    
+    def __str__(self):
+        return self.word
+
+
+class TextModerationLog(models.Model):
+    """文本审查日志模型"""
+    
+    RESULT_CHOICES = [
+        ('approved', '通过'),
+        ('rejected', '拒绝'),
+        ('reviewing', '待审核'),
+    ]
+    
+    content_type = models.CharField(max_length=50, verbose_name='内容类型')
+    content_id = models.BigIntegerField(null=True, blank=True, verbose_name='内容ID')
+    content_preview = models.CharField(max_length=200, blank=True, null=True, verbose_name='内容预览')
+    user = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='moderation_logs',
+        verbose_name='用户'
+    )
+    ip_address = models.CharField(max_length=50, blank=True, null=True, verbose_name='IP地址')
+    result = models.CharField(max_length=20, choices=RESULT_CHOICES, default='approved', verbose_name='审查结果')
+    risk_level = models.CharField(max_length=20, default='LOW', verbose_name='风险等级')
+    safety_score = models.IntegerField(default=100, verbose_name='安全评分')
+    detected_words = models.JSONField(default=list, blank=True, verbose_name='检测到的敏感词')
+    violations = models.JSONField(default=list, blank=True, verbose_name='违规项')
+    created_at = models.DateTimeField(default=timezone.now, db_index=True, verbose_name='创建时间')
+    
+    class Meta:
+        db_table = 'text_moderation_logs'
+        verbose_name = '文本审查日志'
+        verbose_name_plural = '文本审查日志'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'created_at']),
+            models.Index(fields=['result', 'created_at']),
+            models.Index(fields=['risk_level', 'created_at']),
+        ]
+    
+    def __str__(self):
+        return f'{self.content_type} - {self.get_result_display()}'

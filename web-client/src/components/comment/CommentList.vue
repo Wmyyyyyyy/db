@@ -307,7 +307,7 @@ const handleLikeComment = ({ commentId, liked, likeCount }) => {
 }
 
 // 处理举报评论
-const handleReportComment = async comment => {
+const handleReportComment = async _comment => {
   try {
     await ElMessageBox.prompt('请输入举报原因', '举报评论', {
       confirmButtonText: '提交',

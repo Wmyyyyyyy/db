@@ -1,6 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "user-avatar": "/components/ui/user-avatar/user-avatar"
-  }
-}

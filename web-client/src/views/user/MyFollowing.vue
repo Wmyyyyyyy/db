@@ -92,6 +92,7 @@ import { userApi } from '@/api/user'
 import { interactionApi } from '@/api/interaction'
 import { columnApi } from '@/api/column'
 import { useAuthStore } from '@/stores/auth'
+import { getErrorMessage } from '@/utils/response'
 import UserList from '@/components/user/UserList.vue'
 import ColumnSubscriptionCard from '@/components/column/ColumnSubscriptionCard.vue'
 
@@ -279,7 +280,7 @@ const handleFollow = async user => {
     user.is_following = true
   } catch (error) {
     console.error('关注失败:', error)
-    ElMessage.error(error.response?.data?.message || '关注失败')
+    ElMessage.error(getErrorMessage(error) || '关注失败')
   }
 }
 
@@ -350,7 +351,7 @@ const handleUnsubscribeColumn = async column => {
       return
     }
     console.error('取消订阅失败:', error)
-    ElMessage.error(error.response?.data?.message || '取消订阅失败')
+    ElMessage.error(getErrorMessage(error) || '取消订阅失败')
   }
 }
 

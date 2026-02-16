@@ -14,6 +14,7 @@ from apps.users.authentication import JWTAuthentication
 from apps.blogs.models import BlogPost
 from apps.common.query_optimization import optimize_comment
 from apps.interactions.models import Like
+from apps.common.sensitive_word_utils import validate_sensitive_content
 
 
 class CommentCreateListView(APIView):
@@ -46,6 +47,16 @@ class CommentCreateListView(APIView):
         parent_id = validated_data.get('parent_id')
         reply_to_id = validated_data.get('reply_to_id')
         content = validated_data['content']
+        
+        is_blocked, error_response = validate_sensitive_content(
+            content=content,
+            user=request.user,
+            content_type='comment',
+            request=request
+        )
+        
+        if is_blocked:
+            return Response(error_response, status=status.HTTP_400_BAD_REQUEST)
         
         try:
             with transaction.atomic():

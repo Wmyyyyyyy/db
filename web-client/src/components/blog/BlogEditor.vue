@@ -251,7 +251,7 @@ const initEditor = () => {
         // 科技
         computer: '💻',
         keyboard: '⌨️',
-        mouse: '🖱️',
+        computer_mouse: '🖱️',
         iphone: '📱',
         calling: '📲',
         email: '📧',

@@ -105,7 +105,7 @@ export function useInteraction() {
             cancelButtonText: '取消',
             type: confirmType,
           })
-        } catch (error) {
+        } catch (_error) {
           return { success: false, reason: 'cancelled', cancelled: true }
         }
       }

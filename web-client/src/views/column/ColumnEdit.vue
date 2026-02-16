@@ -169,12 +169,12 @@ const loadColumn = async () => {
       }
     } else {
       ElMessage.error('获取专栏信息失败')
-      router.push('/column')
+      router.push('/columns')
     }
   } catch (error) {
     console.error('加载专栏失败:', error)
     ElMessage.error('加载专栏失败')
-    router.push('/column')
+    router.push('/columns')
   } finally {
     loading.value = false
   }
@@ -238,7 +238,7 @@ const handleSave = async () => {
 
     if (isSuccess(response)) {
       ElMessage.success('专栏更新成功')
-      router.push(`/column/${columnId}`)
+      router.push(`/columns/${columnId}`)
     } else {
       ElMessage.error('专栏更新失败')
     }
@@ -261,8 +261,8 @@ const handleCancel = async () => {
       type: 'warning',
     })
 
-    router.push(`/column/${columnId}`)
-  } catch (error) {
+    router.push(`/columns/${columnId}`)
+  } catch (_error) {
     // 用户取消
   }
 }

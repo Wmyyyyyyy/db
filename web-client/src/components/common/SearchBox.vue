@@ -186,7 +186,7 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { commonApi } from '@/api/common'
@@ -243,7 +243,7 @@ const handleInput = debounce(async () => {
 // 加载搜索建议
 const loadSuggestions = async () => {
   try {
-    const response = await commonApi.searchSuggestions({ q: keyword.value })
+    const response = await commonApi.getSearchSuggestions({ q: keyword.value })
     if (isSuccess(response)) {
       const data = getData(response)
       suggestions.value = data.suggestions || []
@@ -417,12 +417,7 @@ defineExpose({
   clear: clearKeyword,
 })
 
-// 组件挂载时
-onMounted(() => {
-  if (props.autoFocus) {
-    searchInput.value?.focus()
-  }
-})
+
 </script>
 
 <style scoped>

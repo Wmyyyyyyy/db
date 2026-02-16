@@ -1,7 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "base-card": "/components/base-card/base-card",
-    "collect-button": "/components/ui/collect-button/collect-button"
-  }
-}
