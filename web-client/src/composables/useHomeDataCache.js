@@ -1,0 +1,70 @@
+import { ref } from 'vue'
+
+const CACHE_KEY = 'home_data_cache'
+const CACHE_DURATION = 5 * 60 * 1000
+
+export function useHomeDataCache() {
+  const cacheData = ref(null)
+  const cacheTime = ref(null)
+
+  const getCache = () => {
+    try {
+      const cached = localStorage.getItem(CACHE_KEY)
+      if (cached) {
+        const { data, timestamp } = JSON.parse(cached)
+        const now = Date.now()
+        if (now - timestamp < CACHE_DURATION) {
+          cacheData.value = data
+          cacheTime.value = timestamp
+          return data
+        } else {
+          localStorage.removeItem(CACHE_KEY)
+        }
+      }
+    } catch (error) {
+      console.error('读取缓存失败:', error)
+      localStorage.removeItem(CACHE_KEY)
+    }
+    return null
+  }
+
+  const setCache = (data) => {
+    try {
+      const cacheEntry = {
+        data,
+        timestamp: Date.now(),
+      }
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cacheEntry))
+      cacheData.value = data
+      cacheTime.value = cacheEntry.timestamp
+    } catch (error) {
+      console.error('写入缓存失败:', error)
+    }
+  }
+
+  const clearCache = () => {
+    try {
+      localStorage.removeItem(CACHE_KEY)
+      cacheData.value = null
+      cacheTime.value = null
+    } catch (error) {
+      console.error('清除缓存失败:', error)
+    }
+  }
+
+  const isCacheValid = () => {
+    if (!cacheTime.value) return false
+    return Date.now() - cacheTime.value < CACHE_DURATION
+  }
+
+  return {
+    getCache,
+    setCache,
+    clearCache,
+    isCacheValid,
+    cacheData,
+    cacheTime,
+  }
+}
+
+export default useHomeDataCache

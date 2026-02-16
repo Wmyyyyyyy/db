@@ -1,0 +1,199 @@
+# Prometheus告警规则 - 应用级别
+# 定义Django、数据库、缓存等应用服务的告警条件
+
+groups:
+  # Django应用告警
+  - name: django_alerts
+    interval: 30s
+    rules:
+      # HTTP请求错误率过高
+      - alert: HighHTTPErrorRate
+        expr: rate(django_http_responses_total_by_status_total{status=~"5.."}[5m]) / rate(django_http_responses_total_by_status_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: application
+        annotations:
+          summary: "Django应用HTTP 5xx错误率过高"
+          description: "5xx错误率为 {{ $value | humanizePercentage }}，已持续5分钟"
+
+      # HTTP请求响应时间过长
+      - alert: SlowHTTPRequests
+        expr: histogram_quantile(0.95, rate(django_http_request_duration_seconds_bucket[5m])) > 2
+        for: 10m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Django应用HTTP请求响应时间过长"
+          description: "95%分位的响应时间为 {{ $value | humanizeDuration }}，已持续10分钟"
+
+      # 数据库连接池耗尽
+      - alert: DatabaseConnectionPoolExhausted
+        expr: django_db_connections_total >= django_db_connections_max * 0.9
+        for: 5m
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "Django数据库连接池接近耗尽"
+          description: "当前连接数 {{ $value }}，接近最大连接数限制"
+
+  # PostgreSQL数据库告警
+  - name: postgresql_alerts
+    interval: 30s
+    rules:
+      # 数据库连接数过多
+      - alert: TooManyDatabaseConnections
+        expr: sum(pg_stat_activity_count) > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "PostgreSQL连接数过多"
+          description: "当前活跃连接数为 {{ $value }}，可能影响性能"
+
+      # 数据库死锁
+      - alert: DatabaseDeadlocks
+        expr: rate(pg_stat_database_deadlocks[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "PostgreSQL检测到死锁"
+          description: "数据库 {{ $labels.datname }} 发生死锁，速率为 {{ $value | humanize }} 次/秒"
+
+      # 数据库查询时间过长
+      - alert: LongRunningQueries
+        expr: pg_stat_activity_max_tx_duration > 300
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "PostgreSQL存在长时间运行的查询"
+          description: "最长查询已运行 {{ $value | humanizeDuration }}"
+
+      # 数据库复制延迟
+      - alert: DatabaseReplicationLag
+        expr: pg_replication_lag > 30
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "PostgreSQL复制延迟过高"
+          description: "复制延迟为 {{ $value }} 秒"
+
+  # Redis缓存告警
+  - name: redis_alerts
+    interval: 30s
+    rules:
+      # Redis内存使用率过高
+      - alert: HighRedisMemoryUsage
+        expr: (redis_memory_used_bytes / redis_memory_max_bytes) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: cache
+        annotations:
+          summary: "Redis内存使用率过高"
+          description: "内存使用率为 {{ $value | humanize }}%，已持续10分钟"
+
+      # Redis连接数过多
+      - alert: TooManyRedisConnections
+        expr: redis_connected_clients > 100
+        for: 5m
+        labels:
+          severity: warning
+          category: cache
+        annotations:
+          summary: "Redis连接数过多"
+          description: "当前连接数为 {{ $value }}，可能存在连接泄漏"
+
+      # Redis命令执行缓慢
+      - alert: SlowRedisCommands
+        expr: redis_slowlog_length > 10
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Redis存在慢查询"
+          description: "慢查询日志长度为 {{ $value }}"
+
+      # Redis持久化失败
+      - alert: RedisPersistenceFailure
+        expr: redis_rdb_last_save_timestamp_seconds < (time() - 3600)
+        for: 5m
+        labels:
+          severity: critical
+          category: cache
+        annotations:
+          summary: "Redis持久化失败"
+          description: "最后一次成功保存是在 {{ $value | humanizeDuration }} 之前"
+
+  # Nginx告警
+  - name: nginx_alerts
+    interval: 30s
+    rules:
+      # Nginx活跃连接数过多
+      - alert: TooManyNginxConnections
+        expr: nginx_connections_active > 1000
+        for: 5m
+        labels:
+          severity: warning
+          category: proxy
+        annotations:
+          summary: "Nginx活跃连接数过多"
+          description: "当前活跃连接数为 {{ $value }}"
+
+      # Nginx请求错误率过高
+      - alert: HighNginxErrorRate
+        expr: rate(nginx_http_requests_total{status=~"5.."}[5m]) / rate(nginx_http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: proxy
+        annotations:
+          summary: "Nginx 5xx错误率过高"
+          description: "5xx错误率为 {{ $value | humanizePercentage }}"
+
+  # 容器资源告警
+  - name: container_alerts
+    interval: 30s
+    rules:
+      # 容器CPU使用率过高
+      - alert: HighContainerCPU
+        expr: rate(container_cpu_usage_seconds_total{name!=""}[5m]) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "容器 {{ $labels.name }} CPU使用率过高"
+          description: "CPU使用率为 {{ $value | humanize }}%"
+
+      # 容器内存使用率过高
+      - alert: HighContainerMemory
+        expr: (container_memory_usage_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""}) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "容器 {{ $labels.name }} 内存使用率过高"
+          description: "内存使用率为 {{ $value | humanize }}%"
+
+      # 容器重启
+      - alert: ContainerRestarted
+        expr: rate(container_last_seen{name!=""}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          category: container
+        annotations:
+          summary: "容器 {{ $labels.name }} 已重启"
+          description: "容器在过去5分钟内重启"

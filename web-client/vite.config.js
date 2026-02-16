@@ -1,0 +1,189 @@
+// 1. 补充 loadEnv 导入，必须从 vite 中导入
+import { defineConfig, loadEnv } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { resolve } from 'path'
+
+// https://vitejs.dev/config/
+export default defineConfig(({ mode }) => {
+  // 2. 加载对应环境的变量文件（根目录 + 环境模式）
+  // 第三个参数 '' 表示加载所有前缀的环境变量（默认仅加载 VITE_ 前缀）
+  const env = loadEnv(mode, process.cwd(), '')
+
+  // 3. 所有配置必须放在返回的对象内（修正核心语法错误）
+  return {
+    // 插件配置
+    plugins: [vue()],
+
+    // 路径别名配置（生产/开发环境共用）
+    resolve: {
+      alias: {
+        '@': resolve(__dirname, 'src'), // 配置 @ 指向 src 目录
+      },
+    },
+
+    // 开发环境专属配置（仅 npm run dev 生效，生产构建时自动忽略）
+    server: {
+      port: 5173, // 开发环境端口
+      open: false, // 启动时是否自动打开浏览器
+      cors: true, // 允许跨域
+      proxy: {
+        // 开发环境 API 代理（避免跨域，生产环境无需代理，直接访问域名）
+        '/api': {
+          target: 'http://localhost:8000', // 后端开发环境地址
+          changeOrigin: true, // 开启跨域模拟
+          // 不重写路径，保持 /api/v1/ 完整路径
+        },
+        // 开发环境媒体文件代理（可选，避免 localhost:8000 跨域）
+        '/media': {
+          target: 'http://localhost:8000',
+          changeOrigin: true,
+        },
+        // WebSocket 代理配置
+        '/ws': {
+          target: 'ws://localhost:8000', // WebSocket 后端地址
+          ws: true, // 启用 WebSocket 代理
+          changeOrigin: true,
+        },
+      },
+    },
+
+    // 生产环境构建配置（核心！npm run build 生效）
+    build: {
+      // 1. 生产环境禁用 sourcemap（减小打包体积，避免源码暴露）
+      sourcemap: false,
+
+      // 2. 打包输出目录（默认 dist，可自定义）
+      outDir: 'dist',
+
+      // 3. 静态资源存放目录（默认 assets，按类型分类）
+      assetsDir: 'assets',
+
+      // 4. _chunk 大小警告限制（降低阈值，更严格控制包大小）
+      chunkSizeWarningLimit: 500,
+
+      // 5. Rollup 打包优化（更细粒度的分包策略）
+      rollupOptions: {
+        output: {
+          // 手动分包策略（更细致的分包，提升缓存效率）
+          manualChunks: {
+            // Vue 核心运行时
+            'vue-runtime': ['vue'],
+            // Vue 路由
+            'vue-router': ['vue-router'],
+            // 状态管理
+            pinia: ['pinia'],
+            // Element Plus UI 框架核心
+            'element-plus-core': ['element-plus'],
+            // Element Plus 图标库
+            'element-icons': ['@element-plus/icons-vue'],
+            // 富文本编辑器
+            vditor: ['vditor'],
+            // Markdown 解析器
+            marked: ['marked'],
+            // HTTP 客户端
+            axios: ['axios'],
+            // 日期处理库
+            'date-fns': ['date-fns'],
+            // XSS 防护
+            dompurify: ['dompurify'],
+            // SEO 管理
+            'vueuse-head': ['@vueuse/head'],
+          },
+
+          // 打包后的文件名配置（添加 hash 防止浏览器缓存）
+          chunkFileNames: 'js/[name]-[hash].js', // 分包文件名
+          entryFileNames: 'js/[name]-[hash].js', // 入口文件名
+          assetFileNames: assetInfo => {
+            // 静态资源按类型分类存放（更清晰的目录结构）
+            const info = assetInfo.name.split('.')
+            const extType = info[info.length - 1]
+
+            if (/\.(png|jpe?g|gif|svg|webp|ico)$/i.test(assetInfo.name)) {
+              return 'images/[name]-[hash][extname]'
+            } else if (/\.(woff2?|eot|ttf|otf)$/i.test(assetInfo.name)) {
+              return 'fonts/[name]-[hash][extname]'
+            } else if (/\.css$/i.test(assetInfo.name)) {
+              return 'css/[name]-[hash][extname]'
+            }
+
+            return 'assets/[name]-[hash][extname]'
+          },
+        },
+      },
+
+      // 6. 启用 CSS 代码分割（单独打包 CSS 文件，不内嵌到 JS 中）
+      cssCodeSplit: true,
+
+      // 7. 生产环境压缩（使用 terser 移除 console/debugger）
+      minify: 'terser',
+      terserOptions: {
+        compress: {
+          drop_console: true, // 移除所有 console 语句
+          drop_debugger: true, // 移除所有 debugger 语句
+          pure_funcs: ['console.log', 'console.warn'], // 精准移除指定 console 方法
+          passes: 2, // 多轮压缩优化
+        },
+        mangle: {
+          properties: {
+            regex: /^__/,
+          },
+        },
+        format: {
+          comments: false, // 移除注释
+        },
+      },
+
+      // 8. 启用 brotli 压缩（比 gzip 更好）
+      brotliSize: true,
+
+      // 9. 预加载关键资源
+      modulePreload: {
+        polyfill: true,
+      },
+
+      // 10. 优化静态资源内联策略
+      assetsInlineLimit: 2048, // 降低阈值，减少内联资源大小
+    },
+
+    // 9. 依赖预构建优化（提升打包速度，生产/开发环境共用）
+    optimizeDeps: {
+      include: [
+        'vue',
+        'vue-router',
+        'pinia',
+        'axios',
+        'element-plus',
+        '@element-plus/icons-vue',
+        'marked',
+        'date-fns',
+        'dompurify',
+        '@vueuse/head',
+      ],
+      // 排除不需要预构建的依赖
+      // exclude: ['vditor'],
+    },
+
+    // 10. CSS 预处理器配置（生产/开发环境共用）
+    css: {
+      preprocessorOptions: {
+        scss: {
+          // 使用现代 Sass API，避免 legacy-js-api 警告
+          api: 'modern-compiler',
+          // 可选：全局注入 SCSS 变量（无需在每个组件中导入）
+          // additionalData: `@use "@/styles/variables.scss" as *;`
+        },
+      },
+    },
+
+    // 11. 生产环境基础路径（关键！若站点部署在根目录，设为 '/'；若部署在子目录，设为 '/subdir/'）
+    base: '/',
+
+    // 12. 构建报告
+    reportCompressedSize: true,
+
+    // 13. 启用模块预加载
+    modulePreload: {
+      polyfill: true,
+    },
+  }
+})

@@ -1,0 +1,302 @@
+/* Element Plus 组件样式覆盖 - 禅意绿主题 */
+
+/* 主色调覆盖 */
+:root {
+  /* Element Plus 主色 */
+  --el-color-primary: #5a7d6e;
+  --el-color-primary-light-3: #7a9d8e;
+  --el-color-primary-light-5: #9ab9aa;
+  --el-color-primary-light-7: #bad5c6;
+  --el-color-primary-light-8: #d5e8dd;
+  --el-color-primary-light-9: #e8f1ed;
+  --el-color-primary-dark-2: #3a5d4e;
+
+  /* 成功色 */
+  --el-color-success: #5a9d7a;
+  --el-color-success-light-3: #7ab99a;
+  --el-color-success-light-5: #9acfb5;
+  --el-color-success-light-7: #bae0cf;
+  --el-color-success-light-8: #d5ede2;
+  --el-color-success-light-9: #e8f5ed;
+
+  /* 警告色 */
+  --el-color-warning: #d9a961;
+  --el-color-warning-light-3: #e3c081;
+  --el-color-warning-light-5: #edd7a1;
+  --el-color-warning-light-7: #f5e8c1;
+  --el-color-warning-light-8: #f9f0d8;
+  --el-color-warning-light-9: #faf3e7;
+
+  /* 危险色 */
+  --el-color-danger: #d97a6a;
+  --el-color-danger-light-3: #e39a8a;
+  --el-color-danger-light-5: #edb5aa;
+  --el-color-danger-light-7: #f5d0ca;
+  --el-color-danger-light-8: #f9e3dd;
+  --el-color-danger-light-9: #fae8e5;
+
+  /* 信息色 */
+  --el-color-info: #6a8d9d;
+  --el-color-info-light-3: #8aa9b5;
+  --el-color-info-light-5: #aac5cd;
+  --el-color-info-light-7: #cae0e5;
+  --el-color-info-light-8: #ddedf0;
+  --el-color-info-light-9: #e8f0f3;
+
+  /* 文字颜色 */
+  --el-text-color-primary: #2a2a1a;
+  --el-text-color-regular: #4a4a3a;
+  --el-text-color-secondary: #6a6a5a;
+  --el-text-color-placeholder: #9a9a8a;
+  --el-text-color-disabled: #c0c0b0;
+
+  /* 边框颜色 */
+  --el-border-color: #e8e5dd;
+  --el-border-color-light: #f0ede5;
+  --el-border-color-lighter: #f9f6f0;
+  --el-border-color-extra-light: #fdfcf9;
+  --el-border-color-dark: #d8d5cd;
+  --el-border-color-darker: #c8c5bd;
+
+  /* 填充颜色 */
+  --el-fill-color: #fdfcf9;
+  --el-fill-color-light: #f9f6f0;
+  --el-fill-color-lighter: #f5f3ef;
+  --el-fill-color-extra-light: #f0ede5;
+  --el-fill-color-dark: #e8e5dd;
+  --el-fill-color-darker: #d8d5cd;
+  --el-fill-color-blank: #ffffff;
+
+  /* 背景颜色 */
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #fdfcf9;
+  --el-bg-color-overlay: #ffffff;
+
+  /* 圆角 */
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 20px;
+  --el-border-radius-circle: 100%;
+
+  /* 字体 */
+  --el-font-family:
+    "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+
+  /* 过渡 */
+  --el-transition-duration: 0.3s;
+  --el-transition-duration-fast: 0.2s;
+  --el-transition-function-ease-in-out-bezier: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 阴影 */
+  --el-box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.04);
+  --el-box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  --el-box-shadow-lighter: 0 2px 8px 0 rgba(0, 0, 0, 0.06);
+  --el-box-shadow-dark: 0 4px 16px 0 rgba(0, 0, 0, 0.12);
+}
+
+/* 按钮样式增强 */
+.el-button--primary {
+  background-color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background-color: var(--el-color-primary-light-3);
+  border-color: var(--el-color-primary-light-3);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(90, 125, 110, 0.3);
+}
+
+.el-button--primary:active {
+  background-color: var(--el-color-primary-dark-2);
+  border-color: var(--el-color-primary-dark-2);
+  transform: translateY(0);
+}
+
+/* 输入框样式增强 */
+.el-input__wrapper {
+  border-radius: var(--el-border-radius-base);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 0 1px var(--el-border-color) inset; /* 默认边框 */
+}
+
+.el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--el-color-primary-light-7) inset;
+}
+
+.el-input__wrapper.is-focus {
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 0 8px rgba(90, 125, 110, 0.2) !important;
+}
+
+/* 彻底去除浏览器默认的聚焦蓝框 */
+.el-input__inner {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+.el-input__inner:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 标签样式增强 */
+.el-tag {
+  border-radius: var(--el-border-radius-round);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.el-tag:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(90, 125, 110, 0.2);
+}
+
+.el-tag--primary {
+  background-color: var(--el-color-primary-light-9);
+  border-color: var(--el-color-primary-light-7);
+  color: var(--el-color-primary);
+}
+
+/* 卡片样式增强 */
+.el-card {
+  border-radius: var(--el-border-radius-base);
+  border-color: var(--el-border-color);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.el-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+/* 对话框样式增强 */
+.el-dialog {
+  border-radius: var(--el-border-radius-base);
+}
+
+.el-dialog__header {
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+/* 消息提示样式增强 */
+.el-message {
+  border-radius: var(--el-border-radius-base);
+  box-shadow: var(--el-box-shadow-light);
+}
+
+.el-message--success {
+  background-color: var(--el-color-success-light-9);
+  border-color: var(--el-color-success-light-7);
+}
+
+.el-message--warning {
+  background-color: var(--el-color-warning-light-9);
+  border-color: var(--el-color-warning-light-7);
+}
+
+.el-message--error {
+  background-color: var(--el-color-danger-light-9);
+  border-color: var(--el-color-danger-light-7);
+}
+
+.el-message--info {
+  background-color: var(--el-color-info-light-9);
+  border-color: var(--el-color-info-light-7);
+}
+
+/* 分页样式增强 */
+.el-pagination .el-pager li.is-active {
+  background-color: var(--el-color-primary);
+  color: var(--el-color-primary-foreground);
+}
+
+.el-pagination .el-pager li:hover {
+  color: var(--el-color-primary);
+}
+
+/* 单选框和复选框样式增强 */
+.el-radio__input.is-checked .el-radio__inner {
+  background-color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+}
+
+.el-checkbox__input.is-checked .el-checkbox__inner {
+  background-color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+}
+
+/* 开关样式增强 */
+.el-switch.is-checked .el-switch__core {
+  background-color: var(--el-color-primary);
+}
+
+/* 选择器样式增强 */
+.el-select-dropdown__item.is-selected {
+  color: var(--el-color-primary);
+  font-weight: 500;
+}
+
+/* 标签页样式增强 */
+.el-tabs__item.is-active {
+  color: var(--el-color-primary);
+}
+
+.el-tabs__active-bar {
+  background-color: var(--el-color-primary);
+}
+
+/* 加载动画颜色 */
+.el-loading-spinner .path {
+  stroke: var(--el-color-primary);
+}
+
+/* 进度条样式 */
+.el-progress-bar__inner {
+  background-color: var(--el-color-primary);
+}
+
+/* 滑块样式 */
+.el-slider__button {
+  border-color: var(--el-color-primary);
+}
+
+.el-slider__bar {
+  background-color: var(--el-color-primary);
+}
+
+/* 评分样式 */
+.el-rate__icon.is-active {
+  color: var(--el-color-primary);
+}
+
+/* 步骤条样式 */
+.el-step__head.is-finish {
+  color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+}
+
+.el-step__title.is-finish {
+  color: var(--el-color-primary);
+}
+
+/* 时间线样式 */
+.el-timeline-item__node--primary {
+  background-color: var(--el-color-primary);
+}
+
+/* 徽章样式 */
+.el-badge__content {
+  background-color: var(--el-color-primary);
+}
+
+/* 链接样式 */
+.el-link.el-link--primary {
+  color: var(--el-color-primary);
+}
+
+.el-link.el-link--primary:hover {
+  color: var(--el-color-primary-light-3);
+}

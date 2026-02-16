@@ -1,0 +1,144 @@
+# Prometheus告警规则 - 通用规则
+# 定义系统级别的告警条件
+
+groups:
+  # 实例可用性告警
+  - name: instance_availability
+    interval: 30s
+    rules:
+      # 实例宕机告警
+      - alert: InstanceDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "实例 {{ $labels.instance }} 已宕机"
+          description: "{{ $labels.job }} 的实例 {{ $labels.instance }} 已经宕机超过5分钟"
+
+      # 实例频繁重启告警
+      - alert: InstanceRestarting
+        expr: changes(process_start_time_seconds[15m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+          category: stability
+        annotations:
+          summary: "实例 {{ $labels.instance }} 频繁重启"
+          description: "{{ $labels.job }} 的实例 {{ $labels.instance }} 在15分钟内重启了 {{ $value }} 次"
+
+  # CPU使用率告警
+  - name: cpu_alerts
+    interval: 30s
+    rules:
+      # CPU使用率过高（警告）
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "实例 {{ $labels.instance }} CPU使用率过高"
+          description: "CPU使用率为 {{ $value | humanize }}%，已持续10分钟"
+
+      # CPU使用率严重过高（严重）
+      - alert: CriticalCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 5m
+        labels:
+          severity: critical
+          category: performance
+        annotations:
+          summary: "实例 {{ $labels.instance }} CPU使用率严重过高"
+          description: "CPU使用率为 {{ $value | humanize }}%，已持续5分钟，系统可能无响应"
+
+  # 内存使用率告警
+  - name: memory_alerts
+    interval: 30s
+    rules:
+      # 内存使用率过高（警告）
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "实例 {{ $labels.instance }} 内存使用率过高"
+          description: "内存使用率为 {{ $value | humanize }}%，已持续10分钟"
+
+      # 内存使用率严重过高（严重）
+      - alert: CriticalMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 5m
+        labels:
+          severity: critical
+          category: performance
+        annotations:
+          summary: "实例 {{ $labels.instance }} 内存使用率严重过高"
+          description: "内存使用率为 {{ $value | humanize }}%，已持续5分钟，可能导致OOM"
+
+  # 磁盘空间告警
+  - name: disk_alerts
+    interval: 30s
+    rules:
+      # 磁盘空间不足（警告）
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs"}) * 100 < 20
+        for: 10m
+        labels:
+          severity: warning
+          category: storage
+        annotations:
+          summary: "实例 {{ $labels.instance }} 磁盘空间不足"
+          description: "挂载点 {{ $labels.mountpoint }} 剩余空间仅 {{ $value | humanize }}%"
+
+      # 磁盘空间严重不足（严重）
+      - alert: CriticalDiskSpace
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs"}) * 100 < 10
+        for: 5m
+        labels:
+          severity: critical
+          category: storage
+        annotations:
+          summary: "实例 {{ $labels.instance }} 磁盘空间严重不足"
+          description: "挂载点 {{ $labels.mountpoint }} 剩余空间仅 {{ $value | humanize }}%，请立即清理"
+
+      # 磁盘即将满（预测）
+      - alert: DiskWillFillIn4Hours
+        expr: predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs"}[1h], 4*3600) < 0
+        for: 5m
+        labels:
+          severity: warning
+          category: storage
+        annotations:
+          summary: "实例 {{ $labels.instance }} 磁盘空间预计4小时内耗尽"
+          description: "挂载点 {{ $labels.mountpoint }} 按当前速度，预计4小时内空间耗尽"
+
+  # 网络告警
+  - name: network_alerts
+    interval: 30s
+    rules:
+      # 网络接收错误率过高
+      - alert: HighNetworkReceiveErrors
+        expr: rate(node_network_receive_errs_total[5m]) > 100
+        for: 5m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "实例 {{ $labels.instance }} 网络接收错误率过高"
+          description: "网络接口 {{ $labels.device }} 接收错误率为 {{ $value | humanize }} 错误/秒"
+
+      # 网络发送错误率过高
+      - alert: HighNetworkTransmitErrors
+        expr: rate(node_network_transmit_errs_total[5m]) > 100
+        for: 5m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "实例 {{ $labels.instance }} 网络发送错误率过高"
+          description: "网络接口 {{ $labels.device }} 发送错误率为 {{ $value | humanize }} 错误/秒"

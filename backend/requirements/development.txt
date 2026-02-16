@@ -1,0 +1,25 @@
+# Include base requirements
+-r base.txt
+
+# Development tools
+ipython==8.18.1
+ipdb==0.13.13
+
+# Testing
+pytest==7.4.3
+pytest-django==4.7.0
+pytest-cov==4.1.0
+factory-boy==3.3.0
+hypothesis==6.92.1
+
+# Code quality
+flake8==6.1.0
+black==23.12.1
+isort==5.13.2
+
+# API documentation
+drf-yasg==1.21.7
+
+# Load testing
+locust==2.20.0
+faker==24.4.0

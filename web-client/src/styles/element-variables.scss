@@ -1,0 +1,86 @@
+// Element Plus 主题变量覆盖
+// 禅意绿主题 (#5a7d6e)
+
+// 主色调 - 禅意绿
+$--color-primary: #5a7d6e !default;
+$--color-primary-light-3: #7a9d8e !default;
+$--color-primary-light-5: #9ab9aa !default;
+$--color-primary-light-7: #bad5c6 !default;
+$--color-primary-light-8: #d5e8dd !default;
+$--color-primary-light-9: #e8f1ed !default;
+$--color-primary-dark-2: #3a5d4e !default;
+
+// 成功色 - 翠绿
+$--color-success: #5a9d7a !default;
+$--color-success-light-3: #7ab99a !default;
+$--color-success-light-5: #9acfb5 !default;
+$--color-success-light-7: #bae0cf !default;
+$--color-success-light-8: #d5ede2 !default;
+$--color-success-light-9: #e8f5ed !default;
+
+// 警告色 - 琥珀
+$--color-warning: #d9a961 !default;
+$--color-warning-light-3: #e3c081 !default;
+$--color-warning-light-5: #edd7a1 !default;
+$--color-warning-light-7: #f5e8c1 !default;
+$--color-warning-light-8: #f9f0d8 !default;
+$--color-warning-light-9: #faf3e7 !default;
+
+// 危险色 - 朱红
+$--color-danger: #d97a6a !default;
+$--color-danger-light-3: #e39a8a !default;
+$--color-danger-light-5: #edb5aa !default;
+$--color-danger-light-7: #f5d0ca !default;
+$--color-danger-light-8: #f9e3dd !default;
+$--color-danger-light-9: #fae8e5 !default;
+
+// 信息色 - 青蓝
+$--color-info: #6a8d9d !default;
+$--color-info-light-3: #8aa9b5 !default;
+$--color-info-light-5: #aac5cd !default;
+$--color-info-light-7: #cae0e5 !default;
+$--color-info-light-8: #ddedf0 !default;
+$--color-info-light-9: #e8f0f3 !default;
+
+// 文字颜色
+$--color-text-primary: #2a2a1a !default;
+$--color-text-regular: #4a4a3a !default;
+$--color-text-secondary: #6a6a5a !default;
+$--color-text-placeholder: #9a9a8a !default;
+
+// 边框颜色
+$--border-color-base: #e8e5dd !default;
+$--border-color-light: #f0ede5 !default;
+$--border-color-lighter: #f9f6f0 !default;
+$--border-color-extra-light: #fdfcf9 !default;
+
+// 背景颜色
+$--background-color-base: #fdfcf9 !default;
+$--fill-base: #ffffff !default;
+
+// 圆角
+$--border-radius-base: 8px !default;
+$--border-radius-small: 6px !default;
+$--border-radius-round: 20px !default;
+$--border-radius-circle: 100% !default;
+
+// 字体
+$--font-family:
+  "Noto Sans TC",
+  -apple-system,
+  BlinkMacSystemFont,
+  "Segoe UI",
+  Roboto,
+  "Helvetica Neue",
+  Arial,
+  sans-serif !default;
+
+// 过渡时间
+$--all-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !default;
+$--fade-transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1) !default;
+
+// 阴影
+$--box-shadow-base:
+  0 2px 4px rgba(0, 0, 0, 0.12),
+  0 0 6px rgba(0, 0, 0, 0.04) !default;
+$--box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1) !default;
