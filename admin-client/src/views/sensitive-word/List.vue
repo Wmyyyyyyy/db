@@ -217,6 +217,121 @@
           </el-table-column>
         </el-table>
       </el-tab-pane>
+
+      <el-tab-pane label="审核配置" name="config">
+        <el-card shadow="never">
+          <template #header>
+            <div class="card-header">
+              <span>审核通知配置</span>
+              <el-button type="primary" size="small" @click="handleSaveConfig" :loading="configSaving">
+                保存配置
+              </el-button>
+            </div>
+          </template>
+          
+          <el-form :model="moderationConfig" label-width="140px" v-loading="configLoading">
+            <el-form-item>
+              <template #label>
+                <span class="config-label">
+                  <el-icon><Message /></el-icon>
+                  管理员邮箱
+                </span>
+              </template>
+              <div class="config-item">
+                <el-input
+                  v-model="moderationConfig.admin_emails"
+                  type="textarea"
+                  :rows="3"
+                  placeholder="多个邮箱用逗号分隔，例如：admin@example.com, moderator@example.com"
+                />
+                <div class="config-hint">
+                  当用户强制发布敏感内容时，系统将向这些邮箱发送审核通知
+                </div>
+              </div>
+            </el-form-item>
+            
+            <el-form-item>
+              <template #label>
+                <span class="config-label">
+                  <el-icon><Warning /></el-icon>
+                  自动拦截等级
+                </span>
+              </template>
+              <div class="config-item">
+                <el-select v-model="moderationConfig.auto_block_levels" multiple placeholder="选择自动拦截的风险等级">
+                  <el-option label="低风险 (LOW)" value="LOW" />
+                  <el-option label="中风险 (MEDIUM)" value="MEDIUM" />
+                  <el-option label="高风险 (HIGH)" value="HIGH" />
+                  <el-option label="严重 (CRITICAL)" value="CRITICAL" />
+                </el-select>
+                <div class="config-hint">
+                  这些风险等级的敏感词将直接拦截，用户无法强制发布
+                </div>
+              </div>
+            </el-form-item>
+            
+            <el-form-item>
+              <template #label>
+                <span class="config-label">
+                  <el-icon><InfoFilled /></el-icon>
+                  警告等级
+                </span>
+              </template>
+              <div class="config-item">
+                <el-select v-model="moderationConfig.warn_levels" multiple placeholder="选择警告的风险等级">
+                  <el-option label="低风险 (LOW)" value="LOW" />
+                  <el-option label="中风险 (MEDIUM)" value="MEDIUM" />
+                  <el-option label="高风险 (HIGH)" value="HIGH" />
+                  <el-option label="严重 (CRITICAL)" value="CRITICAL" />
+                </el-select>
+                <div class="config-hint">
+                  这些风险等级的敏感词将显示警告，用户可以选择强制发布
+                </div>
+              </div>
+            </el-form-item>
+            
+            <el-divider content-position="left">通知方式</el-divider>
+            
+            <el-form-item>
+              <template #label>
+                <span class="config-label">
+                  <el-icon><Bell /></el-icon>
+                  实时通知
+                </span>
+              </template>
+              <div class="config-item">
+                <el-switch
+                  v-model="moderationConfig.enable_websocket_notification"
+                  active-text="启用"
+                  inactive-text="禁用"
+                />
+                <div class="config-hint">
+                  启用后，管理员后台将实时收到审核提醒（需要管理员在线）
+                </div>
+              </div>
+            </el-form-item>
+            
+            <el-form-item>
+              <template #label>
+                <span class="config-label">
+                  <el-icon><Message /></el-icon>
+                  邮件通知
+                </span>
+              </template>
+              <div class="config-item">
+                <el-switch
+                  v-model="moderationConfig.enable_email_notification"
+                  active-text="启用"
+                  inactive-text="禁用"
+                />
+                <div class="config-hint">
+                  启用后，系统将向管理员邮箱发送审核通知邮件
+                </div>
+              </div>
+            </el-form-item>
+          </el-form>
+        </el-card>
+      </el-tab-pane>
     </el-tabs>
 
     <el-dialog v-model="wordDialogVisible" :title="isEdit ? '编辑敏感词' : '添加敏感词'" width="500px">
@@ -239,10 +354,8 @@
         </el-form-item>
         <el-form-item label="处理方式" prop="action">
           <el-select v-model="wordForm.action" placeholder="请选择处理方式">
-            <el-option label="直接拦截" value="block" />
+            <el-option label="按风险等级处理" value="none" />
             <el-option label="替换处理" value="replace" />
-            <el-option label="人工审核" value="review" />
-            <el-option label="警告提示" value="warn" />
           </el-select>
         </el-form-item>
         <el-form-item label="替换词" v-if="wordForm.action === 'replace'">
@@ -289,10 +402,8 @@
         </el-form-item>
         <el-form-item label="处理方式">
           <el-select v-model="batchForm.action" placeholder="请选择处理方式">
-            <el-option label="直接拦截" value="block" />
+            <el-option label="按风险等级处理" value="none" />
             <el-option label="替换处理" value="replace" />
-            <el-option label="人工审核" value="review" />
-            <el-option label="警告提示" value="warn" />
           </el-select>
         </el-form-item>
         <el-form-item label="来源">
@@ -418,7 +529,8 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  Plus, Upload, Search, Refresh, Document, Warning, WarningFilled, Folder
+  Plus, Upload, Search, Refresh, Document, Warning, WarningFilled, Folder,
+  Message, InfoFilled, Bell
 } from '@element-plus/icons-vue'
 import PageContainer from '@/components/common/PageContainer.vue'
 import SearchFilter from '@/components/common/SearchFilter.vue'
@@ -468,7 +580,7 @@ const wordForm = reactive({
   word: '',
   category: null,
   level: 'medium',
-  action: 'replace',
+  action: 'none',
   replace_word: '',
   status: 'active',
   description: ''
@@ -478,7 +590,7 @@ const batchForm = reactive({
   wordsText: '',
   category_id: null,
   level: 'medium',
-  action: 'replace',
+  action: 'none',
   source: ''
 })
 
@@ -498,6 +610,16 @@ const whitelistForm = reactive({
 
 const testText = ref('')
 const testResult = ref(null)
+
+const configLoading = ref(false)
+const configSaving = ref(false)
+const moderationConfig = reactive({
+  admin_emails: '',
+  auto_block_levels: ['HIGH', 'CRITICAL'],
+  warn_levels: ['LOW', 'MEDIUM'],
+  enable_email_notification: true,
+  enable_websocket_notification: true
+})
 
 const wordRules = {
   word: [{ required: true, message: '请输入敏感词', trigger: 'blur' }],
@@ -606,7 +728,7 @@ const resetWordForm = () => {
   wordForm.word = ''
   wordForm.category = null
   wordForm.level = 'medium'
-  wordForm.action = 'replace'
+  wordForm.action = 'none'
   wordForm.replace_word = ''
   wordForm.status = 'active'
   wordForm.description = ''
@@ -855,7 +977,44 @@ onMounted(() => {
   loadWords()
   loadCategories()
   loadWhitelist()
+  loadModerationConfig()
 })
+
+const loadModerationConfig = async () => {
+  configLoading.value = true
+  try {
+    const res = await sensitiveWordAPI.getModerationConfig()
+    if (res) {
+      moderationConfig.admin_emails = res.admin_emails || ''
+      moderationConfig.auto_block_levels = res.auto_block_levels?.split(',') || ['HIGH', 'CRITICAL']
+      moderationConfig.warn_levels = res.warn_levels?.split(',') || ['LOW', 'MEDIUM']
+      moderationConfig.enable_email_notification = res.enable_email_notification !== false
+      moderationConfig.enable_websocket_notification = res.enable_websocket_notification !== false
+    }
+  } catch (error) {
+    console.error('Load moderation config error:', error)
+  } finally {
+    configLoading.value = false
+  }
+}
+
+const handleSaveConfig = async () => {
+  configSaving.value = true
+  try {
+    await sensitiveWordAPI.updateModerationConfig({
+      admin_emails: moderationConfig.admin_emails,
+      auto_block_levels: moderationConfig.auto_block_levels.join(','),
+      warn_levels: moderationConfig.warn_levels.join(','),
+      enable_email_notification: moderationConfig.enable_email_notification,
+      enable_websocket_notification: moderationConfig.enable_websocket_notification
+    })
+    ElMessage.success('配置保存成功')
+  } catch (error) {
+    ElMessage.error('保存配置失败')
+  } finally {
+    configSaving.value = false
+  }
+}
 </script>
 
 <style scoped>
@@ -946,5 +1105,30 @@ onMounted(() => {
   border-radius: 4px;
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.config-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.config-item {
+  width: 100%;
+  max-width: 500px;
+}
+
+.config-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.5;
 }
 </style>

@@ -17,13 +17,13 @@
     <!-- 分页区域 -->
     <div v-if="total > 0" class="pagination-container">
       <el-pagination
-        v-model:current-page="currentPage"
-        v-model:page-size="pageSize"
+        v-model:current-page="internalPage"
+        v-model:page-size="internalLimit"
         :total="total"
         :page-sizes="pageSizes"
         :layout="layout"
-        @current-change="emit('change')"
-        @size-change="emit('change')"
+        @current-change="handlePageChange"
+        @size-change="handleSizeChange"
       />
     </div>
   </el-card>
@@ -34,39 +34,60 @@
  * 通用数据表格组件
  * 封装了 el-table 和 el-pagination，提供统一的样式和分页处理
  */
+import { ref, watch } from 'vue'
+
 const props = defineProps({
-  // 表格数据
   data: {
     type: Array,
     required: true
   },
-  // 加载状态
   loading: {
     type: Boolean,
     default: false
   },
-  // 总条数
   total: {
     type: Number,
     default: 0
   },
-  // 每页可选条数
   pageSizes: {
     type: Array,
     default: () => [10, 20, 50, 100]
   },
-  // 分页布局
   layout: {
     type: String,
     default: 'total, sizes, prev, pager, next, jumper'
   }
 })
 
-// 使用 defineModel 实现双向绑定
-const currentPage = defineModel('currentPage', { type: Number, default: 1 })
-const pageSize = defineModel('pageSize', { type: Number, default: 10 })
+const page = defineModel('page', { type: Number, default: 1 })
+const limit = defineModel('limit', { type: Number, default: 10 })
 
-const emit = defineEmits(['change'])
+const internalPage = ref(page.value)
+const internalLimit = ref(limit.value)
+
+watch(() => page.value, (val) => {
+  internalPage.value = val
+})
+
+watch(() => limit.value, (val) => {
+  internalLimit.value = val
+})
+
+const emit = defineEmits(['change', 'page-change'])
+
+const handlePageChange = (val) => {
+  page.value = val
+  emit('change')
+  emit('page-change')
+}
+
+const handleSizeChange = (val) => {
+  limit.value = val
+  page.value = 1
+  internalPage.value = 1
+  emit('change')
+  emit('page-change')
+}
 </script>
 
 <style scoped>

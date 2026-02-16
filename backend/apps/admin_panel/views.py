@@ -3173,6 +3173,141 @@ def admin_system_configs(request):
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+@api_view(['GET', 'PUT'])
+@permission_classes([IsAdminUser])
+def admin_moderation_config(request):
+    """
+    审核配置管理接口
+    
+    GET /api/v1/admin/moderation-config - 获取审核配置
+    PUT /api/v1/admin/moderation-config - 更新审核配置
+    
+    支持配置：
+    - admin_emails: 管理员邮箱列表（逗号分隔）
+    - auto_block_levels: 自动拦截的风险等级（逗号分隔）
+    - warn_levels: 警告的风险等级（逗号分隔）
+    - enable_email_notification: 是否启用邮件通知
+    - enable_websocket_notification: 是否启用 WebSocket 通知
+    """
+    if request.method == 'GET':
+        try:
+            config_keys = [
+                'moderation_admin_emails',
+                'moderation_auto_block_levels',
+                'moderation_warn_levels',
+                'moderation_enable_email_notification',
+                'moderation_enable_websocket_notification',
+            ]
+            
+            configs = SystemConfig.objects.filter(key__in=config_keys)
+            config_dict = {config.key: config.value for config in configs}
+            
+            default_descriptions = {
+                'moderation_admin_emails': '审核通知邮箱列表（多个邮箱用逗号分隔）',
+                'moderation_auto_block_levels': '自动拦截的风险等级（HIGH,CRITICAL）',
+                'moderation_warn_levels': '警告的风险等级（LOW,MEDIUM）',
+                'moderation_enable_email_notification': '是否启用邮件通知',
+                'moderation_enable_websocket_notification': '是否启用 WebSocket 实时通知',
+            }
+            
+            if not config_dict.get('moderation_admin_emails'):
+                from django.conf import settings
+                default_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
+                config_dict['moderation_admin_emails'] = ','.join(default_emails) if default_emails else ''
+            
+            if not config_dict.get('moderation_auto_block_levels'):
+                config_dict['moderation_auto_block_levels'] = 'HIGH,CRITICAL'
+            
+            if not config_dict.get('moderation_warn_levels'):
+                config_dict['moderation_warn_levels'] = 'LOW,MEDIUM'
+            
+            if not config_dict.get('moderation_enable_email_notification'):
+                config_dict['moderation_enable_email_notification'] = 'true'
+            
+            if not config_dict.get('moderation_enable_websocket_notification'):
+                config_dict['moderation_enable_websocket_notification'] = 'true'
+            
+            return Response({
+                'code': 200,
+                'message': '获取审核配置成功',
+                'data': {
+                    'admin_emails': config_dict.get('moderation_admin_emails', ''),
+                    'auto_block_levels': config_dict.get('moderation_auto_block_levels', 'HIGH,CRITICAL'),
+                    'warn_levels': config_dict.get('moderation_warn_levels', 'LOW,MEDIUM'),
+                    'enable_email_notification': config_dict.get('moderation_enable_email_notification', 'true') == 'true',
+                    'enable_websocket_notification': config_dict.get('moderation_enable_websocket_notification', 'true') == 'true',
+                    'descriptions': default_descriptions
+                }
+            })
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'获取审核配置失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    elif request.method == 'PUT':
+        try:
+            data = request.data
+            updated_configs = []
+            
+            config_mapping = {
+                'admin_emails': ('moderation_admin_emails', '审核通知邮箱列表（多个邮箱用逗号分隔）'),
+                'auto_block_levels': ('moderation_auto_block_levels', '自动拦截的风险等级'),
+                'warn_levels': ('moderation_warn_levels', '警告的风险等级'),
+                'enable_email_notification': ('moderation_enable_email_notification', '是否启用邮件通知'),
+                'enable_websocket_notification': ('moderation_enable_websocket_notification', '是否启用 WebSocket 实时通知'),
+            }
+            
+            with transaction.atomic():
+                for field, (key, description) in config_mapping.items():
+                    if field in data:
+                        value = data[field]
+                        if isinstance(value, bool):
+                            value = 'true' if value else 'false'
+                        elif isinstance(value, list):
+                            value = ','.join(value)
+                        
+                        config, created = SystemConfig.objects.update_or_create(
+                            key=key,
+                            defaults={
+                                'value': str(value),
+                                'description': description
+                            }
+                        )
+                        
+                        updated_configs.append({
+                            'key': key,
+                            'value': str(value),
+                            'created': created
+                        })
+            
+            log_admin_operation(
+                operator=request.user,
+                action_type='update_moderation_config',
+                target_type='moderation_config',
+                description=f'更新了审核配置: {", ".join([c["key"] for c in updated_configs])}',
+                ip_address=get_client_ip(request)
+            )
+            
+            return Response({
+                'code': 200,
+                'message': '更新审核配置成功',
+                'data': {
+                    'updated_configs': updated_configs,
+                    'total_updated': len(updated_configs)
+                }
+            })
+            
+        except Exception as e:
+            return Response({
+                'code': 500,
+                'message': f'更新审核配置失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def get_password_policy(request):

@@ -6,14 +6,14 @@ import request from '@/utils/request'
 export const sensitiveWordAPI = {
   getStats() {
     return request({
-      url: '/admin/sensitive-words/stats',
+      url: '/admin/sensitive-words/stats/',
       method: 'get'
     })
   },
 
   getWords(params) {
     return request({
-      url: '/admin/sensitive-words',
+      url: '/admin/sensitive-words/',
       method: 'get',
       params
     })
@@ -21,7 +21,7 @@ export const sensitiveWordAPI = {
 
   createWord(data) {
     return request({
-      url: '/admin/sensitive-words',
+      url: '/admin/sensitive-words/',
       method: 'post',
       data
     })
@@ -29,7 +29,7 @@ export const sensitiveWordAPI = {
 
   updateWord(id, data) {
     return request({
-      url: `/admin/sensitive-words/${id}`,
+      url: `/admin/sensitive-words/${id}/`,
       method: 'put',
       data
     })
@@ -37,14 +37,14 @@ export const sensitiveWordAPI = {
 
   deleteWord(id) {
     return request({
-      url: `/admin/sensitive-words/${id}`,
+      url: `/admin/sensitive-words/${id}/`,
       method: 'delete'
     })
   },
 
   batchImport(data) {
     return request({
-      url: '/admin/sensitive-words/batch-import',
+      url: '/admin/sensitive-words/batch-import/',
       method: 'post',
       data
     })
@@ -52,7 +52,7 @@ export const sensitiveWordAPI = {
 
   test(data) {
     return request({
-      url: '/admin/sensitive-words/test',
+      url: '/admin/sensitive-words/test/',
       method: 'post',
       data
     })
@@ -60,21 +60,21 @@ export const sensitiveWordAPI = {
 
   reload() {
     return request({
-      url: '/admin/sensitive-words/reload',
+      url: '/admin/sensitive-words/reload/',
       method: 'post'
     })
   },
 
   getCategories() {
     return request({
-      url: '/admin/sensitive-word-categories',
+      url: '/admin/sensitive-word-categories/',
       method: 'get'
     })
   },
 
   createCategory(data) {
     return request({
-      url: '/admin/sensitive-word-categories',
+      url: '/admin/sensitive-word-categories/',
       method: 'post',
       data
     })
@@ -82,7 +82,7 @@ export const sensitiveWordAPI = {
 
   updateCategory(id, data) {
     return request({
-      url: `/admin/sensitive-word-categories/${id}`,
+      url: `/admin/sensitive-word-categories/${id}/`,
       method: 'put',
       data
     })
@@ -90,21 +90,21 @@ export const sensitiveWordAPI = {
 
   deleteCategory(id) {
     return request({
-      url: `/admin/sensitive-word-categories/${id}`,
+      url: `/admin/sensitive-word-categories/${id}/`,
       method: 'delete'
     })
   },
 
   getWhitelist() {
     return request({
-      url: '/admin/sensitive-words/whitelist',
+      url: '/admin/sensitive-words/whitelist/',
       method: 'get'
     })
   },
 
   addWhitelist(data) {
     return request({
-      url: '/admin/sensitive-words/whitelist',
+      url: '/admin/sensitive-words/whitelist/',
       method: 'post',
       data
     })
@@ -112,16 +112,31 @@ export const sensitiveWordAPI = {
 
   deleteWhitelist(id) {
     return request({
-      url: `/admin/sensitive-words/whitelist/${id}`,
+      url: `/admin/sensitive-words/whitelist/${id}/`,
       method: 'delete'
     })
   },
 
   getModerationLogs(params) {
     return request({
-      url: '/admin/moderation-logs',
+      url: '/admin/moderation-logs/',
       method: 'get',
       params
+    })
+  },
+
+  getModerationConfig() {
+    return request({
+      url: '/admin/moderation-config/',
+      method: 'get'
+    })
+  },
+
+  updateModerationConfig(data) {
+    return request({
+      url: '/admin/moderation-config/',
+      method: 'put',
+      data
     })
   }
 }

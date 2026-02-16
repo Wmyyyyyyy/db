@@ -91,35 +91,35 @@ import { WarningFilled } from '@element-plus/icons-vue'
 const props = defineProps({
   modelValue: {
     type: Boolean,
-    default: false
+    default: false,
   },
   message: {
     type: String,
-    default: '内容包含敏感词'
+    default: '内容包含敏感词',
   },
   detectedWords: {
     type: Array,
-    default: () => []
+    default: () => [],
   },
   canForcePublish: {
     type: Boolean,
-    default: false
+    default: false,
   },
   riskLevel: {
     type: String,
-    default: 'MEDIUM'
+    default: 'MEDIUM',
   },
   maxDisplayWords: {
     type: Number,
-    default: 10
-  }
+    default: 10,
+  },
 })
 
 const emit = defineEmits(['update:modelValue', 'cancel', 'force-publish'])
 
 const visible = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: (val) => emit('update:modelValue', val),
 })
 
 const displayWords = computed(() => {
@@ -131,7 +131,7 @@ const getWordTagType = (level) => {
     'low': 'info',
     'medium': 'warning',
     'high': 'danger',
-    'critical': 'danger'
+    'critical': 'danger',
   }
   return typeMap[level] || 'warning'
 }
@@ -141,7 +141,7 @@ const getLevelText = (level) => {
     'low': '低风险',
     'medium': '中风险',
     'high': '高风险',
-    'critical': '严重'
+    'critical': '严重',
   }
   return textMap[level] || '中风险'
 }

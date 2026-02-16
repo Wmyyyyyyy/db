@@ -219,3 +219,40 @@ update-*.py
 backup-*.sh
 restore-*.sh
 monitor-*.sh
+
+# 后端测试和临时文件
+backend/test_*.py
+backend/check_*.py
+backend/create_*.py
+backend/stress_*.py
+backend/locust*.py
+backend/k6*.js
+backend/*.bat
+backend/*.sh
+backend/test_reports/
+backend/.venv/
+
+# 前端临时文件
+web-client/lint-*.txt
+web-client/*.txt
+web-client/tests/
+
+# 负载测试和性能测试文件
+backend/generate_load_test_data.py
+backend/create_load_test_account.py
+backend/create_test_admin.py
+backend/create_test_user.py
+backend/install_nlp_deps.py
+backend/cleanup_qa_database.py
+backend/clean_migrations.py
+backend/clean_migrations.bat
+backend/reset_database.bat
+backend/run_load_test.bat
+backend/test_redis.bat
+backend/test_redis.sh
+
+# 备份目录
+backups/
+
+# 敏感词数据（可选，如需公开仓库）
+# backend/data/sensitive_words/

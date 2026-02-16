@@ -92,4 +92,7 @@ urlpatterns = [
     
     # 文本审查日志
     path('moderation-logs/', views.admin_moderation_log_list, name='admin_moderation_log_list'),
+    
+    # 审核配置管理
+    path('moderation-config/', views.admin_moderation_config, name='admin_moderation_config'),
 ]

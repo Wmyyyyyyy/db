@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>敏感词检测通知</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #f39c12;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        .header h1 {
+            color: #f39c12;
+            margin: 0;
+            font-size: 24px;
+        }
+        .warning-badge {
+            display: inline-block;
+            background-color: #f39c12;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        .warning-badge.block {
+            background-color: #e74c3c;
+        }
+        .content-section {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            border-left: 4px solid #f39c12;
+        }
+        .content-section.block {
+            border-left-color: #e74c3c;
+        }
+        .content-section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .info-row {
+            display: flex;
+            margin: 8px 0;
+        }
+        .info-label {
+            font-weight: bold;
+            min-width: 100px;
+            color: #666;
+        }
+        .info-value {
+            color: #333;
+        }
+        .sensitive-words {
+            background-color: #fff3cd;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .sensitive-words span {
+            display: inline-block;
+            background-color: #e74c3c;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            margin: 2px;
+            font-size: 13px;
+        }
+        .risk-level {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .risk-level.low { background-color: #d4edda; color: #155724; }
+        .risk-level.medium { background-color: #fff3cd; color: #856404; }
+        .risk-level.high { background-color: #f8d7da; color: #721c24; }
+        .risk-level.critical { background-color: #e74c3c; color: white; }
+        .content-preview {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 4px;
+            font-style: italic;
+            color: #666;
+            max-height: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 敏感词检测通知</h1>
+            <span class="warning-badge {% if action == '拦截' %}block{% endif %}">
+                {{ action }}处理
+            </span>
+        </div>
+        
+        <p>您好，管理员：</p>
+        <p>系统检测到用户发布的内容包含敏感词，已进行{{ action }}处理。</p>
+        
+        <div class="content-section {% if action == '拦截' %}block{% endif %}">
+            <h3>📋 内容信息</h3>
+            <div class="info-row">
+                <span class="info-label">内容类型：</span>
+                <span class="info-value">{{ content_type }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">发布用户：</span>
+                <span class="info-value">{{ username }} (ID: {{ user_id }})</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">风险等级：</span>
+                <span class="info-value">
+                    <span class="risk-level {{ risk_level|lower }}">{{ risk_level }}</span>
+                </span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">处理方式：</span>
+                <span class="info-value">{{ action }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">IP地址：</span>
+                <span class="info-value">{{ ip_address|default:"未知" }}</span>
+            </div>
+        </div>
+        
+        <div class="content-section">
+            <h3>🚨 检测到的敏感词</h3>
+            <div class="sensitive-words">
+                {% for word in detected_words %}
+                <span>{{ word }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="content-section">
+            <h3>📄 内容预览</h3>
+            <div class="content-preview">
+                {{ content_preview|default:"无内容预览" }}
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>此邮件由 {{ site_name }} 系统自动发送，请勿回复。</p>
+            <p>© {{ site_name }} - 内容审核系统</p>
+        </div>
+    </div>
+</body>
+</html>

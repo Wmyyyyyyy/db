@@ -13,12 +13,67 @@ import logging
 from typing import Tuple, Dict, List, Optional, Any
 from django.http import HttpRequest
 from django.conf import settings
+from django.utils import timezone
 
 logger = logging.getLogger('sensitive_word_validation')
 
 
 BLOCK_LEVELS_DEFAULT = ['HIGH', 'CRITICAL']
 WARN_LEVELS = ['LOW', 'MEDIUM']
+
+
+def get_moderation_config() -> Dict:
+    """
+    从数据库获取审核配置
+    
+    Returns:
+        Dict: 审核配置字典
+    """
+    try:
+        from apps.admin_panel.models import SystemConfig
+        
+        config_keys = [
+            'moderation_admin_emails',
+            'moderation_auto_block_levels',
+            'moderation_warn_levels',
+            'moderation_enable_email_notification',
+            'moderation_enable_websocket_notification',
+        ]
+        
+        configs = SystemConfig.objects.filter(key__in=config_keys)
+        config_dict = {config.key: config.value for config in configs}
+        
+        admin_emails_str = config_dict.get('moderation_admin_emails', '')
+        if not admin_emails_str:
+            admin_emails_str = ','.join(getattr(settings, 'MODERATION_ADMIN_EMAILS', []))
+        
+        admin_emails = [email.strip() for email in admin_emails_str.split(',') if email.strip()]
+        
+        auto_block_levels_str = config_dict.get('moderation_auto_block_levels', 'HIGH,CRITICAL')
+        auto_block_levels = [level.strip().upper() for level in auto_block_levels_str.split(',') if level.strip()]
+        
+        warn_levels_str = config_dict.get('moderation_warn_levels', 'LOW,MEDIUM')
+        warn_levels = [level.strip().upper() for level in warn_levels_str.split(',') if level.strip()]
+        
+        enable_email = config_dict.get('moderation_enable_email_notification', 'true').lower() == 'true'
+        enable_websocket = config_dict.get('moderation_enable_websocket_notification', 'true').lower() == 'true'
+        
+        return {
+            'admin_emails': admin_emails,
+            'auto_block_levels': auto_block_levels,
+            'warn_levels': warn_levels,
+            'enable_email_notification': enable_email,
+            'enable_websocket_notification': enable_websocket,
+        }
+    except Exception as e:
+        logger.warning(f"Failed to get moderation config from database: {str(e)}")
+        return {
+            'admin_emails': getattr(settings, 'MODERATION_ADMIN_EMAILS', []),
+            'auto_block_levels': BLOCK_LEVELS_DEFAULT,
+            'warn_levels': ['LOW', 'MEDIUM'],
+            'enable_email_notification': True,
+            'enable_websocket_notification': True,
+        }
 
 
 class ValidationResult:
@@ -100,12 +155,12 @@ def validate_with_warning(
                 'word': w.get('word', ''),
                 'level': w.get('level', 'medium'),
                 'category_id': w.get('category_id'),
-                'action': w.get('action', 'warn')
+                'action': w.get('action', 'none')
             }
             if w.get('category_id'):
                 categories.add(str(w.get('category_id')))
         else:
-            word_info = {'word': str(w), 'level': 'medium', 'action': 'warn'}
+            word_info = {'word': str(w), 'level': 'medium', 'action': 'none'}
         word_list.append(word_info)
     
     should_block = risk_level in block_levels
@@ -118,6 +173,16 @@ def validate_with_warning(
         risk_level=risk_level,
         detected_words=[w['word'] for w in word_list],
         request=request
+    )
+    
+    _send_sensitive_word_notification(
+        content_preview=content[:200],
+        user=user,
+        content_type=content_type,
+        risk_level=risk_level,
+        detected_words=[w['word'] for w in word_list],
+        action='block' if should_block else 'warn',
+        ip_address=request.META.get('REMOTE_ADDR') if request else None
     )
     
     return ValidationResult(
@@ -269,6 +334,110 @@ def _create_moderation_log(
         logger.warning(f"Failed to create moderation log: {str(e)}")
 
 
+def _send_sensitive_word_notification(
+    content_preview: str,
+    user: Any,
+    content_type: str,
+    risk_level: str,
+    detected_words: List[str],
+    action: str = 'warn',
+    ip_address: str = None
+):
+    """
+    敏感词检测时发送通知（WebSocket + 邮件）
+    
+    一旦检测到敏感词，立即通知管理员
+    
+    Args:
+        content_preview: 内容预览
+        user: 用户对象
+        content_type: 内容类型
+        risk_level: 风险等级
+        detected_words: 检测到的敏感词
+        action: 处理方式 (block, warn)
+        ip_address: IP地址
+    """
+    config = get_moderation_config()
+    
+    admin_emails = config.get('admin_emails', [])
+    enable_websocket = config.get('enable_websocket_notification', True)
+    enable_email = config.get('enable_email_notification', True)
+    
+    action_text = '拦截' if action == 'block' else '警告'
+    
+    if enable_websocket:
+        try:
+            from apps.realtime.services import RealtimeService
+            from apps.users.models import User
+            
+            admin_users = User.objects.filter(role='admin', is_active=True)
+            admin_user_ids = list(admin_users.values_list('id', flat=True))
+            
+            moderation_data = {
+                'content_type': content_type,
+                'content_preview': content_preview[:100],
+                'user_id': user.id if user else None,
+                'username': getattr(user, 'username', 'Unknown') if user else 'Unknown',
+                'risk_level': risk_level,
+                'detected_words': detected_words[:5],
+                'violations': [f'检测到敏感词: {", ".join(detected_words[:5])}'],
+                'action': action,
+                'action_text': action_text,
+                'ip_address': ip_address,
+                'timestamp': str(timezone.now()) if hasattr(timezone, 'now') else None
+            }
+            
+            RealtimeService.send_moderation_alert(admin_user_ids, moderation_data)
+            logger.info(f"Sent sensitive word notification to {len(admin_user_ids)} admins")
+        except Exception as e:
+            logger.warning(f"Failed to send WebSocket notification: {str(e)}")
+    
+    if enable_email and admin_emails:
+        try:
+            from django.core.mail import send_mail
+            from django.template.loader import render_to_string
+            
+            subject = f'[敏感词{action_text}] {content_type} - {risk_level}'
+            
+            context = {
+                'content_type': content_type,
+                'content_preview': content_preview[:200],
+                'username': getattr(user, 'username', 'Unknown') if user else 'Unknown',
+                'user_id': user.id if user else None,
+                'detected_words': detected_words[:10],
+                'risk_level': risk_level,
+                'action': action_text,
+                'ip_address': ip_address,
+                'site_name': getattr(settings, 'SITE_NAME', 'MyBlog'),
+            }
+            
+            html_message = render_to_string('emails/sensitive_word_detected.html', context)
+            plain_message = f"""
+敏感词{action_text}通知
+
+内容类型: {content_type}
+风险等级: {risk_level}
+处理方式: {action_text}
+用户: {getattr(user, 'username', 'Unknown') if user else 'Unknown'}
+检测到的敏感词: {', '.join(detected_words[:10])}
+
+内容预览:
+{content_preview[:200]}
+"""
+            
+            send_mail(
+                subject=subject,
+                message=plain_message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=admin_emails,
+                html_message=html_message,
+                fail_silently=True
+            )
+            logger.info(f"Sent sensitive word email to {len(admin_emails)} admins")
+        except Exception as e:
+            logger.warning(f"Failed to send email notification: {str(e)}")
+
+
 def _send_admin_notification(
     content_object: Any,
     user: Any,
@@ -279,6 +448,14 @@ def _send_admin_notification(
 ):
     """发送管理员通知（WebSocket + 邮件）"""
     
+    config = get_moderation_config()
+    
+    if not admin_emails:
+        admin_emails = config.get('admin_emails', [])
+    
+    enable_websocket = config.get('enable_websocket_notification', True)
+    enable_email = config.get('enable_email_notification', True)
+    
     content_preview = ''
     content_id = getattr(content_object, 'id', None)
     
@@ -287,32 +464,33 @@ def _send_admin_notification(
     elif hasattr(content_object, 'title'):
         content_preview = str(content_object.title)[:100]
     
-    try:
-        from apps.realtime.services import RealtimeService
-        from apps.users.models import User
-        
-        admin_users = User.objects.filter(role='admin', is_active=True)
-        admin_user_ids = list(admin_users.values_list('id', flat=True))
-        
-        moderation_data = {
-            'content_type': content_type,
-            'content_id': content_id,
-            'content_preview': content_preview,
-            'user_id': user.id,
-            'username': getattr(user, 'username', 'Unknown'),
-            'risk_level': 'MEDIUM',
-            'detected_words': detected_words[:5],
-            'violations': [f'用户强制发布包含敏感词的内容'],
-            'action': 'review',
-            'ip_address': ip_address
-        }
-        
-        RealtimeService.send_moderation_alert(admin_user_ids, moderation_data)
-        logger.info(f"Sent WebSocket notification to {len(admin_user_ids)} admins")
-    except Exception as e:
-        logger.warning(f"Failed to send WebSocket notification: {str(e)}")
+    if enable_websocket:
+        try:
+            from apps.realtime.services import RealtimeService
+            from apps.users.models import User
+            
+            admin_users = User.objects.filter(role='admin', is_active=True)
+            admin_user_ids = list(admin_users.values_list('id', flat=True))
+            
+            moderation_data = {
+                'content_type': content_type,
+                'content_id': content_id,
+                'content_preview': content_preview,
+                'user_id': user.id,
+                'username': getattr(user, 'username', 'Unknown'),
+                'risk_level': 'MEDIUM',
+                'detected_words': detected_words[:5],
+                'violations': [f'用户强制发布包含敏感词的内容'],
+                'action': 'review',
+                'ip_address': ip_address
+            }
+            
+            RealtimeService.send_moderation_alert(admin_user_ids, moderation_data)
+            logger.info(f"Sent WebSocket notification to {len(admin_user_ids)} admins")
+        except Exception as e:
+            logger.warning(f"Failed to send WebSocket notification: {str(e)}")
     
-    if admin_emails:
+    if enable_email and admin_emails:
         _send_email_notification(
             content_object=content_object,
             user=user,

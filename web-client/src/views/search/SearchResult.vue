@@ -238,7 +238,7 @@ const loadResults = async () => {
         confirmButtonText: '去登录',
         cancelButtonText: '取消',
         showCancelButton: true,
-      }
+      },
     ).then(() => {
       router.push('/login?redirect=' + encodeURIComponent(route.fullPath))
     }).catch(() => {

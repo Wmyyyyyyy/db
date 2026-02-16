@@ -374,10 +374,8 @@ class SensitiveWord(models.Model):
     ]
     
     ACTION_CHOICES = [
-        ('block', '直接拦截'),
+        ('none', '按风险等级处理'),
         ('replace', '替换处理'),
-        ('review', '人工审核'),
-        ('warn', '警告提示'),
     ]
     
     word = models.CharField(max_length=100, unique=True, db_index=True, verbose_name='敏感词')
@@ -391,7 +389,7 @@ class SensitiveWord(models.Model):
     )
     level = models.CharField(max_length=20, choices=LEVEL_CHOICES, default='medium', verbose_name='风险等级')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', db_index=True, verbose_name='状态')
-    action = models.CharField(max_length=20, choices=ACTION_CHOICES, default='replace', verbose_name='处理方式')
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES, default='none', verbose_name='处理方式')
     replace_word = models.CharField(max_length=100, blank=True, null=True, verbose_name='替换词')
     description = models.TextField(blank=True, null=True, verbose_name='备注说明')
     source = models.CharField(max_length=100, blank=True, null=True, verbose_name='来源')

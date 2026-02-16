@@ -4,8 +4,9 @@
       <div class="flex items-center justify-between h-16">
         <!-- Logo -->
         <div class="flex items-center">
-          <router-link to="/" class="flex items-center space-x-2">
-            <span class="text-2xl font-bold font-serif text-foreground">静心启慧</span>
+          <router-link to="/" class="flex flex-col items-start space-y-0.5 group">
+            <span class="text-2xl font-bold font-serif text-foreground tracking-wide group-hover:text-primary transition-colors duration-300">静心启慧</span>
+            <span class="text-xs text-muted-foreground/70 tracking-[0.2em] font-light italic group-hover:text-muted-foreground transition-colors duration-300">心有所静，慧有所启</span>
           </router-link>
         </div>
 

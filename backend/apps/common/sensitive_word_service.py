@@ -28,7 +28,7 @@ class DFANode:
         self.word: Optional[str] = None
         self.level: str = 'medium'
         self.category_id: Optional[int] = None
-        self.action: str = 'replace'
+        self.action: str = 'none'
         self.replace_word: Optional[str] = None
 
 
@@ -40,7 +40,7 @@ class DFATree:
         self._lock = threading.RLock()
     
     def add_word(self, word: str, level: str = 'medium', category_id: Optional[int] = None,
-                 action: str = 'replace', replace_word: Optional[str] = None):
+                 action: str = 'none', replace_word: Optional[str] = None):
         """添加敏感词到 DFA 树"""
         if not word:
             return
@@ -285,7 +285,14 @@ class SensitiveWordService:
         
         words = SensitiveWord.objects.filter(status='active').select_related('category')
         
+        MIN_WORD_LENGTH = 2
+        skipped_count = 0
+        
         for word_obj in words:
+            if len(word_obj.word) < MIN_WORD_LENGTH:
+                skipped_count += 1
+                continue
+            
             tree.add_word(
                 word=word_obj.word,
                 level=word_obj.level,
@@ -293,6 +300,9 @@ class SensitiveWordService:
                 action=word_obj.action,
                 replace_word=word_obj.replace_word
             )
+        
+        if skipped_count > 0:
+            logger.warning(f"Skipped {skipped_count} words shorter than {MIN_WORD_LENGTH} characters")
         
         return tree
     
