@@ -28,7 +28,10 @@ from apps.common.models import Tag, BlogPostTag
 from apps.dynamics.models import Dynamic
 from apps.common.query_optimization import optimize_blog_list, optimize_blog_detail
 from apps.common.cache_utils import HotBlogsCache, BlogDetailCache
-from apps.common.sensitive_word_utils import validate_sensitive_content
+from apps.common.sensitive_word_utils import (
+    validate_with_warning,
+    handle_force_publish
+)
 
 
 class BlogListCreateView(APIView):
