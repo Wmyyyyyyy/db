@@ -13,6 +13,7 @@ class Comment(models.Model):
     
     STATUS_CHOICES = [
         ('active', '正常'),
+        ('pending_review', '待审核'),
         ('deleted', '已删除'),
     ]
     

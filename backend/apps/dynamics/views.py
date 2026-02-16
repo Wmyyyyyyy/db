@@ -173,9 +173,8 @@ def create_status_dynamic(request):
     
     serializer = StatusDynamicSerializer(data=request.data)
     if serializer.is_valid():
-        dynamic = serializer.save(user=request.user, type='status')
-        
         if result.should_warn and force_publish:
+            dynamic = serializer.save(user=request.user, type='status', status='pending_review')
             admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
             handle_force_publish(
                 content_object=dynamic,
@@ -191,6 +190,7 @@ def create_status_dynamic(request):
                 message='内容已提交，等待审核'
             )
         
+        dynamic = serializer.save(user=request.user, type='status')
         return APIResponse.created(
             data=DynamicSerializer(dynamic, context={'request': request}).data,
             message='发布成功'
@@ -282,10 +282,17 @@ def comment_dynamic(request, dynamic_id):
     serializer = DynamicCommentSerializer(data=request.data)
     
     if serializer.is_valid():
-        comment = serializer.save(
-            dynamic=dynamic,
-            user=request.user
-        )
+        if result.should_warn and force_publish:
+            comment = serializer.save(
+                dynamic=dynamic,
+                user=request.user,
+                status='pending_review'
+            )
+        else:
+            comment = serializer.save(
+                dynamic=dynamic,
+                user=request.user
+            )
         dynamic.comment_count += 1
         dynamic.save()
         

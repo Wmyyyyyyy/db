@@ -7,6 +7,7 @@ class BlogPost(models.Model):
     
     STATUS_CHOICES = [
         ('draft', '草稿'),
+        ('pending_review', '待审核'),
         ('published', '已发布'),
         ('deleted', '已删除'),
     ]

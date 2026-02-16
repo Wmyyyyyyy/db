@@ -144,9 +144,8 @@ class BlogListCreateView(APIView):
             data=request.data, context={'request': request})
 
         if serializer.is_valid():
-            blog_post = serializer.save()
-            
             if result.should_warn and force_publish:
+                blog_post = serializer.save(status='pending_review')
                 admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
                 handle_force_publish(
                     content_object=blog_post,
@@ -163,6 +162,8 @@ class BlogListCreateView(APIView):
                     'data': BlogPostDetailSerializer(blog_post, context={'request': request}).data,
                     'status': 'pending_review'
                 }, status=status.HTTP_201_CREATED)
+            
+            blog_post = serializer.save()
 
             # 如果博客关联了专栏且是已发布状态，更新专栏文章计数
             if blog_post.column and blog_post.status == 'published':

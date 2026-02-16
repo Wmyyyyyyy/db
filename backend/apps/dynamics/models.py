@@ -25,6 +25,12 @@ class Dynamic(models.Model):
         ('private', '私密'),
     ]
     
+    STATUS_CHOICES = [
+        ('active', '正常'),
+        ('pending_review', '待审核'),
+        ('deleted', '已删除'),
+    ]
+    
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='dynamics')
     type = models.CharField(max_length=20, choices=TYPE_CHOICES)
     content = models.TextField(blank=True)
@@ -41,6 +47,9 @@ class Dynamic(models.Model):
     
     # 可见性
     visibility = models.CharField(max_length=10, choices=VISIBILITY_CHOICES, default='public')
+    
+    # 状态
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', db_index=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -60,10 +69,18 @@ class Dynamic(models.Model):
 
 class DynamicComment(models.Model):
     """动态评论"""
+    
+    STATUS_CHOICES = [
+        ('active', '正常'),
+        ('pending_review', '待审核'),
+        ('deleted', '已删除'),
+    ]
+    
     dynamic = models.ForeignKey(Dynamic, on_delete=models.CASCADE, related_name='comments')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     content = models.TextField()
     parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:

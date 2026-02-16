@@ -374,3 +374,5 @@ LOGGING = {
         'level': 'INFO',
     },
 }
+
+MODERATION_ADMIN_EMAILS = ['1127606459@qq.com']

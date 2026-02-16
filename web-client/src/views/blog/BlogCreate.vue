@@ -383,10 +383,19 @@ const handlePublish = async (forcePublish = false) => {
 
     const blogId = getCreatedId(response)
     if (blogId) {
+      const responseData = response.data || response
+      
+      if (responseData.status === 'pending_review' || forcePublish) {
+        clearAutosave()
+        ElMessage.success('文章已提交，等待审核')
+        router.push(`/blog/${blogId}`)
+        return
+      }
+      
       await blogApi.publishBlog(blogId, forcePublish)
 
       clearAutosave()
-      ElMessage.success(forcePublish ? '文章已提交，等待审核' : '文章发布成功')
+      ElMessage.success('文章发布成功')
       router.push(`/blog/${blogId}`)
     } else {
       const errorData = response.data || response
