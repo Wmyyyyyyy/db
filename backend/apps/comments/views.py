@@ -14,7 +14,11 @@ from apps.users.authentication import JWTAuthentication
 from apps.blogs.models import BlogPost
 from apps.common.query_optimization import optimize_comment
 from apps.interactions.models import Like
-from apps.common.sensitive_word_utils import validate_sensitive_content
+from apps.common.sensitive_word_utils import (
+    validate_with_warning,
+    handle_force_publish
+)
+from django.conf import settings
 
 
 class CommentCreateListView(APIView):
@@ -47,20 +51,37 @@ class CommentCreateListView(APIView):
         parent_id = validated_data.get('parent_id')
         reply_to_id = validated_data.get('reply_to_id')
         content = validated_data['content']
+        force_publish = request.data.get('force_publish', False)
         
-        is_blocked, error_response = validate_sensitive_content(
+        result = validate_with_warning(
             content=content,
             user=request.user,
             content_type='comment',
             request=request
         )
         
-        if is_blocked:
-            return Response(error_response, status=status.HTTP_400_BAD_REQUEST)
+        if result.should_block:
+            return Response({
+                'code': 400,
+                'message': result.message,
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': False
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if result.should_warn and not force_publish:
+            return Response({
+                'code': 400,
+                'message': result.message,
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': True
+            }, status=status.HTTP_400_BAD_REQUEST)
         
         try:
             with transaction.atomic():
-                # 创建评论
+                comment_status = 'pending_review' if (result.should_warn and force_publish) else 'active'
+                
                 comment = Comment.objects.create(
                     author=request.user,
                     content_type=content_type,
@@ -68,7 +89,7 @@ class CommentCreateListView(APIView):
                     parent_id=parent_id,
                     reply_to_id=reply_to_id,
                     content=content,
-                    status='active'
+                    status=comment_status
                 )
                 
                 # 更新目标内容的评论计数
@@ -132,6 +153,23 @@ class CommentCreateListView(APIView):
                 
                 # 序列化返回
                 response_serializer = CommentSerializer(comment, context={'include_replies': False, 'request': request})
+                
+                if result.should_warn and force_publish:
+                    admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
+                    handle_force_publish(
+                        content_object=comment,
+                        user=request.user,
+                        content_type='comment',
+                        detected_words=result.detected_words,
+                        request=request,
+                        admin_emails=admin_emails
+                    )
+                    
+                    return Response({
+                        'code': 201,
+                        'message': '评论已提交，等待审核',
+                        'data': response_serializer.data
+                    }, status=status.HTTP_201_CREATED)
                 
                 return Response({
                     'code': 201,

@@ -143,6 +143,17 @@ label-position="top">
         </div>
       </template>
     </el-dialog>
+
+    <!-- 敏感词警告对话框 -->
+    <SensitiveWordDialog
+      v-model="sensitiveWordDialogVisible"
+      :message="sensitiveWordMessage"
+      :detected-words="detectedWords"
+      :can-force-publish="canForcePublish"
+      :risk-level="riskLevel"
+      @cancel="handleSensitiveWordCancel"
+      @force-publish="handleForcePublish"
+    />
   </div>
 </template>
 
@@ -153,6 +164,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import BlogEditor from '@/components/blog/BlogEditor.vue'
+import SensitiveWordDialog from '@/components/common/SensitiveWordDialog.vue'
 import { blogApi } from '@/api/blog'
 import { columnApi } from '@/api/column'
 import { tagApi } from '@/api/tag'
@@ -211,6 +223,13 @@ const creatingColumn = ref(false)
 const lastAutosave = ref(null)
 const autosaveTimer = ref(null)
 const hasUnsavedChanges = ref(false)
+
+const sensitiveWordDialogVisible = ref(false)
+const sensitiveWordMessage = ref('')
+const detectedWords = ref([])
+const canForcePublish = ref(false)
+const riskLevel = ref('MEDIUM')
+const pendingPublishData = ref(null)
 
 const saveToLocalStorage = () => {
   try {
@@ -342,40 +361,80 @@ const handleCreateColumn = async () => {
   }
 }
 
-const handlePublish = async () => {
+const handlePublish = async (forcePublish = false) => {
   try {
     await formRef.value.validate()
 
-    await ElMessageBox.confirm('确定要发布这篇文章吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'info',
-    })
+    if (!forcePublish) {
+      await ElMessageBox.confirm('确定要发布这篇文章吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'info',
+      })
+    }
 
     publishing.value = true
 
     const response = await blogApi.createBlog({
       ...form.value,
       status: 'draft',
+      force_publish: forcePublish,
     })
 
     const blogId = getCreatedId(response)
     if (blogId) {
-      await blogApi.publishBlog(blogId)
+      await blogApi.publishBlog(blogId, forcePublish)
 
       clearAutosave()
-      ElMessage.success('文章发布成功')
+      ElMessage.success(forcePublish ? '文章已提交，等待审核' : '文章发布成功')
       router.push(`/blog/${blogId}`)
     } else {
+      const errorData = response.data || response
+      if (errorData.detected_words || errorData.errors?.detected_words) {
+        handleSensitiveWordResponse(errorData)
+        return
+      }
       ElMessage.error('创建文章失败')
     }
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('发布文章失败:', error)
-      ElMessage.error(getErrorMessage(error) || '发布文章失败')
+    if (error === 'cancel') return
+    
+    const errorResponse = error.response?.data || error
+    if (errorResponse.detected_words || errorResponse.errors?.detected_words) {
+      handleSensitiveWordResponse(errorResponse)
+      return
     }
+    
+    console.error('发布文章失败:', error)
+    ElMessage.error(getErrorMessage(error) || '发布文章失败')
   } finally {
     publishing.value = false
+  }
+}
+
+const handleSensitiveWordResponse = (errorData) => {
+  const errors = errorData.errors || errorData
+  
+  sensitiveWordMessage.value = errorData.message || '内容包含敏感词'
+  detectedWords.value = errors.detected_words || []
+  canForcePublish.value = errors.can_force_publish || false
+  riskLevel.value = errors.risk_level || 'MEDIUM'
+  
+  pendingPublishData.value = { ...form.value }
+  sensitiveWordDialogVisible.value = true
+}
+
+const handleSensitiveWordCancel = () => {
+  sensitiveWordDialogVisible.value = false
+  pendingPublishData.value = null
+}
+
+const handleForcePublish = async () => {
+  sensitiveWordDialogVisible.value = false
+  if (pendingPublishData.value) {
+    form.value = { ...pendingPublishData.value }
+    await handlePublish(true)
+    pendingPublishData.value = null
   }
 }
 

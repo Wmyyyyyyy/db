@@ -70,11 +70,13 @@ export const blogApi = {
   /**
    * 发布博客
    * @param {number} blogId - 博客ID
+   * @param {boolean} forcePublish - 是否强制发布
    */
-  publishBlog(blogId) {
+  publishBlog(blogId, forcePublish = false) {
     return request({
       url: `/blogs/${blogId}/publish/`,
       method: 'post',
+      data: { force_publish: forcePublish },
     })
   },
 }

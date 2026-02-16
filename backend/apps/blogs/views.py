@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404
 from apps.common.permissions import IsOwnerOrReadOnly, IsPublishedOrOwner
 from django.utils import timezone
 from django.db.models import Q, F
+from django.conf import settings
 
 from .models import BlogPost
 from .serializers import (
@@ -107,26 +108,61 @@ class BlogListCreateView(APIView):
         - cover_image: 封面图URL（可选）
         - column: 专栏ID（可选）
         - tags: 标签列表（可选）
+        - force_publish: 是否强制发布（可选，默认false）
         """
         title = request.data.get('title', '')
         content_markdown = request.data.get('content_markdown', '')
+        force_publish = request.data.get('force_publish', False)
         full_content = f"{title} {content_markdown}"
         
-        is_blocked, error_response = validate_sensitive_content(
+        result = validate_with_warning(
             content=full_content,
             user=request.user,
             content_type='blog',
             request=request
         )
         
-        if is_blocked:
-            return Response(error_response, status=status.HTTP_400_BAD_REQUEST)
+        if result.should_block:
+            return Response({
+                'code': 400,
+                'message': result.message,
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': False
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if result.should_warn and not force_publish:
+            return Response({
+                'code': 400,
+                'message': result.message,
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': True
+            }, status=status.HTTP_400_BAD_REQUEST)
         
         serializer = BlogPostCreateSerializer(
             data=request.data, context={'request': request})
 
         if serializer.is_valid():
             blog_post = serializer.save()
+            
+            if result.should_warn and force_publish:
+                admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
+                handle_force_publish(
+                    content_object=blog_post,
+                    user=request.user,
+                    content_type='blog',
+                    detected_words=result.detected_words,
+                    request=request,
+                    admin_emails=admin_emails
+                )
+                
+                return Response({
+                    'code': 201,
+                    'message': '内容已提交，等待审核',
+                    'data': BlogPostDetailSerializer(blog_post, context={'request': request}).data,
+                    'status': 'pending_review'
+                }, status=status.HTTP_201_CREATED)
 
             # 如果博客关联了专栏且是已发布状态，更新专栏文章计数
             if blog_post.column and blog_post.status == 'published':
@@ -455,9 +491,50 @@ class BlogPublishView(APIView):
                 'message': '已删除的博客无法发布'
             }, status=status.HTTP_400_BAD_REQUEST)
 
-        # 更新状态为已发布
-        blog_post.status = 'published'
-        blog_post.published_at = timezone.now()
+        force_publish = request.data.get('force_publish', False)
+        
+        full_content = f"{blog_post.title} {blog_post.content_markdown}"
+        result = validate_with_warning(
+            content=full_content,
+            user=request.user,
+            content_type='blog',
+            request=request
+        )
+        
+        if result.should_block:
+            return Response({
+                'code': 400,
+                'message': result.message,
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': False
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if result.should_warn and not force_publish:
+            return Response({
+                'code': 400,
+                'message': result.message,
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': True
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # 更新状态
+        if result.should_warn and force_publish:
+            blog_post.status = 'pending_review'
+            admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
+            handle_force_publish(
+                content_object=blog_post,
+                user=request.user,
+                content_type='blog',
+                detected_words=result.detected_words,
+                request=request,
+                admin_emails=admin_emails
+            )
+        else:
+            blog_post.status = 'published'
+            blog_post.published_at = timezone.now()
+        
         blog_post.save()
 
         # 使热门博客缓存失效
@@ -466,21 +543,23 @@ class BlogPublishView(APIView):
         # 创建动态记录
         from django.contrib.contenttypes.models import ContentType
         blog_content_type = ContentType.objects.get_for_model(BlogPost)
-        Dynamic.objects.create(
-            user=request.user,
-            type='blog',
-            content=f'发布了博客《{blog_post.title}》',
-            content_type=blog_content_type,
-            object_id=blog_post.id,
-            visibility='public'
-        )
+        
+        if blog_post.status == 'published':
+            Dynamic.objects.create(
+                user=request.user,
+                type='blog',
+                content=f'发布了博客《{blog_post.title}》',
+                content_type=blog_content_type,
+                object_id=blog_post.id,
+                visibility='public'
+            )
 
         # 返回详情
         serializer = BlogPostDetailSerializer(
             blog_post, context={'request': request})
         return Response({
             'code': 200,
-            'message': '博客发布成功',
+            'message': '博客发布成功' if blog_post.status == 'published' else '博客已提交，等待审核',
             'data': serializer.data
         })
 

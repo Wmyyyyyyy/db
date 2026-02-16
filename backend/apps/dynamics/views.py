@@ -10,7 +10,11 @@ from .serializers import DynamicSerializer, StatusDynamicSerializer, DynamicComm
 from apps.users.models import User
 from apps.common.response_utils import APIResponse
 from apps.common.pagination import StandardPagination
-from apps.common.sensitive_word_utils import validate_sensitive_content
+from apps.common.sensitive_word_utils import (
+    validate_with_warning,
+    handle_force_publish
+)
+from django.conf import settings
 
 
 @api_view(['GET'])
@@ -138,26 +142,55 @@ def get_dynamic_detail(request, dynamic_id):
 def create_status_dynamic(request):
     """发布状态动态（纯文字/图片）"""
     content = request.data.get('content', '')
+    force_publish = request.data.get('force_publish', False)
     
-    is_blocked, error_response = validate_sensitive_content(
+    result = validate_with_warning(
         content=content,
         user=request.user,
         content_type='dynamic',
         request=request
     )
     
-    if is_blocked:
+    if result.should_block:
         return APIResponse.error(
-            message=error_response.get('message'),
+            message=result.message,
             errors={
-                'risk_level': error_response.get('risk_level'),
-                'detected_words': error_response.get('detected_words')
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': False
+            }
+        )
+    
+    if result.should_warn and not force_publish:
+        return APIResponse.error(
+            message=result.message,
+            errors={
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': True
             }
         )
     
     serializer = StatusDynamicSerializer(data=request.data)
     if serializer.is_valid():
         dynamic = serializer.save(user=request.user, type='status')
+        
+        if result.should_warn and force_publish:
+            admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
+            handle_force_publish(
+                content_object=dynamic,
+                user=request.user,
+                content_type='dynamic',
+                detected_words=result.detected_words,
+                request=request,
+                admin_emails=admin_emails
+            )
+            
+            return APIResponse.created(
+                data=DynamicSerializer(dynamic, context={'request': request}).data,
+                message='内容已提交，等待审核'
+            )
+        
         return APIResponse.created(
             data=DynamicSerializer(dynamic, context={'request': request}).data,
             message='发布成功'
@@ -217,19 +250,32 @@ def comment_dynamic(request, dynamic_id):
     dynamic = get_object_or_404(Dynamic, id=dynamic_id)
     
     content = request.data.get('content', '')
-    is_blocked, error_response = validate_sensitive_content(
+    force_publish = request.data.get('force_publish', False)
+    
+    result = validate_with_warning(
         content=content,
         user=request.user,
         content_type='dynamic_comment',
         request=request
     )
     
-    if is_blocked:
+    if result.should_block:
         return APIResponse.error(
-            message=error_response.get('message'),
+            message=result.message,
             errors={
-                'risk_level': error_response.get('risk_level'),
-                'detected_words': error_response.get('detected_words')
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': False
+            }
+        )
+    
+    if result.should_warn and not force_publish:
+        return APIResponse.error(
+            message=result.message,
+            errors={
+                'risk_level': result.risk_level,
+                'detected_words': result.detected_words,
+                'can_force_publish': True
             }
         )
     
@@ -242,6 +288,22 @@ def comment_dynamic(request, dynamic_id):
         )
         dynamic.comment_count += 1
         dynamic.save()
+        
+        if result.should_warn and force_publish:
+            admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
+            handle_force_publish(
+                content_object=comment,
+                user=request.user,
+                content_type='dynamic_comment',
+                detected_words=result.detected_words,
+                request=request,
+                admin_emails=admin_emails
+            )
+            
+            return APIResponse.created(
+                data=DynamicCommentSerializer(comment).data,
+                message='评论已提交，等待审核'
+            )
         
         return APIResponse.created(
             data=DynamicCommentSerializer(comment).data,
