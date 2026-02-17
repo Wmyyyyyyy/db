@@ -151,8 +151,6 @@ docker compose exec backend python manage.py createsuperuser
 
 ## 部署
 
-详细部署文档请参考 [SERVER_DEPLOYMENT.md](SERVER_DEPLOYMENT.md)
-
 ### 服务器信息
 
 | 项目 | 值 |
@@ -160,22 +158,214 @@ docker compose exec backend python manage.py createsuperuser
 | 服务器 IP | 62.234.12.156 |
 | 域名 | benevolence.com.cn, www.benevolence.com.cn |
 
-### 快速部署
+---
+
+### 方式一：一键部署脚本（推荐）
+
+#### 1. 下载并运行部署脚本
 
 ```bash
-# 1. 安装 Docker
+# 下载部署脚本
+wget https://gitee.com/do-first_admin/blog/raw/master/deploy.sh
+
+# 添加执行权限
+chmod +x deploy.sh
+
+# 以 root 用户运行
+sudo ./deploy.sh
+```
+
+#### 2. 脚本会自动完成以下操作
+
+- ✅ 安装 Docker 和 Docker Compose
+- ✅ 配置防火墙（开放 22, 80, 443 端口）
+- ✅ 克隆代码仓库
+- ✅ 配置环境变量
+- ✅ 获取 SSL 证书（Let's Encrypt）
+- ✅ 构建并启动 Docker 容器
+- ✅ 初始化数据库
+- ✅ 创建管理员账户
+- ✅ 配置自动备份（每天凌晨 2 点）
+- ✅ 配置 SSL 证书自动续期
+
+#### 3. 部署完成后访问
+
+- **网站**: https://benevolence.com.cn
+- **管理后台**: https://benevolence.com.cn/admin-panel/
+- **API**: https://benevolence.com.cn/api/
+
+---
+
+### 方式二：手动部署
+
+#### 1. 安装 Docker
+
+```bash
+# 安装 Docker
 curl -fsSL https://get.docker.com | sh
 
-# 2. 克隆代码
+# 启动 Docker
+sudo systemctl start docker
+sudo systemctl enable docker
+```
+
+#### 2. 克隆代码
+
+```bash
 git clone https://gitee.com/do-first_admin/blog.git /opt/myblog
 cd /opt/myblog
+```
 
-# 3. 启动服务
-docker compose up -d --build
+#### 3. 配置环境变量
 
-# 4. 初始化数据库
-docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py createsuperuser
+```bash
+# 复制环境变量模板
+cp .env.example .env
+
+# 编辑环境变量
+nano .env
+```
+
+**重要配置项：**
+
+```bash
+# 数据库配置
+POSTGRES_USER=myblog_user
+POSTGRES_PASSWORD=你的数据库密码
+POSTGRES_DB=myblog_db
+
+# Django 密钥（注意：$ 符号需要写成 $$）
+SECRET_KEY=你的Django密钥
+JWT_SECRET=你的JWT密钥
+
+# 域名配置
+SITE_DOMAIN=benevolence.com.cn
+ALLOWED_HOSTS=benevolence.com.cn,www.benevolence.com.cn,62.234.12.156
+```
+
+#### 4. 获取 SSL 证书
+
+```bash
+# 使用 Certbot 获取证书
+sudo apt install certbot
+sudo certbot certonly --standalone \
+    --email your-email@example.com \
+    --agree-tos \
+    -d benevolence.com.cn \
+    -d www.benevolence.com.cn
+
+# 创建证书软链接
+sudo ln -sf /etc/letsencrypt/live/benevolence.com.cn/fullchain.pem /opt/myblog/docker/nginx/ssl/fullchain.pem
+sudo ln -sf /etc/letsencrypt/live/benevolence.com.cn/privkey.pem /opt/myblog/docker/nginx/ssl/privkey.pem
+```
+
+#### 5. 启动服务
+
+```bash
+# 构建并启动容器
+sudo docker compose up -d --build
+
+# 查看容器状态
+sudo docker compose ps
+```
+
+#### 6. 初始化数据库
+
+```bash
+# 运行数据库迁移
+sudo docker compose exec backend python manage.py migrate --noinput
+
+# 收集静态文件
+sudo docker compose exec backend python manage.py collectstatic --noinput
+
+# 创建管理员账户
+sudo docker compose exec backend python manage.py createsuperuser
+```
+
+---
+
+### 环境变量配置说明
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `POSTGRES_USER` | 数据库用户名 | `myblog_user` |
+| `POSTGRES_PASSWORD` | 数据库密码 | `MyBlog@2024#Secure` |
+| `POSTGRES_DB` | 数据库名称 | `myblog_db` |
+| `SECRET_KEY` | Django 密钥 | `随机字符串（$ 符号需写成 $$）` |
+| `JWT_SECRET` | JWT 密钥 | `随机字符串（$ 符号需写成 $$）` |
+| `SITE_DOMAIN` | 网站域名 | `benevolence.com.cn` |
+| `ALLOWED_HOSTS` | 允许的主机 | `域名,IP,localhost` |
+| `EMAIL_HOST` | 邮件服务器 | `smtp.qq.com` |
+| `EMAIL_HOST_USER` | 邮箱账号 | `your@qq.com` |
+| `EMAIL_HOST_PASSWORD` | 邮箱授权码 | `授权码` |
+
+---
+
+### 常用运维命令
+
+```bash
+# 进入项目目录
+cd /opt/myblog
+
+# 查看容器状态
+sudo docker compose ps
+
+# 查看日志
+sudo docker compose logs -f [服务名]
+
+# 重启服务
+sudo docker compose restart [服务名]
+
+# 停止服务
+sudo docker compose down
+
+# 启动服务
+sudo docker compose up -d
+
+# 手动备份数据库
+/opt/backups/myblog/backup.sh
+```
+
+---
+
+### 常见问题
+
+#### 1. 权限问题
+
+```bash
+# 使用 sudo 运行命令
+sudo docker compose up -d
+```
+
+#### 2. 端口被占用
+
+```bash
+# 查看端口占用
+sudo netstat -tlnp | grep :80
+
+# 停止占用端口的服务
+sudo systemctl stop nginx
+```
+
+#### 3. SSL 证书问题
+
+```bash
+# 检查证书状态
+sudo certbot certificates
+
+# 手动续期
+sudo certbot renew
+```
+
+#### 4. 容器无法启动
+
+```bash
+# 查看详细日志
+sudo docker compose logs backend
+
+# 重新构建
+sudo docker compose build --no-cache
+sudo docker compose up -d
 ```
 
 ## 许可证
