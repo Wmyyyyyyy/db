@@ -159,9 +159,10 @@ admin-client/docs/
 # 所有 .bat 文件
 *.bat
 
-# 所有 .sh 文件（除了 deploy.sh 和 docker-entrypoint.sh）
+# 所有 .sh 文件（除了 deploy.sh、update.sh 和 docker-entrypoint.sh）
 *.sh
 !deploy.sh
+!update.sh
 !backend/docker-entrypoint.sh
 
 # 测试文件
