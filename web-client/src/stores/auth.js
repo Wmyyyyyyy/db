@@ -31,12 +31,10 @@ export const useAuthStore = defineStore('auth', () => {
       return false
     }
 
-    // 检查 token 是否过期
     if (tokenExpiry.value) {
       const now = Date.now()
       const expiry = parseInt(tokenExpiry.value)
       if (now >= expiry) {
-        console.warn('Token 已过期')
         return false
       }
     }
@@ -101,16 +99,13 @@ export const useAuthStore = defineStore('auth', () => {
       const expiry = parseInt(tokenExpiry.value)
 
       if (now >= expiry) {
-        console.warn('Token 已过期，自动登出')
-        logout()
+        console.warn('Token 已过期')
         return false
       }
 
-      // 如果 token 即将过期（剩余时间少于 1 小时），尝试自动刷新
       const remainingTime = expiry - now
       if (remainingTime < 60 * 60 * 1000) {
         console.warn('Token 即将过期，剩余时间:', Math.floor(remainingTime / 60000), '分钟')
-        // 异步刷新token，不阻塞当前请求
         refreshToken().catch(err => {
           console.error('自动刷新token失败:', err)
         })

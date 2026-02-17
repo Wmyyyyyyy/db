@@ -175,7 +175,6 @@ router.beforeEach(async (to, from, next) => {
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresGuest = to.matched.some(record => record.meta.requiresGuest)
 
-  // 对于移动端设备，增加额外的状态同步检查
   const isMobile = window.innerWidth < 768
   if (isMobile && authStore.token && !authStore.user) {
     try {
@@ -185,12 +184,9 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  // 检查 token 是否过期
   if (authStore.token && !authStore.checkTokenExpiry()) {
-    // Token 已过期，自动登出
     authStore.logout()
 
-    // 如果目标页面需要认证，重定向到登录页
     if (requiresAuth) {
       next({ name: 'Login', query: { redirect: to.fullPath } })
       return
@@ -198,10 +194,8 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (requiresAuth && !authStore.isAuthenticated) {
-    // 需要认证但未登录，重定向到登录页
     next({ name: 'Login', query: { redirect: to.fullPath } })
   } else if (requiresGuest && authStore.isAuthenticated) {
-    // 已登录用户访问游客页面，重定向到首页
     next({ name: 'Home' })
   } else {
     next()

@@ -16,7 +16,6 @@ export function setCSPHeaders() {
     media-src 'self' blob:;
     object-src 'none';
     child-src 'self';
-    frame-ancestors 'none';
     form-action 'self';
     base-uri 'self';
     upgrade-insecure-requests;
@@ -24,12 +23,10 @@ export function setCSPHeaders() {
     .replace(/\s+/g, ' ')
     .trim()
 
-  // 在开发环境中不设置严格的CSP，避免开发工具冲突
   if (import.meta.env.MODE === 'development') {
     return
   }
 
-  // 设置CSP头部
   const meta = document.createElement('meta')
   meta.httpEquiv = 'Content-Security-Policy'
   meta.content = cspPolicy
