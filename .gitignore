@@ -118,8 +118,8 @@ mini-program/.tea/
 Thumbs.db
 .DS_Store
 
-# Logs
-logs/
+# Logs (only root logs directory)
+/logs/
 *.log
 
 # Database
