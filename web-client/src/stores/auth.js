@@ -2,7 +2,6 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { userApi } from '@/api/user'
 import { authApi } from '@/api/auth'
-import { userSyncManager } from '@/utils/user-sync'
 
 // LocalStorage 键名常量
 const TOKEN_KEY = 'token'
@@ -196,8 +195,14 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(USER_KEY)
     localStorage.removeItem(TOKEN_EXPIRY_KEY)
 
-    // 停止用户同步
-    userSyncManager.stopAutoSync()
+    // 动态导入 userSyncManager 以避免循环依赖（异步处理，不阻塞登出流程）
+    import('@/utils/user-sync')
+      .then(({ userSyncManager }) => {
+        userSyncManager.stopAutoSync()
+      })
+      .catch(error => {
+        console.warn('停止用户同步失败:', error)
+      })
 
     console.log('用户已登出')
   }
