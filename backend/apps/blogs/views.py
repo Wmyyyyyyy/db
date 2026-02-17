@@ -77,13 +77,15 @@ class BlogListCreateView(APIView):
         # 排序
         sort = request.query_params.get('sort', 'latest')
         if sort == 'popular':
+            # 热门排序：先按浏览量，再按发布时间（空值使用创建时间）
             queryset = queryset.annotate(
-                sort_time=functions.Coalesce('published_at', 'created_at')
-            ).order_by('-view_count', '-sort_time')
+                effective_published_at=functions.Coalesce('published_at', 'created_at')
+            ).order_by('-view_count', '-effective_published_at')
         else:  # latest
+            # 最新排序：按发布时间（空值使用创建时间）
             queryset = queryset.annotate(
-                sort_time=functions.Coalesce('published_at', 'created_at')
-            ).order_by('-sort_time')
+                effective_published_at=functions.Coalesce('published_at', 'created_at')
+            ).order_by('-effective_published_at')
 
         # 分页
         paginator = StandardPagination()
