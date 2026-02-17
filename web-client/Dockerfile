@@ -3,11 +3,14 @@ FROM node:18-alpine as builder
 
 WORKDIR /app
 
+# Install build dependencies for native modules
+RUN apk add --no-cache python3 make g++
+
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm install
+# Install dependencies with native modules
+RUN npm install --include=optional
 
 # Copy project files
 COPY . .
