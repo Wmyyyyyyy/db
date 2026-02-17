@@ -141,8 +141,9 @@ temp/
 # 无关文档和临时文件（全部忽略）
 # ========================================
 
-# Kiro 和 docs 目录
+# Kiro、Trae 和 docs 目录
 .kiro/
+.trae/
 docs/
 web-client/.kiro/
 web-client/.shared/
