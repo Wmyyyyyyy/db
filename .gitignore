@@ -29,83 +29,6 @@ pip-delete-this-directory.txt
 .coverage
 .coverage.*
 .cache
-# 测试文件和脚本（排除）
-test-*.py
-test_*.py
-test-*.ps1
-test_*.html
-*_test.py
-*_tests.py
-check-*.py
-diagnose-*.py
-diagnose-*.md
-fix-*.py
-fix-*.ps1
-fix-*.sql
-execute-*.md
-open-*.ps1
-quick-*.md
-.env.production
-*/.env.production
-# 临时总结文档（排除）
-docs/
-.kiro/
-web-client/.kiro/
-web-client/.shared/
-web-client/docs/
-docs/
-FIX*.md
-DYN*.md
-FORMAT*.md
-IMAGE*.md
-LOGIN*.md
-NOTIFICATION*.md
-QUICK*.md
-README_*.md
-REPORT_*.md
-REQUIREMENTS*.md
-SEARCH*.md
-VDITOR*.md
-test-*.md
-test-*.html
-*_SUMMARY.md
-*_COMPLETE.md
-*_STATUS.md
-*_CHECKLIST.md
-*_GUIDE.md
-*_FIX.md
-*_IMPLEMENTATION.md
-*_SPECIFICATION.md
-*_QUICK_START.md
-*_TEST*.md
-*_DEBUG.md
-*_AUDIT.md
-*_ACCEPTANCE.md
-*_DELIVERY.md
-*_INDEX.md
-*_TODO.md
-*_RESPONSE.md
-*_PROGRESS.md
-*_EXAMPLE.md
-*_OPTIMIZATION.md
-*_REFACTOR.md
-*_INTEGRATION.md
-*_DIAGNOSIS.md
-*_TROUBLESHOOTING.md
-*_REPORT.md
-
-# 保留重要文档（不排除）
-!README.md
-!README_*.md
-!DEPLOYMENT_GUIDE.md
-!PRODUCTION_DEPLOYMENT.md
-!DEPLOYMENT_CHECKLIST.md
-!DEPLOYMENT_COMPLETE.md
-!QUICK_REFERENCE.md
-!CHANGELOG.md
-!CONTRIBUTING.md
-!LICENSE.md
-!CODE_OF_CONDUCT.md
 nosetests.xml
 coverage.xml
 *.cover
@@ -154,6 +77,7 @@ lerna-debug.log*
 dist/
 dist-ssr/
 *.local
+.vite/
 
 # Editor directories and files
 .vscode/*
@@ -213,12 +137,39 @@ temp/
 *.swo
 *~
 
-# 下载的脚本和临时文件
-download-*.py
-update-*.py
-backup-*.sh
-restore-*.sh
-monitor-*.sh
+# ========================================
+# 无关文档和临时文件（全部忽略）
+# ========================================
+
+# Kiro 和 docs 目录
+.kiro/
+docs/
+web-client/.kiro/
+web-client/.shared/
+web-client/docs/
+admin-client/docs/
+
+# 所有临时文档（只保留 README.md 和 SERVER_DEPLOYMENT.md）
+*.md
+!README.md
+!SERVER_DEPLOYMENT.md
+!LICENSE.md
+!CHANGELOG.md
+
+# 测试文件
+test-*.py
+test_*.py
+test-*.ps1
+test-*.html
+test-*.md
+*_test.py
+*_tests.py
+check-*.py
+diagnose-*.py
+fix-*.py
+fix-*.ps1
+fix-*.sql
+open-*.ps1
 
 # 后端测试和临时文件
 backend/test_*.py
@@ -250,6 +201,13 @@ backend/reset_database.bat
 backend/run_load_test.bat
 backend/test_redis.bat
 backend/test_redis.sh
+
+# 下载的脚本和临时文件
+download-*.py
+update-*.py
+backup-*.sh
+restore-*.sh
+monitor-*.sh
 
 # 备份目录
 backups/

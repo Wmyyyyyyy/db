@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.shortcuts import get_object_or_404
 from apps.common.permissions import IsOwnerOrReadOnly, IsPublishedOrOwner
 from django.utils import timezone
-from django.db.models import Q, F
+from django.db.models import Q, F, functions
 from django.conf import settings
 
 from .models import BlogPost
@@ -77,9 +77,13 @@ class BlogListCreateView(APIView):
         # 排序
         sort = request.query_params.get('sort', 'latest')
         if sort == 'popular':
-            queryset = queryset.order_by('-view_count', '-published_at')
+            queryset = queryset.annotate(
+                sort_time=functions.Coalesce('published_at', 'created_at')
+            ).order_by('-view_count', '-sort_time')
         else:  # latest
-            queryset = queryset.order_by('-published_at', '-created_at')
+            queryset = queryset.annotate(
+                sort_time=functions.Coalesce('published_at', 'created_at')
+            ).order_by('-sort_time')
 
         # 分页
         paginator = StandardPagination()
