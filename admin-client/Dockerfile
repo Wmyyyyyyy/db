@@ -1,16 +1,20 @@
 # Stage 1: Build the application
-FROM node:18-alpine as builder
+FROM node:18-slim as builder
 
 WORKDIR /app
 
-# Install build dependencies for native modules
-RUN apk add --no-cache python3 make g++
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    make \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies with native modules
-RUN npm install --include=optional
+# Install dependencies
+RUN npm ci
 
 # Copy project files
 COPY . .
