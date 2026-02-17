@@ -13,8 +13,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci
+# Remove package-lock.json to avoid npm optional deps bug
+RUN rm -f package-lock.json
+
+# Install dependencies (use npm install instead of npm ci)
+RUN npm install
 
 # Copy project files
 COPY . .
