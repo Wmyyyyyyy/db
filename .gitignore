@@ -150,12 +150,18 @@ web-client/.shared/
 web-client/docs/
 admin-client/docs/
 
-# 所有临时文档（只保留 README.md 和 SERVER_DEPLOYMENT.md）
+# 所有临时文档（只保留 README.md）
 *.md
 !README.md
-!SERVER_DEPLOYMENT.md
 !LICENSE.md
 !CHANGELOG.md
+
+# 所有 .bat 文件
+*.bat
+
+# 所有 .sh 文件（除了 deploy.sh）
+*.sh
+!deploy.sh
 
 # 测试文件
 test-*.py
