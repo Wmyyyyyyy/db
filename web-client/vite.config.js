@@ -79,36 +79,67 @@ export default defineConfig(({ mode }) => {
       // 3. 静态资源存放目录（默认 assets，按类型分类）
       assetsDir: 'assets',
 
-      // 4. _chunk 大小警告限制（降低阈值，更严格控制包大小）
-      chunkSizeWarningLimit: 500,
+      // 4. _chunk 大小警告限制（提高阈值，Element Plus 核心包较大是正常的）
+      chunkSizeWarningLimit: 1000,
 
       // 5. Rollup 打包优化（更细粒度的分包策略）
       rollupOptions: {
         output: {
           // 手动分包策略（更细致的分包，提升缓存效率）
-          manualChunks: {
+          manualChunks(id) {
             // Vue 核心运行时
-            'vue-runtime': ['vue'],
+            if (id.includes('node_modules/vue/dist/') || id.includes('node_modules\\vue\\dist\\')) {
+              return 'vue-runtime'
+            }
             // Vue 路由
-            'vue-router': ['vue-router'],
+            if (id.includes('node_modules/vue-router/') || id.includes('node_modules\\vue-router\\')) {
+              return 'vue-router'
+            }
             // 状态管理
-            pinia: ['pinia'],
-            // Element Plus UI 框架核心
-            'element-plus-core': ['element-plus'],
+            if (id.includes('node_modules/pinia/') || id.includes('node_modules\\pinia\\')) {
+              return 'pinia'
+            }
+            // Element Plus UI 框架 - 按功能拆分
+            if (id.includes('node_modules/element-plus/') || id.includes('node_modules\\element-plus\\')) {
+              // 将 Element Plus 的组件按需拆分
+              if (id.includes('/es/components/') || id.includes('\\es\\components\\')) {
+                return 'element-plus-components'
+              }
+              // Element Plus 核心功能
+              return 'element-plus-core'
+            }
             // Element Plus 图标库
-            'element-icons': ['@element-plus/icons-vue'],
+            if (id.includes('node_modules/@element-plus/icons-vue/') || id.includes('node_modules\\@element-plus\\icons-vue\\')) {
+              return 'element-icons'
+            }
             // 富文本编辑器
-            vditor: ['vditor'],
+            if (id.includes('node_modules/vditor/') || id.includes('node_modules\\vditor\\')) {
+              return 'vditor'
+            }
             // Markdown 解析器
-            marked: ['marked'],
+            if (id.includes('node_modules/marked/') || id.includes('node_modules\\marked\\')) {
+              return 'marked'
+            }
             // HTTP 客户端
-            axios: ['axios'],
+            if (id.includes('node_modules/axios/') || id.includes('node_modules\\axios\\')) {
+              return 'axios'
+            }
             // 日期处理库
-            'date-fns': ['date-fns'],
+            if (id.includes('node_modules/date-fns/') || id.includes('node_modules\\date-fns\\')) {
+              return 'date-fns'
+            }
             // XSS 防护
-            dompurify: ['dompurify'],
+            if (id.includes('node_modules/dompurify/') || id.includes('node_modules\\dompurify\\')) {
+              return 'dompurify'
+            }
             // SEO 管理
-            'vueuse-head': ['@vueuse/head'],
+            if (id.includes('node_modules/@vueuse/head/') || id.includes('node_modules\\@vueuse\\head\\')) {
+              return 'vueuse-head'
+            }
+            // 其他 node_modules 依赖
+            if (id.includes('node_modules/') || id.includes('node_modules\\')) {
+              return 'vendor'
+            }
           },
 
           // 打包后的文件名配置（添加 hash 防止浏览器缓存）
