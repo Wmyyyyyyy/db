@@ -357,33 +357,29 @@ configure_nginx() {
 obtain_ssl() {
     log_info "获取SSL证书..."
     
-    mkdir -p /var/www/certbot
-    
     if [ -d "/etc/letsencrypt/live/benevolence.com.cn" ]; then
         log_warning "SSL证书已存在"
-    else
-        log_info "启动Nginx获取证书..."
-        systemctl start nginx
-        sleep 3
-        
-        certbot certonly --webroot -w /var/www/certbot \
-            --email "1701684737@qq.com" \
-            --agree-tos \
-            --no-eff-email \
-            -d "benevolence.com.cn" \
-            -d "www.benevolence.com.cn"
-        
-        if [ $? -eq 0 ]; then
-            log_success "SSL证书获取成功"
-        else
-            log_error "SSL证书获取失败，请检查域名解析"
-            exit 1
-        fi
-        
-        (crontab -l 2>/dev/null; echo "0 3 * * * certbot renew --quiet --post-hook 'systemctl reload nginx'") | crontab -
+        return
     fi
     
-    systemctl reload nginx
+    log_info "使用 standalone 模式获取证书..."
+    systemctl stop nginx 2>/dev/null || true
+    
+    certbot certonly --standalone \
+        --email "1701684737@qq.com" \
+        --agree-tos \
+        --no-eff-email \
+        -d "benevolence.com.cn" \
+        -d "www.benevolence.com.cn"
+    
+    if [ $? -eq 0 ]; then
+        log_success "SSL证书获取成功"
+    else
+        log_error "SSL证书获取失败，请检查域名解析"
+        exit 1
+    fi
+    
+    (crontab -l 2>/dev/null; echo "0 3 * * * certbot renew --quiet --post-hook 'systemctl reload nginx'") | crontab -
     
     log_success "SSL证书配置完成"
 }
@@ -467,8 +463,8 @@ main() {
     build_frontend
     configure_gunicorn
     configure_celery
-    configure_nginx
     obtain_ssl
+    configure_nginx
     configure_backup
     show_info
     
