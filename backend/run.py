@@ -19,7 +19,7 @@ BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 
 # 环境变量配置
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.production')
 os.environ.setdefault('PYTHONUNBUFFERED', '1')
 
 # 检查依赖
@@ -175,7 +175,7 @@ def start_daphne():
     print("   - WebSocket: ws://localhost:8000/ws/")
     print()
     print("📋 服务信息:")
-    print("   - 配置: 开发环境")
+    print("   - 配置: 生产环境")
     print("   - 支持: WebSocket, REST API")
     print()
     print("💡 提示:")

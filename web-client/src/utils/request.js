@@ -2,9 +2,16 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const isDevelopment = import.meta.env.MODE === 'development'
-const API_BASE_URL = isDevelopment
-  ? '/api/v1/'
-  : `${window.location.origin}/api/v1/`
+const isPreview = import.meta.env.MODE === 'production' && window.location.port === '4173'
+
+let API_BASE_URL
+if (isDevelopment) {
+  API_BASE_URL = '/api/v1/'
+} else if (isPreview) {
+  API_BASE_URL = 'http://localhost:8000/api/v1/'
+} else {
+  API_BASE_URL = `${window.location.origin}/api/v1/`
+}
 
 const service = axios.create({
   baseURL: API_BASE_URL,

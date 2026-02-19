@@ -237,8 +237,8 @@ const loadingActiveUsers = ref(false)
 const loadHotBlogs = async (forceRefresh = false) => {
   if (!forceRefresh) {
     const cached = getCache()
-    if (cached?.hotBlogs) {
-      hotBlogs.value = cached.hotBlogs
+    if (cached?.hotBlogs && Array.isArray(cached.hotBlogs)) {
+      hotBlogs.value = [...cached.hotBlogs]
       return
     }
   }
@@ -252,7 +252,7 @@ const loadHotBlogs = async (forceRefresh = false) => {
     })
     if (isSuccess(response)) {
       const data = getData(response)
-      hotBlogs.value = data.items || []
+      hotBlogs.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ hotBlogs: hotBlogs.value })
     }
   } catch (error) {
@@ -266,8 +266,8 @@ const loadHotBlogs = async (forceRefresh = false) => {
 const loadRecommendedColumns = async (forceRefresh = false) => {
   if (!forceRefresh) {
     const cached = getCache()
-    if (cached?.recommendedColumns) {
-      recommendedColumns.value = cached.recommendedColumns
+    if (cached?.recommendedColumns && Array.isArray(cached.recommendedColumns)) {
+      recommendedColumns.value = [...cached.recommendedColumns]
       return
     }
   }
@@ -281,7 +281,7 @@ const loadRecommendedColumns = async (forceRefresh = false) => {
     })
     if (isSuccess(response)) {
       const data = getData(response)
-      recommendedColumns.value = data.items || []
+      recommendedColumns.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ recommendedColumns: recommendedColumns.value })
     }
   } catch (error) {
@@ -303,8 +303,8 @@ const goToColumnDetail = columnId => {
 const loadHotTags = async (forceRefresh = false) => {
   if (!forceRefresh) {
     const cached = getCache()
-    if (cached?.hotTags) {
-      hotTags.value = cached.hotTags
+    if (cached?.hotTags && Array.isArray(cached.hotTags)) {
+      hotTags.value = [...cached.hotTags]
       return
     }
   }
@@ -318,7 +318,7 @@ const loadHotTags = async (forceRefresh = false) => {
     })
     if (isSuccess(response)) {
       const data = getData(response)
-      hotTags.value = data.items || []
+      hotTags.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ hotTags: hotTags.value })
     }
   } catch (error) {
@@ -332,8 +332,8 @@ const loadHotTags = async (forceRefresh = false) => {
 const loadActiveUsers = async (forceRefresh = false) => {
   if (!forceRefresh) {
     const cached = getCache()
-    if (cached?.activeUsers) {
-      activeUsers.value = cached.activeUsers
+    if (cached?.activeUsers && Array.isArray(cached.activeUsers)) {
+      activeUsers.value = [...cached.activeUsers]
       return
     }
   }
@@ -347,7 +347,7 @@ const loadActiveUsers = async (forceRefresh = false) => {
     })
     if (isSuccess(response)) {
       const data = getData(response)
-      activeUsers.value = data.items || []
+      activeUsers.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ activeUsers: activeUsers.value })
     }
   } catch (error) {

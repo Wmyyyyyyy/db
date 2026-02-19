@@ -28,8 +28,8 @@
       <!-- 响应式标签 -->
       <div v-if="blog.tags && blog.tags.length > 0" class="tags-wrapper">
         <router-link
-          v-for="tag in blog.tags.slice(0, 3)"
-          :key="tag.id || tag.name || tag"
+          v-for="(tag, index) in blog.tags.slice(0, 3)"
+          :key="tag.id || `tag-${index}`"
           :to="{ name: 'SearchResult', query: { q: tag.name || tag } }"
           class="tag-item touch-target no-underline"
           @click.stop
