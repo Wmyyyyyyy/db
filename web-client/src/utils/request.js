@@ -2,14 +2,19 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const isDevelopment = import.meta.env.MODE === 'development'
+const isProduction = import.meta.env.MODE === 'production'
 
 const getAPIBaseURL = () => {
   if (isDevelopment) {
     return '/api/v1/'
   }
-  const hostname = window.location.hostname
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return 'http://localhost:8000/api/v1/'
+  if (isProduction) {
+    const configuredBaseURL = import.meta.env.VITE_API_BASE_URL
+    if (configuredBaseURL) {
+      return configuredBaseURL.endsWith('/v1/') 
+        ? configuredBaseURL 
+        : `${configuredBaseURL.replace(/\/$/, '')}/v1/`
+    }
   }
   return `${window.location.origin}/api/v1/`
 }

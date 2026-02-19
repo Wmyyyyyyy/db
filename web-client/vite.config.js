@@ -51,21 +51,6 @@ export default defineConfig(({ mode }) => {
     preview: {
       port: 4173,
       cors: true,
-      proxy: {
-        '/api': {
-          target: 'http://localhost:8000',
-          changeOrigin: true,
-        },
-        '/media': {
-          target: 'http://localhost:8000',
-          changeOrigin: true,
-        },
-        '/ws': {
-          target: 'ws://localhost:8000',
-          ws: true,
-          changeOrigin: true,
-        },
-      },
     },
 
     // 生产环境构建配置（核心！npm run build 生效）

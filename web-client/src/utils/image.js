@@ -27,16 +27,26 @@ export function getImageUrl(imageUrl, defaultImage = null) {
     return path
   }
 
-  const baseURL = import.meta.env.VITE_API_BASE_URL
+  const mediaBaseURL = import.meta.env.VITE_MEDIA_BASE_URL
 
-  if (!baseURL) {
+  if (mediaBaseURL) {
+    const baseURL = mediaBaseURL.replace(/\/$/, '')
+    if (path.startsWith('/media/')) {
+      const cleanPath = path.substring(7)
+      return `${baseURL}/${cleanPath}`
+    }
+    return `${baseURL}${path}`
+  }
+
+  const apiBaseURL = import.meta.env.VITE_API_BASE_URL
+
+  if (!apiBaseURL) {
     console.error('VITE_API_BASE_URL is not configured. Please check your environment variables.')
     return defaultImage || getDefaultAvatar()
   }
 
-  const serverURL = baseURL.replace(/\/api\/v1\/?$/, '')
+  const serverURL = apiBaseURL.replace(/\/api\/v1\/?$/, '').replace(/\/api\/?$/, '')
 
-  // 拼接完整URL
   return `${serverURL}${path}`
 }
 
