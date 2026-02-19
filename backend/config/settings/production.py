@@ -9,14 +9,10 @@ from .base import *
 DEBUG = False
 
 INSTALLED_APPS = [
-    # 保留 base.py 中的已有应用（如 'django.contrib.admin' 等）
-    *INSTALLED_APPS,  # 继承 base.py 的 INSTALLED_APPS（推荐，避免重复配置）
-    'corsheaders',  # 新增：注册 corsheaders 应用
-    # 你的其他自定义应用（如 'blog'、'api' 等）
+    *INSTALLED_APPS,
 ]
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',  # 新增：优先执行跨域中间件
-    *MIDDLEWARE,  # 继承 base.py 的 MIDDLEWARE（保留原有中间件顺序）
+    *MIDDLEWARE,
 ]
 # Allowed hosts
 ALLOWED_HOSTS = [
