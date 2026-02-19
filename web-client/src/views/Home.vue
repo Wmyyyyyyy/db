@@ -193,9 +193,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { ArrowRight, Collection } from '@element-plus/icons-vue'
@@ -210,16 +209,36 @@ import { getImageUrl } from '@/utils/image'
 import { useHomeDataCache } from '@/composables/useHomeDataCache'
 
 const router = useRouter()
-const authStore = useAuthStore()
 const { getCache, setCache } = useHomeDataCache()
 
-// SEO 配置 - 直接定义静态对象
-useHead({
-  title: '首页 - 静心启慧',
-  meta: [
-    { name: 'description', content: '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。' },
-    { name: 'keywords', content: '传统文化,博客,专栏,社区,静心启慧' },
-  ],
+// 设置页面标题和 meta 标签
+onMounted(() => {
+  document.title = '首页 - 静心启慧'
+  
+  // 设置 meta 标签
+  const setMeta = (name, content) => {
+    let meta = document.querySelector(`meta[name="${name}"]`)
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.name = name
+      document.head.appendChild(meta)
+    }
+    meta.content = content
+  }
+  
+  setMeta('description', '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。')
+  setMeta('keywords', '传统文化,博客,专栏,社区,静心启慧')
+  
+  // 加载数据
+  loadHotBlogs()
+  loadRecommendedColumns()
+  loadHotTags()
+  loadActiveUsers()
+})
+
+// 清理
+onUnmounted(() => {
+  document.title = '静心启慧'
 })
 
 const hotBlogs = ref([])
@@ -388,13 +407,6 @@ const handleColumnCoverError = e => {
   e.target.onerror = null
 }
 
-// 页面加载时获取数据
-onMounted(() => {
-  loadHotBlogs()
-  loadRecommendedColumns()
-  loadHotTags()
-  loadActiveUsers()
-})
 </script>
 
 <style scoped>
