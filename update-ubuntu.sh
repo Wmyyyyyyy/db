@@ -40,7 +40,7 @@ cd ..
 # 3. 更新前端
 log_info "更新前端..."
 cd web-client
-rm -rf node_modules package-lock.json
+rm -rf dist node_modules package-lock.json
 npm install
 npm run build
 cd ..
@@ -48,7 +48,7 @@ cd ..
 log_info "更新admin-client..."
 
 cd admin-client
-rm -rf node_modules package-lock.json
+rm -rf dist node_modules package-lock.json
 npm install
 npm run build
 cd ..
