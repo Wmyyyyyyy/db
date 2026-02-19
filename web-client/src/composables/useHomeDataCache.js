@@ -3,9 +3,18 @@ import { ref } from 'vue'
 const CACHE_KEY = 'home_data_cache'
 const CACHE_DURATION = 5 * 60 * 1000
 
+let cacheData = null
+let cacheTime = null
+
+function initCache() {
+  if (cacheData === null) {
+    cacheData = ref(null)
+    cacheTime = ref(null)
+  }
+}
+
 export function useHomeDataCache() {
-  const cacheData = ref(null)
-  const cacheTime = ref(null)
+  initCache()
 
   const getCache = () => {
     try {
