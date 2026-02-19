@@ -341,80 +341,108 @@ EOF
 configure_nginx() {
     log_info "配置Nginx..."
     
-    cat > /etc/nginx/sites-available/myblog << EOF
+    cat > /etc/nginx/sites-available/myblog << 'NGINX_EOF'
 server {
     listen 80;
-    server_name ${DOMAIN} www.${DOMAIN};
+    server_name benevolence.com.cn www.benevolence.com.cn;
     
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
     }
     
     location / {
-        return 301 https://\$host\$request_uri;
+        return 301 https://$host$request_uri;
     }
 }
 
 server {
     listen 443 ssl http2;
-    server_name ${DOMAIN} www.${DOMAIN};
+    server_name benevolence.com.cn www.benevolence.com.cn;
     
-    ssl_certificate /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/benevolence.com.cn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/benevolence.com.cn/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
     ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
     
     client_max_body_size 20M;
     
+    # Gzip 压缩
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_types text/plain text/css text/xml text/javascript application/javascript application/json application/xml;
+    
     # 前端静态文件
     location / {
-        root ${DEPLOY_DIR}/web-client/dist;
-        try_files \$uri \$uri/ /index.html;
+        root /www/wwwroot/myblog/web-client/dist;
+        try_files $uri $uri/ /index.html;
+        expires 1d;
+        add_header Cache-Control "public, immutable";
+    }
+    
+    # 管理后台
+    location /admin-panel/ {
+        alias /www/wwwroot/myblog/admin-client/dist/;
+        try_files $uri $uri/ /admin-panel/index.html;
         expires 1d;
         add_header Cache-Control "public, immutable";
     }
     
     # API
     location /api/ {
-        proxy_pass http://unix:${DEPLOY_DIR}/gunicorn.sock;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_pass http://unix:/www/wwwroot/myblog/gunicorn.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 120s;
+        proxy_connect_timeout 60s;
     }
     
     # WebSocket
     location /ws/ {
-        proxy_pass http://unix:${DEPLOY_DIR}/gunicorn.sock;
+        proxy_pass http://unix:/www/wwwroot/myblog/gunicorn.sock;
         proxy_http_version 1.1;
-        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
-        proxy_set_header Host \$host;
+        proxy_set_header Host $host;
         proxy_read_timeout 86400;
     }
     
     # Django管理后台
-    location /admin/ {
-        proxy_pass http://unix:${DEPLOY_DIR}/gunicorn.sock;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
+    location /django-admin/ {
+        proxy_pass http://unix:/www/wwwroot/myblog/gunicorn.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
     
     # 媒体文件
     location /media/ {
-        alias ${MEDIA_DIR}/;
+        alias /www/wwwroot/myblog/media/;
         expires 30d;
+        add_header Cache-Control "public, immutable";
     }
     
     # 静态文件
     location /static/ {
-        alias ${DEPLOY_DIR}/backend/staticfiles/;
+        alias /www/wwwroot/myblog/backend/staticfiles/;
         expires 30d;
+        add_header Cache-Control "public, immutable";
     }
+    
+    # 安全头
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 }
-EOF
+NGINX_EOF
     
     ln -sf /etc/nginx/sites-available/myblog /etc/nginx/sites-enabled/
     rm -f /etc/nginx/sites-enabled/default
@@ -432,17 +460,26 @@ obtain_ssl() {
     
     mkdir -p /var/www/certbot
     
-    if [ -d "/etc/letsencrypt/live/${DOMAIN}" ]; then
+    if [ -d "/etc/letsencrypt/live/benevolence.com.cn" ]; then
         log_warning "SSL证书已存在"
     else
-        nginx
-        sleep 2
+        log_info "启动Nginx获取证书..."
+        systemctl start nginx
+        sleep 3
+        
         certbot certonly --webroot -w /var/www/certbot \
-            --email "${ADMIN_EMAIL}" \
+            --email "1701684737@qq.com" \
             --agree-tos \
             --no-eff-email \
-            -d "${DOMAIN}" \
-            -d "www.${DOMAIN}"
+            -d "benevolence.com.cn" \
+            -d "www.benevolence.com.cn"
+        
+        if [ $? -eq 0 ]; then
+            log_success "SSL证书获取成功"
+        else
+            log_error "SSL证书获取失败，请检查域名解析"
+            exit 1
+        fi
         
         (crontab -l 2>/dev/null; echo "0 3 * * * certbot renew --quiet --post-hook 'systemctl reload nginx'") | crontab -
     fi
@@ -488,17 +525,19 @@ show_info() {
     echo "   部署完成 - 静心启慧博客系统"
     echo "========================================"
     echo ""
-    echo "网站地址: https://${DOMAIN}"
-    echo "管理后台: https://${DOMAIN}/admin/"
+    echo "网站地址: https://benevolence.com.cn"
+    echo "管理后台: https://benevolence.com.cn/admin-panel/"
+    echo "Django后台: https://benevolence.com.cn/django-admin/"
     echo ""
     echo "管理员账户: admin / Admin@2024#Secure"
-    echo "数据库账户: ${POSTGRES_USER} / ${POSTGRES_PASSWORD}"
+    echo "数据库账户: myblog_user / MyBlog@2024#Secure"
     echo ""
     echo "常用命令:"
     echo "  重启后端: systemctl restart myblog"
     echo "  重启Nginx: systemctl restart nginx"
-    echo "  查看日志: tail -f ${LOG_DIR}/error.log"
+    echo "  查看日志: tail -f /www/wwwroot/myblog/logs/error.log"
     echo "  手动备份: /opt/backups/myblog/backup.sh"
+    echo "  检查部署: bash /www/wwwroot/myblog/check-deploy.sh"
     echo ""
 }
 

@@ -89,6 +89,7 @@ paths=(
     "$DEPLOY_DIR/backend/.env:环境配置"
     "$DEPLOY_DIR/backend/.venv:Python虚拟环境"
     "$DEPLOY_DIR/web-client/dist:前端构建目录"
+    "$DEPLOY_DIR/admin-client/dist:管理后台构建目录"
     "$DEPLOY_DIR/logs:日志目录"
     "$DEPLOY_DIR/media:媒体目录"
     "/etc/nginx/sites-enabled/myblog:Nginx配置"
