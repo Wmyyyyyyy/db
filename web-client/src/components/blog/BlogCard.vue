@@ -81,10 +81,7 @@
 
 <script setup>
 import { View, ChatDotRound, Star } from '@element-plus/icons-vue'
-import { useRouter } from 'vue-router'
 import UserInfo from '@/components/common/UserInfo.vue'
-
-const router = useRouter()
 
 // Props
 const props = defineProps({
@@ -132,9 +129,6 @@ const handleClick = (event) => {
   event.stopPropagation()
   event.preventDefault()
   emit('click', props.blog)
-  if (props.blog.id) {
-    router.push({ name: 'BlogDetail', params: { id: props.blog.id } })
-  }
 }
 </script>
 
