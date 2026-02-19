@@ -214,15 +214,15 @@ const router = useRouter()
 const authStore = useAuthStore()
 const { getCache, setCache } = useHomeDataCache()
 
-useHead(
-  useSEO({
-    title: '首页',
-    description:
-        '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。',
-    keywords: '传统文化,博客,专栏,社区,静心启慧',
-    url: '/',
-  }),
-)
+// SEO 配置 - 使用静态配置避免循环引用
+const seoConfig = useSEO({
+  title: '首页',
+  description:
+      '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。',
+  keywords: '传统文化,博客,专栏,社区,静心启慧',
+  url: '/',
+})
+useHead(seoConfig)
 
 const hotBlogs = ref([])
 const recommendedColumns = ref([])
