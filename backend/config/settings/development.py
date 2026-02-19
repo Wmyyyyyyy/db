@@ -50,10 +50,16 @@ CHANNEL_LAYERS = {
 
 # CORS settings for development
 CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',  # Web client
-    'http://localhost:5174',  # Admin client
+    'http://localhost:5173',  # Web client dev
+    'http://localhost:5174',  # Admin client dev
+    'http://localhost:4173',  # Web client preview
+    'http://localhost:4174',  # Web client preview alt
+    'http://localhost:4175',  # Web client preview alt
     'http://127.0.0.1:5173',
     'http://127.0.0.1:5174',
+    'http://127.0.0.1:4173',
+    'http://127.0.0.1:4174',
+    'http://127.0.0.1:4175',
 ]
 
 CORS_ALLOW_CREDENTIALS = True

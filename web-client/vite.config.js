@@ -47,6 +47,27 @@ export default defineConfig(({ mode }) => {
       },
     },
 
+    // 预览服务器配置（npm run preview）
+    preview: {
+      port: 4173,
+      cors: true,
+      proxy: {
+        '/api': {
+          target: 'http://localhost:8000',
+          changeOrigin: true,
+        },
+        '/media': {
+          target: 'http://localhost:8000',
+          changeOrigin: true,
+        },
+        '/ws': {
+          target: 'ws://localhost:8000',
+          ws: true,
+          changeOrigin: true,
+        },
+      },
+    },
+
     // 生产环境构建配置（核心！npm run build 生效）
     build: {
       // 1. 生产环境禁用 sourcemap（减小打包体积，避免源码暴露）

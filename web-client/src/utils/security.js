@@ -6,6 +6,12 @@
  * 设置Content Security Policy头部
  */
 export function setCSPHeaders() {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  
+  if (import.meta.env.MODE === 'development' || (import.meta.env.MODE === 'production' && isLocalhost)) {
+    return
+  }
+
   const cspPolicy = `
     default-src 'self';
     script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com;
@@ -22,10 +28,6 @@ export function setCSPHeaders() {
   `
     .replace(/\s+/g, ' ')
     .trim()
-
-  if (import.meta.env.MODE === 'development') {
-    return
-  }
 
   const meta = document.createElement('meta')
   meta.httpEquiv = 'Content-Security-Policy'

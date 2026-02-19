@@ -22,7 +22,7 @@ ALLOWED_HOSTS = [
 
 # CORS settings for production
 CORS_ALLOWED_ORIGINS = [
-    origin.strip() for origin in os.environ.get('CORS_ALLOWED_ORIGINS', 'http://benevolence.com.cn,http://www.benevolence.com.cn').split(',') 
+    origin.strip() for origin in os.environ.get('CORS_ALLOWED_ORIGINS', 'https://benevolence.com.cn,https://www.benevolence.com.cn,http://benevolence.com.cn,http://www.benevolence.com.cn').split(',') 
     if origin.strip()  # 过滤掉空字符串
 ]
 CORS_ALLOW_CREDENTIALS = True
