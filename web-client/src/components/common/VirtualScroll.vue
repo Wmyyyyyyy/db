@@ -19,7 +19,7 @@
           width: '100%',
         }"
       >
-        <slot :item="item" :index="item._index" ></slot>
+        <slot :item="item.data" :index="item._index" ></slot>
       </div>
     </div>
     <div v-if="items.length === 0" class="virtual-scroll-empty">
@@ -73,15 +73,23 @@ const endIndex = computed(() => {
 })
 
 const visibleItems = computed(() => {
-  return props.items.slice(startIndex.value, endIndex.value).map((item, i) => ({
-    ...item,
-    _index: startIndex.value + i,
-    _offset: (startIndex.value + i) * props.itemHeight,
-  }))
+  const result = []
+  for (let i = startIndex.value; i < endIndex.value; i++) {
+    const item = props.items[i]
+    if (item) {
+      result.push({
+        id: item[props.keyField] || i,
+        data: item,
+        _index: i,
+        _offset: i * props.itemHeight,
+      })
+    }
+  }
+  return result
 })
 
 function getItemKey(item) {
-  return item[props.keyField] || item._index
+  return item.id
 }
 
 function handleScroll(event) {
