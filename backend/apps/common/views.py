@@ -459,6 +459,8 @@ def get_statistics_overview(request):
 # ==================== 标签接口 ====================
 
 @api_view(['GET'])
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def get_tag_list(request):
     """
     获取标签列表（公开接口）
@@ -516,13 +518,25 @@ def get_tag_list(request):
         # 分页
         paginator = StandardPagination()
         page = paginator.paginate_queryset(queryset, request)
-        serializer = TagSerializer(page, many=True)
         
-        return paginator.get_paginated_response(serializer.data)
+        if page is not None:
+            serializer = TagSerializer(page, many=True)
+            return paginator.get_paginated_response(serializer.data)
+        
+        # 如果没有分页，返回所有数据
+        serializer = TagSerializer(queryset, many=True)
+        return APIResponse.success(data={
+            'items': serializer.data,
+            'total': queryset.count()
+        })
         
     except Exception as e:
-        logger.error(f'获取标签列表失败: {str(e)}')
-        return APIResponse.error(message='获取标签列表失败', code=500)
+        logger.error(f'获取标签列表失败: {str(e)}', exc_info=True)
+        return APIResponse.error(
+            message='获取标签列表失败',
+            code=500,
+            http_status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
 
 @api_view(['GET'])

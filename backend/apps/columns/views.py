@@ -36,29 +36,58 @@ class ColumnListView(APIView):
             - page: 页码（默认1）
             - page_size: 每页数量（默认20）
             - sort: 排序方式（latest/popular，默认popular）
+            - is_recommended: 是否只返回推荐专栏（true/false）
         """
-        # 获取查询参数
-        sort = request.query_params.get('sort', 'popular')
-        
-        # 查询专栏（只返回正常状态的）
-        queryset = Column.objects.filter(status='active')
-        
-        # 应用查询优化
-        queryset = optimize_column_list(queryset)
-        
-        # 排序
-        if sort == 'popular':
-            queryset = queryset.order_by('-subscriber_count', '-created_at')
-        else:  # latest
-            queryset = queryset.order_by('-created_at')
+        try:
+            # 获取查询参数
+            sort = request.query_params.get('sort', 'popular')
+            is_recommended = request.query_params.get('is_recommended', '').lower() == 'true'
+            
+            # 查询专栏（只返回正常状态的）
+            queryset = Column.objects.filter(status='active')
+            
+            # 推荐专栏过滤
+            if is_recommended:
+                queryset = queryset.filter(is_recommended=True)
+            
+            # 应用查询优化
+            queryset = optimize_column_list(queryset)
+            
+            # 排序
+            if sort == 'popular':
+                queryset = queryset.order_by('-subscriber_count', '-created_at')
+            else:  # latest
+                queryset = queryset.order_by('-created_at')
 
-        # 分页
-        paginator = StandardPagination()
-        page = paginator.paginate_queryset(queryset, request)
-        
-        # 序列化并返回
-        serializer = ColumnListSerializer(page, many=True)
-        return paginator.get_paginated_response(serializer.data)
+            # 分页
+            paginator = StandardPagination()
+            page = paginator.paginate_queryset(queryset, request)
+            
+            if page is not None:
+                # 序列化并返回，传递context
+                serializer = ColumnListSerializer(page, many=True, context={'request': request})
+                return paginator.get_paginated_response(serializer.data)
+            
+            # 如果没有分页，返回所有数据
+            serializer = ColumnListSerializer(queryset, many=True, context={'request': request})
+            return Response({
+                'code': 200,
+                'message': 'success',
+                'data': {
+                    'items': serializer.data,
+                    'total': queryset.count()
+                }
+            })
+            
+        except Exception as e:
+            import traceback
+            print(f'获取专栏列表失败: {str(e)}')
+            print(traceback.format_exc())
+            return Response({
+                'code': 500,
+                'message': f'获取专栏列表失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     
     def post(self, request):
         """

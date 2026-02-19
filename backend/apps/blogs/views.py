@@ -58,50 +58,64 @@ class BlogListCreateView(APIView):
         - tag: 标签过滤
         - sort: 排序方式（latest/popular，默认latest）
         """
-        # 基础查询：只返回已发布的文章
-        queryset = BlogPost.objects.filter(status='published')
+        try:
+            # 基础查询：只返回已发布的文章
+            queryset = BlogPost.objects.filter(status='published')
 
-        # 应用查询优化
-        queryset = optimize_blog_list(queryset)
+            # 应用查询优化
+            queryset = optimize_blog_list(queryset)
 
-        # 标签过滤
-        tag_name = request.query_params.get('tag')
-        if tag_name:
-            # 通过标签名查找博客
-            tag_ids = Tag.objects.filter(
-                name=tag_name).values_list('id', flat=True)
-            blog_ids = BlogPostTag.objects.filter(
-                tag_id__in=tag_ids).values_list('blog_post_id', flat=True)
-            queryset = queryset.filter(id__in=blog_ids)
+            # 标签过滤
+            tag_name = request.query_params.get('tag')
+            if tag_name:
+                # 通过标签名查找博客
+                tag_ids = Tag.objects.filter(
+                    name=tag_name).values_list('id', flat=True)
+                blog_ids = BlogPostTag.objects.filter(
+                    tag_id__in=tag_ids).values_list('blog_post_id', flat=True)
+                queryset = queryset.filter(id__in=blog_ids)
 
-        # 排序
-        sort = request.query_params.get('sort', 'latest')
-        if sort == 'popular':
-            # 热门排序：先按浏览量，再按发布时间（空值使用创建时间）
-            queryset = queryset.annotate(
-                effective_published_at=functions.Coalesce('published_at', 'created_at')
-            ).order_by('-view_count', '-effective_published_at')
-        else:  # latest
-            # 最新排序：按发布时间（空值使用创建时间）
-            queryset = queryset.annotate(
-                effective_published_at=functions.Coalesce('published_at', 'created_at')
-            ).order_by('-effective_published_at')
+            # 排序
+            sort = request.query_params.get('sort', 'latest')
+            if sort == 'popular':
+                # 热门排序：先按浏览量，再按发布时间（空值使用创建时间）
+                queryset = queryset.annotate(
+                    effective_published_at=functions.Coalesce('published_at', 'created_at')
+                ).order_by('-view_count', '-effective_published_at')
+            else:  # latest
+                # 最新排序：按发布时间（空值使用创建时间）
+                queryset = queryset.annotate(
+                    effective_published_at=functions.Coalesce('published_at', 'created_at')
+                ).order_by('-effective_published_at')
 
-        # 分页
-        paginator = StandardPagination()
-        page = paginator.paginate_queryset(queryset, request)
+            # 分页
+            paginator = StandardPagination()
+            page = paginator.paginate_queryset(queryset, request)
 
-        if page is not None:
-            serializer = BlogPostListSerializer(page, many=True)
-            # 直接返回分页响应（已经是Response对象）
-            return paginator.get_paginated_response(serializer.data)
+            if page is not None:
+                serializer = BlogPostListSerializer(page, many=True, context={'request': request})
+                # 直接返回分页响应（已经是Response对象）
+                return paginator.get_paginated_response(serializer.data)
 
-        serializer = BlogPostListSerializer(queryset, many=True)
-        return Response({
-            'code': 200,
-            'message': 'success',
-            'data': serializer.data
-        })
+            serializer = BlogPostListSerializer(queryset, many=True, context={'request': request})
+            return Response({
+                'code': 200,
+                'message': 'success',
+                'data': {
+                    'items': serializer.data,
+                    'total': queryset.count()
+                }
+            })
+            
+        except Exception as e:
+            import traceback
+            print(f'获取博客列表失败: {str(e)}')
+            print(traceback.format_exc())
+            return Response({
+                'code': 500,
+                'message': f'获取博客列表失败: {str(e)}',
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def post(self, request):
         """

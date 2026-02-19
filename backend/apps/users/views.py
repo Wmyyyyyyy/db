@@ -17,7 +17,8 @@ from .serializers import (
     UserSerializer,
     UserDetailSerializer,
     UserUpdateSerializer,
-    UserPublicSerializer
+    UserPublicSerializer,
+    UserPublicDetailSerializer
 )
 from .models import User
 from .models_session import UserSession
@@ -546,8 +547,8 @@ class UserPublicInfoView(APIView):
                 'message': '用户不存在'
             }, status=status.HTTP_404_NOT_FOUND)
         
-        # 返回公开信息（传递request上下文以获取is_following状态）
-        serializer = UserPublicSerializer(user, context={'request': request})
+        # 返回公开信息（使用详情序列化器，包含统计数据）
+        serializer = UserPublicDetailSerializer(user, context={'request': request})
         
         return Response({
             'code': 200,

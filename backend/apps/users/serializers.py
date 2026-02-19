@@ -250,7 +250,24 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
 
 class UserPublicSerializer(serializers.ModelSerializer):
-    """用户公开信息序列化器（不包含邮箱等私密信息）"""
+    """用户公开信息序列化器（不包含邮箱等私密信息）- 用于列表嵌套"""
+
+    avatar_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'nickname', 'bio', 'avatar_url', 'created_at']
+        read_only_fields = fields
+
+    def get_avatar_url(self, obj):
+        """获取头像URL，如果没有则返回默认头像"""
+        if obj.avatar_url:
+            return DefaultImageManager.get_avatar_url(obj.avatar_url)
+        return DefaultImageManager.get_avatar_url()
+
+
+class UserPublicDetailSerializer(serializers.ModelSerializer):
+    """用户公开详情序列化器（包含统计数据）- 用于用户详情页"""
 
     stats = serializers.SerializerMethodField()
     blog_count = serializers.SerializerMethodField()
