@@ -142,15 +142,15 @@ echo ""
 # ========================================
 echo "=== 7. API 接口检查 ==="
 
-# 本地检查
-if curl -sf http://127.0.0.1:8000/api/v1/health/ > /dev/null 2>&1; then
+# 本地检查 (通过 socket)
+if curl -sf --unix-socket /www/wwwroot/myblog/gunicorn.sock http://localhost/health/ > /dev/null 2>&1; then
     check_pass "API 健康检查 (本地) 正常"
 else
     check_fail "API 健康检查 (本地) 失败"
 fi
 
 # 通过 Nginx 检查
-if curl -sf http://127.0.0.1/api/v1/health/ > /dev/null 2>&1; then
+if curl -sf http://127.0.0.1/health/ > /dev/null 2>&1; then
     check_pass "API 健康检查 (Nginx) 正常"
 else
     check_fail "API 健康检查 (Nginx) 失败"
@@ -200,7 +200,7 @@ echo ""
 echo "=== 10. 最近日志错误 ==="
 
 if [ -f "$DEPLOY_DIR/logs/error.log" ]; then
-    error_count=$(grep -c "ERROR\|Error\|error" "$DEPLOY_DIR/logs/error.log" 2>/dev/null || echo "0")
+    error_count=$(grep -c -E "ERROR|Error|error" "$DEPLOY_DIR/logs/error.log" 2>/dev/null || echo "0")
     if [ "$error_count" -gt 0 ]; then
         check_warn "错误日志条数: $error_count"
         echo "最近错误:"
