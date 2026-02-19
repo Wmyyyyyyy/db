@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { userApi } from '@/api/user'
 
 const routes = [
   {
@@ -188,7 +189,6 @@ function getAuthStore() {
           localStorage.removeItem('token_expiry')
         },
         fetchCurrentUser: async () => {
-          const { userApi } = await import('@/api/user')
           const response = await userApi.getCurrentUser()
           pinia.state.value.auth.user = response.data
           localStorage.setItem('user', JSON.stringify(response.data))
