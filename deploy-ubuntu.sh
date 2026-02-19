@@ -225,8 +225,6 @@ initialize_database() {
 build_frontend() {
     log_info "构建前端..."
     
-    cd "$DEPLOY_DIR/web-client"
-    
     if command -v npm &> /dev/null; then
         log_info "npm已安装"
     else
@@ -235,14 +233,19 @@ build_frontend() {
         apt-get install -y nodejs
     fi
     
+    cd "$DEPLOY_DIR/web-client"
+    rm -rf node_modules package-lock.json
     npm install
     npm run build
     
-    log_success "前端构建完成"
+    log_success "web-client 构建完成"
     
     cd "$DEPLOY_DIR/admin-client"
+    rm -rf node_modules package-lock.json
     npm install
     npm run build
+    
+    log_success "admin-client 构建完成"
 }
 
 # ========================================
