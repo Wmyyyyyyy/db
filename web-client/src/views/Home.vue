@@ -521,11 +521,30 @@ const handleColumnCoverError = e => {
 
   /* 侧边栏 */
   .sidebar {
+    display: none; /* 默认隐藏 */
     position: sticky;
     top: 88px; /* Header高度 + 间距 */
     height: fit-content;
     max-height: calc(100vh - 112px);
     overflow-y: auto;
+  }
+
+  /* 移动端侧边栏 */
+  .sidebar-mobile {
+    display: block; /* 默认显示 */
+  }
+
+  /* 工具类 */
+  .mt-6 {
+    margin-top: 1.5rem;
+  }
+
+  .mt-8 {
+    margin-top: 2rem;
+  }
+
+  .space-y-6 > * + * {
+    margin-top: 1.5rem;
   }
 
   /* 自定义侧边栏滚动条 */
@@ -954,10 +973,15 @@ const handleColumnCoverError = e => {
     }
 
     .sidebar {
+      display: block; /* 平板端显示侧边栏 */
       position: sticky;
       top: 88px;
       height: fit-content;
       max-height: calc(100vh - 112px);
+    }
+
+    .sidebar-mobile {
+      display: none; /* 平板端隐藏移动端侧边栏 */
     }
   }
 
@@ -993,13 +1017,16 @@ const handleColumnCoverError = e => {
       font-size: 1.25rem;
     }
 
-    .sidebar-section {
-      padding: 20px;
+    .sidebar {
+      display: none; /* 移动端隐藏右侧边栏 */
     }
 
-    .sidebar {
-      position: static;
-      max-height: none;
+    .sidebar-mobile {
+      display: block; /* 移动端显示底部侧边栏 */
+    }
+
+    .sidebar-section {
+      padding: 20px;
     }
   }
 </style>

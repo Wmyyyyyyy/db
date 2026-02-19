@@ -57,9 +57,9 @@
             class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             <BlogCard v-for="blog in blogs"
-:key="blog.id"
-:blog="blog"
-@click="goToBlogDetail" />
+            :key="blog.id"
+            :blog="blog"
+            @click="goToBlogDetail" />
           </div>
 
           <!-- 空状态 -->
@@ -126,7 +126,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useHead } from '@vueuse/head'
 import BlogCard from '@/components/blog/BlogCard.vue'
 import SkeletonCard from '@/components/common/SkeletonCard.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
@@ -134,15 +133,6 @@ import Loading from '@/components/common/Loading.vue'
 import { blogApi } from '@/api/blog'
 import { tagApi } from '@/api/tag'
 import { getPaginatedData, isSuccess, getData } from '@/utils/response'
-import { useSEO } from '@/utils/seo'
-
-// SEO 配置
-useHead(useSEO({
-  title: '博客列表',
-  description: '浏览静心启慧的所有博客文章，探索中国传统文化的智慧。刀刀文殊剑，先向自身砍。',
-  keywords: '博客列表,文章,传统文化,智慧,禅意',
-  url: '/blog',
-}))
 
 const router = useRouter()
 const route = useRoute()
@@ -255,6 +245,9 @@ const goToCreate = () => {
 
 // 初始化
 onMounted(() => {
+  // 设置页面标题（与首页保持风格一致）
+  document.title = '博客列表 - 静心启慧'
+
   // 从路由参数获取标签
   if (route.query.tag) {
     selectedTag.value = route.query.tag

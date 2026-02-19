@@ -181,7 +181,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { Calendar, Edit, View, ChatDotRound, Star, Loading } from '@element-plus/icons-vue'
 import { userApi } from '@/api/user'
@@ -191,7 +190,6 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import DynamicCard from '@/components/dynamic/DynamicCard.vue'
 import { getUserDynamics } from '@/api/dynamic'
 import { isSuccess, getData } from '@/utils/response'
-import { generateUserSEO } from '@/utils/seo'
 import request from '@/utils/request'
 
 const route = useRoute()
@@ -210,13 +208,11 @@ const totalBlogs = ref(0)
 const followLoading = ref(false)
 const isFollowing = ref(false)
 
-// 动态 SEO
-const seoData = ref(generateUserSEO(null))
-useHead(seoData)
-
-// 监听 userProfile 变化更新 SEO
+// 根据用户信息更新页面标题
 watch(userProfile, (newUser) => {
-  seoData.value = generateUserSEO(newUser)
+  const baseTitle = '静心启慧'
+  const username = newUser?.username || '用户'
+  document.title = `${username}的主页 - ${baseTitle}`
 }, { immediate: true })
 
 // 动态相关状态

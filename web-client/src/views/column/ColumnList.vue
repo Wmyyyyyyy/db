@@ -25,9 +25,9 @@
 
           <!-- 创建专栏按钮 -->
           <el-button v-if="isAuthenticated"
-type="primary"
-:icon="Plus"
-@click="handleCreateColumn">
+            type="primary"
+            :icon="Plus"
+            @click="handleCreateColumn">
             创建专栏
           </el-button>
         </div>
@@ -95,9 +95,9 @@ type="primary"
             ]"
           >
             <svg class="w-4 h-4 mr-1"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -134,9 +134,9 @@ viewBox="0 0 24 24">
           >
             下一页
             <svg class="w-4 h-4 ml-1"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -154,22 +154,12 @@ viewBox="0 0 24 24">
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { Plus, Loading } from '@element-plus/icons-vue'
 import { columnApi } from '@/api/column'
 import { useAuthStore } from '@/stores/auth'
 import ColumnCard from '@/components/column/ColumnCard.vue'
 import { getPaginatedData, isSuccess } from '@/utils/response'
-import { useSEO } from '@/utils/seo'
-
-// SEO 配置
-useHead(useSEO({
-  title: '专栏广场',
-  description: '浏览静心启慧的精选专栏，深入学习传统文化。高高山顶立，深深海底行。',
-  keywords: '专栏,系列文章,传统文化,深度学习',
-  url: '/columns',
-}))
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -263,6 +253,9 @@ const handleCreateColumn = () => {
 
 // 初始化
 onMounted(() => {
+  // 设置页面标题
+  document.title = '专栏广场 - 静心启慧'
+
   fetchColumns()
 })
 </script>

@@ -345,13 +345,11 @@ viewBox="0 0 24 24">
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import { columnApi } from '@/api/column'
 import { useAuthStore } from '@/stores/auth'
 import { isSuccess, getData, getPaginatedData } from '@/utils/response'
 import { getUserAvatarUrl, getImageUrl, getDefaultAvatar } from '@/utils/image'
-import { generateColumnSEO } from '@/utils/seo'
 import ReportButton from '@/components/common/ReportButton.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
 
@@ -370,13 +368,11 @@ const blogCount = ref(0)
 const coverError = ref(false)
 let abortController = null
 
-// 动态 SEO
-const seoData = ref(generateColumnSEO(null))
-useHead(seoData)
-
-// 监听 column 变化更新 SEO
+// 根据专栏内容更新页面标题
 watch(column, (newColumn) => {
-  seoData.value = generateColumnSEO(newColumn)
+  const baseTitle = '静心启慧'
+  const name = newColumn?.name || '专栏'
+  document.title = `${name} - ${baseTitle}`
 }, { immediate: true })
 
 // 计算属性

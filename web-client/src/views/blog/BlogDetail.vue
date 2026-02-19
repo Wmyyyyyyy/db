@@ -204,7 +204,6 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
 import {
   View,
@@ -225,7 +224,6 @@ import ErrorState from '@/components/common/ErrorState.vue'
 import { blogApi } from '@/api/blog'
 import { interactionApi } from '@/api/interaction'
 import { sanitizeHtmlWithLinks } from '@/utils/sanitize'
-import { generateBlogSEO } from '@/utils/seo'
 import websocket from '@/utils/websocket'
 
 // 添加本地缓存功能
@@ -299,13 +297,11 @@ let animationTimer = null
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
-// 动态设置 SEO
-const seoData = ref(generateBlogSEO(null))
-useHead(seoData)
-
-// 监听 blog 变化更新 SEO
+// 根据博客内容更新页面标题
 watch(blog, (newBlog) => {
-  seoData.value = generateBlogSEO(newBlog)
+  const baseTitle = '静心启慧'
+  const title = newBlog?.title ? `${newBlog.title} - ${baseTitle}` : `博客文章 - ${baseTitle}`
+  document.title = title
 }, { immediate: true })
 
 // 清理后的HTML内容
