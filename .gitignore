@@ -171,6 +171,7 @@ admin-client/docs/
 !fix-production-admin-deploy.sh
 !emergency-fix-admin-panel.sh
 !complete-nginx-fix.sh
+!diagnose-paths.sh
 !backend/docker-entrypoint.sh
 
 # 测试文件
