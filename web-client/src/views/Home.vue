@@ -207,21 +207,20 @@ import { tagApi } from '@/api/tag'
 import { userApi } from '@/api/user'
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
-import { useSEO } from '@/utils/seo'
 import { useHomeDataCache } from '@/composables/useHomeDataCache'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const { getCache, setCache } = useHomeDataCache()
 
-// SEO 配置
-useHead(useSEO({
-  title: '首页',
-  description:
-      '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。',
-  keywords: '传统文化,博客,专栏,社区,静心启慧',
-  url: '/',
-}))
+// SEO 配置 - 直接定义静态对象
+useHead({
+  title: '首页 - 静心启慧',
+  meta: [
+    { name: 'description', content: '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。' },
+    { name: 'keywords', content: '传统文化,博客,专栏,社区,静心启慧' },
+  ],
+})
 
 const hotBlogs = ref([])
 const recommendedColumns = ref([])
