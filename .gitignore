@@ -169,6 +169,7 @@ admin-client/docs/
 !restart-services.sh
 !fix-admin-client-deploy.sh
 !fix-production-admin-deploy.sh
+!emergency-fix-admin-panel.sh
 !backend/docker-entrypoint.sh
 
 # 测试文件
