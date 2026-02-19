@@ -13,6 +13,16 @@ function initCache() {
   }
 }
 
+function safeClone(obj) {
+  if (obj === null || obj === undefined) return obj
+  if (typeof obj !== 'object') return obj
+  try {
+    return JSON.parse(JSON.stringify(obj))
+  } catch {
+    return obj
+  }
+}
+
 export function useHomeDataCache() {
   initCache()
 
@@ -23,10 +33,7 @@ export function useHomeDataCache() {
         const { data, timestamp } = JSON.parse(cached)
         const now = Date.now()
         if (now - timestamp < CACHE_DURATION) {
-          const plainData = JSON.parse(JSON.stringify(data))
-          cacheData.value = plainData
-          cacheTime.value = timestamp
-          return plainData
+          return safeClone(data)
         } else {
           localStorage.removeItem(CACHE_KEY)
         }
@@ -40,14 +47,12 @@ export function useHomeDataCache() {
 
   const setCache = (data) => {
     try {
-      const plainData = JSON.parse(JSON.stringify(data))
+      const plainData = safeClone(data)
       const cacheEntry = {
         data: plainData,
         timestamp: Date.now(),
       }
       localStorage.setItem(CACHE_KEY, JSON.stringify(cacheEntry))
-      cacheData.value = plainData
-      cacheTime.value = cacheEntry.timestamp
     } catch (error) {
       console.error('写入缓存失败:', error)
     }
