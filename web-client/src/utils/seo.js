@@ -31,7 +31,8 @@ export function useSEO(options = {}) {
   // 完整图片 URL
   const fullImage = image.startsWith('http') ? image : `${baseUrl}${image}`
 
-  return {
+  // 使用 JSON.parse(JSON.stringify()) 创建完全不可响应的对象
+  return JSON.parse(JSON.stringify({
     title: fullTitle,
     meta: [
       // 基础 meta
@@ -67,7 +68,7 @@ export function useSEO(options = {}) {
       { name: 'copyright', content: '静心启慧' },
     ],
     link: [{ rel: 'canonical', href: fullUrl }],
-  }
+  }))
 }
 
 /**

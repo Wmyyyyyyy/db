@@ -202,7 +202,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, markRaw } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
@@ -299,8 +299,8 @@ let animationTimer = null
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
-// 动态设置 SEO - 使用 markRaw 避免循环引用
-const seoData = computed(() => markRaw(generateBlogSEO(blog.value)))
+// 动态设置 SEO
+const seoData = computed(() => generateBlogSEO(blog.value))
 useHead(seoData)
 
 // 清理后的HTML内容

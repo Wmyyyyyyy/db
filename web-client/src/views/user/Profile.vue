@@ -179,7 +179,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, markRaw } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
@@ -210,8 +210,8 @@ const totalBlogs = ref(0)
 const followLoading = ref(false)
 const isFollowing = ref(false)
 
-// 动态 SEO - 使用 markRaw 避免循环引用
-const seoData = computed(() => markRaw(generateUserSEO(userProfile.value)))
+// 动态 SEO
+const seoData = computed(() => generateUserSEO(userProfile.value))
 useHead(seoData)
 
 // 动态相关状态
