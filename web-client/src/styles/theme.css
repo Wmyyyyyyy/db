@@ -1,46 +1,47 @@
 /* 静心启慧 - 禅意绿主题样式 */
 
 :root {
-  /* 基础颜色 */
+  /* HSL 格式颜色变量（用于 hsl(var(--xxx)) 格式） */
+  --background: 48 33% 98%;
+  --foreground: 60 24% 13%;
+  --card: 0 0% 100%;
+  --card-foreground: 60 24% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 60 24% 13%;
+  --primary: 152 16% 42%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 156 24% 93%;
+  --secondary-foreground: 60 24% 13%;
+  --muted: 40 20% 95%;
+  --muted-foreground: 60 10% 39%;
+  --accent: 140 25% 86%;
+  --accent-foreground: 60 24% 13%;
+  --destructive: 10 60% 63%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 40 17% 89%;
+  --input: 40 17% 89%;
+  --ring: 152 16% 42%;
+
+  /* 兼容旧格式颜色变量 */
   --color-background: #fdfcf9;
   --color-foreground: #2a2a1a;
-
-  /* 卡片 */
   --color-card: #ffffff;
   --color-card-foreground: #2a2a1a;
-
-  /* 弹出层 */
   --color-popover: #ffffff;
   --color-popover-foreground: #2a2a1a;
-
-  /* 主色 - 禅意绿 */
   --color-primary: #5a7d6e;
   --color-primary-foreground: #ffffff;
-
-  /* 次要色 */
   --color-secondary: #e8f1ed;
   --color-secondary-foreground: #2a2a1a;
-
-  /* 柔和色 */
   --color-muted: #f5f3ef;
   --color-muted-foreground: #6a6a5a;
-
-  /* 强调色 */
   --color-accent: #d4e4da;
   --color-accent-foreground: #2a2a1a;
-
-  /* 危险/错误色 */
   --color-destructive: #d97a6a;
   --color-destructive-foreground: #ffffff;
-
-  /* 边框 */
   --color-border: #e8e5dd;
-
-  /* 输入框 */
   --color-input: #e8e5dd;
   --color-input-background: #f9f8f5;
-
-  /* 焦点环 */
   --color-ring: #5a7d6e;
 
   /* 圆角 */
@@ -70,6 +71,28 @@
 
 /* 暗色模式（可选） */
 .dark {
+  /* HSL 格式颜色变量 */
+  --background: 0 0% 10%;
+  --foreground: 48 33% 98%;
+  --card: 0 0% 16%;
+  --card-foreground: 48 33% 98%;
+  --popover: 0 0% 16%;
+  --popover-foreground: 48 33% 98%;
+  --primary: 152 16% 55%;
+  --primary-foreground: 0 0% 10%;
+  --secondary: 152 22% 30%;
+  --secondary-foreground: 48 33% 98%;
+  --muted: 0 0% 23%;
+  --muted-foreground: 60 10% 57%;
+  --accent: 152 18% 36%;
+  --accent-foreground: 48 33% 98%;
+  --destructive: 10 60% 63%;
+  --destructive-foreground: 48 33% 98%;
+  --border: 0 0% 23%;
+  --input: 0 0% 23%;
+  --ring: 152 16% 55%;
+
+  /* 兼容旧格式颜色变量 */
   --color-background: #1a1a1a;
   --color-foreground: #fdfcf9;
   --color-card: #2a2a2a;
