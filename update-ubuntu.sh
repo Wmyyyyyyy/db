@@ -44,6 +44,11 @@ npm install
 npm run build
 cd ..
 
+cd admin-client
+npm install
+npm run build
+cd ..
+
 # 4. 重启服务
 log_info "重启服务..."
 sudo systemctl restart myblog

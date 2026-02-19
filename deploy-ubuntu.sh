@@ -230,8 +230,8 @@ build_frontend() {
     if command -v npm &> /dev/null; then
         log_info "npm已安装"
     else
-        log_info "安装Node.js..."
-        curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+        log_info "安装Node.js 20..."
+        curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
         apt-get install -y nodejs
     fi
     
@@ -239,6 +239,10 @@ build_frontend() {
     npm run build
     
     log_success "前端构建完成"
+    
+    cd "$DEPLOY_DIR/admin-client"
+    npm install
+    npm run build
 }
 
 # ========================================
