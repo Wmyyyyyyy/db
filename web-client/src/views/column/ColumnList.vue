@@ -152,7 +152,7 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, markRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
@@ -163,15 +163,15 @@ import ColumnCard from '@/components/column/ColumnCard.vue'
 import { getPaginatedData, isSuccess } from '@/utils/response'
 import { useSEO } from '@/utils/seo'
 
-// SEO 配置
-useHead(
+// SEO 配置 - 使用 markRaw 避免循环引用
+useHead(markRaw(
   useSEO({
     title: '专栏广场',
     description: '浏览静心启慧的精选专栏，深入学习传统文化。高高山顶立，深深海底行。',
     keywords: '专栏,系列文章,传统文化,深度学习',
     url: '/columns',
   }),
-)
+))
 
 const router = useRouter()
 const authStore = useAuthStore()

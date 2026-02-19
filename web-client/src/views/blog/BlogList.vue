@@ -124,7 +124,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, markRaw } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import BlogCard from '@/components/blog/BlogCard.vue'
@@ -136,15 +136,15 @@ import { tagApi } from '@/api/tag'
 import { getPaginatedData, isSuccess, getData } from '@/utils/response'
 import { useSEO } from '@/utils/seo'
 
-// SEO 配置
-useHead(
+// SEO 配置 - 使用 markRaw 避免循环引用
+useHead(markRaw(
   useSEO({
     title: '博客列表',
     description: '浏览静心启慧的所有博客文章，探索中国传统文化的智慧。刀刀文殊剑，先向自身砍。',
     keywords: '博客列表,文章,传统文化,智慧,禅意',
     url: '/blog',
   }),
-)
+))
 
 const router = useRouter()
 const route = useRoute()

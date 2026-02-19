@@ -193,7 +193,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, markRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
@@ -214,15 +214,14 @@ const router = useRouter()
 const authStore = useAuthStore()
 const { getCache, setCache } = useHomeDataCache()
 
-// SEO 配置 - 使用静态配置避免循环引用
-const seoConfig = useSEO({
+// SEO 配置 - 使用 markRaw 避免响应式包装导致循环引用
+useHead(markRaw(useSEO({
   title: '首页',
   description:
       '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。',
   keywords: '传统文化,博客,专栏,社区,静心启慧',
   url: '/',
-})
-useHead(seoConfig)
+})))
 
 const hotBlogs = ref([])
 const recommendedColumns = ref([])

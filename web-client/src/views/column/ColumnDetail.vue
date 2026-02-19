@@ -343,7 +343,7 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, markRaw } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { ElMessage } from 'element-plus'
@@ -370,8 +370,8 @@ const blogCount = ref(0)
 const coverError = ref(false)
 let abortController = null
 
-// 动态 SEO
-const seoData = computed(() => generateColumnSEO(column.value))
+// 动态 SEO - 使用 markRaw 避免循环引用
+const seoData = computed(() => markRaw(generateColumnSEO(column.value)))
 useHead(seoData)
 
 // 计算属性
