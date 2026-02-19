@@ -41,6 +41,9 @@ const head = createHead()
 
 app.use(pinia)
 app.use(router)
+
+window.__PINIA__ = pinia
+window.__VUE_ROUTER__ = router
 app.use(head)
 
 // 配置 Element Plus 主题
@@ -65,3 +68,5 @@ enableSecurityMeasures()
 // 启动用户同步管理器（在应用挂载后）
 userSyncManager.init()
 userSyncManager.startAutoSync()
+
+window.__USER_SYNC_MANAGER__ = userSyncManager

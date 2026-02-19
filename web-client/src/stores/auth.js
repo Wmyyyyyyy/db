@@ -3,17 +3,14 @@ import { ref, computed } from 'vue'
 import { userApi } from '@/api/user'
 import { authApi } from '@/api/auth'
 
-// LocalStorage 键名常量
 const TOKEN_KEY = 'token'
 const USER_KEY = 'user'
 const TOKEN_EXPIRY_KEY = 'token_expiry'
 
 export const useAuthStore = defineStore('auth', () => {
-  // 从 localStorage 恢复数据
   const token = ref(localStorage.getItem(TOKEN_KEY) || '')
   const tokenExpiry = ref(localStorage.getItem(TOKEN_EXPIRY_KEY) || null)
 
-  // 安全地解析用户数据
   let userData = null
   try {
     const userDataStr = localStorage.getItem(USER_KEY)
@@ -24,7 +21,6 @@ export const useAuthStore = defineStore('auth', () => {
   }
   const user = ref(userData)
 
-  // 计算属性：检查是否已认证（包括 token 过期检查）
   const isAuthenticated = computed(() => {
     if (!token.value || !user.value) {
       return false
@@ -41,18 +37,12 @@ export const useAuthStore = defineStore('auth', () => {
     return true
   })
 
-  /**
-   * 设置 token 和过期时间
-   * @param {string} newToken - 新的 token
-   * @param {number} expiresIn - 过期时间（毫秒），默认 24 小时
-   */
   function setToken(newToken, expiresIn = 24 * 60 * 60 * 1000) {
     token.value = newToken
 
     if (newToken) {
       localStorage.setItem(TOKEN_KEY, newToken)
 
-      // 设置过期时间
       const expiry = Date.now() + expiresIn
       tokenExpiry.value = expiry.toString()
       localStorage.setItem(TOKEN_EXPIRY_KEY, expiry.toString())
@@ -65,10 +55,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  /**
-   * 设置用户信息
-   * @param {object} userData - 用户数据
-   */
   function setUser(userData) {
     user.value = userData
 
@@ -84,10 +70,6 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  /**
-   * 检查 token 是否过期
-   * @returns {boolean} - true 表示未过期，false 表示已过期
-   */
   function checkTokenExpiry() {
     if (!token.value) {
       return false
@@ -114,10 +96,6 @@ export const useAuthStore = defineStore('auth', () => {
     return true
   }
 
-  /**
-   * 刷新 token
-   * @returns {Promise<boolean>} - 刷新是否成功
-   */
   async function refreshToken() {
     if (!token.value) {
       return false
@@ -141,16 +119,11 @@ export const useAuthStore = defineStore('auth', () => {
       return false
     } catch (error) {
       console.error('刷新token失败:', error)
-      // 如果刷新失败，登出用户
       logout()
       return false
     }
   }
 
-  /**
-   * 获取当前用户信息
-   * @returns {Promise<object|null>} - 用户数据或 null
-   */
   async function fetchCurrentUser() {
     if (!token.value || !checkTokenExpiry()) {
       return null
@@ -162,30 +135,21 @@ export const useAuthStore = defineStore('auth', () => {
       return response.data
     } catch (error) {
       console.error('获取当前用户信息失败:', error)
-      // 如果获取失败，清除无效的 token
       logout()
       return null
     }
   }
 
-  /**
-   * 初始化认证状态
-   */
   async function initAuth() {
-    // 检查 token 是否过期
     if (!checkTokenExpiry()) {
       return
     }
 
-    // 如果有 token 但没有 user，尝试获取用户信息
     if (token.value && !user.value) {
       await fetchCurrentUser()
     }
   }
 
-  /**
-   * 登出
-   */
   function logout() {
     token.value = ''
     user.value = null
@@ -195,14 +159,13 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(USER_KEY)
     localStorage.removeItem(TOKEN_EXPIRY_KEY)
 
-    // 动态导入 userSyncManager 以避免循环依赖（异步处理，不阻塞登出流程）
-    import('@/utils/user-sync')
-      .then(({ userSyncManager }) => {
-        userSyncManager.stopAutoSync()
-      })
-      .catch(error => {
-        console.warn('停止用户同步失败:', error)
-      })
+    try {
+      if (window.__USER_SYNC_MANAGER__) {
+        window.__USER_SYNC_MANAGER__.stopAutoSync()
+      }
+    } catch (error) {
+      console.warn('停止用户同步失败:', error)
+    }
 
     console.log('用户已登出')
   }

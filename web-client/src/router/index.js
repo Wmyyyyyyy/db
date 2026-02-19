@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
 
 const routes = [
   {
@@ -25,7 +24,6 @@ const routes = [
     component: () => import('@/views/auth/ForgotPassword.vue'),
     meta: { requiresGuest: true },
   },
-  // 用户相关路由
   {
     path: '/user/:id',
     name: 'Profile',
@@ -66,7 +64,6 @@ const routes = [
     name: 'UserFollowing',
     component: () => import('@/views/user/MyFollowing.vue'),
   },
-  // 博客相关路由
   {
     path: '/blogs',
     name: 'BlogList',
@@ -89,7 +86,6 @@ const routes = [
     component: () => import('@/views/blog/BlogEdit.vue'),
     meta: { requiresAuth: true },
   },
-  // 专栏相关路由
   {
     path: '/columns',
     name: 'ColumnList',
@@ -112,13 +108,11 @@ const routes = [
     component: () => import('@/views/column/ColumnEdit.vue'),
     meta: { requiresAuth: true },
   },
-  // 搜索路由
   {
     path: '/search',
     name: 'SearchResult',
     component: () => import('@/views/search/SearchResult.vue'),
   },
-  // 动态相关路由
   {
     path: '/dynamics',
     name: 'DynamicFeed',
@@ -130,14 +124,12 @@ const routes = [
     name: 'DynamicDetail',
     component: () => import('@/views/dynamics/DynamicDetail.vue'),
   },
-  // 通知相关路由
   {
     path: '/notifications',
     name: 'NotificationCenter',
     component: () => import('@/views/notification/NotificationCenter.vue'),
     meta: { requiresAuth: true },
   },
-  // 静态信息路由
   {
     path: '/help',
     name: 'Help',
@@ -161,7 +153,6 @@ const routes = [
     component: () => import('@/views/info/Legal.vue'),
     meta: { scrollTo: 'copyright' },
   },
-  // More routes will be added in later tasks
 ]
 
 const router = createRouter({
@@ -169,14 +160,55 @@ const router = createRouter({
   routes,
 })
 
-// Navigation guard for authentication
+function getAuthStore() {
+  try {
+    const pinia = window.__PINIA__
+    if (pinia && pinia.state && pinia.state.value && pinia.state.value.auth) {
+      return {
+        token: pinia.state.value.auth.token,
+        user: pinia.state.value.auth.user,
+        isAuthenticated: pinia.state.value.auth.token && pinia.state.value.auth.user,
+        checkTokenExpiry: () => {
+          const tokenExpiry = pinia.state.value.auth.tokenExpiry
+          const token = pinia.state.value.auth.token
+          if (!token) return false
+          if (tokenExpiry) {
+            const now = Date.now()
+            const expiry = parseInt(tokenExpiry)
+            if (now >= expiry) return false
+          }
+          return true
+        },
+        logout: () => {
+          pinia.state.value.auth.token = ''
+          pinia.state.value.auth.user = null
+          pinia.state.value.auth.tokenExpiry = null
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          localStorage.removeItem('token_expiry')
+        },
+        fetchCurrentUser: async () => {
+          const { userApi } = await import('@/api/user')
+          const response = await userApi.getCurrentUser()
+          pinia.state.value.auth.user = response.data
+          localStorage.setItem('user', JSON.stringify(response.data))
+          return response.data
+        },
+      }
+    }
+  } catch (error) {
+    console.warn('获取 authStore 失败:', error)
+  }
+  return null
+}
+
 router.beforeEach(async (to, from, next) => {
-  const authStore = useAuthStore()
+  const authStore = getAuthStore()
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresGuest = to.matched.some(record => record.meta.requiresGuest)
 
   const isMobile = window.innerWidth < 768
-  if (isMobile && authStore.token && !authStore.user) {
+  if (isMobile && authStore && authStore.token && !authStore.user) {
     try {
       await authStore.fetchCurrentUser()
     } catch (error) {
@@ -184,7 +216,7 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  if (authStore.token && !authStore.checkTokenExpiry()) {
+  if (authStore && authStore.token && !authStore.checkTokenExpiry()) {
     authStore.logout()
 
     if (requiresAuth) {
@@ -193,16 +225,15 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  if (requiresAuth && !authStore.isAuthenticated) {
+  if (requiresAuth && (!authStore || !authStore.isAuthenticated)) {
     next({ name: 'Login', query: { redirect: to.fullPath } })
-  } else if (requiresGuest && authStore.isAuthenticated) {
+  } else if (requiresGuest && authStore && authStore.isAuthenticated) {
     next({ name: 'Home' })
   } else {
     next()
   }
 })
 
-// 路由切换后焦点移至主内容区，便于键盘与读屏用户
 router.afterEach(() => {
   setTimeout(() => {
     const main = document.getElementById('main-content')

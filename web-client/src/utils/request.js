@@ -1,7 +1,5 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
-import { useAuthStore } from '@/stores/auth'
-import router from '@/router'
 
 const isDevelopment = import.meta.env.MODE === 'development'
 const API_BASE_URL = isDevelopment
@@ -15,9 +13,9 @@ const service = axios.create({
 
 service.interceptors.request.use(
   config => {
-    const authStore = useAuthStore()
+    const authStore = getAuthStore()
 
-    if (authStore.token) {
+    if (authStore && authStore.token) {
       if (!authStore.checkTokenExpiry()) {
         return Promise.reject(new Error('Token expired'))
       }
@@ -51,8 +49,44 @@ service.interceptors.response.use(
   },
 )
 
+function getAuthStore() {
+  try {
+    const pinia = window.__PINIA__
+    if (!pinia) return null
+    
+    const authStore = pinia.state.value.auth
+    return authStore ? {
+      token: authStore.token,
+      checkTokenExpiry: () => {
+        const tokenExpiry = authStore.tokenExpiry
+        if (!authStore.token) return false
+        if (tokenExpiry) {
+          const now = Date.now()
+          const expiry = parseInt(tokenExpiry)
+          if (now >= expiry) return false
+        }
+        return true
+      },
+      logout: () => {
+        authStore.token = ''
+        authStore.user = null
+        authStore.tokenExpiry = null
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
+        localStorage.removeItem('token_expiry')
+      }
+    } : null
+  } catch {
+    return null
+  }
+}
+
+function getRouter() {
+  return window.__VUE_ROUTER__
+}
+
 function handleRequestError(error) {
-  const authStore = useAuthStore()
+  const authStore = getAuthStore()
 
   if (axios.isCancel(error)) {
     console.log('请求已取消:', error.message)
@@ -147,8 +181,15 @@ function handleUnauthorizedError(message, error, authStore) {
     ElMessage.error(message || '用户名或密码错误')
   } else {
     ElMessage.error('登录已过期，请重新登录')
-    authStore.logout()
-    router.push('/login')
+    if (authStore) {
+      authStore.logout()
+    }
+    const router = getRouter()
+    if (router) {
+      router.push('/login')
+    } else {
+      window.location.href = '/login'
+    }
   }
 }
 
