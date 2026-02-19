@@ -47,7 +47,7 @@ echo ""
 # ========================================
 echo "=== 2. 端口监听状态 ==="
 
-ports=("80:HTTP" "443:HTTPS" "5432:PostgreSQL" "6379:Redis" "8000:Gunicorn")
+ports=("80:HTTP" "443:HTTPS" "5432:PostgreSQL" "6379:Redis")
 for port_info in "${ports[@]}"; do
     port="${port_info%%:*}"
     name="${port_info##*:}"
@@ -57,6 +57,25 @@ for port_info in "${ports[@]}"; do
         check_fail "端口 $port ($name) 未监听"
     fi
 done
+
+echo ""
+
+# ========================================
+# 2.1 检查 Gunicorn Unix Socket
+# ========================================
+echo "=== 2.1 Gunicorn Socket 状态 ==="
+
+SOCKET_PATH="/www/wwwroot/myblog/gunicorn.sock"
+if [ -S "$SOCKET_PATH" ]; then
+    check_pass "Gunicorn Unix Socket 存在"
+    if [ -w "$SOCKET_PATH" ]; then
+        check_pass "Gunicorn Socket 可写"
+    else
+        check_fail "Gunicorn Socket 不可写 (权限问题)"
+    fi
+else
+    check_fail "Gunicorn Unix Socket 不存在 (服务未启动?)"
+fi
 
 echo ""
 
