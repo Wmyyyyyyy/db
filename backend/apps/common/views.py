@@ -459,7 +459,6 @@ def get_statistics_overview(request):
 # ==================== 标签接口 ====================
 
 @api_view(['GET'])
-@api_view(['GET'])
 @permission_classes([AllowAny])
 def get_tag_list(request):
     """

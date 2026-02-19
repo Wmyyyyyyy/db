@@ -195,8 +195,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { useAuthStore } from '@/stores/auth'
 import { ArrowRight, Collection } from '@element-plus/icons-vue'
 import BlogCard from '@/components/blog/BlogCard.vue'
 import UserInfo from '@/components/common/UserInfo.vue'
@@ -271,10 +269,11 @@ const loadHotBlogs = async (forceRefresh = false) => {
       const data = getData(response)
       hotBlogs.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ hotBlogs: hotBlogs.value })
+    } else {
+      console.error('加载热门文章失败:', response)
     }
   } catch (error) {
     console.error('加载热门文章失败:', error)
-    ElMessage.error(String('加载热门文章失败'))
   } finally {
     loadingBlogs.value = false
   }
@@ -300,10 +299,11 @@ const loadRecommendedColumns = async (forceRefresh = false) => {
       const data = getData(response)
       recommendedColumns.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ recommendedColumns: recommendedColumns.value })
+    } else {
+      console.error('加载推荐专栏失败:', response)
     }
   } catch (error) {
     console.error('加载推荐专栏失败:', error)
-    ElMessage.error(String('加载推荐专栏失败'))
   } finally {
     loadingColumns.value = false
   }
@@ -337,10 +337,11 @@ const loadHotTags = async (forceRefresh = false) => {
       const data = getData(response)
       hotTags.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ hotTags: hotTags.value })
+    } else {
+      console.error('加载热门标签失败:', response)
     }
   } catch (error) {
     console.error('加载热门标签失败:', error)
-    ElMessage.error(String('加载热门标签失败'))
   } finally {
     loadingTags.value = false
   }
@@ -366,10 +367,11 @@ const loadActiveUsers = async (forceRefresh = false) => {
       const data = getData(response)
       activeUsers.value = Array.isArray(data?.items) ? [...data.items] : []
       updateCache({ activeUsers: activeUsers.value })
+    } else {
+      console.error('加载活跃用户失败:', response)
     }
   } catch (error) {
     console.error('加载活跃用户失败:', error)
-    ElMessage.error(String('加载活跃用户失败'))
   } finally {
     loadingActiveUsers.value = false
   }
