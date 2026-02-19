@@ -99,14 +99,9 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules/pinia/') || id.includes('node_modules\\pinia\\')) {
               return 'pinia'
             }
-            // Element Plus UI 框架 - 按功能拆分
+            // Element Plus UI 框架 - 保持整体打包避免初始化顺序问题
             if (id.includes('node_modules/element-plus/') || id.includes('node_modules\\element-plus\\')) {
-              // 将 Element Plus 的组件按需拆分
-              if (id.includes('/es/components/') || id.includes('\\es\\components\\')) {
-                return 'element-plus-components'
-              }
-              // Element Plus 核心功能
-              return 'element-plus-core'
+              return 'element-plus'
             }
             // Element Plus 图标库
             if (id.includes('node_modules/@element-plus/icons-vue/') || id.includes('node_modules\\@element-plus\\icons-vue\\')) {
