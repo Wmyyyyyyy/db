@@ -425,10 +425,13 @@ const handleColumnCoverError = e => {
     display: grid;
     grid-template-columns: 1fr;
     gap: 24px;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .main-content {
     min-width: 0;
+    width: 100%;
   }
 
   .section {
@@ -439,6 +442,8 @@ const handleColumnCoverError = e => {
     border: 1px solid hsl(var(--border));
     transition: all 0.3s ease-in-out;
     position: relative;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 添加顶部装饰条 */
@@ -472,6 +477,8 @@ const handleColumnCoverError = e => {
     margin-bottom: 24px;
     padding-bottom: 16px;
     border-bottom: 2px solid hsl(var(--border));
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .section-title {
@@ -506,6 +513,7 @@ const handleColumnCoverError = e => {
     font-size: 14px;
     font-weight: 500;
     transition: all 0.3s ease;
+    white-space: nowrap;
   }
 
   .more-link:hover {
@@ -517,21 +525,27 @@ const handleColumnCoverError = e => {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 侧边栏 */
   .sidebar {
-    display: none; /* 默认隐藏 */
+    display: none !important; /* 默认隐藏 - 移动端 */
     position: sticky;
     top: 88px; /* Header高度 + 间距 */
     height: fit-content;
     max-height: calc(100vh - 112px);
     overflow-y: auto;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 移动端侧边栏 */
   .sidebar-mobile {
-    display: block; /* 默认显示 */
+    display: block !important; /* 默认显示 - 移动端 */
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 工具类 */
@@ -573,6 +587,8 @@ const handleColumnCoverError = e => {
     border: 1px solid hsl(var(--border));
     transition: all 0.3s ease-in-out;
     position: relative;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 添加左侧装饰条 */
@@ -608,6 +624,8 @@ const handleColumnCoverError = e => {
     border-bottom: 2px solid hsl(var(--primary) / 0.2);
     letter-spacing: 0.02em;
     position: relative;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 添加标题下划线动画 */
@@ -634,6 +652,8 @@ const handleColumnCoverError = e => {
     position: relative;
     overflow: hidden;
     box-shadow: inset 0 1px 3px rgba(90, 125, 110, 0.1);
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 添加装饰性背景图案 */
@@ -664,6 +684,8 @@ const handleColumnCoverError = e => {
     position: relative;
     overflow: hidden;
     z-index: 1;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 添加悬停背景效果 */
@@ -814,6 +836,8 @@ const handleColumnCoverError = e => {
     position: relative;
     overflow: hidden;
     box-shadow: inset 0 1px 3px rgba(90, 125, 110, 0.15);
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 添加装饰性背景图案 */
@@ -846,6 +870,7 @@ const handleColumnCoverError = e => {
     overflow: hidden;
     box-shadow: 0 2px 4px rgba(90, 125, 110, 0.08);
     z-index: 1;
+    white-space: nowrap;
   }
 
   /* 添加悬停渐变效果 */
@@ -882,6 +907,8 @@ const handleColumnCoverError = e => {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .user-item {
@@ -895,6 +922,8 @@ const handleColumnCoverError = e => {
     border: 1px solid transparent;
     background: transparent;
     position: relative;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   /* 添加悬停背景渐变 */
@@ -926,6 +955,7 @@ const handleColumnCoverError = e => {
     transition: all 0.3s ease-in-out;
     position: relative;
     z-index: 1;
+    flex-shrink: 0;
   }
 
   .user-item:hover .user-avatar {
@@ -962,71 +992,71 @@ const handleColumnCoverError = e => {
     margin: 0;
   }
 
-  /* 响应式设计 - 改进的断点系统 */
+  /* 响应式设计 - 使用 !important 确保优先级 */
   
   /* 平板端优化 (768px-1024px) */
   @media (min-width: 768px) {
     .content-grid {
-      grid-template-columns: 2fr 1fr;
-      gap: 32px;
-      padding: 0 24px 64px;
+      grid-template-columns: 2fr 1fr !important;
+      gap: 32px !important;
+      padding: 0 24px 64px !important;
     }
 
     .sidebar {
-      display: block; /* 平板端显示侧边栏 */
-      position: sticky;
-      top: 88px;
-      height: fit-content;
-      max-height: calc(100vh - 112px);
+      display: block !important; /* 平板端显示侧边栏 */
+      position: sticky !important;
+      top: 88px !important;
+      height: fit-content !important;
+      max-height: calc(100vh - 112px) !important;
     }
 
     .sidebar-mobile {
-      display: none; /* 平板端隐藏移动端侧边栏 */
+      display: none !important; /* 平板端隐藏移动端侧边栏 */
     }
   }
 
   /* 桌面端优化 (1024px+) */
   @media (min-width: 1024px) {
     .content-grid {
-      grid-template-columns: 3fr 1fr;
-      gap: 40px;
-      padding: 0 32px 64px;
-      max-width: 1280px;
+      grid-template-columns: 3fr 1fr !important;
+      gap: 40px !important;
+      padding: 0 32px 64px !important;
+      max-width: 1280px !important;
     }
   }
 
   /* 超宽屏优化 (1536px+) */
   @media (min-width: 1536px) {
     .content-grid {
-      max-width: 1400px;
-      gap: 48px;
+      max-width: 1400px !important;
+      gap: 48px !important;
     }
   }
 
   /* 移动端优化 */
   @media (max-width: 767px) {
     .content-grid {
-      padding: 0 16px 48px;
+      padding: 0 16px 48px !important;
     }
 
     .section {
-      padding: 20px;
+      padding: 20px !important;
     }
 
     .section-title {
-      font-size: 1.25rem;
+      font-size: 1.25rem !important;
     }
 
     .sidebar {
-      display: none; /* 移动端隐藏右侧边栏 */
+      display: none !important; /* 移动端隐藏右侧边栏 */
     }
 
     .sidebar-mobile {
-      display: block; /* 移动端显示底部侧边栏 */
+      display: block !important; /* 移动端显示底部侧边栏 */
     }
 
     .sidebar-section {
-      padding: 20px;
+      padding: 20px !important;
     }
   }
 </style>
