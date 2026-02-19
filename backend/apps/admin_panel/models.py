@@ -198,6 +198,15 @@ class Announcement(models.Model):
     
     class Meta:
         db_table = 'announcements'
+        verbose_name = '公告'
+        verbose_name_plural = '公告'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'start_time', 'end_time']),
+        ]
+    
+    def __str__(self):
+        return self.title
 
 
 class Feedback(models.Model):
@@ -270,15 +279,6 @@ class Feedback(models.Model):
     
     def __str__(self):
         return f'Feedback {self.id} - {self.get_type_display()}'
-        verbose_name = '公告'
-        verbose_name_plural = '公告'
-        ordering = ['-created_at']
-        indexes = [
-            models.Index(fields=['status', 'start_time', 'end_time']),
-        ]
-    
-    def __str__(self):
-        return self.title
 
 
 class SystemConfig(models.Model):
