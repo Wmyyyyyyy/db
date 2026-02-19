@@ -2,12 +2,10 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const isDevelopment = import.meta.env.MODE === 'development'
-const isPreview = import.meta.env.MODE === 'production' && window.location.port === '4173'
+const isPreview = import.meta.env.MODE === 'production' && /^417\d$/.test(window.location.port)
 
 let API_BASE_URL
-if (isDevelopment) {
-  API_BASE_URL = '/api/v1/'
-} else if (isPreview) {
+if (isDevelopment || isPreview) {
   API_BASE_URL = 'http://localhost:8000/api/v1/'
 } else {
   API_BASE_URL = `${window.location.origin}/api/v1/`
