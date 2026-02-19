@@ -179,7 +179,12 @@ DEBUG=False
 SECRET_KEY=${SECRET_KEY}
 ALLOWED_HOSTS=${DOMAIN},www.${DOMAIN},${SERVER_IP},localhost,127.0.0.1
 
-DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}
+POSTGRES_DB=${POSTGRES_DB}
+POSTGRES_USER=${POSTGRES_USER}
+POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+
 REDIS_URL=redis://localhost:6379/0
 
 JWT_SECRET=${JWT_SECRET}
@@ -207,8 +212,10 @@ initialize_database() {
     
     cd "$DEPLOY_DIR/backend"
     source .venv/bin/activate
+    export DJANGO_SETTINGS_MODULE=config.settings.production
     
     python manage.py migrate --noinput
+    python manage.py migrate django_celery_beat --noinput
     python manage.py collectstatic --noinput
     
     log_info "创建超级管理员..."
@@ -263,6 +270,7 @@ After=network.target postgresql.service redis.service
 User=www-data
 Group=www-data
 WorkingDirectory=${DEPLOY_DIR}/backend
+EnvironmentFile=${DEPLOY_DIR}/backend/.env
 Environment="PATH=${DEPLOY_DIR}/backend/.venv/bin"
 Environment="DJANGO_SETTINGS_MODULE=config.settings.production"
 ExecStart=${DEPLOY_DIR}/backend/.venv/bin/gunicorn \\
@@ -303,6 +311,7 @@ After=network.target redis.service
 User=www-data
 Group=www-data
 WorkingDirectory=${DEPLOY_DIR}/backend
+EnvironmentFile=${DEPLOY_DIR}/backend/.env
 Environment="PATH=${DEPLOY_DIR}/backend/.venv/bin"
 Environment="DJANGO_SETTINGS_MODULE=config.settings.production"
 ExecStart=${DEPLOY_DIR}/backend/.venv/bin/celery -A config worker -l info
@@ -320,6 +329,7 @@ After=network.target redis.service
 User=www-data
 Group=www-data
 WorkingDirectory=${DEPLOY_DIR}/backend
+EnvironmentFile=${DEPLOY_DIR}/backend/.env
 Environment="PATH=${DEPLOY_DIR}/backend/.venv/bin"
 Environment="DJANGO_SETTINGS_MODULE=config.settings.production"
 ExecStart=${DEPLOY_DIR}/backend/.venv/bin/celery -A config beat -l info
