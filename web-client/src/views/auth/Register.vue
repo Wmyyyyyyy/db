@@ -132,6 +132,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Message } from '@element-plus/icons-vue'
 import { authApi } from '@/api/auth'
@@ -170,11 +171,20 @@ const passwordPlaceholder = computed(() => {
 
 const loadPasswordPolicy = async () => {
   try {
-    const response = await authApi.getPasswordPolicy()
+    // 不走全局 request 封装，直接调用公开密码策略接口
+    const response = await axios.get('/api/v1/admin/password-policy/')
     if (response?.data) {
-      passwordPolicy.value = response.data
+      // 兼容后端两种返回结构：
+      // 1) 直接返回策略对象
+      // 2) 包裹在 { code, message, data } 中
+      const raw = response.data
+      const policy = raw && raw.data ? raw.data : raw
+      if (policy && typeof policy === 'object') {
+        passwordPolicy.value = policy
+      }
     }
   } catch (error) {
+    // 接口不可用时，静默使用前端默认策略
     console.warn('Failed to load password policy, using defaults:', error)
   }
 }
