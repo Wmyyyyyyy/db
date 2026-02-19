@@ -212,13 +212,7 @@ initialize_database() {
     python manage.py collectstatic --noinput
     
     log_info "创建超级管理员..."
-    python manage.py shell << EOF
-from django.contrib.auth import get_user_model
-User = get_user_model()
-if not User.objects.filter(username='admin').exists():
-    User.objects.create_superuser('admin', '${ADMIN_EMAIL}', 'Admin@2024#Secure')
-    print('管理员创建成功')
-EOF
+    python manage.py create_superuser --username admin --email '${ADMIN_EMAIL}' --password 'Admin@2024#Secure'
     
     deactivate
     
