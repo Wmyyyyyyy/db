@@ -170,6 +170,7 @@ admin-client/docs/
 !fix-admin-client-deploy.sh
 !fix-production-admin-deploy.sh
 !emergency-fix-admin-panel.sh
+!complete-nginx-fix.sh
 !backend/docker-entrypoint.sh
 
 # 测试文件
