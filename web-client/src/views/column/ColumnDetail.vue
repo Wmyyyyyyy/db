@@ -371,8 +371,13 @@ const coverError = ref(false)
 let abortController = null
 
 // 动态 SEO
-const seoData = computed(() => generateColumnSEO(column.value))
+const seoData = ref(generateColumnSEO(null))
 useHead(seoData)
+
+// 监听 column 变化更新 SEO
+watch(column, (newColumn) => {
+  seoData.value = generateColumnSEO(newColumn)
+}, { immediate: true })
 
 // 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)

@@ -211,8 +211,13 @@ const followLoading = ref(false)
 const isFollowing = ref(false)
 
 // 动态 SEO
-const seoData = computed(() => generateUserSEO(userProfile.value))
+const seoData = ref(generateUserSEO(null))
 useHead(seoData)
+
+// 监听 userProfile 变化更新 SEO
+watch(userProfile, (newUser) => {
+  seoData.value = generateUserSEO(newUser)
+}, { immediate: true })
 
 // 动态相关状态
 const dynamics = ref([])

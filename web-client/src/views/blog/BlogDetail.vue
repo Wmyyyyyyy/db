@@ -300,8 +300,13 @@ let animationTimer = null
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 // 动态设置 SEO
-const seoData = computed(() => generateBlogSEO(blog.value))
+const seoData = ref(generateBlogSEO(null))
 useHead(seoData)
+
+// 监听 blog 变化更新 SEO
+watch(blog, (newBlog) => {
+  seoData.value = generateBlogSEO(newBlog)
+}, { immediate: true })
 
 // 清理后的HTML内容
 const sanitizedContent = computed(() => {

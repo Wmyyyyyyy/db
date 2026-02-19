@@ -72,23 +72,74 @@ export function useSEO(options = {}) {
 }
 
 /**
+ * 安全地提取标签名称
+ * @param {Array} tags - 标签数组
+ * @returns {string} - 逗号分隔的标签名称
+ */
+function extractTagNames(tags) {
+  if (!tags || !Array.isArray(tags)) {
+    return '博客,文章'
+  }
+  try {
+    const names = tags.map(t => {
+      if (typeof t === 'string') return t
+      if (t && typeof t === 'object' && t.name) return String(t.name)
+      return ''
+    }).filter(Boolean)
+    return names.length > 0 ? names.join(',') : '博客,文章'
+  } catch (e) {
+    return '博客,文章'
+  }
+}
+
+/**
+ * 安全地截取字符串
+ * @param {string} str - 原字符串
+ * @param {number} maxLength - 最大长度
+ * @returns {string} - 截取后的字符串
+ */
+function safeSubstring(str, maxLength) {
+  if (!str || typeof str !== 'string') return ''
+  try {
+    return str.substring(0, maxLength)
+  } catch (e) {
+    return ''
+  }
+}
+
+/**
+ * 安全地获取字符串值
+ * @param {any} value - 任意值
+ * @param {string} defaultValue - 默认值
+ * @returns {string} - 字符串值
+ */
+function safeString(value, defaultValue = '') {
+  if (value === null || value === undefined) return defaultValue
+  if (typeof value === 'string') return value
+  if (typeof value === 'number') return String(value)
+  return defaultValue
+}
+
+/**
  * 生成博客文章的 SEO 信息
  */
 export function generateBlogSEO(blog) {
-  if (!blog) return useSEO()
+  if (!blog || typeof blog !== 'object') {
+    return useSEO()
+  }
 
-  // 提取标签名称
-  const tags = blog.tags?.map(t => t.name || t).join(',') || '博客,文章'
-
-  // 截取摘要（最多 160 字符）
-  const description = blog.summary ? blog.summary.substring(0, 160) : blog.title
+  const tags = extractTagNames(blog.tags)
+  const description = safeSubstring(blog.summary, 160) || safeString(blog.title, '博客文章')
+  const title = safeString(blog.title, '博客文章')
+  const coverImage = safeString(blog.cover_image, '/og-image.jpg')
+  const blogId = blog.id || ''
 
   return useSEO({
-    title: blog.title,
+    title,
     description,
     keywords: `${tags},博客,文章,传统文化`,
-    image: blog.cover_image || '/og-image.jpg',
-    url: `/blog/${blog.id}`,
+    image: coverImage,
+    url: `/blog/${blogId}`,
   })
 }
 
@@ -96,17 +147,21 @@ export function generateBlogSEO(blog) {
  * 生成专栏的 SEO 信息
  */
 export function generateColumnSEO(column) {
-  if (!column) return useSEO()
+  if (!column || typeof column !== 'object') {
+    return useSEO()
+  }
 
-  // 截取描述（最多 160 字符）
-  const description = column.description ? column.description.substring(0, 160) : column.name
+  const description = safeSubstring(column.description, 160) || safeString(column.name, '专栏')
+  const name = safeString(column.name, '专栏')
+  const coverImage = safeString(column.cover_image, '/og-image.jpg')
+  const columnId = column.id || ''
 
   return useSEO({
-    title: column.name,
+    title: name,
     description,
-    keywords: `专栏,${column.name},传统文化`,
-    image: column.cover_image || '/og-image.jpg',
-    url: `/columns/${column.id}`,
+    keywords: `专栏,${name},传统文化`,
+    image: coverImage,
+    url: `/columns/${columnId}`,
   })
 }
 
@@ -114,17 +169,21 @@ export function generateColumnSEO(column) {
  * 生成用户主页的 SEO 信息
  */
 export function generateUserSEO(user) {
-  if (!user) return useSEO()
+  if (!user || typeof user !== 'object') {
+    return useSEO()
+  }
 
-  // 截取简介（最多 160 字符）
-  const description = user.bio ? user.bio.substring(0, 160) : `${user.username}在静心启慧的个人主页`
+  const username = safeString(user.username, '用户')
+  const description = safeSubstring(user.bio, 160) || `${username}在静心启慧的个人主页`
+  const avatar = safeString(user.avatar, '/og-image.jpg')
+  const userId = user.id || ''
 
   return useSEO({
-    title: `${user.username}的主页`,
+    title: `${username}的主页`,
     description,
-    keywords: `用户,${user.username},个人主页`,
-    image: user.avatar || '/og-image.jpg',
-    url: `/user/${user.id}`,
+    keywords: `用户,${username},个人主页`,
+    image: avatar,
+    url: `/user/${userId}`,
   })
 }
 
@@ -134,10 +193,12 @@ export function generateUserSEO(user) {
 export function generateSearchSEO(keyword) {
   if (!keyword) return useSEO()
 
+  const safeKeyword = safeString(keyword, '')
+
   return useSEO({
-    title: `搜索: ${keyword}`,
-    description: `在静心启慧搜索"${keyword}"的结果`,
-    keywords: `搜索,${keyword}`,
-    url: `/search?q=${encodeURIComponent(keyword)}`,
+    title: `搜索: ${safeKeyword}`,
+    description: `在静心启慧搜索"${safeKeyword}"的结果`,
+    keywords: `搜索,${safeKeyword}`,
+    url: `/search?q=${encodeURIComponent(safeKeyword)}`,
   })
 }
