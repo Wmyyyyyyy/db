@@ -15,6 +15,9 @@ import 'element-plus/dist/index.css'
 // 引入 Element Plus 主题覆盖（必须在 Element Plus 样式之后）
 import './styles/element-overrides.css'
 
+// 引入响应式样式
+import './styles/responsive.css'
+
 // 引入懒加载指令
 import { lazyLoadDirective, lazyBgDirective } from './composables/useLazyLoad'
 
