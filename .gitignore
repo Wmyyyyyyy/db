@@ -166,6 +166,7 @@ admin-client/docs/
 !deploy-ubuntu.sh
 !update-ubuntu.sh
 !check-deploy.sh
+!restart-services.sh
 !backend/docker-entrypoint.sh
 
 # 测试文件
