@@ -14,9 +14,10 @@ export function useHomeDataCache() {
         const { data, timestamp } = JSON.parse(cached)
         const now = Date.now()
         if (now - timestamp < CACHE_DURATION) {
-          cacheData.value = data
+          const plainData = JSON.parse(JSON.stringify(data))
+          cacheData.value = plainData
           cacheTime.value = timestamp
-          return data
+          return plainData
         } else {
           localStorage.removeItem(CACHE_KEY)
         }
@@ -30,12 +31,13 @@ export function useHomeDataCache() {
 
   const setCache = (data) => {
     try {
+      const plainData = JSON.parse(JSON.stringify(data))
       const cacheEntry = {
-        data,
+        data: plainData,
         timestamp: Date.now(),
       }
       localStorage.setItem(CACHE_KEY, JSON.stringify(cacheEntry))
-      cacheData.value = data
+      cacheData.value = plainData
       cacheTime.value = cacheEntry.timestamp
     } catch (error) {
       console.error('写入缓存失败:', error)

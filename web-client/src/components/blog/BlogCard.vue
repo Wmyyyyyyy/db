@@ -26,15 +26,15 @@
       </p>
       
       <!-- 响应式标签 -->
-      <div v-if="blog.tags && blog.tags.length > 0" class="tags-wrapper">
+      <div v-if="displayTags.length > 0" class="tags-wrapper">
         <router-link
-          v-for="(tag, index) in blog.tags.slice(0, 3)"
-          :key="tag.id || `tag-${index}`"
-          :to="{ name: 'SearchResult', query: { q: tag.name || tag } }"
+          v-for="tag in displayTags"
+          :key="tag.id"
+          :to="{ name: 'SearchResult', query: { q: tag.name } }"
           class="tag-item touch-target no-underline"
           @click.stop
         >
-          {{ tag.name || tag }}
+          {{ tag.name }}
         </router-link>
       </div>
       
@@ -80,6 +80,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { View, ChatDotRound, Star } from '@element-plus/icons-vue'
 import UserInfo from '@/components/common/UserInfo.vue'
 
@@ -93,6 +94,17 @@ const props = defineProps({
 
 // Emits
 const emit = defineEmits(['click'])
+
+// 安全获取标签列表
+const displayTags = computed(() => {
+  if (!props.blog?.tags || !Array.isArray(props.blog.tags)) {
+    return []
+  }
+  return props.blog.tags.slice(0, 3).map((tag, index) => ({
+    id: tag?.id || `tag-${index}`,
+    name: tag?.name || tag || ''
+  }))
+})
 
 // 格式化日期
 const formatDate = dateString => {

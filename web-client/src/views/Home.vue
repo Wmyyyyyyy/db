@@ -257,7 +257,7 @@ const loadHotBlogs = async (forceRefresh = false) => {
     }
   } catch (error) {
     console.error('加载热门文章失败:', error)
-    ElMessage.error('加载热门文章失败')
+    ElMessage.error(String('加载热门文章失败'))
   } finally {
     loadingBlogs.value = false
   }
@@ -286,7 +286,7 @@ const loadRecommendedColumns = async (forceRefresh = false) => {
     }
   } catch (error) {
     console.error('加载推荐专栏失败:', error)
-    ElMessage.error('加载推荐专栏失败')
+    ElMessage.error(String('加载推荐专栏失败'))
   } finally {
     loadingColumns.value = false
   }
@@ -323,7 +323,7 @@ const loadHotTags = async (forceRefresh = false) => {
     }
   } catch (error) {
     console.error('加载热门标签失败:', error)
-    ElMessage.error('加载热门标签失败')
+    ElMessage.error(String('加载热门标签失败'))
   } finally {
     loadingTags.value = false
   }
@@ -352,7 +352,7 @@ const loadActiveUsers = async (forceRefresh = false) => {
     }
   } catch (error) {
     console.error('加载活跃用户失败:', error)
-    ElMessage.error('加载活跃用户失败')
+    ElMessage.error(String('加载活跃用户失败'))
   } finally {
     loadingActiveUsers.value = false
   }
