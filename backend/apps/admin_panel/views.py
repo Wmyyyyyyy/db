@@ -1,4 +1,4 @@
-"""
+﻿"""
 后台管理视图
 """
 from rest_framework import status
@@ -1643,8 +1643,8 @@ def admin_statistics_user_growth(request):
         # 按日期分组统计用户注册数
         user_growth_data = User.objects.filter(
             created_at__gte=thirty_days_ago
-        ).extra(
-            select={'date': 'DATE(created_at)'}
+        ).annotate(
+            date=TruncDate('created_at')
         ).values('date').annotate(
             count=Count('id')
         ).order_by('date')
@@ -1721,6 +1721,7 @@ def admin_statistics_content_growth(request):
     try:
         from datetime import datetime, timedelta
         from django.db.models import Count
+        from django.db.models.functions import TruncDate
         
         # 获取30天前的日期
         thirty_days_ago = timezone.now() - timedelta(days=30)
@@ -1728,8 +1729,8 @@ def admin_statistics_content_growth(request):
         # 按日期分组统计博客文章创建数
         blog_growth_data = BlogPost.objects.filter(
             created_at__gte=thirty_days_ago
-        ).extra(
-            select={'date': 'DATE(created_at)'}
+        ).annotate(
+            date=TruncDate('created_at')
         ).values('date').annotate(
             count=Count('id')
         ).order_by('date')
@@ -1810,6 +1811,10 @@ def admin_statistics_active_users(request):
     需要管理员权限
     """
     try:
+        from django.db.models import Count, Sum, Subquery, OuterRef, IntegerField
+        from django.db.models.functions import Coalesce
+        from apps.interactions.models import Follow
+
         # 获取查询参数
         limit = int(request.GET.get('limit', 20))
         sort_by = request.GET.get('sort_by', 'post_count').strip()
@@ -1824,45 +1829,61 @@ def admin_statistics_active_users(request):
         if sort_by not in ['post_count', 'follower_count']:
             sort_by = 'post_count'
         
-        # 获取活跃用户
-        users = User.objects.filter(status='active')
-        
-        # 构建返回数据
-        user_data = []
-        for user in users:
-            # 获取用户统计数据
-            blog_count = BlogPost.objects.filter(author=user, status='published').count()
-            total_post_count = blog_count
-            
-            # 获取粉丝数
-            from apps.interactions.models import Follow
-            follower_count = Follow.objects.filter(following=user).count()
-            
-            # 获取总浏览量
-            total_views = 0
-            for blog in BlogPost.objects.filter(author=user, status='published'):
-                total_views += blog.view_count
-            
-            user_data.append({
+        blog_stats_subquery = BlogPost.objects.filter(
+            author_id=OuterRef('pk'),
+            status='published'
+        ).values('author').annotate(
+            post_count=Count('id'),
+            total_views=Coalesce(Sum('view_count'), 0)
+        )
+        post_count_subquery = blog_stats_subquery.values('post_count')[:1]
+        total_views_subquery = blog_stats_subquery.values('total_views')[:1]
+        follower_count_subquery = Follow.objects.filter(
+            following_id=OuterRef('pk')
+        ).values('following').annotate(
+            count=Count('id')
+        ).values('count')[:1]
+
+        users_queryset = User.objects.filter(status='active').annotate(
+            blog_count=Coalesce(
+                Subquery(post_count_subquery, output_field=IntegerField()),
+                0
+            ),
+            total_post_count=Coalesce(
+                Subquery(post_count_subquery, output_field=IntegerField()),
+                0
+            ),
+            follower_count=Coalesce(
+                Subquery(follower_count_subquery, output_field=IntegerField()),
+                0
+            ),
+            total_views=Coalesce(
+                Subquery(total_views_subquery, output_field=IntegerField()),
+                0
+            )
+        )
+
+        if sort_by == 'post_count':
+            users_queryset = users_queryset.order_by('-total_post_count', '-id')
+        else:
+            users_queryset = users_queryset.order_by('-follower_count', '-id')
+
+        users = users_queryset[:limit]
+
+        user_data = [
+            {
                 'id': user.id,
                 'username': user.username,
                 'nickname': user.nickname,
                 'avatar_url': user.avatar_url,
-                'blog_count': blog_count,
-                'total_post_count': total_post_count,
-                'follower_count': follower_count,
-                'total_views': total_views,
+                'blog_count': user.blog_count,
+                'total_post_count': user.total_post_count,
+                'follower_count': user.follower_count,
+                'total_views': user.total_views,
                 'created_at': user.created_at.isoformat()
-            })
-        
-        # 排序
-        if sort_by == 'post_count':
-            user_data.sort(key=lambda x: x['total_post_count'], reverse=True)
-        else:
-            user_data.sort(key=lambda x: x['follower_count'], reverse=True)
-        
-        # 限制数量
-        user_data = user_data[:limit]
+            }
+            for user in users
+        ]
         
         # 记录操作日志
         log_admin_operation(
@@ -2217,6 +2238,7 @@ def admin_operation_log_statistics(request):
     try:
         from datetime import datetime, timedelta
         from django.db.models import Count
+        from django.db.models.functions import TruncDate
         
         # 获取统计数据
         
@@ -2234,8 +2256,8 @@ def admin_operation_log_statistics(request):
         seven_days_ago = timezone.now() - timedelta(days=7)
         daily_stats = OperationLog.objects.filter(
             created_at__gte=seven_days_ago
-        ).extra(
-            select={'date': 'DATE(created_at)'}
+        ).annotate(
+            date=TruncDate('created_at')
         ).values('date').annotate(
             count=Count('id')
         ).order_by('date')
@@ -2246,11 +2268,16 @@ def admin_operation_log_statistics(request):
         end_date = timezone.now().date()
         
         # 将查询结果转换为字典
-        stats_dict = {item['date']: item['count'] for item in daily_stats}
+        stats_dict = {}
+        for item in daily_stats:
+            date_key = item['date']
+            if hasattr(date_key, 'strftime'):
+                date_key = date_key.strftime('%Y-%m-%d')
+            stats_dict[str(date_key)] = item['count']
         
         while current_date <= end_date:
             date_str = current_date.strftime('%Y-%m-%d')
-            count = stats_dict.get(current_date, 0)
+            count = stats_dict.get(date_str, 0)
             daily_data.append({
                 'date': date_str,
                 'count': count
@@ -3512,10 +3539,11 @@ def admin_operation_log_statistics(request):
     """
     try:
         from django.db.models import Count
-        from datetime import datetime, timedelta
+        from datetime import timedelta
+        from django.db.models.functions import TruncDate
         
         # 获取最近30天的日志
-        thirty_days_ago = datetime.now() - timedelta(days=30)
+        thirty_days_ago = timezone.now() - timedelta(days=30)
         recent_logs = OperationLog.objects.filter(created_at__gte=thirty_days_ago)
         
         # 操作类型统计
@@ -3544,15 +3572,31 @@ def admin_operation_log_statistics(request):
             })
         
         # 每日操作统计（最近7天）
+        end_date = timezone.now().date()
+        start_date = end_date - timedelta(days=6)
+        daily_query = OperationLog.objects.filter(
+            created_at__date__gte=start_date
+        ).annotate(
+            date=TruncDate('created_at')
+        ).values('date').annotate(
+            count=Count('id')
+        ).order_by('date')
+
+        daily_map = {}
+        for item in daily_query:
+            date_key = item['date']
+            if hasattr(date_key, 'strftime'):
+                date_key = date_key.strftime('%Y-%m-%d')
+            daily_map[str(date_key)] = item['count']
+
         daily_stats = []
-        for i in range(7):
-            date = datetime.now().date() - timedelta(days=i)
-            count = OperationLog.objects.filter(created_at__date=date).count()
+        for offset in range(7):
+            current_date = start_date + timedelta(days=offset)
+            date_str = current_date.strftime('%Y-%m-%d')
             daily_stats.append({
-                'date': date.strftime('%Y-%m-%d'),
-                'count': count
+                'date': date_str,
+                'count': daily_map.get(date_str, 0)
             })
-        daily_stats.reverse()  # 按时间正序
         
         return Response({
             'code': 200,

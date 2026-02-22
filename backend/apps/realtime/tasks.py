@@ -1,4 +1,4 @@
-"""
+﻿"""
 Celery定时任务模块
 
 提供后台定时任务，包括：
@@ -58,33 +58,6 @@ def sync_like_counts_to_db(self):
         logger.error(f'点赞数同步任务失败: {e}', exc_info=True)
         # 重试任务（最多3次，每次延迟60秒）
         raise self.retry(exc=e, countdown=60, max_retries=3)
-
-
-@shared_task(name='apps.realtime.tasks.cleanup_expired_cache')
-def cleanup_expired_cache():
-    """
-    清理过期缓存
-    
-    定时任务，每小时执行一次，清理已过期但未被自动删除的缓存。
-    
-    Returns:
-        dict: 清理统计信息 {'cleaned': int}
-    """
-    try:
-        logger.info('开始清理过期缓存')
-        
-        # 这里可以添加具体的清理逻辑
-        # 例如：清理超过7天未访问的缓存键
-        
-        cleaned_count = 0
-        
-        logger.info(f'过期缓存清理完成: 清理数量={cleaned_count}')
-        
-        return {'cleaned': cleaned_count}
-        
-    except Exception as e:
-        logger.error(f'清理过期缓存任务失败: {e}', exc_info=True)
-        return {'cleaned': 0, 'error': str(e)}
 
 
 @shared_task(name='apps.realtime.tasks.verify_cache_consistency')

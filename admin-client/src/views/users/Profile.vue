@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <PageContainer title="个人中心" description="管理您的个人资料与账号安全">
     <el-row :gutter="20">
       <!-- 左侧：基本资料 -->
@@ -268,15 +268,15 @@ const initData = async () => {
     profileForm.email = user.email || "";
     profileForm.nickname = user.nickname || "";
     profileForm.bio = user.bio || "";
-    profileForm.avatar = user.avatar || "";
+    profileForm.avatar = user.avatar_url || user.avatar || "";
     profileForm.created_at = user.created_at;
     profileForm.last_login = user.last_login;
   }
 
-  // 模拟加载统计数据（实际应从 API 获取）
-  userStats.blog_count = 12;
-  userStats.report_handled = 5;
-  userStats.announcement_count = 3;
+  // Keep placeholder statistics until dedicated API is available.
+  userStats.blog_count = userStats.blog_count || 0;
+  userStats.report_handled = userStats.report_handled || 0;
+  userStats.announcement_count = userStats.announcement_count || 0;
 };
 
 /**
@@ -358,7 +358,7 @@ const handleAvatarChange = async (file) => {
   }
 
   const formData = new FormData();
-  formData.append("avatar", file.raw);
+  formData.append("file", file.raw);
 
   try {
     const response = await userAPI.uploadAvatar(formData);
@@ -366,7 +366,11 @@ const handleAvatarChange = async (file) => {
     profileForm.avatar = avatarUrl;
 
     // 更新 Store
-    const updatedUser = { ...adminStore.adminUser, avatar: avatarUrl };
+    const updatedUser = {
+      ...adminStore.adminUser,
+      avatar: avatarUrl,
+      avatar_url: avatarUrl,
+    };
     adminStore.setAdminUser(updatedUser);
 
     ElMessage.success("头像上传成功");

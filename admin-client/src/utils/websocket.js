@@ -1,249 +1,271 @@
-/**
- * WebSocket 客户端封装 - 管理后台版本
- *
- * 提供统一的 WebSocket 连接管理、消息处理和自动重连功能
- * 用于管理后台实时监控和通知
+﻿/**
+ * WebSocket client with endpoint-isolated channels.
+ * Each endpoint keeps its own socket, handlers and reconnect state.
  */
 
-import { ElNotification, ElMessage } from "element-plus";
+import { ElMessage } from "element-plus";
 
 class WebSocketClient {
   constructor() {
-    this.ws = null;
-    this.reconnectAttempts = 0;
+    this.channels = new Map();
+    this.defaultEndpoint = "notifications";
     this.maxReconnectAttempts = 5;
     this.reconnectDelay = 3000;
-    this.handlers = new Map();
-    this.isConnecting = false;
-    this.isManualClose = false;
-    this.token = null;
-    this.heartbeatTimer = null;
-    this.heartbeatInterval = 30000; // 30秒心跳
+    this.heartbeatInterval = 30000;
   }
 
-  /**
-   * 连接 WebSocket
-   * @param {string} token - JWT token
-   * @param {string} endpoint - WebSocket 端点 (默认: notifications)
-   */
-  connect(token, endpoint = "notifications") {
-    if (
-      this.isConnecting ||
-      (this.ws && this.ws.readyState === WebSocket.OPEN)
-    ) {
-      console.log("WebSocket 已连接或正在连接中");
-      return;
+  getChannel(endpoint = this.defaultEndpoint) {
+    if (!this.channels.has(endpoint)) {
+      this.channels.set(endpoint, {
+        endpoint,
+        ws: null,
+        token: null,
+        isConnecting: false,
+        isManualClose: false,
+        reconnectAttempts: 0,
+        reconnectTimer: null,
+        heartbeatTimer: null,
+        handlers: new Map(),
+      });
     }
 
-    this.isConnecting = true;
-    this.isManualClose = false;
-    this.token = token;
+    return this.channels.get(endpoint);
+  }
 
-    // 构建 WebSocket URL
+  buildWsUrl(token, endpoint) {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const host = import.meta.env.VITE_WS_HOST || "localhost:8001";
-    const wsUrl = `${protocol}//${host}/ws/${endpoint}/?token=${token}`;
+    const host = import.meta.env.VITE_WS_HOST || window.location.host;
+    return `${protocol}//${host}/ws/${endpoint}/?token=${encodeURIComponent(token)}`;
+  }
 
-    console.log("正在连接 WebSocket:", wsUrl);
+  connect(token, endpoint = this.defaultEndpoint) {
+    if (!token) return false;
+
+    const channel = this.getChannel(endpoint);
+    if (
+      channel.isConnecting ||
+      (channel.ws &&
+        (channel.ws.readyState === WebSocket.OPEN ||
+          channel.ws.readyState === WebSocket.CONNECTING))
+    ) {
+      return true;
+    }
+
+    channel.isConnecting = true;
+    channel.isManualClose = false;
+    channel.token = token;
 
     try {
-      this.ws = new WebSocket(wsUrl);
+      channel.ws = new WebSocket(this.buildWsUrl(token, endpoint));
 
-      this.ws.onopen = () => {
-        console.log("✅ WebSocket 连接成功");
-        this.isConnecting = false;
-        this.reconnectAttempts = 0;
-        this.startHeartbeat();
-
-        // 触发连接成功事件
-        this.trigger("connection.success", {});
+      channel.ws.onopen = () => {
+        channel.isConnecting = false;
+        channel.reconnectAttempts = 0;
+        this.startHeartbeat(endpoint);
+        this.trigger("connection.success", {}, endpoint);
       };
 
-      this.ws.onmessage = (event) => {
+      channel.ws.onmessage = event => {
         try {
           const message = JSON.parse(event.data);
-          this.handleMessage(message);
+          this.handleMessage(message, endpoint);
         } catch (error) {
-          console.error("解析 WebSocket 消息失败:", error);
+          console.error("Failed to parse websocket message:", error);
         }
       };
 
-      this.ws.onerror = (error) => {
-        console.error("❌ WebSocket 错误:", error);
-        this.isConnecting = false;
+      channel.ws.onerror = error => {
+        channel.isConnecting = false;
+        this.trigger("error", error, endpoint);
       };
 
-      this.ws.onclose = (event) => {
-        console.log("WebSocket 连接关闭:", event.code, event.reason);
-        this.isConnecting = false;
-        this.stopHeartbeat();
+      channel.ws.onclose = () => {
+        channel.isConnecting = false;
+        channel.ws = null;
+        this.stopHeartbeat(endpoint);
 
-        // 如果不是手动关闭，尝试重连
-        if (!this.isManualClose) {
-          this.reconnect();
+        if (!channel.isManualClose) {
+          this.reconnect(endpoint);
         }
       };
+
+      return true;
     } catch (error) {
-      console.error("创建 WebSocket 连接失败:", error);
-      this.isConnecting = false;
-      this.reconnect();
+      channel.isConnecting = false;
+      this.trigger("error", error, endpoint);
+      this.reconnect(endpoint);
+      return false;
     }
   }
 
-  /**
-   * 自动重连（指数退避策略）
-   */
-  reconnect() {
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.error("❌ 达到最大重连次数，停止重连");
-      ElMessage.warning("实时监控连接失败，部分功能可能受影响");
+  reconnect(endpoint = this.defaultEndpoint) {
+    const channel = this.channels.get(endpoint);
+    if (!channel || channel.isManualClose) return;
+
+    if (channel.reconnectAttempts >= this.maxReconnectAttempts) {
+      ElMessage.warning(
+        "Real-time connection failed. Some live features may be unavailable.",
+      );
       return;
     }
 
-    this.reconnectAttempts++;
-
-    // 指数退避：每次重连延迟翻倍，最大30秒
+    channel.reconnectAttempts += 1;
     const delay = Math.min(
-      this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1),
+      this.reconnectDelay * 2 ** (channel.reconnectAttempts - 1),
       30000,
     );
 
-    console.log(
-      `⏳ ${delay / 1000}秒后尝试第 ${this.reconnectAttempts} 次重连...`,
-    );
+    if (channel.reconnectTimer) {
+      clearTimeout(channel.reconnectTimer);
+      channel.reconnectTimer = null;
+    }
 
-    setTimeout(() => {
-      if (this.token && !this.isManualClose) {
-        this.connect(this.token);
+    channel.reconnectTimer = setTimeout(() => {
+      channel.reconnectTimer = null;
+      if (channel.token && !channel.isManualClose) {
+        this.connect(channel.token, endpoint);
       }
     }, delay);
   }
 
-  /**
-   * 启动心跳
-   */
-  startHeartbeat() {
-    this.stopHeartbeat();
+  startHeartbeat(endpoint = this.defaultEndpoint) {
+    const channel = this.channels.get(endpoint);
+    if (!channel) return;
 
-    this.heartbeatTimer = setInterval(() => {
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-        this.send({
-          type: "ping",
-          data: { timestamp: Date.now() },
-        });
+    this.stopHeartbeat(endpoint);
+    channel.heartbeatTimer = setInterval(() => {
+      if (channel.ws && channel.ws.readyState === WebSocket.OPEN) {
+        this.send(
+          {
+            type: "ping",
+            data: { timestamp: Date.now() },
+          },
+          endpoint,
+        );
       }
     }, this.heartbeatInterval);
   }
 
-  /**
-   * 停止心跳
-   */
-  stopHeartbeat() {
-    if (this.heartbeatTimer) {
-      clearInterval(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
+  stopHeartbeat(endpoint = this.defaultEndpoint) {
+    const channel = this.channels.get(endpoint);
+    if (!channel || !channel.heartbeatTimer) return;
+
+    clearInterval(channel.heartbeatTimer);
+    channel.heartbeatTimer = null;
   }
 
-  /**
-   * 处理接收到的消息
-   * @param {Object} message - 消息对象 { type, data }
-   */
-  handleMessage(message) {
-    const { type, data } = message;
-
-    console.log("📨 收到 WebSocket 消息:", type, data);
-
-    // 触发对应的处理器
-    this.trigger(type, data);
-
-    // 管理后台特殊处理：显示系统级通知
-    if (type === "system.alert" || type === "system.warning") {
-      ElNotification({
-        title: data.title || "系统通知",
-        message: data.message,
-        type: type === "system.alert" ? "error" : "warning",
-        duration: 0, // 不自动关闭
-        position: "bottom-right",
-      });
-    }
-    // 审核通知由 NotificationBell 统一处理，这里不再重复弹窗
+  handleMessage(message, endpoint = this.defaultEndpoint) {
+    const { type, data } = message || {};
+    if (!type) return;
+    this.trigger(type, data, endpoint);
   }
 
-  /**
-   * 触发事件处理器
-   * @param {string} type - 事件类型
-   * @param {*} data - 事件数据
-   */
-  trigger(type, data) {
-    const handler = this.handlers.get(type);
-    if (handler) {
+  trigger(type, data, endpoint = this.defaultEndpoint) {
+    const channel = this.channels.get(endpoint);
+    if (!channel) return;
+
+    const handlers = channel.handlers.get(type);
+    if (!handlers || handlers.size === 0) return;
+
+    handlers.forEach(handler => {
       try {
         handler(data);
       } catch (error) {
-        console.error(`处理 ${type} 事件失败:`, error);
+        console.error(`Failed to process websocket event ${type}:`, error);
       }
+    });
+  }
+
+  on(type, handler, endpoint = this.defaultEndpoint) {
+    if (!type || typeof handler !== "function") return;
+
+    const channel = this.getChannel(endpoint);
+    if (!channel.handlers.has(type)) {
+      channel.handlers.set(type, new Set());
+    }
+    channel.handlers.get(type).add(handler);
+  }
+
+  off(type, handler = null, endpoint = this.defaultEndpoint) {
+    const channel = this.channels.get(endpoint);
+    if (!channel) return;
+
+    if (!type) {
+      channel.handlers.clear();
+      return;
+    }
+
+    const handlers = channel.handlers.get(type);
+    if (!handlers) return;
+
+    if (handler) {
+      handlers.delete(handler);
+      if (handlers.size === 0) {
+        channel.handlers.delete(type);
+      }
+      return;
+    }
+
+    channel.handlers.delete(type);
+  }
+
+  send(message, endpoint = this.defaultEndpoint) {
+    const channel = this.channels.get(endpoint);
+    if (!channel || !channel.ws || channel.ws.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    try {
+      channel.ws.send(JSON.stringify(message));
+    } catch (error) {
+      console.error("Failed to send websocket message:", error);
     }
   }
 
-  /**
-   * 注册事件处理器
-   * @param {string} type - 事件类型
-   * @param {Function} handler - 处理函数
-   */
-  on(type, handler) {
-    this.handlers.set(type, handler);
-  }
+  cleanupChannel(endpoint, { clearHandlers = true } = {}) {
+    const channel = this.channels.get(endpoint);
+    if (!channel) return;
 
-  /**
-   * 移除事件处理器
-   * @param {string} type - 事件类型
-   */
-  off(type) {
-    this.handlers.delete(type);
-  }
+    channel.isManualClose = true;
 
-  /**
-   * 发送消息
-   * @param {Object} message - 消息对象 { type, data }
-   */
-  send(message) {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+    if (channel.reconnectTimer) {
+      clearTimeout(channel.reconnectTimer);
+      channel.reconnectTimer = null;
+    }
+
+    this.stopHeartbeat(endpoint);
+
+    if (channel.ws) {
       try {
-        this.ws.send(JSON.stringify(message));
+        channel.ws.close();
       } catch (error) {
-        console.error("发送 WebSocket 消息失败:", error);
+        console.warn("Failed to close websocket channel:", error);
       }
-    } else {
-      console.warn("WebSocket 未连接，无法发送消息");
-    }
-  }
-
-  /**
-   * 手动断开连接
-   */
-  disconnect() {
-    console.log("手动断开 WebSocket 连接");
-    this.isManualClose = true;
-    this.stopHeartbeat();
-
-    if (this.ws) {
-      this.ws.close();
-      this.ws = null;
+      channel.ws = null;
     }
 
-    this.handlers.clear();
-    this.reconnectAttempts = 0;
+    if (clearHandlers) {
+      channel.handlers.clear();
+    }
+
+    this.channels.delete(endpoint);
   }
 
-  /**
-   * 获取连接状态
-   * @returns {boolean}
-   */
-  isConnected() {
-    return this.ws && this.ws.readyState === WebSocket.OPEN;
+  disconnect(endpoint = null) {
+    if (endpoint) {
+      this.cleanupChannel(endpoint, { clearHandlers: true });
+      return;
+    }
+
+    Array.from(this.channels.keys()).forEach(channelKey => {
+      this.cleanupChannel(channelKey, { clearHandlers: true });
+    });
+  }
+
+  isConnected(endpoint = this.defaultEndpoint) {
+    const channel = this.channels.get(endpoint);
+    return !!(channel && channel.ws && channel.ws.readyState === WebSocket.OPEN);
   }
 }
 
-// 导出单例
 export default new WebSocketClient();

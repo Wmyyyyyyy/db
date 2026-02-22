@@ -1,4 +1,4 @@
-"""
+﻿"""
 博客相关序列化器
 """
 
@@ -35,7 +35,9 @@ class BlogPostListSerializer(serializers.ModelSerializer):
     
     def get_tags(self, obj):
         """获取博客标签"""
-        blog_tags = BlogPostTag.objects.filter(blog_post=obj).select_related('tag')
+        blog_tags = obj.tags.all()
+        if not hasattr(obj, '_prefetched_objects_cache') or 'tags' not in obj._prefetched_objects_cache:
+            blog_tags = BlogPostTag.objects.filter(blog_post=obj).select_related('tag')
         return [{'id': bt.tag.id, 'name': bt.tag.name} for bt in blog_tags]
 
 
@@ -66,7 +68,9 @@ class BlogPostDetailSerializer(serializers.ModelSerializer):
     
     def get_tags(self, obj):
         """获取博客标签"""
-        blog_tags = BlogPostTag.objects.filter(blog_post=obj).select_related('tag')
+        blog_tags = obj.tags.all()
+        if not hasattr(obj, '_prefetched_objects_cache') or 'tags' not in obj._prefetched_objects_cache:
+            blog_tags = BlogPostTag.objects.filter(blog_post=obj).select_related('tag')
         return [{'id': bt.tag.id, 'name': bt.tag.name} for bt in blog_tags]
     
     def _get_authenticated_user(self):

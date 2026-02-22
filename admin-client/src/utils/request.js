@@ -1,4 +1,4 @@
-import axios from "axios";
+﻿import axios from "axios";
 import { ElMessage } from "element-plus";
 import { useAdminStore } from "@/stores/admin";
 import router from "@/router";
@@ -11,7 +11,7 @@ const AUTH_MODE = import.meta.env.VITE_AUTH_MODE || "token";
 // 创建 axios 实例
 const service = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 5000,
+  timeout: 10000,
   withCredentials: AUTH_MODE === "cookie",
 });
 
@@ -41,9 +41,10 @@ service.interceptors.response.use(
   (response) => {
     // Axios 包装的响应对象，response.data 是后端返回的实际 JSON
     const res = response.data;
+    const successCodes = new Set([200, 201, 202, 204]);
 
     // 统一处理业务错误
-    if (res.code !== 200) {
+    if (!successCodes.has(res.code)) {
       // 忽略 401 的错误提示，因为下面会单独处理
       if (res.code !== 401) {
         ElMessage.error(res.message || "系统错误");

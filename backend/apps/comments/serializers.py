@@ -1,4 +1,4 @@
-"""
+﻿"""
 评论相关序列化器
 """
 
@@ -128,6 +128,10 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_is_liked(self, obj):
         """获取当前用户是否已点赞"""
         try:
+            liked_comment_ids = self.context.get('liked_comment_ids')
+            if liked_comment_ids is not None:
+                return obj.id in liked_comment_ids
+
             request = self.context.get('request')
             if not request:
                 return False
@@ -156,11 +160,28 @@ class CommentSerializer(serializers.ModelSerializer):
     
     def get_replies(self, obj):
         """获取回复列表（返回所有子回复）"""
-        # 只在列表视图中返回回复
         if self.context.get('include_replies', False):
-            replies = obj.replies.filter(status='active').order_by('created_at')
-            # 递归包含所有嵌套回复
-            return CommentSerializer(replies, many=True, context={'include_replies': True, 'request': self.context.get('request')}).data
+            prefetched_replies = None
+            prefetched_cache = getattr(obj, '_prefetched_objects_cache', {})
+            if 'replies' in prefetched_cache:
+                prefetched_replies = [
+                    reply for reply in prefetched_cache['replies'] if reply.status == 'active'
+                ]
+                prefetched_replies.sort(key=lambda reply: reply.created_at)
+
+            replies = prefetched_replies
+            if replies is None:
+                replies = obj.replies.filter(status='active').order_by('created_at')
+
+            return CommentSerializer(
+                replies,
+                many=True,
+                context={
+                    'include_replies': True,
+                    'request': self.context.get('request'),
+                    'liked_comment_ids': self.context.get('liked_comment_ids'),
+                }
+            ).data
         return []
 
 

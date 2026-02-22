@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="notification-bell" role="region" aria-label="通知中心">
     <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99">
       <el-button
@@ -409,6 +409,7 @@ const notificationColors = {
 let pollingTimer = null;
 let usePolling = false;
 let abortController = null;
+const WS_ENDPOINT = "notifications";
 
 onMounted(() => {
   abortController = new AbortController();
@@ -429,12 +430,18 @@ function initNotificationSystem() {
   const token = adminStore.token;
   if (token || adminStore.authMode === "cookie") {
     try {
-      websocket.connect(token, "notifications");
-      websocket.on("connection.success", handleWsConnected);
-      websocket.on("notification.new", handleNewNotification);
-      websocket.on("notification.count", handleCountUpdate);
-      websocket.on("admin.moderation_alert", handleModerationAlert);
-      websocket.on("error", handleWsError);
+      const wsConnected = websocket.connect(token, WS_ENDPOINT);
+      if (!wsConnected) {
+        usePolling = true;
+        startPolling();
+        return;
+      }
+
+      websocket.on("connection.success", handleWsConnected, WS_ENDPOINT);
+      websocket.on("notification.new", handleNewNotification, WS_ENDPOINT);
+      websocket.on("notification.count", handleCountUpdate, WS_ENDPOINT);
+      websocket.on("admin.moderation_alert", handleModerationAlert, WS_ENDPOINT);
+      websocket.on("error", handleWsError, WS_ENDPOINT);
     } catch (error) {
       console.warn("WebSocket 连接失败，启用轮询模式", error);
       usePolling = true;
@@ -1076,10 +1083,11 @@ function formatTime(timestamp) {
 
 function cleanup() {
   stopPolling();
-  websocket.off("connection.success");
-  websocket.off("notification.new");
-  websocket.off("notification.count");
-  websocket.off("error");
+  websocket.off("connection.success", handleWsConnected, WS_ENDPOINT);
+  websocket.off("notification.new", handleNewNotification, WS_ENDPOINT);
+  websocket.off("notification.count", handleCountUpdate, WS_ENDPOINT);
+  websocket.off("admin.moderation_alert", handleModerationAlert, WS_ENDPOINT);
+  websocket.off("error", handleWsError, WS_ENDPOINT);
 }
 
 defineExpose({

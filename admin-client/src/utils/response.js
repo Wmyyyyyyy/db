@@ -1,4 +1,4 @@
-/**
+﻿/**
  * API响应处理工具
  *
  * 适配新的 request.js 拦截器逻辑
@@ -15,7 +15,19 @@
  * @returns {boolean}
  */
 export function isSuccess(response) {
-  return response !== undefined && response !== null;
+  if (response === undefined || response === null) return false;
+  if (response instanceof Error) return false;
+
+  // Backward-compatible branch: some callers may still pass full payload.
+  if (
+    typeof response === "object" &&
+    Object.prototype.hasOwnProperty.call(response, "code")
+  ) {
+    const code = Number(response.code);
+    return code >= 200 && code < 300;
+  }
+
+  return true;
 }
 
 /**
@@ -25,6 +37,13 @@ export function isSuccess(response) {
  * @returns {any|null}
  */
 export function getData(response) {
+  if (
+    response &&
+    typeof response === "object" &&
+    Object.prototype.hasOwnProperty.call(response, "data")
+  ) {
+    return response.data;
+  }
   return response;
 }
 

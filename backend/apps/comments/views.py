@@ -1,4 +1,4 @@
-"""
+﻿"""
 评论相关视图
 """
 
@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.db import transaction
+from django.db.models import F
 from django.shortcuts import get_object_or_404
 
 from .models import Comment
@@ -98,9 +99,11 @@ class CommentCreateListView(APIView):
                 
                 if content_type == 'blog':
                     BlogPost.objects.filter(id=content_id).update(
-                        comment_count=BlogPost.objects.get(id=content_id).comment_count + 1
+                        comment_count=F('comment_count') + 1
                     )
-                    blog = BlogPost.objects.get(id=content_id)
+                    blog = BlogPost.objects.only(
+                        'id', 'author', 'title', 'comment_count'
+                    ).get(id=content_id)
                     content_author = blog.author
                     content_title = blog.title
                     
@@ -253,12 +256,30 @@ class CommentCreateListView(APIView):
         start = (page - 1) * page_size
         end = start + page_size
         comments = comments[start:end]
+
+        liked_comment_ids = None
+        if request.user and hasattr(request.user, 'is_authenticated') and request.user.is_authenticated:
+            liked_comment_ids = set(
+                Like.objects.filter(
+                    user=request.user,
+                    content_type='comment',
+                    content_id__in=Comment.objects.filter(
+                        content_type=content_type,
+                        content_id=content_id,
+                        status='active'
+                    ).values_list('id', flat=True)
+                ).values_list('content_id', flat=True)
+            )
         
         # 序列化
         serializer = CommentSerializer(
             comments, 
             many=True, 
-            context={'include_replies': True, 'request': request}  # 包含一级回复
+            context={
+                'include_replies': True,
+                'request': request,
+                'liked_comment_ids': liked_comment_ids,
+            }  # 包含一级回复
         )
         
         return Response({
@@ -314,10 +335,10 @@ class CommentDeleteView(APIView):
                 content_id = comment.content_id
                 
                 if content_type == 'blog':
-                    blog = BlogPost.objects.get(id=content_id)
-                    if blog.comment_count > 0:
-                        blog.comment_count -= 1
-                        blog.save()
+                    BlogPost.objects.filter(
+                        id=content_id,
+                        comment_count__gt=0
+                    ).update(comment_count=F('comment_count') - 1)
                 
                 return Response({
                     'code': 200,

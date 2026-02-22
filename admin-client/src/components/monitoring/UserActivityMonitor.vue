@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card class="user-activity-monitor" shadow="hover">
     <template #header>
       <div class="card-header">
@@ -88,6 +88,7 @@ const stats = ref({
   totalUsers: 0,
 });
 const recentActivities = ref([]);
+const WS_ENDPOINT = "admin/monitoring";
 
 // 获取操作文本
 const getActionText = (action) => {
@@ -129,55 +130,60 @@ const formatTime = (timestamp) => {
   return time.toLocaleDateString("zh-CN");
 };
 
+const handleConnectionSuccess = () => {
+  isConnected.value = true;
+  console.log("✅ 用户活动监控已连接");
+};
+
+const handleUserStats = (data) => {
+  stats.value = {
+    onlineUsers: data.online_users ?? data.online ?? 0,
+    activeUsers: data.active_users ?? data.active ?? 0,
+    newUsersToday: data.new_users_today ?? data.new_today ?? 0,
+    totalUsers: data.total_users ?? data.total ?? 0,
+  };
+  console.log("📊 用户统计已更新:", stats.value);
+};
+
+const handleUserActivity = (data) => {
+  const user = data.user || {
+    username: data.username || "未知用户",
+    avatar: data.avatar || data.avatar_url || "",
+  };
+
+  recentActivities.value.unshift({
+    id: data.id || Date.now(),
+    user,
+    action: data.action,
+    target: data.target || data.content_title || "",
+    timestamp: data.timestamp || data.created_at || new Date().toISOString(),
+  });
+
+  if (recentActivities.value.length > 50) {
+    recentActivities.value = recentActivities.value.slice(0, 50);
+  }
+
+  console.log("👤 用户活动:", data);
+};
+
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
   const token = adminStore.token;
   if (!token && adminStore.authMode !== "cookie") return;
 
-  // 连接到管理后台监控频道
-  websocket.connect(token, "admin/monitoring");
+  const connected = websocket.connect(token, WS_ENDPOINT);
+  if (!connected) return;
 
-  // 监听连接状态
-  websocket.on("connection.success", () => {
-    isConnected.value = true;
-    console.log("✅ 用户活动监控已连接");
-  });
-
-  // 监听用户统计更新
-  websocket.on("admin.user_stats", (data) => {
-    stats.value = {
-      onlineUsers: data.online_users || 0,
-      activeUsers: data.active_users || 0,
-      newUsersToday: data.new_users_today || 0,
-      totalUsers: data.total_users || 0,
-    };
-    console.log("📊 用户统计已更新:", stats.value);
-  });
-
-  // 监听用户活动
-  websocket.on("admin.user_activity", (data) => {
-    // 添加到最近活动列表（保持最多50条）
-    recentActivities.value.unshift({
-      id: Date.now(),
-      user: data.user,
-      action: data.action,
-      target: data.target,
-      timestamp: data.timestamp || new Date().toISOString(),
-    });
-
-    if (recentActivities.value.length > 50) {
-      recentActivities.value = recentActivities.value.slice(0, 50);
-    }
-
-    console.log("👤 用户活动:", data);
-  });
+  websocket.on("connection.success", handleConnectionSuccess, WS_ENDPOINT);
+  websocket.on("admin.user_stats", handleUserStats, WS_ENDPOINT);
+  websocket.on("admin.user_activity", handleUserActivity, WS_ENDPOINT);
 };
 
 // 清理 WebSocket
 const cleanupWebSocket = () => {
-  websocket.off("connection.success");
-  websocket.off("admin.user_stats");
-  websocket.off("admin.user_activity");
+  websocket.off("connection.success", handleConnectionSuccess, WS_ENDPOINT);
+  websocket.off("admin.user_stats", handleUserStats, WS_ENDPOINT);
+  websocket.off("admin.user_activity", handleUserActivity, WS_ENDPOINT);
   isConnected.value = false;
 };
 

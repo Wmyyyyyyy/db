@@ -1,4 +1,4 @@
-"""
+﻿"""
 Django settings for community blog system.
 Base settings shared across all environments.
 """
@@ -272,16 +272,20 @@ CELERY_WORKER_MAX_TASKS_PER_CHILD = 1000
 # Celery Beat schedule
 CELERY_BEAT_SCHEDULE = {
     'sync-like-counts': {
-        'task': 'apps.realtime.tasks.sync_like_counts',
+        'task': 'apps.realtime.tasks.sync_like_counts_to_db',
         'schedule': 300.0,  # 每5分钟
     },
-    'update-hot-content': {
-        'task': 'apps.realtime.tasks.update_hot_content',
-        'schedule': 1800.0,  # 每30分钟
-    },
-    'cleanup-expired-sessions': {
-        'task': 'apps.realtime.tasks.cleanup_expired_sessions',
+    'cleanup-expired-cache': {
+        'task': 'apps.realtime.tasks.cleanup_expired_cache',
         'schedule': 3600.0,  # 每1小时
+    },
+    'verify-cache-consistency': {
+        'task': 'apps.realtime.tasks.verify_cache_consistency',
+        'schedule': 86400.0,  # 每1天
+    },
+    'update-cache-stats': {
+        'task': 'apps.realtime.tasks.update_cache_stats',
+        'schedule': 600.0,  # 每10分钟
     },
 }
 

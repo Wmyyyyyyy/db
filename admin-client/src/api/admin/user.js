@@ -111,7 +111,7 @@ export default {
   updateMeProfile(data) {
     return request({
       url: "/users/me/",
-      method: "patch",
+      method: "put",
       data,
     });
   },
@@ -123,7 +123,7 @@ export default {
    */
   changeMePassword(data) {
     return request({
-      url: "/users/me/password/",
+      url: "/auth/change-password/",
       method: "post",
       data,
     });

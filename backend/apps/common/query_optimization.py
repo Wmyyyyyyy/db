@@ -1,4 +1,4 @@
-"""
+﻿"""
 查询优化工具模块
 
 提供常用的查询优化功能，包括索引优化、查询缓存、批量操作等
@@ -452,7 +452,7 @@ def optimize_blog_list(queryset):
     """
     # 应用select_related和prefetch_related优化
     optimized_qs = queryset.select_related('author', 'column').prefetch_related(
-        'tags'
+        'tags__tag'
     ).order_by('-published_at', '-created_at')
 
     return optimized_qs
@@ -471,7 +471,7 @@ def optimize_blog_detail(queryset):
     # 应用select_related和prefetch_related优化
     # 注意：BlogPost模型没有comments关系，应该是comment_set或其他正确的关系名
     optimized_qs = queryset.select_related('author', 'column').prefetch_related(
-        'tags'
+        'tags__tag'
     )
 
     return optimized_qs
@@ -520,9 +520,21 @@ def optimize_comment(queryset):
     Returns:
         优化的查询集
     """
-    # 应用select_related和prefetch_related优化
-    optimized_qs = queryset.select_related('author').prefetch_related(
-        'replies'
+    from apps.comments.models import Comment
+
+    replies_prefetch = Prefetch(
+        'replies',
+        queryset=Comment.objects.filter(status='active').select_related(
+            'author',
+            'reply_to__author'
+        ).order_by('created_at'),
+    )
+
+    optimized_qs = queryset.select_related(
+        'author',
+        'reply_to__author'
+    ).prefetch_related(
+        replies_prefetch
     ).order_by('-created_at')
 
     return optimized_qs

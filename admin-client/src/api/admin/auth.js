@@ -29,7 +29,7 @@ export default {
    */
   logout() {
     return request({
-      url: "admin/auth/logout/",
+      url: "auth/logout/",
       method: "post",
     });
   },
@@ -40,7 +40,7 @@ export default {
    */
   refreshToken() {
     return request({
-      url: "admin/auth/refresh/",
+      url: "auth/refresh/",
       method: "post",
     });
   },

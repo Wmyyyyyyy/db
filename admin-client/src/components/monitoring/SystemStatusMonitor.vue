@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card class="system-status-monitor" shadow="hover">
     <template #header>
       <div class="card-header">
@@ -161,6 +161,7 @@ const connectionStats = ref({
 });
 
 const lastUpdateTime = ref("--");
+const WS_ENDPOINT = "admin/monitoring";
 
 // 计算系统整体状态
 const getSystemStatusType = () => {
@@ -221,57 +222,74 @@ const formatTime = (timestamp) => {
   return date.toLocaleTimeString("zh-CN");
 };
 
+const handleSystemStatusUpdate = (data) => {
+  systemStatus.value = {
+    database: data.database || data.db || "unknown",
+    redis: data.redis || "unknown",
+    websocket: data.websocket || data.ws || "unknown",
+    celery: data.celery || "unknown",
+  };
+  lastUpdateTime.value = formatTime(Date.now());
+  console.log("🖥️ 系统状态已更新:", systemStatus.value);
+};
+
+const handlePerformanceMetricsUpdate = (data) => {
+  metrics.value = {
+    cpu: Math.round(data.cpu ?? data.cpu_usage ?? 0),
+    memory: Math.round(data.memory ?? data.memory_usage ?? 0),
+    disk: Math.round(data.disk ?? data.disk_usage ?? 0),
+    networkIn: data.network_in ?? data.networkIn ?? 0,
+    networkOut: data.network_out ?? data.networkOut ?? 0,
+  };
+  lastUpdateTime.value = formatTime(Date.now());
+  console.log("📊 性能指标已更新:", metrics.value);
+};
+
+const handleConnectionStatsUpdate = (data) => {
+  connectionStats.value = {
+    websocket: data.websocket ?? data.ws_connections ?? 0,
+    database: data.database ?? data.db_connections ?? 0,
+    redis: data.redis ?? data.redis_connections ?? 0,
+    activeRequests: data.active_requests ?? data.activeRequests ?? 0,
+  };
+  lastUpdateTime.value = formatTime(Date.now());
+  console.log("🔗 连接统计已更新:", connectionStats.value);
+};
+
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
   const token = adminStore.token;
   if (!token && adminStore.authMode !== "cookie") return;
 
-  // 连接到管理后台监控频道
-  websocket.connect(token, "admin/monitoring");
+  const connected = websocket.connect(token, WS_ENDPOINT);
+  if (!connected) return;
 
-  // 监听系统状态更新
-  websocket.on("admin.system_status", (data) => {
-    systemStatus.value = {
-      database: data.database || "unknown",
-      redis: data.redis || "unknown",
-      websocket: data.websocket || "unknown",
-      celery: data.celery || "unknown",
-    };
-    lastUpdateTime.value = formatTime(Date.now());
-    console.log("🖥️ 系统状态已更新:", systemStatus.value);
-  });
-
-  // 监听性能指标更新
-  websocket.on("admin.performance_metrics", (data) => {
-    metrics.value = {
-      cpu: Math.round(data.cpu || 0),
-      memory: Math.round(data.memory || 0),
-      disk: Math.round(data.disk || 0),
-      networkIn: data.network_in || 0,
-      networkOut: data.network_out || 0,
-    };
-    lastUpdateTime.value = formatTime(Date.now());
-    console.log("📊 性能指标已更新:", metrics.value);
-  });
-
-  // 监听连接统计更新
-  websocket.on("admin.connection_stats", (data) => {
-    connectionStats.value = {
-      websocket: data.websocket || 0,
-      database: data.database || 0,
-      redis: data.redis || 0,
-      activeRequests: data.active_requests || 0,
-    };
-    lastUpdateTime.value = formatTime(Date.now());
-    console.log("🔗 连接统计已更新:", connectionStats.value);
-  });
+  websocket.on("admin.system_status", handleSystemStatusUpdate, WS_ENDPOINT);
+  websocket.on(
+    "admin.performance_metrics",
+    handlePerformanceMetricsUpdate,
+    WS_ENDPOINT,
+  );
+  websocket.on(
+    "admin.connection_stats",
+    handleConnectionStatsUpdate,
+    WS_ENDPOINT,
+  );
 };
 
 // 清理 WebSocket
 const cleanupWebSocket = () => {
-  websocket.off("admin.system_status");
-  websocket.off("admin.performance_metrics");
-  websocket.off("admin.connection_stats");
+  websocket.off("admin.system_status", handleSystemStatusUpdate, WS_ENDPOINT);
+  websocket.off(
+    "admin.performance_metrics",
+    handlePerformanceMetricsUpdate,
+    WS_ENDPOINT,
+  );
+  websocket.off(
+    "admin.connection_stats",
+    handleConnectionStatsUpdate,
+    WS_ENDPOINT,
+  );
 };
 
 // 初始化

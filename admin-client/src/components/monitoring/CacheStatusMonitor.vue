@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-card class="cache-status-monitor" shadow="hover">
     <template #header>
       <div class="card-header">
@@ -219,6 +219,7 @@ const cacheDistribution = ref([
 
 // 热门缓存键
 const hotKeys = ref([]);
+const WS_ENDPOINT = "admin/monitoring";
 
 // 格式化字节
 const formatBytes = (bytes) => {
@@ -242,10 +243,83 @@ const formatTTL = (ttl) => {
 const refreshCache = () => {
   ElMessage.info("正在刷新缓存数据...");
   // 发送刷新请求到后端
-  websocket.send({
-    type: "admin.refresh_cache_stats",
-    data: {},
-  });
+  websocket.send(
+    {
+      type: "admin.refresh_cache_stats",
+      data: {},
+    },
+    WS_ENDPOINT,
+  );
+};
+
+const handleRedisStatus = (data) => {
+  redisStatus.value = {
+    connected: data.connected || false,
+    version: data.version || "",
+    uptime: data.uptime || "",
+    usedMemory: data.used_memory ?? data.usedMemory ?? 0,
+    peakMemory: data.peak_memory ?? data.peakMemory ?? 0,
+  };
+  console.log("🔴 Redis 状态已更新:", redisStatus.value);
+};
+
+const handleCacheStats = (data) => {
+  cacheStats.value = {
+    totalKeys: data.total_keys ?? data.totalKeys ?? 0,
+    hitRate: Math.round((data.hit_rate ?? data.hitRate ?? 0) * 100) / 100,
+    avgResponseTime:
+      Math.round((data.avg_response_time ?? data.avgResponseTime ?? 0) * 100) /
+      100,
+    expiredKeys: data.expired_keys ?? data.expiredKeys ?? 0,
+  };
+  console.log("📊 缓存统计已更新:", cacheStats.value);
+};
+
+const handleCacheDistribution = (data) => {
+  const total = data.total || 1;
+  cacheDistribution.value = [
+    {
+      type: "like",
+      label: "点赞计数",
+      count: data.like || 0,
+      percentage: Math.round(((data.like || 0) / total) * 100),
+      color: "#409eff",
+    },
+    {
+      type: "hot",
+      label: "热门内容",
+      count: data.hot || 0,
+      percentage: Math.round(((data.hot || 0) / total) * 100),
+      color: "#67c23a",
+    },
+    {
+      type: "session",
+      label: "用户会话",
+      count: data.session || 0,
+      percentage: Math.round(((data.session || 0) / total) * 100),
+      color: "#e6a23c",
+    },
+    {
+      type: "search",
+      label: "搜索热词",
+      count: data.search || 0,
+      percentage: Math.round(((data.search || 0) / total) * 100),
+      color: "#f56c6c",
+    },
+    {
+      type: "other",
+      label: "其他",
+      count: data.other || 0,
+      percentage: Math.round(((data.other || 0) / total) * 100),
+      color: "#909399",
+    },
+  ];
+  console.log("📈 缓存分布已更新:", cacheDistribution.value);
+};
+
+const handleHotKeys = (data) => {
+  hotKeys.value = data.keys || data.hot_keys || [];
+  console.log("🔥 热门缓存键已更新:", hotKeys.value);
 };
 
 // 设置 WebSocket 监听
@@ -253,88 +327,29 @@ const setupWebSocket = () => {
   const token = adminStore.token;
   if (!token && adminStore.authMode !== "cookie") return;
 
-  // 连接到管理后台监控频道
-  websocket.connect(token, "admin/monitoring");
+  const connected = websocket.connect(token, WS_ENDPOINT);
+  if (!connected) return;
 
-  // 监听 Redis 状态更新
-  websocket.on("admin.redis_status", (data) => {
-    redisStatus.value = {
-      connected: data.connected || false,
-      version: data.version || "",
-      uptime: data.uptime || "",
-      usedMemory: data.used_memory || 0,
-      peakMemory: data.peak_memory || 0,
-    };
-    console.log("🔴 Redis 状态已更新:", redisStatus.value);
-  });
-
-  // 监听缓存统计更新
-  websocket.on("admin.cache_stats", (data) => {
-    cacheStats.value = {
-      totalKeys: data.total_keys || 0,
-      hitRate: Math.round((data.hit_rate || 0) * 100) / 100,
-      avgResponseTime: Math.round((data.avg_response_time || 0) * 100) / 100,
-      expiredKeys: data.expired_keys || 0,
-    };
-    console.log("📊 缓存统计已更新:", cacheStats.value);
-  });
-
-  // 监听缓存分布更新
-  websocket.on("admin.cache_distribution", (data) => {
-    const total = data.total || 1;
-    cacheDistribution.value = [
-      {
-        type: "like",
-        label: "点赞计数",
-        count: data.like || 0,
-        percentage: Math.round(((data.like || 0) / total) * 100),
-        color: "#409eff",
-      },
-      {
-        type: "hot",
-        label: "热门内容",
-        count: data.hot || 0,
-        percentage: Math.round(((data.hot || 0) / total) * 100),
-        color: "#67c23a",
-      },
-      {
-        type: "session",
-        label: "用户会话",
-        count: data.session || 0,
-        percentage: Math.round(((data.session || 0) / total) * 100),
-        color: "#e6a23c",
-      },
-      {
-        type: "search",
-        label: "搜索热词",
-        count: data.search || 0,
-        percentage: Math.round(((data.search || 0) / total) * 100),
-        color: "#f56c6c",
-      },
-      {
-        type: "other",
-        label: "其他",
-        count: data.other || 0,
-        percentage: Math.round(((data.other || 0) / total) * 100),
-        color: "#909399",
-      },
-    ];
-    console.log("📈 缓存分布已更新:", cacheDistribution.value);
-  });
-
-  // 监听热门缓存键更新
-  websocket.on("admin.hot_keys", (data) => {
-    hotKeys.value = data.keys || [];
-    console.log("🔥 热门缓存键已更新:", hotKeys.value);
-  });
+  websocket.on("admin.redis_status", handleRedisStatus, WS_ENDPOINT);
+  websocket.on("admin.cache_stats", handleCacheStats, WS_ENDPOINT);
+  websocket.on(
+    "admin.cache_distribution",
+    handleCacheDistribution,
+    WS_ENDPOINT,
+  );
+  websocket.on("admin.hot_keys", handleHotKeys, WS_ENDPOINT);
 };
 
 // 清理 WebSocket
 const cleanupWebSocket = () => {
-  websocket.off("admin.redis_status");
-  websocket.off("admin.cache_stats");
-  websocket.off("admin.cache_distribution");
-  websocket.off("admin.hot_keys");
+  websocket.off("admin.redis_status", handleRedisStatus, WS_ENDPOINT);
+  websocket.off("admin.cache_stats", handleCacheStats, WS_ENDPOINT);
+  websocket.off(
+    "admin.cache_distribution",
+    handleCacheDistribution,
+    WS_ENDPOINT,
+  );
+  websocket.off("admin.hot_keys", handleHotKeys, WS_ENDPOINT);
 };
 
 // 初始化
