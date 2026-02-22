@@ -22,8 +22,6 @@ export function formatUserStats(user) {
     ...user,
     stats: {
       post_count: user.post_count || 0,
-      question_count: user.question_count || 0,
-      answer_count: user.answer_count || 0,
       comment_count: user.comment_count || 0,
       follower_count: user.follower_count || 0,
       following_count: user.following_count || 0,
@@ -53,8 +51,6 @@ export function getStatsSummary(stats) {
     return {
       total: 0,
       posts: 0,
-      questions: 0,
-      answers: 0,
       comments: 0,
       followers: 0,
       following: 0,
@@ -62,17 +58,13 @@ export function getStatsSummary(stats) {
   }
 
   const posts = stats.post_count || 0;
-  const questions = stats.question_count || 0;
-  const answers = stats.answer_count || 0;
   const comments = stats.comment_count || 0;
   const followers = stats.follower_count || 0;
   const following = stats.following_count || 0;
 
   return {
-    total: posts + questions + answers + comments,
+    total: posts + comments,
     posts,
-    questions,
-    answers,
     comments,
     followers,
     following,
@@ -116,8 +108,6 @@ export function calculateActivityScore(stats) {
 
   const weights = {
     post_count: 5,
-    question_count: 3,
-    answer_count: 2,
     comment_count: 1,
     follower_count: 2,
     following_count: 1,
@@ -126,8 +116,6 @@ export function calculateActivityScore(stats) {
   let score = 0;
 
   score += (stats.post_count || 0) * weights.post_count;
-  score += (stats.question_count || 0) * weights.question_count;
-  score += (stats.answer_count || 0) * weights.answer_count;
   score += (stats.comment_count || 0) * weights.comment_count;
   score += (stats.follower_count || 0) * weights.follower_count;
   score += (stats.following_count || 0) * weights.following_count;

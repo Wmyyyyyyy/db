@@ -161,10 +161,10 @@ class AdminOperationLogMiddleware:
             if '/statistics/' in request.path:
                 return False
             # 排除纯查询的列表接口
-            if request.path.endswith(('/users', '/blogs', '/questions', '/comments', '/columns', '/tags', '/logs')):
+            if request.path.endswith(('/users', '/blogs', '/comments', '/columns', '/tags', '/logs')):
                 return False
             # 排除详情接口
-            if any(pattern in request.path for pattern in ['/users/', '/blogs/', '/questions/', '/comments/', '/columns/', '/tags/']):
+            if any(pattern in request.path for pattern in ['/users/', '/blogs/', '/comments/', '/columns/', '/tags/']):
                 # 检查是否是详情接口（路径中包含数字ID）
                 import re
                 if re.search(r'/\d+/?$', request.path):
@@ -272,12 +272,6 @@ class AdminOperationLogMiddleware:
                 elif method == 'POST' and path.endswith('/restore'):
                     blog_id = self._extract_id_from_path(path, 'blogs')
                     return 'restore_blog', 'blog', blog_id, f'恢复博客 ID: {blog_id}'
-            
-            # 问题管理操作
-            elif '/admin/questions/' in path:
-                if method == 'DELETE':
-                    question_id = self._extract_id_from_path(path, 'questions')
-                    return 'delete_question', 'question', question_id, f'删除问题 ID: {question_id}'
             
             # 评论管理操作
             elif '/admin/comments/' in path:

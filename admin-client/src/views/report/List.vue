@@ -80,8 +80,6 @@
           @change="handleFilterChange"
         >
           <el-option label="博客" value="blog" />
-          <el-option label="问题" value="question" />
-          <el-option label="回答" value="answer" />
           <el-option label="评论" value="comment" />
           <el-option label="用户" value="user" />
         </el-select>

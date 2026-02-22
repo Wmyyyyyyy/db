@@ -6,7 +6,7 @@ This directory contains all API modules for the admin panel.
 
 - **auth.js** - Admin authentication (login, logout, token refresh)
 - **user.js** - User management (list, detail, disable, enable, delete, reset password)
-- **content.js** - Content management (blogs, questions, comments)
+- **content.js** - Content management (blogs, comments)
 - **column.js** - Column management (list, recommend, delete)
 - **tag.js** - Tag management (CRUD, merge)
 - **config.js** - System configuration management

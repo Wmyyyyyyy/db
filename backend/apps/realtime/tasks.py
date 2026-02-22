@@ -210,14 +210,9 @@ def verify_data_consistency(self):
         blog_result = DataConsistencyChecker.batch_verify_consistency('blog', limit=100)
         logger.info(f'博客点赞数校验结果: {blog_result}')
         
-        # 校验问答点赞数
-        question_result = DataConsistencyChecker.batch_verify_consistency('question', limit=100)
-        logger.info(f'问答点赞数校验结果: {question_result}')
-        
         # 汇总结果
         total_result = {
             'blog': blog_result,
-            'question': question_result,
             'checked_at': timezone.now().isoformat(),
         }
         

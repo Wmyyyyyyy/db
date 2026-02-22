@@ -275,8 +275,6 @@ const initEditor = () => {
         white_check_mark: '✅',
         x: '❌',
         o: '⭕',
-        question: '❓',
-        grey_question: '❔',
         exclamation: '❗',
         grey_exclamation: '❕',
         heavy_plus_sign: '➕',

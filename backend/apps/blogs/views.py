@@ -31,6 +31,7 @@ from apps.common.query_optimization import optimize_blog_list, optimize_blog_det
 from apps.common.cache_utils import HotBlogsCache, BlogDetailCache
 from apps.common.sensitive_word_utils import (
     validate_with_warning,
+    validate_sensitive_content,
     handle_force_publish
 )
 

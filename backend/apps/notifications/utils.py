@@ -34,16 +34,12 @@ def create_like_notification(recipient, sender, content_type, content_title, con
     """创建点赞通知"""
     type_map = {
         'blog': '博客',
-        'question': '问题',
-        'answer': '回答',
         'comment': '评论'
     }
     
     # 链接映射（与前端路由匹配）
     link_map = {
         'blog': f'/blog/{content_id}',
-        'question': f'/qa/{content_id}',
-        'answer': f'/qa/{content_id}',  # 回答跳转到问题详情
         'comment': f'/blog/{content_id}'  # 评论跳转到对应内容
     }
     
@@ -66,16 +62,12 @@ def create_like_notification(recipient, sender, content_type, content_title, con
 def create_comment_notification(recipient, sender, content_type, content_title, content_id):
     """创建评论通知"""
     type_map = {
-        'blog': '博客',
-        'question': '问题',
-        'answer': '回答'
+        'blog': '博客'
     }
     
     # 链接映射（与前端路由匹配）
     link_map = {
-        'blog': f'/blog/{content_id}',
-        'question': f'/qa/{content_id}',
-        'answer': f'/qa/{content_id}'
+        'blog': f'/blog/{content_id}'
     }
     
     content_type_name = type_map.get(content_type, '内容')
@@ -102,8 +94,6 @@ def create_reply_notification(recipient, sender, comment_content, content_type, 
     # 链接映射（与前端路由匹配）
     link_map = {
         'blog': f'/blog/{content_id}',
-        'question': f'/qa/{content_id}',
-        'answer': f'/qa/{content_id}',
         'dynamic': f'/dynamics/{content_id}'
     }
     
@@ -113,23 +103,6 @@ def create_reply_notification(recipient, sender, comment_content, content_type, 
         recipient=recipient,
         sender=sender,
         notification_type='reply',
-        title=title,
-        content=content,
-        link=link,
-        priority='normal'
-    )
-
-
-def create_answer_notification(recipient, sender, question_title, question_id):
-    """创建回答通知"""
-    title = f'{sender.username} 回答了你的问题'
-    content = f'《{question_title}》'
-    link = f'/qa/{question_id}'  # 修正为前端路由格式
-    
-    return create_notification(
-        recipient=recipient,
-        sender=sender,
-        notification_type='answer',
         title=title,
         content=content,
         link=link,
@@ -186,8 +159,6 @@ def create_audit_notification(recipient, content_type, content_title, status, re
     """创建审核通知"""
     type_map = {
         'blog': '博客',
-        'question': '问题',
-        'answer': '回答',
         'comment': '评论'
     }
     

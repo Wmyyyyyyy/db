@@ -85,10 +85,10 @@ class NotificationConsumer(BaseConsumer):
     
     async def on_authenticated(self):
         """Join user notification channel"""
-        self.channel_name = f"user.{self.user.id}"
+        self.group_name = f"user.{self.user.id}"
         
         await self.channel_layer.group_add(
-            self.channel_name,
+            self.group_name,
             self.channel_name
         )
         
@@ -100,9 +100,9 @@ class NotificationConsumer(BaseConsumer):
     
     async def on_disconnect(self):
         """Leave user notification channel"""
-        if hasattr(self, 'channel_name'):
+        if hasattr(self, 'group_name'):
             await self.channel_layer.group_discard(
-                self.channel_name,
+                self.group_name,
                 self.channel_name
             )
     
@@ -124,11 +124,19 @@ class NotificationConsumer(BaseConsumer):
     @database_sync_to_async
     def mark_notification_read(self, notification_id):
         """Mark notification as read"""
+        if not notification_id:
+            return
+
         from apps.notifications.models import Notification
+        from django.utils import timezone
         Notification.objects.filter(
             id=notification_id,
-            recipient=self.user
-        ).update(is_read=True)
+            recipient=self.user,
+            status='unread'
+        ).update(
+            status='read',
+            read_at=timezone.now()
+        )
 
 
 class ContentConsumer(BaseConsumer):
@@ -139,10 +147,10 @@ class ContentConsumer(BaseConsumer):
         content_type = self.scope['url_route']['kwargs']['content_type']
         content_id = self.scope['url_route']['kwargs']['content_id']
         
-        self.channel_name = f"content.{content_type}.{content_id}"
+        self.group_name = f"content.{content_type}.{content_id}"
         
         await self.channel_layer.group_add(
-            self.channel_name,
+            self.group_name,
             self.channel_name
         )
         
@@ -154,9 +162,9 @@ class ContentConsumer(BaseConsumer):
     
     async def on_disconnect(self):
         """Leave content channel"""
-        if hasattr(self, 'channel_name'):
+        if hasattr(self, 'group_name'):
             await self.channel_layer.group_discard(
-                self.channel_name,
+                self.group_name,
                 self.channel_name
             )
     
@@ -185,10 +193,10 @@ class AdminMonitoringConsumer(BaseConsumer):
             return
         
         # 加入管理员监控频道
-        self.channel_name = "admin.monitoring"
+        self.group_name = "admin.monitoring"
         
         await self.channel_layer.group_add(
-            self.channel_name,
+            self.group_name,
             self.channel_name
         )
         
@@ -204,9 +212,9 @@ class AdminMonitoringConsumer(BaseConsumer):
     
     async def on_disconnect(self):
         """Leave admin monitoring channel"""
-        if hasattr(self, 'channel_name'):
+        if hasattr(self, 'group_name'):
             await self.channel_layer.group_discard(
-                self.channel_name,
+                self.group_name,
                 self.channel_name
             )
     

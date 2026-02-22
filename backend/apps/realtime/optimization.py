@@ -28,20 +28,14 @@ class CacheWarmer:
         try:
             logger.info("开始预热热门内容缓存")
             
-            # 预热热门博客
-            HotContentCache.update_hot_blogs()
-            logger.info("热门博客缓存预热完成")
-            
-            # 预热热门问答
-            HotContentCache.update_hot_questions()
-            logger.info("热门问答缓存预热完成")
-            
-            # 预热热门标签
-            HotContentCache.update_hot_tags()
-            logger.info("热门标签缓存预热完成")
+            # 当前 HotContentCache 仅支持 blogs/tags 两类
+            blogs_ok = HotContentCache.refresh_hot_content('blogs')
+            tags_ok = HotContentCache.refresh_hot_content('tags')
+            logger.info("热门博客缓存预热完成" if blogs_ok else "热门博客缓存预热失败")
+            logger.info("热门标签缓存预热完成" if tags_ok else "热门标签缓存预热失败")
             
             logger.info("热门内容缓存预热完成")
-            return True
+            return blogs_ok and tags_ok
             
         except Exception as e:
             logger.error(f"预热热门内容缓存失败: {e}")
@@ -58,7 +52,6 @@ class CacheWarmer:
             logger.info("开始预热点赞计数缓存")
             
             from apps.blogs.models import BlogPost
-            from apps.qa.models import Question
             from django.utils import timezone
             from datetime import timedelta
             
@@ -76,20 +69,6 @@ class CacheWarmer:
                 cache.expire(key, 86400)
             
             logger.info(f"预热了 {len(recent_blogs)} 个博客的点赞数")
-            
-            # 获取最近7天的活跃问答
-            recent_questions = Question.objects.filter(
-                created_at__gte=recent_date,
-                status='active'
-            ).values_list('id', 'like_count')
-            
-            # 预热问答点赞数
-            for question_id, like_count in recent_questions:
-                key = LikeCountCache.get_key('question', question_id)
-                cache.hset(key, 'count', like_count)
-                cache.expire(key, 86400)
-            
-            logger.info(f"预热了 {len(recent_questions)} 个问答的点赞数")
             logger.info("点赞计数缓存预热完成")
             return True
             
@@ -199,7 +178,6 @@ class CacheKeyOptimizer:
         # 使用短键名映射
         app_map = {
             'blogs': 'b',
-            'qa': 'q',
             'users': 'u',
             'interactions': 'i',
             'notifications': 'n',

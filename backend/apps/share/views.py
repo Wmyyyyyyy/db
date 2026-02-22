@@ -141,8 +141,8 @@ def record_share(request):
     if not all([content_type, content_id, platform]):
         return APIResponse.error(message='缺少必要参数', code=400)
     
-    # 验证内容类型（移除question）
-    valid_types = ['blog', 'column', 'dynamics', 'user']
+    # 验证内容类型
+    valid_types = ['blog', 'column', 'dynamic', 'user']
     if content_type not in valid_types:
         return APIResponse.error(message='不支持的内容类型', code=400)
     
@@ -187,7 +187,7 @@ def generate_share_qrcode_view(request, content_type, content_id):
     title = ''
     description = ''
     
-    if content_type == 'blog' or content_type == 'dynamics':
+    if content_type == 'blog' or content_type == 'dynamic':
         obj = get_object_or_404(BlogPost, id=content_id, status='published')
         title = obj.title
         description = obj.summary or ''
@@ -206,6 +206,8 @@ def generate_share_qrcode_view(request, content_type, content_id):
     base_url = request.build_absolute_uri('/')[:-1]
     if content_type == 'blog':
         url = f'{base_url}/blogs/{content_id}'
+    elif content_type == 'dynamic':
+        url = f'{base_url}/dynamics/{content_id}'
     elif content_type == 'column':
         url = f'{base_url}/columns/{content_id}'
     elif content_type == 'user':

@@ -29,7 +29,7 @@ class CollectionListCreateView(APIView):
         
         # 按类型过滤
         if content_type:
-            if content_type not in ['blog', 'question']:
+            if content_type not in ['blog', 'dynamic']:
                 return Response({
                     'code': 400,
                     'message': '不支持的内容类型'

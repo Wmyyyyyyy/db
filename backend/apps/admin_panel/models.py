@@ -7,8 +7,6 @@ class Report(models.Model):
     
     CONTENT_TYPE_CHOICES = [
         ('blog', '博客'),
-        ('question', '问题'),
-        ('answer', '答案'),
         ('comment', '评论'),
         ('user', '用户'),
         ('column', '专栏'),

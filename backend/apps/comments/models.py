@@ -7,8 +7,6 @@ class Comment(models.Model):
     
     CONTENT_TYPE_CHOICES = [
         ('blog', '博客'),
-        ('question', '问题'),
-        ('answer', '答案'),
     ]
     
     STATUS_CHOICES = [

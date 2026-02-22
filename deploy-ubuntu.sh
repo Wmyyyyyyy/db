@@ -3,7 +3,7 @@
 # ========================================
 # 静心启慧博客系统 - 传统部署脚本
 # 适用于 Ubuntu 服务器
-# 架构: Nginx + Gunicorn + Django + PostgreSQL + Redis
+# 架构: Nginx + Gunicorn(ASGI) + Django + PostgreSQL + Redis
 # ========================================
 
 set -e
@@ -23,20 +23,75 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 # ========================================
 # 配置信息（请根据实际情况修改）
 # ========================================
-DOMAIN="benevolence.com.cn"
-SERVER_IP="62.234.12.156"
-ADMIN_EMAIL="1701684737@qq.com"
+DOMAIN="${DOMAIN:-example.com}"
+SERVER_IP="${SERVER_IP:-127.0.0.1}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.com}"
 
 DEPLOY_DIR="/www/wwwroot/myblog"
 LOG_DIR="/www/wwwroot/myblog/logs"
 MEDIA_DIR="/www/wwwroot/myblog/media"
 
-POSTGRES_USER="myblog_user"
-POSTGRES_PASSWORD="MyBlog@2024#Secure"
-POSTGRES_DB="myblog_db"
+POSTGRES_USER="${POSTGRES_USER:-myblog_user}"
+POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-}"
+POSTGRES_DB="${POSTGRES_DB:-myblog_db}"
 
-SECRET_KEY="Benevolence2024SecretKey#Random\$tring@Least50Chars!Secure"
-JWT_SECRET="JwtBenevolence2024#Secret\$Key@SecureToken!"
+SECRET_KEY="${SECRET_KEY:-}"
+JWT_SECRET="${JWT_SECRET:-}"
+EMAIL_HOST_PASSWORD="${EMAIL_HOST_PASSWORD:-}"
+ADMIN_USERNAME="${ADMIN_USERNAME:-admin}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-}"
+
+generate_secret() {
+    if command -v openssl >/dev/null 2>&1; then
+        openssl rand -base64 48 | tr -d '\n' | cut -c1-64
+    else
+        python3 - << 'PY'
+import secrets
+print(secrets.token_urlsafe(48))
+PY
+    fi
+}
+
+collect_sensitive_inputs() {
+    log_info "检查敏感配置..."
+
+    if [ "$DOMAIN" = "example.com" ]; then
+        log_warning "DOMAIN 仍为默认值，请先通过环境变量覆盖 DOMAIN"
+    fi
+
+    if [ -z "$POSTGRES_PASSWORD" ]; then
+        read -s -p "请输入 PostgreSQL 密码: " POSTGRES_PASSWORD
+        echo
+    fi
+    if [ -z "$POSTGRES_PASSWORD" ]; then
+        log_error "POSTGRES_PASSWORD 不能为空"
+        exit 1
+    fi
+
+    if [ -z "$SECRET_KEY" ]; then
+        SECRET_KEY="$(generate_secret)"
+        log_info "已自动生成 SECRET_KEY"
+    fi
+
+    if [ -z "$JWT_SECRET" ]; then
+        JWT_SECRET="$(generate_secret)"
+        log_info "已自动生成 JWT_SECRET"
+    fi
+
+    if [ -z "$EMAIL_HOST_PASSWORD" ]; then
+        read -s -p "请输入 SMTP 授权码 (可留空): " EMAIL_HOST_PASSWORD
+        echo
+    fi
+
+    if [ -z "$ADMIN_PASSWORD" ]; then
+        read -s -p "请输入初始管理员密码: " ADMIN_PASSWORD
+        echo
+    fi
+    if [ -z "$ADMIN_PASSWORD" ]; then
+        log_error "ADMIN_PASSWORD 不能为空"
+        exit 1
+    fi
+}
 
 # ========================================
 # 步骤1: 检查系统
@@ -159,7 +214,7 @@ configure_python() {
     
     pip install --upgrade pip
     pip install -r requirements/production.txt
-    pip install gunicorn
+    pip install gunicorn uvicorn
     
     deactivate
     
@@ -188,13 +243,14 @@ POSTGRES_PORT=5432
 REDIS_URL=redis://localhost:6379/0
 
 JWT_SECRET=${JWT_SECRET}
+JWT_SECRET_KEY=${JWT_SECRET}
 SITE_DOMAIN=${DOMAIN}
 
 EMAIL_HOST=smtp.qq.com
 EMAIL_PORT=465
 EMAIL_USE_SSL=True
 EMAIL_HOST_USER=${ADMIN_EMAIL}
-EMAIL_HOST_PASSWORD=fdzcigdcyrzucgja
+EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
 DEFAULT_FROM_EMAIL=${ADMIN_EMAIL}
 EOF
     
@@ -219,7 +275,7 @@ initialize_database() {
     python manage.py collectstatic --noinput
     
     log_info "创建超级管理员..."
-    python manage.py create_superuser --username admin --email '${ADMIN_EMAIL}' --password 'Admin@2024#Secure'
+    python manage.py create_superuser --username "${ADMIN_USERNAME}" --email "${ADMIN_EMAIL}" --password "${ADMIN_PASSWORD}"
     
     deactivate
     
@@ -250,20 +306,20 @@ build_frontend() {
     cd "$DEPLOY_DIR/admin-client"
     rm -rf node_modules package-lock.json
     npm install
-    npm run build
+    VITE_WS_HOST=${DOMAIN} npm run build
     
     log_success "admin-client 构建完成"
 }
 
 # ========================================
-# 步骤11: 配置Gunicorn服务
+# 步骤11: 配置ASGI服务（Gunicorn + UvicornWorker）
 # ========================================
 configure_gunicorn() {
-    log_info "配置Gunicorn服务..."
+    log_info "配置ASGI服务..."
     
     cat > /etc/systemd/system/myblog.service << EOF
 [Unit]
-Description=MyBlog Gunicorn Service
+Description=MyBlog ASGI Service
 After=network.target postgresql.service redis.service
 
 [Service]
@@ -274,14 +330,14 @@ EnvironmentFile=${DEPLOY_DIR}/backend/.env
 Environment="PATH=${DEPLOY_DIR}/backend/.venv/bin"
 Environment="DJANGO_SETTINGS_MODULE=config.settings.production"
 ExecStart=${DEPLOY_DIR}/backend/.venv/bin/gunicorn \\
-    --workers 4 \\
-    --threads 2 \\
+    --workers 3 \\
+    --worker-class uvicorn.workers.UvicornWorker \\
     --bind unix:${DEPLOY_DIR}/gunicorn.sock \\
     --timeout 120 \\
     --access-logfile ${LOG_DIR}/access.log \\
     --error-logfile ${LOG_DIR}/error.log \\
     --log-level info \\
-    config.wsgi:application
+    config.asgi:application
 
 [Install]
 WantedBy=multi-user.target
@@ -293,7 +349,7 @@ EOF
     systemctl enable myblog
     systemctl start myblog
     
-    log_success "Gunicorn服务配置完成"
+    log_success "ASGI服务配置完成"
 }
 
 # ========================================
@@ -357,6 +413,7 @@ configure_nginx() {
     rm -f /etc/nginx/sites-enabled/default
     
     nginx -t
+    systemctl restart nginx
     
     log_success "Nginx配置完成"
 }
@@ -367,7 +424,7 @@ configure_nginx() {
 obtain_ssl() {
     log_info "获取SSL证书..."
     
-    if [ -d "/etc/letsencrypt/live/benevolence.com.cn" ]; then
+    if [ -d "/etc/letsencrypt/live/${DOMAIN}" ]; then
         log_warning "SSL证书已存在"
         return
     fi
@@ -376,11 +433,11 @@ obtain_ssl() {
     systemctl stop nginx 2>/dev/null || true
     
     certbot certonly --standalone \
-        --email "1701684737@qq.com" \
+        --email "${ADMIN_EMAIL}" \
         --agree-tos \
         --no-eff-email \
-        -d "benevolence.com.cn" \
-        -d "www.benevolence.com.cn"
+        -d "${DOMAIN}" \
+        -d "www.${DOMAIN}"
     
     if [ $? -eq 0 ]; then
         log_success "SSL证书获取成功"
@@ -395,7 +452,37 @@ obtain_ssl() {
 }
 
 # ========================================
-# 步骤15: 配置备份
+# 步骤15: 验证 WebSocket 连通
+# ========================================
+verify_websocket() {
+    log_info "验证 /ws/ 连通..."
+
+    local status_line
+    status_line=$(curl --resolve "${DOMAIN}:443:127.0.0.1" -k -i -s \
+        -H "Connection: Upgrade" \
+        -H "Upgrade: websocket" \
+        -H "Sec-WebSocket-Version: 13" \
+        -H "Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==" \
+        "https://${DOMAIN}/ws/notifications/?token=invalid" | head -n 1 || true)
+
+    if [ -z "$status_line" ]; then
+        status_line=$(curl --unix-socket "${DEPLOY_DIR}/gunicorn.sock" -i -s \
+            -H "Connection: Upgrade" \
+            -H "Upgrade: websocket" \
+            -H "Sec-WebSocket-Version: 13" \
+            -H "Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==" \
+            "http://localhost/ws/notifications/?token=invalid" | head -n 1 || true)
+    fi
+
+    if echo "$status_line" | grep -Eq "101|401|403"; then
+        log_success "/ws/ 已连通 (${status_line})"
+    else
+        log_warning "/ws/ 连通验证失败 (${status_line:-无响应})"
+    fi
+}
+
+# ========================================
+# 步骤16: 配置备份
 # ========================================
 configure_backup() {
     log_info "配置自动备份..."
@@ -430,12 +517,12 @@ show_info() {
     echo "   部署完成 - 静心启慧博客系统"
     echo "========================================"
     echo ""
-    echo "网站地址: https://benevolence.com.cn"
-    echo "管理后台: https://benevolence.com.cn/admin-panel/"
-    echo "Django后台: https://benevolence.com.cn/django-admin/"
+    echo "网站地址: https://${DOMAIN}"
+    echo "管理后台: https://${DOMAIN}/admin-panel/"
+    echo "Django后台: https://${DOMAIN}/django-admin/"
     echo ""
-    echo "管理员账户: admin / Admin@2024#Secure"
-    echo "数据库账户: myblog_user / MyBlog@2024#Secure"
+    echo "管理员账户: ${ADMIN_USERNAME} (密码为部署时输入值)"
+    echo "数据库账户: ${POSTGRES_USER}"
     echo ""
     echo "常用命令:"
     echo "  重启后端: systemctl restart myblog"
@@ -462,6 +549,7 @@ main() {
     fi
     
     check_system
+    collect_sensitive_inputs
     install_dependencies
     configure_firewall
     configure_postgresql
@@ -475,6 +563,7 @@ main() {
     configure_celery
     obtain_ssl
     configure_nginx
+    verify_websocket
     configure_backup
     show_info
     

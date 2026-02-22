@@ -77,9 +77,9 @@ class CollectionDetailSerializer(serializers.ModelSerializer):
                     'id': dynamic.id,
                     'content': dynamic.content,
                     'author': {
-                        'id': dynamic.author.id,
-                        'username': dynamic.author.username,
-                        'avatar_url': dynamic.author.avatar_url,
+                        'id': dynamic.user.id,
+                        'username': dynamic.user.username,
+                        'avatar_url': dynamic.user.avatar_url,
                     },
                     'created_at': dynamic.created_at,
                 }

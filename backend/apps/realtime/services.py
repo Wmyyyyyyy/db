@@ -85,7 +85,7 @@ class RealtimeService:
         更新内容点赞数
         
         Args:
-            content_type: 内容类型 (blog, question, answer, comment)
+            content_type: 内容类型 (blog, dynamic, comment)
             content_id: 内容ID
             like_count: 点赞总数
             user_data: 点赞用户信息（可选），包含：

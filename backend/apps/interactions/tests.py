@@ -90,12 +90,12 @@ class TestCollectionModel:
         )
         assert blog_collection.content_type == 'blog'
         
-        question_collection = Collection.objects.create(
+        dynamic_collection = Collection.objects.create(
             user=user,
-            content_type='question',
+            content_type='dynamic',
             content_id=1
         )
-        assert question_collection.content_type == 'question'
+        assert dynamic_collection.content_type == 'dynamic'
     
     def test_collection_str_representation(self, user):
         """Test the string representation of Collection."""

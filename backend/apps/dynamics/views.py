@@ -25,7 +25,7 @@ def get_dynamic_feed(request):
     
     查询参数:
     - filter: 筛选类型 (following=关注的动态, all=全部动态)
-    - type: 动态类型 (status, blog, question, answer, follow)
+    - type: 动态类型 (status, blog, comment, follow)
     - sort: 排序方式 (time=时间倒序, hot=热度)
     """
     filter_type = request.GET.get('filter', 'all')  # 默认显示全部
@@ -365,7 +365,7 @@ def create_dynamic_for_action(user, action_type, content_object=None, content=''
     
     Args:
         user: 用户对象
-        action_type: 动态类型 (blog, question, answer, follow等)
+        action_type: 动态类型 (blog, comment, follow等)
         content_object: 关联的对象
         content: 动态文字内容
         visibility: 可见性

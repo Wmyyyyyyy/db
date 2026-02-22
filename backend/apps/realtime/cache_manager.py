@@ -412,7 +412,7 @@ class LikeCountCache(BaseCacheManager):
     点赞计数缓存管理器
     
     管理不同内容类型的点赞数缓存，支持：
-    - 多种内容类型：blog, question, answer, comment, dynamic
+    - 多种内容类型：blog, comment, dynamic
     - 增加/减少点赞数
     - 批量获取点赞数
     - 同步到数据库
@@ -433,7 +433,7 @@ class LikeCountCache(BaseCacheManager):
         生成点赞计数缓存键
         
         Args:
-            content_type: 内容类型（blog, question, answer, comment, dynamic）
+            content_type: 内容类型（blog, comment, dynamic）
             content_id: 内容ID
             
         Returns:
@@ -721,8 +721,8 @@ class HotContentCache(BaseCacheManager):
     """
     热门内容缓存管理器
     
-    管理热门博客、问答、标签等内容的缓存，支持：
-    - 多种内容类型：hot_blogs, hot_questions, hot_tags
+    管理热门博客、标签等内容的缓存，支持：
+    - 多种内容类型：hot_blogs, hot_tags
     - 按热度分数排序
     - 自动刷新机制
     - 分页支持
@@ -743,7 +743,7 @@ class HotContentCache(BaseCacheManager):
         生成热门内容缓存键
         
         Args:
-            content_type: 内容类型（blogs, questions, tags）
+            content_type: 内容类型（blogs, tags）
             
         Returns:
             str: 缓存键
@@ -1043,7 +1043,7 @@ class HotContentCache(BaseCacheManager):
         刷新所有热门内容
         
         Returns:
-            dict: 刷新结果统计 {'blogs': bool, 'questions': bool, 'tags': bool}
+            dict: 刷新结果统计 {'blogs': bool, 'tags': bool}
             
         Examples:
             >>> results = HotContentCache.refresh_all()

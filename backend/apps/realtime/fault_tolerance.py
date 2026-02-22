@@ -12,7 +12,6 @@ from django.db import transaction
 
 logger = logging.getLogger(__name__)
 
-
 class RedisFallback:
     """Redis故障降级"""
     
@@ -62,9 +61,6 @@ class RedisFallback:
             if content_type == 'blog':
                 from apps.blogs.models import BlogPost
                 obj = BlogPost.objects.get(id=content_id)
-            elif content_type == 'question':
-                from apps.qa.models import Question
-                obj = Question.objects.get(id=content_id)
             else:
                 return None
             
@@ -239,11 +235,6 @@ class DataConsistencyChecker:
                 from apps.blogs.models import BlogPost
                 content_ids = BlogPost.objects.filter(
                     status='published'
-                ).order_by('-created_at')[:limit].values_list('id', flat=True)
-            elif content_type == 'question':
-                from apps.qa.models import Question
-                content_ids = Question.objects.filter(
-                    status='active'
                 ).order_by('-created_at')[:limit].values_list('id', flat=True)
             else:
                 return {}

@@ -33,8 +33,6 @@ def notify_reporter_about_result(report):
         # 构建内容类型描述
         content_type_map = {
             'blog': '博客文章',
-            'question': '问题',
-            'answer': '答案',
             'comment': '评论'
         }
         content_type_text = content_type_map.get(report.content_type, '内容')

@@ -7,7 +7,7 @@ class Collection(models.Model):
     
     CONTENT_TYPE_CHOICES = [
         ('blog', '博客'),
-        ('question', '问题'),
+        ('dynamic', '动态'),
     ]
     
     user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='collections', db_index=True, verbose_name='用户')
@@ -79,8 +79,6 @@ class Like(models.Model):
     
     CONTENT_TYPE_CHOICES = [
         ('blog', '博客'),
-        ('question', '问题'),
-        ('answer', '回答'),
         ('comment', '评论'),
         ('dynamic', '动态'),
     ]

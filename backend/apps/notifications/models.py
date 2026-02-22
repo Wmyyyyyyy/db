@@ -9,7 +9,6 @@ class Notification(models.Model):
         ('like', '点赞'),
         ('comment', '评论'),
         ('reply', '回复'),
-        ('answer', '回答'),
         ('follow', '关注'),
         ('subscribe', '订阅更新'),
         ('system', '系统通知'),

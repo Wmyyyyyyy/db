@@ -9,8 +9,6 @@ class Dynamic(models.Model):
     
     TYPE_CHOICES = [
         ('blog', '发布博客'),
-        ('question', '提出问题'),
-        ('answer', '回答问题'),
         ('comment', '发表评论'),
         ('like', '点赞'),
         ('collect', '收藏'),

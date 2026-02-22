@@ -88,7 +88,6 @@ function getNotificationIcon(type) {
     follow: User,
     system: Bell,
     reply: ChatDotRound,
-    answer: ChatDotRound,
     subscribe: Bell,
     audit: Warning,
   };
@@ -103,7 +102,6 @@ function getNotificationColor(type) {
     follow: "#67c23a",
     system: "#909399",
     reply: "#409eff",
-    answer: "#409eff",
     subscribe: "#e6a23c",
     audit: "#f56c6c",
   };
@@ -118,7 +116,6 @@ function getTypeTagType(type) {
     follow: "success",
     system: "info",
     reply: "primary",
-    answer: "primary",
     subscribe: "warning",
     audit: "danger",
   };
@@ -133,7 +130,6 @@ function getTypeLabel(type) {
     follow: "关注",
     system: "系统",
     reply: "回复",
-    answer: "回答",
     subscribe: "订阅",
     audit: "审核",
   };

@@ -42,7 +42,7 @@ class TestCommentModel:
         """Test that default status is 'active'."""
         comment = Comment.objects.create(
             author=author,
-            content_type='question',
+            content_type='blog',
             content_id=1,
             content='Test comment'
         )
@@ -133,22 +133,6 @@ class TestCommentModel:
             content='Blog comment'
         )
         assert blog_comment.content_type == 'blog'
-        
-        question_comment = Comment.objects.create(
-            author=author,
-            content_type='question',
-            content_id=1,
-            content='Question comment'
-        )
-        assert question_comment.content_type == 'question'
-        
-        answer_comment = Comment.objects.create(
-            author=author,
-            content_type='answer',
-            content_id=1,
-            content='Answer comment'
-        )
-        assert answer_comment.content_type == 'answer'
     
     def test_comment_status_choices(self, author):
         """Test valid status choices."""

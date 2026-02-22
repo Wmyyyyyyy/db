@@ -888,14 +888,12 @@ class TextModerationService:
             'comment': 1000,
             'text': 1000,
             'blog_content': 50000,  # 博客内容可以更长
-            'question': 1000,
-            'answer': 10000
         }
         return length_map.get(content_type, 1000)
 
     def _should_allow_html(self, content_type):
         """根据内容类型判断是否允许HTML"""
-        html_allowed = ['blog_content', 'answer']
+        html_allowed = ['blog_content']
         return content_type in html_allowed
 
     def _generate_suggestions(self, content, error_msg):

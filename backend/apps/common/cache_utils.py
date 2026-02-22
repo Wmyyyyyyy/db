@@ -195,15 +195,6 @@ class SmartCacheManager:
                 f'user_stats:{user_id}',
                 f'hot_blogs:5'
             ])
-        elif key.startswith('question_detail:'):
-            # 问题详情变化时，预热相关缓存
-            question_id = key.split(':')[-1]
-            related_keys.extend([
-                f'hot_questions:10',
-                f'user_stats:{value.get("author_id")}' if isinstance(
-                    value, dict) and 'author_id' in value else None
-            ])
-
         # 过滤掉None值
         return [k for k in related_keys if k is not None] if related_keys else []
 
@@ -304,11 +295,6 @@ class CacheKeys:
     # 博客详情
     BLOG_DETAIL = 'blog_detail:{blog_id}'
     BLOG_DETAIL_TTL = 300  # 5分钟
-
-    # 问题详情
-    QUESTION_DETAIL = 'question_detail:{question_id}'
-    QUESTION_DETAIL_TTL = 300  # 5分钟
-
 
 class CacheManager:
     """缓存管理器"""
@@ -811,53 +797,6 @@ class BlogDetailCache:
             是否成功
         """
         key = CacheKeys.BLOG_DETAIL.format(blog_id=blog_id)
-        return CacheManager.delete(key)
-
-
-class QuestionDetailCache:
-    """问题详情缓存"""
-
-    @staticmethod
-    def get(question_id):
-        """
-        获取问题详情
-
-        Args:
-            question_id: 问题ID
-
-        Returns:
-            问题详情字典
-        """
-        key = CacheKeys.QUESTION_DETAIL.format(question_id=question_id)
-        return CacheManager.get(key)
-
-    @staticmethod
-    def set(question_id, question_detail):
-        """
-        设置问题详情缓存
-
-        Args:
-            question_id: 问题ID
-            question_detail: 问题详情字典
-
-        Returns:
-            是否成功
-        """
-        key = CacheKeys.QUESTION_DETAIL.format(question_id=question_id)
-        return CacheManager.set(key, question_detail, CacheKeys.QUESTION_DETAIL_TTL)
-
-    @staticmethod
-    def invalidate(question_id):
-        """
-        使问题详情缓存失效
-
-        Args:
-            question_id: 问题ID
-
-        Returns:
-            是否成功
-        """
-        key = CacheKeys.QUESTION_DETAIL.format(question_id=question_id)
         return CacheManager.delete(key)
 
 

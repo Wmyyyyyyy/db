@@ -65,7 +65,7 @@ export default {
    * Get hot content ranking
    * @param {Object} params - Query parameters
    * @param {number} params.limit - Number of items to return (default: 10)
-   * @param {string} params.type - Content type (blog/question)
+   * @param {string} params.type - Content type (blog/dynamic)
    * @returns {Promise} Response with hot content data
    */
   getHotContent(params) {

@@ -1,7 +1,7 @@
 <template>
   <PageContainer
     title="评论管理"
-    description="查看和管理用户对博客、问题或答案发表的评论"
+    description="查看和管理用户对博客发表的评论"
   >
     <!-- 筛选区域 -->
     <SearchFilter
@@ -18,8 +18,6 @@
           @change="handleSearch"
         >
           <el-option label="博客" value="blog" />
-          <el-option label="问题" value="question" />
-          <el-option label="答案" value="answer" />
         </el-select>
       </el-form-item>
     </SearchFilter>
@@ -50,13 +48,7 @@
           <el-tag v-if="row.content_type === 'blog'" type="primary" size="small"
             >博客</el-tag
           >
-          <el-tag
-            v-else-if="row.content_type === 'question'"
-            type="success"
-            size="small"
-            >问题</el-tag
-          >
-          <el-tag v-else type="info" size="small">答案</el-tag>
+          <el-tag v-else type="info" size="small">其他</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="created_at" label="创建时间" width="180">

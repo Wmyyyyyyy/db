@@ -5,6 +5,8 @@
 
 # WSGI服务器
 gunicorn==21.2.0
+uvicorn==0.30.6
+wsproto==1.2.0
 
 # 性能监控
 psycopg2-binary==2.9.9

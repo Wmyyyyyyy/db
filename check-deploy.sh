@@ -12,7 +12,7 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m'
 
-DOMAIN="benevolence.com.cn"
+DOMAIN="${DOMAIN:-benevolence.com.cn}"
 DEPLOY_DIR="/www/wwwroot/myblog"
 
 check_pass() { echo -e "${GREEN}[✓]${NC} $1"; }
@@ -61,20 +61,20 @@ done
 echo ""
 
 # ========================================
-# 2.1 检查 Gunicorn Unix Socket
+# 2.1 检查 ASGI Unix Socket
 # ========================================
-echo "=== 2.1 Gunicorn Socket 状态 ==="
+echo "=== 2.1 ASGI Socket 状态 ==="
 
 SOCKET_PATH="/www/wwwroot/myblog/gunicorn.sock"
 if [ -S "$SOCKET_PATH" ]; then
-    check_pass "Gunicorn Unix Socket 存在"
+    check_pass "ASGI Unix Socket 存在"
     if [ -w "$SOCKET_PATH" ]; then
-        check_pass "Gunicorn Socket 可写"
+        check_pass "ASGI Socket 可写"
     else
-        check_fail "Gunicorn Socket 不可写 (权限问题)"
+        check_fail "ASGI Socket 不可写 (权限问题)"
     fi
 else
-    check_fail "Gunicorn Unix Socket 不存在 (服务未启动?)"
+    check_fail "ASGI Unix Socket 不存在 (服务未启动?)"
 fi
 
 echo ""
@@ -173,6 +173,29 @@ if curl -sf http://127.0.0.1/health/ > /dev/null 2>&1; then
     check_pass "API 健康检查 (Nginx) 正常"
 else
     check_fail "API 健康检查 (Nginx) 失败"
+fi
+
+# 验证 /ws/ 连通（严格标准：101；无效 token 场景只接受 401/403）
+ws_status=$(curl --resolve "${DOMAIN}:443:127.0.0.1" -k -i -s \
+    -H "Connection: Upgrade" \
+    -H "Upgrade: websocket" \
+    -H "Sec-WebSocket-Version: 13" \
+    -H "Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==" \
+    "https://${DOMAIN}/ws/notifications/?token=invalid" | head -n 1 || true)
+
+if [ -z "$ws_status" ]; then
+    ws_status=$(curl --unix-socket /www/wwwroot/myblog/gunicorn.sock -i -s \
+        -H "Connection: Upgrade" \
+        -H "Upgrade: websocket" \
+        -H "Sec-WebSocket-Version: 13" \
+        -H "Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==" \
+        "http://localhost/ws/notifications/?token=invalid" | head -n 1 || true)
+fi
+
+if echo "$ws_status" | grep -Eq "101|401|403"; then
+    check_pass "/ws/ 连通正常 (${ws_status})"
+else
+    check_fail "/ws/ 连通异常 (${ws_status:-无响应})"
 fi
 
 echo ""

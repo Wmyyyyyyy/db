@@ -111,9 +111,9 @@ class SearchCache:
             if query:
                 # 清除特定关键词的所有缓存
                 # 注意：这需要遍历所有可能的参数组合，实际使用中可能需要优化
-                for search_type in ['all', 'blog', 'question', 'column', 'user']:
+                for search_type in ['all', 'blog', 'column', 'user', 'dynamic']:
                     for page in range(1, 11):  # 假设最多10页
-                        for sort in ['relevance', 'time', 'views', 'likes', 'answers', 'subscribers', 'followers']:
+                        for sort in ['relevance', 'time', 'views', 'likes', 'subscribers', 'followers']:
                             cache_key = cls._generate_cache_key(query, search_type, page, 20, sort)
                             cache.delete(cache_key)
                 

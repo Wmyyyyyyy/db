@@ -65,5 +65,23 @@ class User(models.Model):
         """
         return False
 
+    @property
+    def is_staff(self):
+        """Django-compatible admin flag used by permission checks."""
+        return self.role == 'admin' and self.status == 'active'
+
+    @property
+    def is_superuser(self):
+        """Django-compatible superuser flag."""
+        return self.role == 'admin' and self.status == 'active'
+
+    def has_perm(self, perm, obj=None):
+        """Minimal permission API compatibility for Django/DRF."""
+        return self.is_superuser
+
+    def has_module_perms(self, app_label):
+        """Minimal module permission API compatibility."""
+        return self.is_superuser
+
 
 # 导入登录日志模型

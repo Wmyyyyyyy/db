@@ -77,21 +77,21 @@ class TestDynamicModel:
         )
         assert publish_blog.action_type == 'publish_blog'
         
-        create_question = Dynamic.objects.create(
+        create_comment = Dynamic.objects.create(
             user=user,
-            action_type='create_question',
-            content_type='question',
+            action_type='create_comment',
+            content_type='comment',
             content_id=1
         )
-        assert create_question.action_type == 'create_question'
+        assert create_comment.action_type == 'create_comment'
         
-        answer_question = Dynamic.objects.create(
+        create_comment_2 = Dynamic.objects.create(
             user=user,
-            action_type='answer_question',
-            content_type='answer',
+            action_type='create_comment',
+            content_type='comment',
             content_id=1
         )
-        assert answer_question.action_type == 'answer_question'
+        assert create_comment_2.action_type == 'create_comment'
     
     def test_dynamic_content_type_choices(self, user):
         """Test valid content type choices."""
@@ -103,21 +103,21 @@ class TestDynamicModel:
         )
         assert blog_dynamic.content_type == 'blog'
         
-        question_dynamic = Dynamic.objects.create(
+        comment_dynamic = Dynamic.objects.create(
             user=user,
-            action_type='create_question',
-            content_type='question',
+            action_type='create_comment',
+            content_type='comment',
             content_id=1
         )
-        assert question_dynamic.content_type == 'question'
+        assert comment_dynamic.content_type == 'comment'
         
-        answer_dynamic = Dynamic.objects.create(
+        comment_dynamic_2 = Dynamic.objects.create(
             user=user,
-            action_type='answer_question',
-            content_type='answer',
+            action_type='create_comment',
+            content_type='comment',
             content_id=1
         )
-        assert answer_dynamic.content_type == 'answer'
+        assert comment_dynamic_2.content_type == 'comment'
     
     def test_dynamic_str_representation(self, user):
         """Test the string representation of Dynamic."""
@@ -141,8 +141,8 @@ class TestDynamicModel:
         
         dynamic2 = Dynamic.objects.create(
             user=user,
-            action_type='create_question',
-            content_type='question',
+            action_type='create_comment',
+            content_type='comment',
             content_id=1
         )
         

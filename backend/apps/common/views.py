@@ -439,8 +439,7 @@ def get_statistics_overview(request):
         try:
             from apps.interactions.models import Like
             total_likes = Like.objects.filter(
-                content_type__model='blogpost',
-                is_active=True
+                content_type='blog'
             ).count()
         except Exception:
             # 如果interactions应用不可用，返回0
@@ -594,7 +593,7 @@ def search_global(request):
     全局搜索: GET /api/v1/search/?q=关键词
     单类型搜索: GET /api/v1/search/?q=关键词&type=blog&page=1&page_size=20
     
-    支持的类型: blog, question, column, user, dynamic
+    支持的类型: blog, column, user, dynamic
     支持的排序: relevance(相关度), time(时间), views(浏览量), likes(点赞数)
     """
     from django.db.models import Q
@@ -770,7 +769,7 @@ def search_by_type(request, query, search_type):
     Args:
         request: 请求对象
         query: 搜索关键词
-        search_type: 搜索类型 (blog, question, column, user, dynamic)
+        search_type: 搜索类型 (blog, column, user, dynamic)
     """
     from django.db.models import Q
     from apps.common.pagination import StandardPagination

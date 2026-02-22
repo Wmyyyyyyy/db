@@ -1,7 +1,7 @@
 /**
  * Content Management API
  *
- * Handles blog, question, and comment management for admins
+ * Handles blog and comment management for admins
  * Requirements: 23.1-23.9
  */
 
@@ -43,32 +43,6 @@ export default {
     return request({
       url: `/admin/blogs/${blogId}/restore/`,
       method: "post",
-    });
-  },
-
-  // Question Management
-  /**
-   * Get question list
-   * @param {Object} params - Query parameters
-   * @returns {Promise} Response with question list
-   */
-  getQuestionList(params) {
-    return request({
-      url: "/admin/questions/",
-      method: "get",
-      params,
-    });
-  },
-
-  /**
-   * Delete question
-   * @param {number} questionId - Question ID
-   * @returns {Promise} Response
-   */
-  deleteQuestion(questionId) {
-    return request({
-      url: `/admin/questions/${questionId}/`,
-      method: "delete",
     });
   },
 

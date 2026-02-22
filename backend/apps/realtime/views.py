@@ -5,7 +5,7 @@ This module contains API views for realtime functionality monitoring and managem
 """
 
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAdminUser
+from apps.common.permissions import IsAdminUser
 from apps.common.response_utils import APIResponse
 from django.core.cache import cache
 

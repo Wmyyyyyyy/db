@@ -59,8 +59,6 @@ class RateLimitMiddleware(MiddlewareMixin):
         # 对详情页、列表页进行限制
         rate_limit_patterns = [
             '/api/v1/blogs/',
-            '/api/v1/questions/',
-            '/api/v1/qa/',
             '/api/v1/dynamics/',
             '/api/v1/users/',
         ]

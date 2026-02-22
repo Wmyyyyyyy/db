@@ -7,7 +7,7 @@ class ShareRecord(models.Model):
     
     CONTENT_TYPES = [
         ('blog', '博客'),
-        ('question', '问答'),
+        ('dynamic', '动态'),
         ('column', '专栏'),
         ('user', '用户'),
     ]
