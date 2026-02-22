@@ -387,6 +387,7 @@ import VirtualScroll from './VirtualScroll.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const NOTIFICATION_ENDPOINT = 'notifications'
 
 const drawerVisible = ref(false)
 const notifications = ref([])
@@ -492,11 +493,11 @@ onUnmounted(() => {
 function initNotificationSystem() {
   if (authStore.token) {
     try {
-      websocket.connect(authStore.token, 'notifications')
-      websocket.on('connection.success', handleWsConnected)
-      websocket.on('notification.new', handleNewNotification)
-      websocket.on('notification.count', handleCountUpdate)
-      websocket.on('error', handleWsError)
+      websocket.connect(authStore.token, NOTIFICATION_ENDPOINT)
+      websocket.on('connection.success', handleWsConnected, NOTIFICATION_ENDPOINT)
+      websocket.on('notification.new', handleNewNotification, NOTIFICATION_ENDPOINT)
+      websocket.on('notification.count', handleCountUpdate, NOTIFICATION_ENDPOINT)
+      websocket.on('error', handleWsError, NOTIFICATION_ENDPOINT)
     } catch (error) {
       console.warn('WebSocket 连接失败，启用轮询模式', error)
       usePolling = true
@@ -1150,10 +1151,11 @@ function saveSettings() {
 
 function cleanup() {
   stopPolling()
-  websocket.off('connection.success')
-  websocket.off('notification.new')
-  websocket.off('notification.count')
-  websocket.off('error')
+  websocket.off('connection.success', null, NOTIFICATION_ENDPOINT)
+  websocket.off('notification.new', null, NOTIFICATION_ENDPOINT)
+  websocket.off('notification.count', null, NOTIFICATION_ENDPOINT)
+  websocket.off('error', null, NOTIFICATION_ENDPOINT)
+  websocket.disconnect(NOTIFICATION_ENDPOINT)
 }
 
 defineExpose({

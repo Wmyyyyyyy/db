@@ -193,254 +193,251 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { ArrowRight, Collection } from '@element-plus/icons-vue'
-import BlogCard from '@/components/blog/BlogCard.vue'
-import UserInfo from '@/components/common/UserInfo.vue'
-import { blogApi } from '@/api/blog'
-import { columnApi } from '@/api/column'
-import { tagApi } from '@/api/tag'
-import { userApi } from '@/api/user'
-import { isSuccess, getData } from '@/utils/response'
-import { getImageUrl } from '@/utils/image'
-import { useHomeDataCache } from '@/composables/useHomeDataCache'
+  import { ref, onMounted, onUnmounted, computed } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { ArrowRight, Collection } from '@element-plus/icons-vue'
+  import BlogCard from '@/components/blog/BlogCard.vue'
+  import UserInfo from '@/components/common/UserInfo.vue'
+  import { blogApi } from '@/api/blog'
+  import { columnApi } from '@/api/column'
+  import { tagApi } from '@/api/tag'
+  import { userApi } from '@/api/user'
+  import { isSuccess, getData } from '@/utils/response'
+  import { getImageUrl } from '@/utils/image'
+  import { useHomeDataCache } from '@/composables/useHomeDataCache'
 
-const router = useRouter()
-const { getCache, setCache } = useHomeDataCache()
+  const router = useRouter()
+  const { getCache, setCache } = useHomeDataCache()
 
-// 设置页面标题和 meta 标签
-onMounted(() => {
-  document.title = '首页 - 静心启慧'
+  // 设置页面标题和 meta 标签
+  onMounted(() => {
+    document.title = '首页 - 静心启慧'
 
-  // 设置 meta 标签
-  const setMeta = (name, content) => {
-    let meta = document.querySelector(`meta[name="${name}"]`)
-    if (!meta) {
-      meta = document.createElement('meta')
-      meta.name = name
-      document.head.appendChild(meta)
+    // 设置 meta 标签
+    const setMeta = (name, content) => {
+      let meta = document.querySelector(`meta[name="${name}"]`)
+      if (!meta) {
+        meta = document.createElement('meta')
+        meta.name = name
+        document.head.appendChild(meta)
+      }
+      meta.content = content
     }
-    meta.content = content
-  }
 
-  setMeta(
-    'description',
-    '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。',
-  )
-  setMeta('keywords', '传统文化,博客,专栏,社区,静心启慧')
+    setMeta('description', '静心启慧 - 心有所静，慧有所启。')
+    setMeta('keywords', '传统文化,博客,专栏,社区,静心启慧')
 
-  // 加载数据
-  loadHotBlogs()
-  loadRecommendedColumns()
-  loadHotTags()
-  loadActiveUsers()
-})
+    // 加载数据
+    loadHotBlogs()
+    loadRecommendedColumns()
+    loadHotTags()
+    loadActiveUsers()
+  })
 
-// 清理
-onUnmounted(() => {
-  document.title = '静心启慧'
-})
+  // 清理
+  onUnmounted(() => {
+    document.title = '静心启慧'
+  })
 
-const hotBlogs = ref([])
-const recommendedColumns = ref([])
-const hotTags = ref([])
-const activeUsers = ref([])
+  const hotBlogs = ref([])
+  const recommendedColumns = ref([])
+  const hotTags = ref([])
+  const activeUsers = ref([])
 
-const loadingBlogs = ref(false)
-const loadingColumns = ref(false)
-const loadingTags = ref(false)
-const loadingActiveUsers = ref(false)
+  const loadingBlogs = ref(false)
+  const loadingColumns = ref(false)
+  const loadingTags = ref(false)
+  const loadingActiveUsers = ref(false)
 
-const loadHotBlogs = async (forceRefresh = false) => {
-  if (!forceRefresh) {
-    const cached = getCache()
-    if (cached?.hotBlogs && Array.isArray(cached.hotBlogs)) {
-      hotBlogs.value = [...cached.hotBlogs]
-      return
+  const loadHotBlogs = async (forceRefresh = false) => {
+    if (!forceRefresh) {
+      const cached = getCache()
+      if (cached?.hotBlogs && Array.isArray(cached.hotBlogs)) {
+        hotBlogs.value = [...cached.hotBlogs]
+        return
+      }
     }
-  }
 
-  loadingBlogs.value = true
-  try {
-    const response = await blogApi.getBlogs({
-      page: 1,
-      page_size: 6,
-      sort: 'popular',
-    })
-    if (isSuccess(response)) {
-      const data = getData(response)
-      hotBlogs.value = Array.isArray(data?.items) ? [...data.items] : []
-      updateCache({ hotBlogs: hotBlogs.value })
-    } else {
-      console.error('加载热门文章失败:', response)
-    }
-  } catch (error) {
-    console.error('加载热门文章失败:', error)
-  } finally {
-    loadingBlogs.value = false
-  }
-}
-
-const loadRecommendedColumns = async (forceRefresh = false) => {
-  if (!forceRefresh) {
-    const cached = getCache()
-    if (cached?.recommendedColumns && Array.isArray(cached.recommendedColumns)) {
-      recommendedColumns.value = [...cached.recommendedColumns]
-      return
+    loadingBlogs.value = true
+    try {
+      const response = await blogApi.getBlogs({
+        page: 1,
+        page_size: 6,
+        sort: 'popular',
+      })
+      if (isSuccess(response)) {
+        const data = getData(response)
+        hotBlogs.value = Array.isArray(data?.items) ? [...data.items] : []
+        updateCache({ hotBlogs: hotBlogs.value })
+      } else {
+        console.error('加载热门文章失败:', response)
+      }
+    } catch (error) {
+      console.error('加载热门文章失败:', error)
+    } finally {
+      loadingBlogs.value = false
     }
   }
 
-  loadingColumns.value = true
-  try {
-    const response = await columnApi.getColumns({
-      page: 1,
-      page_size: 5,
-      is_recommended: true,
-    })
-    if (isSuccess(response)) {
-      const data = getData(response)
-      recommendedColumns.value = Array.isArray(data?.items) ? [...data.items] : []
-      updateCache({ recommendedColumns: recommendedColumns.value })
-    } else {
-      console.error('加载推荐专栏失败:', response)
+  const loadRecommendedColumns = async (forceRefresh = false) => {
+    if (!forceRefresh) {
+      const cached = getCache()
+      if (cached?.recommendedColumns && Array.isArray(cached.recommendedColumns)) {
+        recommendedColumns.value = [...cached.recommendedColumns]
+        return
+      }
     }
-  } catch (error) {
-    console.error('加载推荐专栏失败:', error)
-  } finally {
-    loadingColumns.value = false
-  }
-}
 
-const goToBlogDetail = blogId => {
-  router.push(`/blog/${blogId}`)
-}
-
-const goToColumnDetail = columnId => {
-  router.push(`/columns/${columnId}`)
-}
-
-const loadHotTags = async (forceRefresh = false) => {
-  if (!forceRefresh) {
-    const cached = getCache()
-    if (cached?.hotTags && Array.isArray(cached.hotTags)) {
-      hotTags.value = [...cached.hotTags]
-      return
+    loadingColumns.value = true
+    try {
+      const response = await columnApi.getColumns({
+        page: 1,
+        page_size: 5,
+        is_recommended: true,
+      })
+      if (isSuccess(response)) {
+        const data = getData(response)
+        recommendedColumns.value = Array.isArray(data?.items) ? [...data.items] : []
+        updateCache({ recommendedColumns: recommendedColumns.value })
+      } else {
+        console.error('加载推荐专栏失败:', response)
+      }
+    } catch (error) {
+      console.error('加载推荐专栏失败:', error)
+    } finally {
+      loadingColumns.value = false
     }
   }
 
-  loadingTags.value = true
-  try {
-    const response = await tagApi.getTags({
-      page: 1,
-      page_size: 20,
-      sort: 'popular',
-    })
-    if (isSuccess(response)) {
-      const data = getData(response)
-      hotTags.value = Array.isArray(data?.items) ? [...data.items] : []
-      updateCache({ hotTags: hotTags.value })
-    } else {
-      console.error('加载热门标签失败:', response)
-    }
-  } catch (error) {
-    console.error('加载热门标签失败:', error)
-  } finally {
-    loadingTags.value = false
-  }
-}
-
-const loadActiveUsers = async (forceRefresh = false) => {
-  if (!forceRefresh) {
-    const cached = getCache()
-    if (cached?.activeUsers && Array.isArray(cached.activeUsers)) {
-      activeUsers.value = [...cached.activeUsers]
-      return
-    }
+  const goToBlogDetail = blogId => {
+    router.push(`/blog/${blogId}`)
   }
 
-  loadingActiveUsers.value = true
-  try {
-    const response = await userApi.getUsers({
-      page: 1,
-      page_size: 8,
-      sort: 'active',
-    })
-    if (isSuccess(response)) {
-      const data = getData(response)
-      activeUsers.value = Array.isArray(data?.items) ? [...data.items] : []
-      updateCache({ activeUsers: activeUsers.value })
-    } else {
-      console.error('加载活跃用户失败:', response)
-    }
-  } catch (error) {
-    console.error('加载活跃用户失败:', error)
-  } finally {
-    loadingActiveUsers.value = false
+  const goToColumnDetail = columnId => {
+    router.push(`/columns/${columnId}`)
   }
-}
 
-const updateCache = newData => {
-  const cached = getCache() || {}
-  setCache({ ...cached, ...newData })
-}
+  const loadHotTags = async (forceRefresh = false) => {
+    if (!forceRefresh) {
+      const cached = getCache()
+      if (cached?.hotTags && Array.isArray(cached.hotTags)) {
+        hotTags.value = [...cached.hotTags]
+        return
+      }
+    }
 
-/**
+    loadingTags.value = true
+    try {
+      const response = await tagApi.getTags({
+        page: 1,
+        page_size: 20,
+        sort: 'popular',
+      })
+      if (isSuccess(response)) {
+        const data = getData(response)
+        hotTags.value = Array.isArray(data?.items) ? [...data.items] : []
+        updateCache({ hotTags: hotTags.value })
+      } else {
+        console.error('加载热门标签失败:', response)
+      }
+    } catch (error) {
+      console.error('加载热门标签失败:', error)
+    } finally {
+      loadingTags.value = false
+    }
+  }
+
+  const loadActiveUsers = async (forceRefresh = false) => {
+    if (!forceRefresh) {
+      const cached = getCache()
+      if (cached?.activeUsers && Array.isArray(cached.activeUsers)) {
+        activeUsers.value = [...cached.activeUsers]
+        return
+      }
+    }
+
+    loadingActiveUsers.value = true
+    try {
+      const response = await userApi.getUsers({
+        page: 1,
+        page_size: 8,
+        sort: 'active',
+      })
+      if (isSuccess(response)) {
+        const data = getData(response)
+        activeUsers.value = Array.isArray(data?.items) ? [...data.items] : []
+        updateCache({ activeUsers: activeUsers.value })
+      } else {
+        console.error('加载活跃用户失败:', response)
+      }
+    } catch (error) {
+      console.error('加载活跃用户失败:', error)
+    } finally {
+      loadingActiveUsers.value = false
+    }
+  }
+
+  const updateCache = newData => {
+    const cached = getCache() || {}
+    setCache({ ...cached, ...newData })
+  }
+
+  /**
    * 跳转到标签搜索
    */
-const goToTagSearch = tagName => {
-  router.push({
-    path: '/search',
-    query: { q: tagName, type: 'blog' },
-  })
-}
+  const goToTagSearch = tagName => {
+    router.push({
+      path: '/search',
+      query: { q: tagName, type: 'blog' },
+    })
+  }
 
-/**
+  /**
    * 跳转到用户主页
    */
-const goToUserProfile = userId => {
-  router.push(`/user/${userId}`)
-}
+  const goToUserProfile = userId => {
+    router.push(`/user/${userId}`)
+  }
 
-/**
+  /**
    * 处理专栏封面加载失败
    */
-const handleColumnCoverError = e => {
-  // 使用占位图标，不设置src避免再次触发错误
-  e.target.style.display = 'none'
-  e.target.parentElement.classList.add('column-cover-placeholder')
-  e.target.onerror = null
-}
-
-// 强制内联样式：当全局 CSS 干扰组件 scoped 样式时，使用 inline style 覆盖
-const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
-
-const updateWidth = () => {
-  windowWidth.value = window.innerWidth
-}
-
-onMounted(() => {
-  window.addEventListener('resize', updateWidth)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('resize', updateWidth)
-})
-
-const contentGridStyle = computed(() => {
-  const w = windowWidth.value
-  let cols = '1fr'
-  if (w >= 1024) cols = '3fr 1fr'
-  else if (w >= 768) cols = '2fr 1fr'
-  return {
-    display: 'grid',
-    gridTemplateColumns: cols,
-    gap: w >= 1024 ? '40px' : w >= 768 ? '32px' : '24px',
-    alignItems: 'start',
-    width: '100%',
-    boxSizing: 'border-box',
+  const handleColumnCoverError = e => {
+    // 使用占位图标，不设置src避免再次触发错误
+    e.target.style.display = 'none'
+    e.target.parentElement.classList.add('column-cover-placeholder')
+    e.target.onerror = null
   }
-})
+
+  // 强制内联样式：当全局 CSS 干扰组件 scoped 样式时，使用 inline style 覆盖
+  const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
+
+  const updateWidth = () => {
+    windowWidth.value = window.innerWidth
+  }
+
+  onMounted(() => {
+    window.addEventListener('resize', updateWidth)
+  })
+
+  onUnmounted(() => {
+    window.removeEventListener('resize', updateWidth)
+  })
+
+  const contentGridStyle = computed(() => {
+    const w = windowWidth.value
+    let cols = '1fr'
+    if (w >= 1024) cols = '3fr 1fr'
+    else if (w >= 768) cols = '2fr 1fr'
+    return {
+      display: 'grid',
+      gridTemplateColumns: cols,
+      gap: w >= 1024 ? '40px' : w >= 768 ? '32px' : '24px',
+      alignItems: 'start',
+      width: '100%',
+      boxSizing: 'border-box',
+    }
+  })
 </script>
 
 <style scoped>

@@ -1,6 +1,9 @@
 // 1. 补充 loadEnv 导入，必须从 vite 中导入
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { resolve } from 'path'
 
 // https://vitejs.dev/config/
@@ -8,17 +11,39 @@ export default defineConfig(({ mode }) => {
   // 2. 加载对应环境的变量文件（根目录 + 环境模式）
   // 第三个参数 '' 表示加载所有前缀的环境变量（默认仅加载 VITE_ 前缀）
   const env = loadEnv(mode, process.cwd(), '')
+  const isTest = mode === 'test'
 
   // 3. 所有配置必须放在返回的对象内（修正核心语法错误）
   return {
     // 插件配置
-    plugins: [vue()],
+    plugins: [
+      vue(),
+      ...(isTest
+        ? []
+        : [
+            AutoImport({
+              imports: ['vue', 'vue-router', 'pinia'],
+              resolvers: [ElementPlusResolver()],
+              dts: false,
+            }),
+            Components({
+              resolvers: [ElementPlusResolver({ importStyle: 'css' })],
+              dts: false,
+            }),
+          ]),
+    ],
 
     // 路径别名配置（生产/开发环境共用）
     resolve: {
       alias: {
         '@': resolve(__dirname, 'src'), // 配置 @ 指向 src 目录
       },
+    },
+
+    test: {
+      globals: true,
+      environment: 'happy-dom',
+      setupFiles: ['./tests/setup.js'],
     },
 
     // 开发环境专属配置（仅 npm run dev 生效，生产构建时自动忽略）

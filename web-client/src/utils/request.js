@@ -20,10 +20,11 @@ const getAPIBaseURL = () => {
 }
 
 const API_BASE_URL = getAPIBaseURL()
+const DEFAULT_REQUEST_TIMEOUT = 10000
 
 const service = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 5000,
+  timeout: DEFAULT_REQUEST_TIMEOUT,
 })
 
 // 可注入的 auth provider，用于解耦 request 与 store

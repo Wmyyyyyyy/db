@@ -124,7 +124,7 @@
     </div>
 
     <!-- 评论对话框 -->
-    <el-dialog v-model="showCommentDialog" title="评论" width="600px">
+    <el-dialog v-model="showCommentDialog" title="评论" width="600px" @open="handleDialogOpen">
       <div class="comment-input">
         <el-input
           v-model="commentContent"

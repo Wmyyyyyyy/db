@@ -39,9 +39,7 @@
     <!-- 未登录提示 -->
     <div v-else :class="['bg-muted rounded-lg text-center', compact ? 'p-4 mb-4' : 'p-6 mb-8']">
       <p class="text-muted-foreground mb-3">登录后即可发表评论</p>
-      <el-button type="primary"
-:size="compact ? 'small' : 'default'"
-@click="goToLogin"
+      <el-button type="primary" :size="compact ? 'small' : 'default'" @click="goToLogin"
         >登录</el-button
       >
     </div>
@@ -116,243 +114,243 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Loading } from '@element-plus/icons-vue'
-import { useAuthStore } from '@/stores/auth'
-import CommentItem from './CommentItem.vue'
-import { commentApi } from '@/api/comment'
-import { isSuccess, getPaginatedData } from '@/utils/response'
+  import { ref, computed, onMounted } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { Loading } from '@element-plus/icons-vue'
+  import { useAuthStore } from '@/stores/auth'
+  import CommentItem from './CommentItem.vue'
+  import { commentApi } from '@/api/comment'
+  import { isSuccess, getPaginatedData } from '@/utils/response'
 
-// Props
-const props = defineProps({
-  contentType: {
-    type: String,
-    required: true,
-    validator: value => ['blog'].includes(value),
-  },
-  contentId: {
-    type: Number,
-    required: true,
-  },
-  showTitle: {
-    type: Boolean,
-    default: true,
-  },
-  compact: {
-    type: Boolean,
-    default: false,
-  },
-})
+  // Props
+  const props = defineProps({
+    contentType: {
+      type: String,
+      required: true,
+      validator: value => ['blog'].includes(value),
+    },
+    contentId: {
+      type: Number,
+      required: true,
+    },
+    showTitle: {
+      type: Boolean,
+      default: true,
+    },
+    compact: {
+      type: Boolean,
+      default: false,
+    },
+  })
 
-// Emits
-const emit = defineEmits(['comment-added', 'comment-deleted'])
+  // Emits
+  const emit = defineEmits(['comment-added', 'comment-deleted'])
 
-const router = useRouter()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const authStore = useAuthStore()
 
-// 状态
-const comments = ref([])
-const loading = ref(false)
-const total = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(20)
+  // 状态
+  const comments = ref([])
+  const loading = ref(false)
+  const total = ref(0)
+  const currentPage = ref(1)
+  const pageSize = ref(20)
 
-// 评论相关
-const commentContent = ref('')
-const submitting = ref(false)
+  // 评论相关
+  const commentContent = ref('')
+  const submitting = ref(false)
 
-// 回复相关
-const replyDialogVisible = ref(false)
-const replyToComment = ref(null)
-const replyContent = ref('')
+  // 回复相关
+  const replyDialogVisible = ref(false)
+  const replyToComment = ref(null)
+  const replyContent = ref('')
 
-// 计算属性
-const isAuthenticated = computed(() => authStore.isAuthenticated)
-const currentUserId = computed(() => authStore.user?.id)
+  // 计算属性
+  const isAuthenticated = computed(() => authStore.isAuthenticated)
+  const currentUserId = computed(() => authStore.user?.id)
 
-// 加载评论列表
-const loadComments = async () => {
-  loading.value = true
-  try {
-    const response = await commentApi.getComments({
-      content_type: props.contentType,
-      content_id: props.contentId,
-      page: currentPage.value,
-      page_size: pageSize.value,
-    })
+  // 加载评论列表
+  const loadComments = async () => {
+    loading.value = true
+    try {
+      const response = await commentApi.getComments({
+        content_type: props.contentType,
+        content_id: props.contentId,
+        page: currentPage.value,
+        page_size: pageSize.value,
+      })
 
-    if (isSuccess(response)) {
-      const { items, total: totalCount } = getPaginatedData(response)
-      comments.value = items
-      total.value = totalCount
-    }
-  } catch (error) {
-    console.error('加载评论失败:', error)
-    ElMessage.error('加载评论失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-// 提交评论
-const handleSubmit = async () => {
-  if (!commentContent.value.trim()) {
-    return
-  }
-
-  submitting.value = true
-  try {
-    await commentApi.createComment({
-      content_type: props.contentType,
-      content_id: props.contentId,
-      content: commentContent.value.trim(),
-    })
-
-    ElMessage.success('评论发表成功')
-    commentContent.value = ''
-    currentPage.value = 1
-    await loadComments()
-    emit('comment-added')
-  } catch (error) {
-    console.error('发表评论失败:', error)
-    ElMessage.error(error.response?.data?.message || '发表评论失败')
-  } finally {
-    submitting.value = false
-  }
-}
-
-// 处理回复
-const handleReply = comment => {
-  replyToComment.value = comment
-  replyContent.value = ''
-  replyDialogVisible.value = true
-}
-
-// 提交回复
-const handleSubmitReply = async () => {
-  if (!replyContent.value.trim()) {
-    return
-  }
-
-  submitting.value = true
-  try {
-    // 找到顶级评论ID（root_id）
-    // 如果回复的评论有parent_id，说明它是子评论，需要找到它的根评论
-    const rootCommentId = replyToComment.value.parent_id || replyToComment.value.id
-
-    await commentApi.createComment({
-      content_type: props.contentType,
-      content_id: props.contentId,
-      parent_id: rootCommentId, // 总是回复到顶级评论
-      reply_to_id: replyToComment.value.id, // 记录实际回复的评论ID
-      content: replyContent.value.trim(),
-    })
-
-    ElMessage.success('回复发表成功')
-    replyDialogVisible.value = false
-    replyContent.value = ''
-    replyToComment.value = null
-    await loadComments()
-    emit('comment-added')
-  } catch (error) {
-    console.error('发表回复失败:', error)
-    ElMessage.error(error.response?.data?.message || '发表回复失败')
-  } finally {
-    submitting.value = false
-  }
-}
-
-// 删除评论
-const handleDeleteComment = async comment => {
-  try {
-    await ElMessageBox.confirm('确定要删除这条评论吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
-
-    await commentApi.deleteComment(comment.id)
-    ElMessage.success('评论已删除')
-    await loadComments()
-    emit('comment-deleted')
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除评论失败:', error)
-      ElMessage.error('删除评论失败')
-    }
-  }
-}
-
-// 处理点赞评论
-const handleLikeComment = ({ commentId, liked, likeCount }) => {
-  // 更新评论列表中的点赞状态
-  const updateComment = commentsList => {
-    for (const comment of commentsList) {
-      if (comment.id === commentId) {
-        comment.is_liked = liked
-        comment.like_count = likeCount
-        return true
+      if (isSuccess(response)) {
+        const { items, total: totalCount } = getPaginatedData(response)
+        comments.value = items
+        total.value = totalCount
       }
-      if (comment.replies && comment.replies.length > 0) {
-        if (updateComment(comment.replies)) {
+    } catch (error) {
+      console.error('加载评论失败:', error)
+      ElMessage.error('加载评论失败')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // 提交评论
+  const handleSubmit = async () => {
+    if (!commentContent.value.trim()) {
+      return
+    }
+
+    submitting.value = true
+    try {
+      await commentApi.createComment({
+        content_type: props.contentType,
+        content_id: props.contentId,
+        content: commentContent.value.trim(),
+      })
+
+      ElMessage.success('评论发表成功')
+      commentContent.value = ''
+      currentPage.value = 1
+      await loadComments()
+      emit('comment-added')
+    } catch (error) {
+      console.error('发表评论失败:', error)
+      ElMessage.error(error.response?.data?.message || '发表评论失败')
+    } finally {
+      submitting.value = false
+    }
+  }
+
+  // 处理回复
+  const handleReply = comment => {
+    replyToComment.value = comment
+    replyContent.value = ''
+    replyDialogVisible.value = true
+  }
+
+  // 提交回复
+  const handleSubmitReply = async () => {
+    if (!replyContent.value.trim()) {
+      return
+    }
+
+    submitting.value = true
+    try {
+      // 找到顶级评论ID（root_id）
+      // 如果回复的评论有parent_id，说明它是子评论，需要找到它的根评论
+      const rootCommentId = replyToComment.value.parent_id || replyToComment.value.id
+
+      await commentApi.createComment({
+        content_type: props.contentType,
+        content_id: props.contentId,
+        parent_id: rootCommentId, // 总是回复到顶级评论
+        reply_to_id: replyToComment.value.id, // 记录实际回复的评论ID
+        content: replyContent.value.trim(),
+      })
+
+      ElMessage.success('回复发表成功')
+      replyDialogVisible.value = false
+      replyContent.value = ''
+      replyToComment.value = null
+      await loadComments()
+      emit('comment-added')
+    } catch (error) {
+      console.error('发表回复失败:', error)
+      ElMessage.error(error.response?.data?.message || '发表回复失败')
+    } finally {
+      submitting.value = false
+    }
+  }
+
+  // 删除评论
+  const handleDeleteComment = async comment => {
+    try {
+      await ElMessageBox.confirm('确定要删除这条评论吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      })
+
+      await commentApi.deleteComment(comment.id)
+      ElMessage.success('评论已删除')
+      await loadComments()
+      emit('comment-deleted')
+    } catch (error) {
+      if (error !== 'cancel') {
+        console.error('删除评论失败:', error)
+        ElMessage.error('删除评论失败')
+      }
+    }
+  }
+
+  // 处理点赞评论
+  const handleLikeComment = ({ commentId, liked, likeCount }) => {
+    // 更新评论列表中的点赞状态
+    const updateComment = commentsList => {
+      for (const comment of commentsList) {
+        if (comment.id === commentId) {
+          comment.is_liked = liked
+          comment.like_count = likeCount
           return true
         }
+        if (comment.replies && comment.replies.length > 0) {
+          if (updateComment(comment.replies)) {
+            return true
+          }
+        }
+      }
+      return false
+    }
+    updateComment(comments.value)
+  }
+
+  // 处理举报评论
+  const handleReportComment = async () => {
+    try {
+      await ElMessageBox.prompt('请输入举报原因', '举报评论', {
+        confirmButtonText: '提交',
+        cancelButtonText: '取消',
+        inputPattern: /.+/,
+        inputErrorMessage: '请输入举报原因',
+      })
+
+      // TODO: 调用举报API
+      ElMessage.success('举报已提交，我们会尽快处理')
+    } catch (error) {
+      if (error !== 'cancel') {
+        console.error('举报失败:', error)
       }
     }
-    return false
   }
-  updateComment(comments.value)
-}
 
-// 处理举报评论
-const handleReportComment = async () => {
-  try {
-    await ElMessageBox.prompt('请输入举报原因', '举报评论', {
-      confirmButtonText: '提交',
-      cancelButtonText: '取消',
-      inputPattern: /.+/,
-      inputErrorMessage: '请输入举报原因',
-    })
-
-    // TODO: 调用举报API
-    ElMessage.success('举报已提交，我们会尽快处理')
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('举报失败:', error)
-    }
+  // 处理分页变化
+  const handlePageChange = () => {
+    loadComments()
   }
-}
 
-// 处理分页变化
-const handlePageChange = () => {
-  loadComments()
-}
+  // 跳转到登录页
+  const goToLogin = () => {
+    router.push('/login')
+  }
 
-// 跳转到登录页
-const goToLogin = () => {
-  router.push('/login')
-}
+  // 预添加评论（用于实时更新）
+  const prependComment = comment => {
+    if (!comment) return
 
-// 预添加评论（用于实时更新）
-const prependComment = comment => {
-  if (!comment) return
-  
-  const exists = comments.value.some(c => c.id === comment.id)
-  if (exists) return
-  
-  comments.value.unshift(comment)
-  total.value += 1
-}
+    const exists = comments.value.some(c => c.id === comment.id)
+    if (exists) return
 
-// 暴露方法给父组件
-defineExpose({
-  prependComment,
-})
+    comments.value.unshift(comment)
+    total.value += 1
+  }
 
-// 初始化
-onMounted(() => {
-  loadComments()
-})
+  // 暴露方法给父组件
+  defineExpose({
+    prependComment,
+  })
+
+  // 初始化
+  onMounted(() => {
+    loadComments()
+  })
 </script>

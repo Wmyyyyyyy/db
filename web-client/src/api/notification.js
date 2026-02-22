@@ -4,23 +4,33 @@ import request from '@/utils/request'
  * 获取通知列表
  */
 export function getNotifications(params, signal = null) {
-  return request({
+  const config = {
     url: '/notifications/',
     method: 'get',
     params,
-    signal,
-  })
+  }
+
+  if (signal) {
+    config.signal = signal
+  }
+
+  return request(config)
 }
 
 /**
  * 获取未读通知数量
  */
 export function getUnreadCount(signal = null) {
-  return request({
+  const config = {
     url: '/notifications/unread-count/',
     method: 'get',
-    signal,
-  })
+  }
+
+  if (signal) {
+    config.signal = signal
+  }
+
+  return request(config)
 }
 
 /**

@@ -151,7 +151,7 @@ border-color="primary/20" />
                 </template>
                 <template v-else-if="filterType === 'following' && authStore.isAuthenticated">
                   <p class="text-slate-500 mb-4">关注一些用户，查看他们的动态吧</p>
-                  <el-button type="primary" @click="$router.push('/users')">发现用户</el-button>
+                  <el-button type="primary" @click="$router.push('/my-following')">发现用户</el-button>
                 </template>
                 <template v-else>
                   <p class="text-slate-500 mb-4">还没有人发布动态</p>

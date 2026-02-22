@@ -1,7 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createHead } from '@vueuse/head'
-import ElementPlus from 'element-plus'
 
 // 引入Tailwind CSS
 import './assets/styles/tailwind.css'
@@ -10,7 +9,9 @@ import './assets/styles/tailwind.css'
 import './styles/theme.css'
 
 // 引入 Element Plus 样式
-import 'element-plus/dist/index.css'
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
+import 'element-plus/es/components/notification/style/css'
 
 // 引入 Element Plus 主题覆盖（必须在 Element Plus 样式之后）
 import './styles/element-overrides.css'
@@ -97,13 +98,6 @@ try {
 window.__PINIA__ = pinia
 window.__VUE_ROUTER__ = router
 app.use(head)
-
-// 配置 Element Plus 主题
-app.use(ElementPlus, {
-  // 使用禅意绿主题
-  size: 'default',
-  zIndex: 3000,
-})
 
 app.use(authPlugin)
 

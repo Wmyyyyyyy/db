@@ -1,6 +1,8 @@
 import request from '@/utils/request'
 import { compressImage, validateImageDimensions } from '@/utils/imageCompress'
 
+const UPLOAD_REQUEST_TIMEOUT = 60000
+
 /**
  * 错误类型枚举
  */
@@ -184,6 +186,7 @@ export async function uploadImage(file, options = {}, signal = null) {
       url: '/images/upload/',
       method: 'post',
       data: formData,
+      timeout: UPLOAD_REQUEST_TIMEOUT,
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -368,6 +371,7 @@ export function uploadAvatar(file, onProgress = null, signal = null) {
     url: '/images/upload/',
     method: 'post',
     data: formData,
+    timeout: UPLOAD_REQUEST_TIMEOUT,
     headers: {
       'Content-Type': 'multipart/form-data',
     },

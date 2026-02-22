@@ -143,7 +143,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -175,9 +175,9 @@ const dynamicImages = computed(() => {
   return dynamic.value.images.map(img => getImageUrl(img))
 })
 
-onMounted(() => {
+watch(() => route.params.id, () => {
   loadDynamic()
-})
+}, { immediate: true })
 
 const loadDynamic = async () => {
   loading.value = true
