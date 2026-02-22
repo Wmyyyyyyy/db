@@ -2,7 +2,7 @@
   <div class="notification-list">
     <!-- 空状态 -->
     <el-empty v-if="notifications.length === 0" description="暂无通知" />
-    
+
     <!-- 通知列表 -->
     <div v-else class="notification-items">
       <notification-item
@@ -17,29 +17,29 @@
 </template>
 
 <script setup>
-import { defineProps, defineEmits } from 'vue'
-import NotificationItem from './NotificationItem.vue'
+import { defineProps, defineEmits } from "vue";
+import NotificationItem from "./NotificationItem.vue";
 
 // Props
 const props = defineProps({
   notifications: {
     type: Array,
     required: true,
-    default: () => []
-  }
-})
+    default: () => [],
+  },
+});
 
 // Emits
-const emit = defineEmits(['mark-read', 'delete'])
+const emit = defineEmits(["mark-read", "delete"]);
 
 // 标记已读
 function handleMarkRead(notificationId) {
-  emit('mark-read', notificationId)
+  emit("mark-read", notificationId);
 }
 
 // 删除通知
 function handleDelete(notificationId) {
-  emit('delete', notificationId)
+  emit("delete", notificationId);
 }
 </script>
 

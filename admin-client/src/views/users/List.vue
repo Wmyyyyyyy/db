@@ -15,14 +15,14 @@
           @keyup.enter="handleSearch"
         />
       </el-form-item>
-      
+
       <el-form-item label="状态">
         <el-select
           v-model="filterForm.status"
           placeholder="全部状态"
           clearable
-          @change="handleSearch"
           style="width: 150px"
+          @change="handleSearch"
         >
           <el-option label="正常" value="active" />
           <el-option label="禁用" value="disabled" />
@@ -30,13 +30,13 @@
         </el-select>
       </el-form-item>
     </SearchFilter>
-    
+
     <!-- 用户列表表格 -->
     <DataTable
-      :data="userList"
-      :loading="loading"
       v-model:page="pagination.page"
       v-model:limit="pagination.page_size"
+      :data="userList"
+      :loading="loading"
       :total="pagination.total"
       @change="loadUserList"
     >
@@ -46,14 +46,23 @@
       <el-table-column prop="email" label="邮箱" min-width="180" />
       <el-table-column prop="role" label="角色" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.role === 'admin'" type="danger" size="small">管理员</el-tag>
+          <el-tag v-if="row.role === 'admin'" type="danger" size="small"
+            >管理员</el-tag
+          >
           <el-tag v-else type="info" size="small">普通用户</el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.status === 'active'" type="success" size="small">正常</el-tag>
-          <el-tag v-else-if="row.status === 'disabled'" type="warning" size="small">禁用</el-tag>
+          <el-tag v-if="row.status === 'active'" type="success" size="small"
+            >正常</el-tag
+          >
+          <el-tag
+            v-else-if="row.status === 'disabled'"
+            type="warning"
+            size="small"
+            >禁用</el-tag
+          >
           <el-tag v-else type="info" size="small">已删除</el-tag>
         </template>
       </el-table-column>
@@ -114,82 +123,82 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import userAPI from '@/api/admin/user'
+import { ref, reactive, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { ElMessage, ElMessageBox } from "element-plus";
+import userAPI from "@/api/admin/user";
 // 导入通用组件
-import PageContainer from '@/components/common/PageContainer.vue'
-import DataTable from '@/components/common/DataTable.vue'
-import SearchFilter from '@/components/common/SearchFilter.vue'
+import PageContainer from "@/components/common/PageContainer.vue";
+import DataTable from "@/components/common/DataTable.vue";
+import SearchFilter from "@/components/common/SearchFilter.vue";
 
-const router = useRouter()
+const router = useRouter();
 
 // 数据定义
-const userList = ref([])
-const loading = ref(false)
+const userList = ref([]);
+const loading = ref(false);
 
 // 搜索表单
 const filterForm = reactive({
-  search: '',
-  status: '',
-})
+  search: "",
+  status: "",
+});
 
 // 分页配置
 const pagination = reactive({
   page: 1,
   page_size: 20,
   total: 0,
-})
+});
 
 /**
  * 加载用户列表数据
  */
 const loadUserList = async () => {
-  loading.value = true
+  loading.value = true;
   try {
     const params = {
       page: pagination.page,
       page_size: pagination.page_size,
       search: filterForm.search || undefined,
       status: filterForm.status || undefined,
-    }
-    
-    const response = await userAPI.getUserList(params)
-    userList.value = response.items
-    pagination.total = response.total
+    };
+
+    const response = await userAPI.getUserList(params);
+    userList.value = response.items;
+    pagination.total = response.total;
   } catch (error) {
-    console.error('Failed to load user list:', error)
-    ElMessage.error('加载用户列表失败')
+    console.error("Failed to load user list:", error);
+    ElMessage.error("加载用户列表失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 /**
  * 处理搜索查询
  */
 const handleSearch = () => {
-  pagination.page = 1
-  loadUserList()
-}
+  pagination.page = 1;
+  loadUserList();
+};
 
 /**
  * 处理搜索重置
  */
 const handleReset = () => {
-  filterForm.search = ''
-  filterForm.status = ''
-  pagination.page = 1
-  loadUserList()
-}
+  filterForm.search = "";
+  filterForm.status = "";
+  pagination.page = 1;
+  loadUserList();
+};
 
 /**
  * 查看用户详情
  */
 const handleViewDetail = (userId) => {
-  router.push(`/users/detail/${userId}`)
-}
+  router.push(`/users/detail/${userId}`);
+};
 
 /**
  * 禁用用户
@@ -198,24 +207,24 @@ const handleDisable = async (user) => {
   try {
     await ElMessageBox.confirm(
       `确定要禁用用户 "${user.username}" 吗？`,
-      '确认禁用',
+      "确认禁用",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
-    
-    await userAPI.disableUser(user.id)
-    ElMessage.success('禁用成功')
-    loadUserList()
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
+
+    await userAPI.disableUser(user.id);
+    ElMessage.success("禁用成功");
+    loadUserList();
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to disable user:', error)
-      ElMessage.error(error.message || '禁用失败')
+    if (error !== "cancel") {
+      console.error("Failed to disable user:", error);
+      ElMessage.error(error.message || "禁用失败");
     }
   }
-}
+};
 
 /**
  * 启用用户
@@ -224,24 +233,24 @@ const handleEnable = async (user) => {
   try {
     await ElMessageBox.confirm(
       `确定要启用用户 "${user.username}" 吗？`,
-      '确认启用',
+      "确认启用",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'success',
-      }
-    )
-    
-    await userAPI.enableUser(user.id)
-    ElMessage.success('启用成功')
-    loadUserList()
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "success",
+      },
+    );
+
+    await userAPI.enableUser(user.id);
+    ElMessage.success("启用成功");
+    loadUserList();
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to enable user:', error)
-      ElMessage.error(error.message || '启用失败')
+    if (error !== "cancel") {
+      console.error("Failed to enable user:", error);
+      ElMessage.error(error.message || "启用失败");
     }
   }
-}
+};
 
 /**
  * 重置用户密码
@@ -250,23 +259,23 @@ const handleResetPassword = async (user) => {
   try {
     await ElMessageBox.confirm(
       `确定要重置用户 "${user.username}" 的密码吗？新密码将通过邮件发送给用户。`,
-      '确认重置密码',
+      "确认重置密码",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
-    
-    await userAPI.resetPassword(user.id)
-    ElMessage.success('密码重置成功，新密码已发送至用户邮箱')
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
+
+    await userAPI.resetPassword(user.id);
+    ElMessage.success("密码重置成功，新密码已发送至用户邮箱");
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to reset password:', error)
-      ElMessage.error(error.message || '密码重置失败')
+    if (error !== "cancel") {
+      console.error("Failed to reset password:", error);
+      ElMessage.error(error.message || "密码重置失败");
     }
   }
-}
+};
 
 /**
  * 删除用户
@@ -275,38 +284,38 @@ const handleDelete = async (user) => {
   try {
     await ElMessageBox.confirm(
       `确定要删除用户 "${user.username}" 吗？此操作不可恢复！`,
-      '确认删除',
+      "确认删除",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'error',
-      }
-    )
-    
-    await userAPI.deleteUser(user.id)
-    ElMessage.success('删除成功')
-    loadUserList()
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "error",
+      },
+    );
+
+    await userAPI.deleteUser(user.id);
+    ElMessage.success("删除成功");
+    loadUserList();
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('Failed to delete user:', error)
-      ElMessage.error(error.message || '删除失败')
+    if (error !== "cancel") {
+      console.error("Failed to delete user:", error);
+      ElMessage.error(error.message || "删除失败");
     }
   }
-}
+};
 
 /**
  * 格式化日期显示
  */
 const formatDate = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN')
-}
+  if (!dateString) return "-";
+  const date = new Date(dateString);
+  return date.toLocaleString("zh-CN");
+};
 
 // 生命周期钩子
 onMounted(() => {
-  loadUserList()
-})
+  loadUserList();
+});
 </script>
 
 <style scoped>

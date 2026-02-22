@@ -1,6 +1,6 @@
 /**
  * API响应处理工具
- * 
+ *
  * 适配新的 request.js 拦截器逻辑
  * request.js 拦截器现在：
  * 1. 成功(code=200): 返回 response.data (数据载荷)
@@ -15,7 +15,7 @@
  * @returns {boolean}
  */
 export function isSuccess(response) {
-  return response !== undefined && response !== null
+  return response !== undefined && response !== null;
 }
 
 /**
@@ -25,7 +25,7 @@ export function isSuccess(response) {
  * @returns {any|null}
  */
 export function getData(response) {
-  return response
+  return response;
 }
 
 /**
@@ -34,9 +34,9 @@ export function getData(response) {
  * @returns {string}
  */
 export function getErrorMessage(error) {
-  if (!error) return '请求失败'
-  if (typeof error === 'string') return error
-  return error.message || '操作失败'
+  if (!error) return "请求失败";
+  if (typeof error === "string") return error;
+  return error.message || "操作失败";
 }
 
 /**
@@ -52,7 +52,7 @@ export function getPaginatedData(data) {
       page: 1,
       pageSize: 20,
       totalPages: 0,
-    }
+    };
   }
 
   // 兼容直接返回数组的情况
@@ -62,8 +62,8 @@ export function getPaginatedData(data) {
       total: data.length,
       page: 1,
       pageSize: data.length,
-      totalPages: 1
-    }
+      totalPages: 1,
+    };
   }
 
   return {
@@ -72,7 +72,7 @@ export function getPaginatedData(data) {
     page: data.page || 1,
     pageSize: data.page_size || 20,
     totalPages: data.total_pages || 0,
-  }
+  };
 }
 
 /**
@@ -81,7 +81,7 @@ export function getPaginatedData(data) {
  * @returns {number|string|null}
  */
 export function getCreatedId(data) {
-  return data?.id || null
+  return data?.id || null;
 }
 
 /**
@@ -92,12 +92,12 @@ export function getCreatedId(data) {
  */
 export function handleListResponse(data, state, onError) {
   try {
-    const { items, total } = getPaginatedData(data)
-    state.items = items
-    state.total = total
+    const { items, total } = getPaginatedData(data);
+    state.items = items;
+    state.total = total;
   } catch (err) {
-    console.error('Handle list response error:', err)
-    if (onError) onError(err.message)
+    console.error("Handle list response error:", err);
+    if (onError) onError(err.message);
   }
 }
 
@@ -109,8 +109,8 @@ export function handleListResponse(data, state, onError) {
  */
 export function handleDetailResponse(data, state, onError) {
   if (data) {
-    Object.assign(state, data)
+    Object.assign(state, data);
   } else if (onError) {
-    onError('No data received')
+    onError("No data received");
   }
 }

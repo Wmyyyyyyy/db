@@ -27,14 +27,14 @@ defineProps({
   // 页面标题
   title: {
     type: String,
-    default: ''
+    default: "",
   },
   // 页面描述信息
   description: {
     type: String,
-    default: ''
-  }
-})
+    default: "",
+  },
+});
 </script>
 
 <style scoped>

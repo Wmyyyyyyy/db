@@ -26,8 +26,10 @@
           <!-- 创建专栏按钮 -->
           <el-button v-if="isAuthenticated"
             type="primary"
-            :icon="Plus"
             @click="handleCreateColumn">
+            <el-icon>
+              <Plus />
+            </el-icon>
             创建专栏
           </el-button>
         </div>

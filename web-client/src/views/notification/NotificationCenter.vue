@@ -64,11 +64,17 @@ plain
         tabindex="0"
         @keydown="handleKeydown"
       >
-        <div v-if="loading && notifications.length === 0" class="bg-card rounded-xl shadow-sm border border-border p-8">
+        <div
+          v-if="loading && notifications.length === 0"
+          class="bg-card rounded-xl shadow-sm border border-border p-8"
+        >
           <el-skeleton :rows="5" animated />
         </div>
 
-        <div v-else-if="notifications.length === 0" class="bg-card rounded-xl shadow-sm border border-border p-12">
+        <div
+          v-else-if="notifications.length === 0"
+          class="bg-card rounded-xl shadow-sm border border-border p-12"
+        >
           <el-empty description="暂无通知" />
         </div>
 
@@ -106,10 +112,9 @@ plain
                 >
                   {{ notification.sender.username[0] }}
                 </el-avatar>
-                <el-avatar v-else
-:size="48"
-:icon="Bell"
-class="ring-2 ring-border" />
+                <el-avatar v-else :size="48" class="ring-2 ring-border">
+                  <el-icon><Bell /></el-icon>
+                </el-avatar>
               </div>
 
               <div class="flex-1 min-w-0">
@@ -118,7 +123,10 @@ class="ring-2 ring-border" />
                     <h3 class="text-base font-medium text-foreground mb-1">
                       {{ notification.title }}
                     </h3>
-                    <p v-if="notification.content" class="text-sm text-muted-foreground mb-2 line-clamp-2">
+                    <p
+                      v-if="notification.content"
+                      class="text-sm text-muted-foreground mb-2 line-clamp-2"
+                    >
                       {{ notification.content }}
                     </p>
                     <div class="flex items-center gap-3 text-xs text-muted-foreground">
@@ -149,11 +157,13 @@ class="ring-2 ring-border" />
                     >
                       标记已读
                     </el-button>
-                    <el-button type="danger"
-size="small"
-plain
-:icon="Delete"
-@click.stop="handleDelete(notification.id)">
+                    <el-button
+                      type="danger"
+                      size="small"
+                      plain
+                      @click.stop="handleDelete(notification.id)"
+                    >
+                      <el-icon><Delete /></el-icon>
                       删除
                     </el-button>
                   </div>
@@ -176,7 +186,10 @@ text
             </div>
           </div>
 
-          <div v-if="!hasMore && notifications.length > 0" class="text-center py-8 text-muted-foreground">
+          <div
+            v-if="!hasMore && notifications.length > 0"
+            class="text-center py-8 text-muted-foreground"
+          >
             已加载全部通知 (共 {{ total }} 条)
           </div>
         </template>
@@ -228,7 +241,9 @@ const hasMore = computed(() => notifications.value.length < total.value)
 
 const isAllSelected = computed({
   get: () => {
-    return notifications.value.length > 0 && selectedIds.value.length === notifications.value.length
+    return (
+      notifications.value.length > 0 && selectedIds.value.length === notifications.value.length
+    )
   },
   set: () => {},
 })
@@ -610,32 +625,32 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.notification-card {
-  transition: all 0.3s ease;
-}
-
-.notification-card:hover {
-  transform: translateY(-2px);
-}
-
-.notification-checkbox {
-  padding-top: 12px;
-}
-
-.load-more-container {
-  display: flex;
-  justify-content: center;
-  padding: 24px 0;
-}
-
-@media (max-width: 768px) {
-  .notification-card .flex {
-    flex-direction: column;
+  .notification-card {
+    transition: all 0.3s ease;
   }
 
-  .notification-card .notification-actions {
-    width: 100%;
-    justify-content: flex-end;
+  .notification-card:hover {
+    transform: translateY(-2px);
   }
-}
+
+  .notification-checkbox {
+    padding-top: 12px;
+  }
+
+  .load-more-container {
+    display: flex;
+    justify-content: center;
+    padding: 24px 0;
+  }
+
+  @media (max-width: 768px) {
+    .notification-card .flex {
+      flex-direction: column;
+    }
+
+    .notification-card .notification-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
 </style>

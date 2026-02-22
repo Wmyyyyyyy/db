@@ -1,11 +1,11 @@
 /**
  * Statistics API
- * 
+ *
  * Handles statistics data queries for admins
  * Requirements: 25.1-25.5
  */
 
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 export default {
   /**
@@ -14,9 +14,9 @@ export default {
    */
   getOverview() {
     return request({
-      url: '/admin/statistics/overview/',
-      method: 'get',
-    })
+      url: "/admin/statistics/overview/",
+      method: "get",
+    });
   },
 
   /**
@@ -27,10 +27,10 @@ export default {
    */
   getUserGrowth(params) {
     return request({
-      url: '/admin/statistics/user-growth/',
-      method: 'get',
+      url: "/admin/statistics/user-growth/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -41,10 +41,10 @@ export default {
    */
   getContentGrowth(params) {
     return request({
-      url: '/admin/statistics/content-growth/',
-      method: 'get',
+      url: "/admin/statistics/content-growth/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -55,10 +55,10 @@ export default {
    */
   getActiveUsers(params) {
     return request({
-      url: '/admin/statistics/active-users/',
-      method: 'get',
+      url: "/admin/statistics/active-users/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -70,9 +70,9 @@ export default {
    */
   getHotContent(params) {
     return request({
-      url: '/admin/statistics/hot-content/',
-      method: 'get',
+      url: "/admin/statistics/hot-content/",
+      method: "get",
       params,
-    })
+    });
   },
-}
+};

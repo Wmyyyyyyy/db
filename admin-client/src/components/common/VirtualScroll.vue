@@ -19,17 +19,17 @@
           width: '100%',
         }"
       >
-        <slot :item="item" :index="item._index" ></slot>
+        <slot :item="item" :index="item._index"></slot>
       </div>
     </div>
     <div v-if="safeItems.length === 0" class="virtual-scroll-empty">
-      <slot name="empty" ></slot>
+      <slot name="empty"></slot>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed } from "vue";
 
 const props = defineProps({
   items: {
@@ -51,66 +51,73 @@ const props = defineProps({
   },
   keyField: {
     type: String,
-    default: 'id',
+    default: "id",
   },
-})
+});
 
-const emit = defineEmits(['scroll-end'])
+const emit = defineEmits(["scroll-end"]);
 
-const containerRef = ref(null)
-const scrollTop = ref(0)
+const containerRef = ref(null);
+const scrollTop = ref(0);
 
-const safeItems = computed(() => Array.isArray(props.items) ? props.items : [])
+const safeItems = computed(() =>
+  Array.isArray(props.items) ? props.items : [],
+);
 
-const totalHeight = computed(() => safeItems.value.length * props.itemHeight)
+const totalHeight = computed(() => safeItems.value.length * props.itemHeight);
 
 const startIndex = computed(() => {
-  const index = Math.floor(scrollTop.value / props.itemHeight) - props.buffer
-  return Math.max(0, index)
-})
+  const index = Math.floor(scrollTop.value / props.itemHeight) - props.buffer;
+  return Math.max(0, index);
+});
 
 const endIndex = computed(() => {
-  const visibleCount = Math.ceil(props.containerHeight / props.itemHeight)
-  const index = startIndex.value + visibleCount + props.buffer * 2
-  return Math.min(safeItems.value.length, index)
-})
+  const visibleCount = Math.ceil(props.containerHeight / props.itemHeight);
+  const index = startIndex.value + visibleCount + props.buffer * 2;
+  return Math.min(safeItems.value.length, index);
+});
 
 const visibleItems = computed(() => {
-  return safeItems.value.slice(startIndex.value, endIndex.value).map((item, i) => ({
-    ...item,
-    _index: startIndex.value + i,
-    _offset: (startIndex.value + i) * props.itemHeight,
-  }))
-})
+  return safeItems.value
+    .slice(startIndex.value, endIndex.value)
+    .map((item, i) => ({
+      ...item,
+      _index: startIndex.value + i,
+      _offset: (startIndex.value + i) * props.itemHeight,
+    }));
+});
 
 function getItemKey(item) {
-  return item[props.keyField] || item._index
+  return item[props.keyField] || item._index;
 }
 
 function handleScroll(event) {
-  scrollTop.value = event.target.scrollTop
+  scrollTop.value = event.target.scrollTop;
 
-  if (event.target.scrollTop + event.target.clientHeight >= event.target.scrollHeight - 100) {
-    emit('scroll-end')
+  if (
+    event.target.scrollTop + event.target.clientHeight >=
+    event.target.scrollHeight - 100
+  ) {
+    emit("scroll-end");
   }
 }
 
 function scrollToIndex(index) {
   if (containerRef.value) {
-    containerRef.value.scrollTop = index * props.itemHeight
+    containerRef.value.scrollTop = index * props.itemHeight;
   }
 }
 
 function scrollToTop() {
   if (containerRef.value) {
-    containerRef.value.scrollTop = 0
+    containerRef.value.scrollTop = 0;
   }
 }
 
 defineExpose({
   scrollToIndex,
   scrollToTop,
-})
+});
 </script>
 
 <style scoped>

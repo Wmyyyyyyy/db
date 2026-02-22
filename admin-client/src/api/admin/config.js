@@ -1,11 +1,11 @@
 /**
  * System Configuration API
- * 
+ *
  * Handles system configuration management for admins
  * Requirements: 27.1-27.6
  */
 
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 export default {
   /**
@@ -14,9 +14,9 @@ export default {
    */
   getConfigs() {
     return request({
-      url: '/admin/configs/',
-      method: 'get',
-    })
+      url: "/admin/configs/",
+      method: "get",
+    });
   },
 
   /**
@@ -26,10 +26,10 @@ export default {
    */
   updateConfigs(data) {
     return request({
-      url: '/admin/configs/',
-      method: 'put',
+      url: "/admin/configs/",
+      method: "put",
       data,
-    })
+    });
   },
 
   /**
@@ -40,8 +40,8 @@ export default {
   getConfigByKey(key) {
     return request({
       url: `/admin/configs/${key}/`,
-      method: 'get',
-    })
+      method: "get",
+    });
   },
 
   /**
@@ -53,8 +53,8 @@ export default {
   updateConfigByKey(key, data) {
     return request({
       url: `/admin/configs/${key}/`,
-      method: 'put',
+      method: "put",
       data,
-    })
+    });
   },
-}
+};

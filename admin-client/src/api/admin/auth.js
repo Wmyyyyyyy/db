@@ -1,11 +1,11 @@
 /**
  * Admin Authentication API
- * 
+ *
  * Handles admin authentication operations
  * Requirements: 21.1, 21.3
  */
 
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 export default {
   /**
@@ -17,10 +17,10 @@ export default {
    */
   login(data) {
     return request({
-      url: 'admin/auth/login/',
-      method: 'post',
+      url: "admin/auth/login/",
+      method: "post",
       data,
-    })
+    });
   },
 
   /**
@@ -29,9 +29,9 @@ export default {
    */
   logout() {
     return request({
-      url: 'admin/auth/logout/',
-      method: 'post',
-    })
+      url: "admin/auth/logout/",
+      method: "post",
+    });
   },
 
   /**
@@ -40,9 +40,9 @@ export default {
    */
   refreshToken() {
     return request({
-      url: 'admin/auth/refresh/',
-      method: 'post',
-    })
+      url: "admin/auth/refresh/",
+      method: "post",
+    });
   },
 
   /**
@@ -52,8 +52,8 @@ export default {
    */
   getProfile() {
     return request({
-      url: 'users/me/',
-      method: 'get',
-    })
+      url: "users/me/",
+      method: "get",
+    });
   },
-}
+};

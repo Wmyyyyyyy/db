@@ -1,11 +1,11 @@
 /**
  * Tag Management API
- * 
+ *
  * Handles tag management operations for admins
  * Requirements: 26.1-26.5
  */
 
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 export default {
   /**
@@ -15,10 +15,10 @@ export default {
    */
   getTagList(params) {
     return request({
-      url: '/admin/tags/',
-      method: 'get',
+      url: "/admin/tags/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -29,10 +29,10 @@ export default {
    */
   createTag(data) {
     return request({
-      url: '/admin/tags/',
-      method: 'post',
+      url: "/admin/tags/",
+      method: "post",
       data,
-    })
+    });
   },
 
   /**
@@ -44,9 +44,9 @@ export default {
   updateTag(tagId, data) {
     return request({
       url: `/admin/tags/${tagId}/`,
-      method: 'put',
+      method: "put",
       data,
-    })
+    });
   },
 
   /**
@@ -57,8 +57,8 @@ export default {
   deleteTag(tagId) {
     return request({
       url: `/admin/tags/${tagId}/`,
-      method: 'delete',
-    })
+      method: "delete",
+    });
   },
 
   /**
@@ -71,8 +71,8 @@ export default {
   mergeTags(sourceTagId, data) {
     return request({
       url: `/admin/tags/${sourceTagId}/merge/`,
-      method: 'post',
+      method: "post",
       data,
-    })
+    });
   },
-}
+};

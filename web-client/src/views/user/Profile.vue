@@ -269,14 +269,14 @@ const loadUserProfile = async () => {
 const loadUserBlogs = async () => {
   try {
     blogsLoading.value = true
-    const response = await userApi.getUserBlogs(userId.value, {
+    const res = await userApi.getUserBlogs(userId.value, {
       page: currentPage.value,
       page_size: pageSize.value,
     })
-    blogs.value = response.data.items
-    totalBlogs.value = response.data.total
-  } catch (error) {
-    console.error('加载博客列表失败:', error)
+    blogs.value = res.data.items
+    totalBlogs.value = res.data.total
+  } catch (err) {
+    console.error('加载博客列表失败:', err)
     ElMessage.error('加载博客列表失败')
   } finally {
     blogsLoading.value = false
@@ -300,15 +300,15 @@ const handleFollow = async () => {
 
   try {
     followLoading.value = true
-    const response = await interactionApi.followUser({ following_id: userId.value })
+    await interactionApi.followUser({ following_id: userId.value })
     isFollowing.value = true
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count++
     }
     ElMessage.success('关注成功')
-  } catch (error) {
-    console.error('关注失败:', error)
-    ElMessage.error(error.response?.data?.message || '关注失败')
+  } catch (err) {
+    console.error('关注失败:', err)
+    ElMessage.error(err.response?.data?.message || '关注失败')
   } finally {
     followLoading.value = false
   }
@@ -323,7 +323,7 @@ const handleUnfollow = async () => {
     // 或者使用users应用的关注接口，它会自动处理关注/取消关注
 
     // 使用users应用的关注接口（POST同一个接口会自动切换关注/取消关注）
-    const response = await request({
+    await request({
       url: `/users/${userId.value}/follow/`,
       method: 'post',
     })
@@ -333,8 +333,8 @@ const handleUnfollow = async () => {
       userProfile.value.stats.follower_count--
     }
     ElMessage.success('取消关注成功')
-  } catch (error) {
-    console.error('取消关注失败:', error)
+  } catch (err) {
+    console.error('取消关注失败:', err)
     ElMessage.error('取消关注失败')
   } finally {
     followLoading.value = false

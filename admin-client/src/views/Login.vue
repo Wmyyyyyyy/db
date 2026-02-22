@@ -2,7 +2,7 @@
   <div class="admin-login-container">
     <!-- 背景网格 -->
     <div class="background-grid"></div>
-    
+
     <!-- 装饰元素 -->
     <div class="decoration-elements">
       <div class="decoration-dot dot-1"></div>
@@ -12,15 +12,51 @@
       <div class="decoration-line line-2"></div>
     </div>
 
-    <el-card class="admin-login-card" :class="{ 'shake': showShake }">
+    <el-card class="admin-login-card" :class="{ shake: showShake }">
       <!-- 头部 -->
       <div class="admin-login-header">
         <div class="admin-logo">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-            <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-            <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-            <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <rect
+              x="3"
+              y="3"
+              width="7"
+              height="7"
+              rx="1"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <rect
+              x="14"
+              y="3"
+              width="7"
+              height="7"
+              rx="1"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <rect
+              x="3"
+              y="14"
+              width="7"
+              height="7"
+              rx="1"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <rect
+              x="14"
+              y="14"
+              width="7"
+              height="7"
+              rx="1"
+              stroke="currentColor"
+              stroke-width="2"
+            />
           </svg>
         </div>
         <h2 class="admin-title">静心启慧</h2>
@@ -30,7 +66,7 @@
           <span>管理员专用</span>
         </div>
       </div>
-      
+
       <!-- 表单 -->
       <el-form
         ref="loginFormRef"
@@ -58,7 +94,7 @@
             </template>
           </el-input>
         </el-form-item>
-        
+
         <el-form-item prop="password" class="form-item-enhanced">
           <label class="form-label">
             <el-icon><Lock /></el-icon>
@@ -80,7 +116,7 @@
             </template>
           </el-input>
         </el-form-item>
-        
+
         <!-- 记住我 -->
         <div class="form-options">
           <el-checkbox v-model="rememberMe" :disabled="loading">
@@ -108,7 +144,7 @@
           </el-button>
         </el-form-item>
       </el-form>
-      
+
       <!-- 页脚提示 -->
       <div class="admin-login-footer">
         <div class="security-tips">
@@ -135,151 +171,165 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { User, Lock, Right, Loading, InfoFilled, HomeFilled } from '@element-plus/icons-vue'
-import { useAdminStore } from '@/stores/admin'
-import adminAuthAPI from '@/api/admin/auth'
+import { ref, reactive, computed } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { ElMessage } from "element-plus";
+import {
+  User,
+  Lock,
+  Right,
+  Loading,
+  InfoFilled,
+  HomeFilled,
+} from "@element-plus/icons-vue";
+import { useAdminStore } from "@/stores/admin";
+import adminAuthAPI from "@/api/admin/auth";
 
-const router = useRouter()
-const route = useRoute()
-const adminStore = useAdminStore()
-const authMode = import.meta.env.VITE_AUTH_MODE || 'token'
+const router = useRouter();
+const route = useRoute();
+const adminStore = useAdminStore();
+const authMode = import.meta.env.VITE_AUTH_MODE || "token";
 
 // Form ref
-const loginFormRef = ref(null)
+const loginFormRef = ref(null);
 
 // Loading state
-const loading = ref(false)
-const rememberMe = ref(false)
-const showShake = ref(false)
-const focusedField = ref('')
+const loading = ref(false);
+const rememberMe = ref(false);
+const showShake = ref(false);
+const focusedField = ref("");
 
 // Login form data
 const loginForm = reactive({
-  username: '',
-  password: '',
-})
+  username: "",
+  password: "",
+});
 
 // Form validation rules
 const loginRules = {
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 50, message: '用户名长度在 3 到 50 个字符', trigger: 'blur' },
+    { required: true, message: "请输入用户名", trigger: "blur" },
+    {
+      min: 3,
+      max: 50,
+      message: "用户名长度在 3 到 50 个字符",
+      trigger: "blur",
+    },
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 3, message: "密码长度至少3 个字符", trigger: 'blur' },
+    { required: true, message: "请输入密码", trigger: "blur" },
+    { min: 3, message: "密码长度至少3 个字符", trigger: "blur" },
   ],
-}
+};
 
 // 计算表单是否有效
 const isFormValid = computed(() => {
-  return loginForm.username.length >= 3 && loginForm.password.length >= 3
-})
+  return loginForm.username.length >= 3 && loginForm.password.length >= 3;
+});
 
 // 处理输入框聚焦
 const handleInputFocus = (field) => {
-  focusedField.value = field
-}
+  focusedField.value = field;
+};
 
 // 处理输入框失焦
 const handleInputBlur = (field) => {
   if (focusedField.value === field) {
-    focusedField.value = ''
+    focusedField.value = "";
   }
-}
+};
 
 // 触发抖动动画
 const triggerShake = () => {
-  showShake.value = true
+  showShake.value = true;
   setTimeout(() => {
-    showShake.value = false
-  }, 650)
-}
+    showShake.value = false;
+  }, 650);
+};
 
 /**
  * Handle login
  */
 const handleLogin = async () => {
-  if (!loginFormRef.value) return
-  
+  if (!loginFormRef.value) return;
+
   try {
     // Validate form
-    await loginFormRef.value.validate()
-    
-    loading.value = true
-    
+    await loginFormRef.value.validate();
+
+    loading.value = true;
+
     // Call login API
     // 拦截器已处理错误，response 直接为数据载荷
     const response = await adminAuthAPI.login({
       username: loginForm.username,
       password: loginForm.password,
-    })
-    
-    const { user, token } = response
-      
+    });
+
+    const { user, token } = response;
+
     // Check if user is admin
-    if (user.role !== 'admin') {
+    if (user.role !== "admin") {
       ElMessage.error({
-        message: '无权限访问，需要管理员权限',
-        type: 'error',
+        message: "无权限访问，需要管理员权限",
+        type: "error",
         duration: 3000,
-      })
-      triggerShake()
-      return
+      });
+      triggerShake();
+      return;
     }
-    
+
     // Save token and user info
-    if (authMode === 'token') {
-      adminStore.setToken(token || '', response.expires_in)
+    if (authMode === "token") {
+      adminStore.setToken(token || "", response.expires_in);
     }
-    adminStore.setAdminUser(user)
-    
+    adminStore.setAdminUser(user);
+
     // 如果选择了记住我，保存用户名
     if (rememberMe.value) {
-      localStorage.setItem('adminRememberedUsername', loginForm.username)
+      localStorage.setItem("adminRememberedUsername", loginForm.username);
     } else {
-      localStorage.removeItem('adminRememberedUsername')
+      localStorage.removeItem("adminRememberedUsername");
     }
-    
+
     ElMessage.success({
       message: `欢迎回来，${user.username}！`,
-      type: 'success',
+      type: "success",
       duration: 2000,
-    })
-    
+    });
+
     // 延迟跳转
     setTimeout(() => {
-      const redirect = route.query.redirect || '/dashboard'
-      router.push(redirect)
-    }, 500)
-
+      const redirect = route.query.redirect || "/dashboard";
+      router.push(redirect);
+    }, 500);
   } catch (error) {
-    console.error('Login error:', error)
-    triggerShake()
-    
+    console.error("Login error:", error);
+    triggerShake();
+
     // 拦截器抛出的 Error 对象包含后端返回的 message
-    if (error.message && error.message !== 'Validation failed') {
-       ElMessage.error(error.message)
+    if (error.message && error.message !== "Validation failed") {
+      ElMessage.error(error.message);
     } else if (error.response?.data?.message) {
-      ElMessage.error(error.response.data.message)
-    } else if (error instanceof Error && error.message === 'Validation failed') {
-       // Validation error already logged
+      ElMessage.error(error.response.data.message);
+    } else if (
+      error instanceof Error &&
+      error.message === "Validation failed"
+    ) {
+      // Validation error already logged
     } else {
-      ElMessage.error('登录失败，请稍后重试')
+      ElMessage.error("登录失败，请稍后重试");
     }
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 页面加载时检查是否有记住的用户名
-const rememberedUsername = localStorage.getItem('adminRememberedUsername')
+const rememberedUsername = localStorage.getItem("adminRememberedUsername");
 if (rememberedUsername) {
-  loginForm.username = rememberedUsername
-  rememberMe.value = true
+  loginForm.username = rememberedUsername;
+  rememberMe.value = true;
 }
 </script>
 
@@ -304,7 +354,7 @@ if (rememberedUsername) {
   left: 0;
   width: 100%;
   height: 100%;
-  background-image: 
+  background-image:
     linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
   background-size: 50px 50px;
@@ -360,7 +410,12 @@ if (rememberedUsername) {
 .decoration-line {
   position: absolute;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.2),
+    transparent
+  );
   animation: lineMove 8s ease-in-out infinite;
 }
 
@@ -379,7 +434,8 @@ if (rememberedUsername) {
 }
 
 @keyframes float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) scale(1);
     opacity: 0.3;
   }
@@ -390,7 +446,8 @@ if (rememberedUsername) {
 }
 
 @keyframes lineMove {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(0);
     opacity: 0;
   }
@@ -407,7 +464,7 @@ if (rememberedUsername) {
   background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(20px);
   border-radius: 24px;
-  box-shadow: 
+  box-shadow:
     0 24px 80px rgba(0, 0, 0, 0.25),
     0 12px 40px rgba(0, 0, 0, 0.15),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -429,7 +486,7 @@ if (rememberedUsername) {
 }
 
 .admin-login-card:hover {
-  box-shadow: 
+  box-shadow:
     0 28px 90px rgba(0, 0, 0, 0.3),
     0 16px 48px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -438,20 +495,25 @@ if (rememberedUsername) {
 
 /* 抖动动画 */
 .admin-login-card.shake {
-  animation: shake 0.65s cubic-bezier(.36,.07,.19,.97) both;
+  animation: shake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @keyframes shake {
-  10%, 90% {
+  10%,
+  90% {
     transform: translateX(-2px);
   }
-  20%, 80% {
+  20%,
+  80% {
     transform: translateX(4px);
   }
-  30%, 50%, 70% {
+  30%,
+  50%,
+  70% {
     transform: translateX(-6px);
   }
-  40%, 60% {
+  40%,
+  60% {
     transform: translateX(6px);
   }
 }
@@ -478,7 +540,8 @@ if (rememberedUsername) {
 }
 
 @keyframes logoFloat {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(0deg);
   }
   50% {
@@ -497,7 +560,7 @@ if (rememberedUsername) {
 }
 
 .admin-title {
-  font-family: 'Noto Serif TC', serif;
+  font-family: "Noto Serif TC", serif;
   font-size: 2rem;
   font-weight: 700;
   color: #1e293b;
@@ -517,7 +580,11 @@ if (rememberedUsername) {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(102, 126, 234, 0.1) 0%,
+    rgba(118, 75, 162, 0.1) 100%
+  );
   border: 1px solid rgba(102, 126, 234, 0.2);
   border-radius: 20px;
   color: #667eea;
@@ -632,13 +699,18 @@ if (rememberedUsername) {
 }
 
 .admin-login-button::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
   transition: left 0.5s ease;
 }
 
@@ -696,7 +768,11 @@ if (rememberedUsername) {
   display: flex;
   gap: 0.75rem;
   padding: 1rem;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.1) 0%, rgba(245, 158, 11, 0.1) 100%);
+  background: linear-gradient(
+    135deg,
+    rgba(251, 191, 36, 0.1) 0%,
+    rgba(245, 158, 11, 0.1) 100%
+  );
   border: 1px solid rgba(251, 191, 36, 0.2);
   border-radius: 12px;
   margin-bottom: 1rem;

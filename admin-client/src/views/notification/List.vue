@@ -18,13 +18,13 @@
       </el-button>
       <el-button
         type="primary"
-        @click="handleMarkAllAsRead"
         :disabled="unreadCount === 0"
         :loading="markingAll"
+        @click="handleMarkAllAsRead"
       >
         全部已读
       </el-button>
-      <el-button @click="handleClearRead" :loading="clearing">
+      <el-button :loading="clearing" @click="handleClearRead">
         清空已读
       </el-button>
     </template>
@@ -35,7 +35,11 @@
         <el-tab-pane name="unread">
           <template #label>
             未读
-            <el-badge v-if="unreadCount > 0" :value="unreadCount" class="tab-badge" />
+            <el-badge
+              v-if="unreadCount > 0"
+              :value="unreadCount"
+              class="tab-badge"
+            />
           </template>
         </el-tab-pane>
         <el-tab-pane label="已读" name="read" />
@@ -54,9 +58,9 @@
     </div>
 
     <div
+      ref="notificationListRef"
       v-loading="loading"
       class="notification-list-container"
-      ref="notificationListRef"
       tabindex="0"
       @keydown="handleKeydown"
     >
@@ -78,15 +82,17 @@
           @click="handleNotificationClick(notification)"
         >
           <div class="notification-checkbox" @click.stop>
-            <el-checkbox
-              v-model="selectedIds"
-              :label="notification.id"
-            />
+            <el-checkbox v-model="selectedIds" :label="notification.id" />
           </div>
 
           <div class="notification-icon">
-            <el-icon :size="24" :color="getNotificationColor(notification.notification_type)">
-              <component :is="getNotificationIcon(notification.notification_type)" />
+            <el-icon
+              :size="24"
+              :color="getNotificationColor(notification.notification_type)"
+            >
+              <component
+                :is="getNotificationIcon(notification.notification_type)"
+              />
             </el-icon>
           </div>
 
@@ -94,8 +100,13 @@
             <div class="notification-title">{{ notification.title }}</div>
             <div class="notification-message">{{ notification.content }}</div>
             <div class="notification-meta">
-              <span class="notification-time">{{ formatTime(notification.created_at) }}</span>
-              <el-tag :type="getTypeTagType(notification.notification_type)" size="small">
+              <span class="notification-time">{{
+                formatTime(notification.created_at)
+              }}</span>
+              <el-tag
+                :type="getTypeTagType(notification.notification_type)"
+                size="small"
+              >
                 {{ getTypeLabel(notification.notification_type) }}
               </el-tag>
             </div>
@@ -131,7 +142,10 @@
           <el-icon v-else class="is-loading"><Loading /></el-icon>
         </div>
 
-        <div v-if="!hasMore && notifications.length > 0" class="text-center py-4 text-gray-500">
+        <div
+          v-if="!hasMore && notifications.length > 0"
+          class="text-center py-4 text-gray-500"
+        >
           已加载全部通知 (共 {{ total }} 条)
         </div>
       </template>
@@ -140,9 +154,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
+import { useRouter } from "vue-router";
+import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Bell,
   ChatDotRound,
@@ -152,7 +166,7 @@ import {
   Warning,
   InfoFilled,
   Loading,
-} from '@element-plus/icons-vue'
+} from "@element-plus/icons-vue";
 import {
   getNotifications,
   getNotificationSummary,
@@ -160,38 +174,44 @@ import {
   markAllAsRead,
   deleteNotification,
   clearReadNotifications,
-} from '@/api/notification'
-import PageContainer from '@/components/common/PageContainer.vue'
+} from "@/api/notification";
+import PageContainer from "@/components/common/PageContainer.vue";
 
-const router = useRouter()
+const router = useRouter();
 
-const activeTab = ref('all')
-const notifications = ref([])
-const loading = ref(false)
-const loadingMore = ref(false)
-const markingAll = ref(false)
-const clearing = ref(false)
-const currentPage = ref(1)
-const pageSize = ref(20)
-const total = ref(0)
-const unreadCount = ref(0)
+const activeTab = ref("all");
+const notifications = ref([]);
+const loading = ref(false);
+const loadingMore = ref(false);
+const markingAll = ref(false);
+const clearing = ref(false);
+const currentPage = ref(1);
+const pageSize = ref(20);
+const total = ref(0);
+const unreadCount = ref(0);
 
-const selectedIds = ref([])
-const focusedIndex = ref(-1)
-const notificationListRef = ref(null)
+const selectedIds = ref([]);
+const focusedIndex = ref(-1);
+const notificationListRef = ref(null);
 
-const hasMore = computed(() => notifications.value.length < total.value)
+const hasMore = computed(() => notifications.value.length < total.value);
 
 const isAllSelected = computed({
   get: () => {
-    return notifications.value.length > 0 && selectedIds.value.length === notifications.value.length
+    return (
+      notifications.value.length > 0 &&
+      selectedIds.value.length === notifications.value.length
+    );
   },
   set: () => {},
-})
+});
 
 const isIndeterminate = computed(() => {
-  return selectedIds.value.length > 0 && selectedIds.value.length < notifications.value.length
-})
+  return (
+    selectedIds.value.length > 0 &&
+    selectedIds.value.length < notifications.value.length
+  );
+});
 
 const notificationIcons = {
   like: Star,
@@ -202,358 +222,375 @@ const notificationIcons = {
   answer: ChatDotRound,
   subscribe: Bell,
   audit: Warning,
-}
+};
 
 const notificationColors = {
-  like: '#f56c6c',
-  comment: '#409eff',
-  follow: '#67c23a',
-  system: '#909399',
-  reply: '#409eff',
-  answer: '#409eff',
-  subscribe: '#e6a23c',
-  audit: '#f56c6c',
-}
+  like: "#f56c6c",
+  comment: "#409eff",
+  follow: "#67c23a",
+  system: "#909399",
+  reply: "#409eff",
+  answer: "#409eff",
+  subscribe: "#e6a23c",
+  audit: "#f56c6c",
+};
 
 async function loadNotifications() {
-  loading.value = true
-  currentPage.value = 1
+  loading.value = true;
+  currentPage.value = 1;
 
   try {
     const params = {
       page: currentPage.value,
       page_size: pageSize.value,
+    };
+
+    if (activeTab.value === "unread") {
+      params.status = "unread";
+    } else if (activeTab.value === "read") {
+      params.status = "read";
+    } else if (activeTab.value !== "all") {
+      params.type = activeTab.value;
     }
 
-    if (activeTab.value === 'unread') {
-      params.status = 'unread'
-    } else if (activeTab.value === 'read') {
-      params.status = 'read'
-    } else if (activeTab.value !== 'all') {
-      params.type = activeTab.value
-    }
-
-    const response = await getNotifications(params)
-    notifications.value = response.items || []
-    total.value = response.total || 0
-    unreadCount.value = response.unread_count || 0
+    const response = await getNotifications(params);
+    notifications.value = response.items || [];
+    total.value = response.total || 0;
+    unreadCount.value = response.unread_count || 0;
   } catch (error) {
-    console.error('加载通知失败:', error)
-    ElMessage.error('加载通知失败')
+    console.error("加载通知失败:", error);
+    ElMessage.error("加载通知失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 async function loadMore() {
-  if (loadingMore.value || !hasMore.value) return
+  if (loadingMore.value || !hasMore.value) return;
 
-  loadingMore.value = true
-  currentPage.value++
+  loadingMore.value = true;
+  currentPage.value++;
 
   try {
     const params = {
       page: currentPage.value,
       page_size: pageSize.value,
+    };
+
+    if (activeTab.value === "unread") {
+      params.status = "unread";
+    } else if (activeTab.value === "read") {
+      params.status = "read";
+    } else if (activeTab.value !== "all") {
+      params.type = activeTab.value;
     }
 
-    if (activeTab.value === 'unread') {
-      params.status = 'unread'
-    } else if (activeTab.value === 'read') {
-      params.status = 'read'
-    } else if (activeTab.value !== 'all') {
-      params.type = activeTab.value
-    }
-
-    const response = await getNotifications(params)
-    notifications.value = [...notifications.value, ...(response.items || [])]
+    const response = await getNotifications(params);
+    notifications.value = [...notifications.value, ...(response.items || [])];
   } catch (error) {
-    console.error('加载更多失败:', error)
-    currentPage.value--
+    console.error("加载更多失败:", error);
+    currentPage.value--;
   } finally {
-    loadingMore.value = false
+    loadingMore.value = false;
   }
 }
 
 async function loadUnreadCount() {
   try {
-    const response = await getNotificationSummary()
-    unreadCount.value = response.total_unread || 0
+    const response = await getNotificationSummary();
+    unreadCount.value = response.total_unread || 0;
   } catch (error) {
-    console.error('加载未读数失败:', error)
+    console.error("加载未读数失败:", error);
   }
 }
 
 function handleTabChange() {
-  currentPage.value = 1
-  selectedIds.value = []
-  loadNotifications()
+  currentPage.value = 1;
+  selectedIds.value = [];
+  loadNotifications();
 }
 
 function handleSelectAll(val) {
-  selectedIds.value = val ? notifications.value.map(n => n.id) : []
+  selectedIds.value = val ? notifications.value.map((n) => n.id) : [];
 }
 
 async function handleNotificationClick(notification) {
-  if (notification.status === 'unread') {
-    await handleMarkAsRead(notification.id)
+  if (notification.status === "unread") {
+    await handleMarkAsRead(notification.id);
   }
 
-  if (notification.notification_type === 'audit') {
-    router.push('/content/blogs')
-  } else if (notification.notification_type === 'system') {
-    router.push('/monitoring')
+  if (notification.notification_type === "audit") {
+    router.push("/content/blogs");
+  } else if (notification.notification_type === "system") {
+    router.push("/monitoring");
   } else if (notification.link) {
-    router.push(notification.link)
+    router.push(notification.link);
   }
 }
 
 async function handleMarkAsRead(notificationId) {
   try {
-    await markAsRead(notificationId)
-    const notification = notifications.value.find(n => n.id === notificationId)
+    await markAsRead(notificationId);
+    const notification = notifications.value.find(
+      (n) => n.id === notificationId,
+    );
     if (notification) {
-      notification.status = 'read'
-      unreadCount.value = Math.max(0, unreadCount.value - 1)
+      notification.status = "read";
+      unreadCount.value = Math.max(0, unreadCount.value - 1);
     }
-    ElMessage.success('已标记为已读')
+    ElMessage.success("已标记为已读");
   } catch (error) {
-    console.error('标记已读失败:', error)
-    ElMessage.error('操作失败')
+    console.error("标记已读失败:", error);
+    ElMessage.error("操作失败");
   }
 }
 
 async function handleMarkAllAsRead() {
-  if (unreadCount.value === 0) return
+  if (unreadCount.value === 0) return;
 
   try {
     await ElMessageBox.confirm(
       `确定要将所有 ${unreadCount.value} 条未读通知标记为已读吗？`,
-      '确认操作',
+      "确认操作",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
 
-    markingAll.value = true
-    await markAllAsRead()
-    notifications.value.forEach(n => {
-      n.status = 'read'
-    })
-    unreadCount.value = 0
-    ElMessage.success('已全部标记为已读')
+    markingAll.value = true;
+    await markAllAsRead();
+    notifications.value.forEach((n) => {
+      n.status = "read";
+    });
+    unreadCount.value = 0;
+    ElMessage.success("已全部标记为已读");
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('全部标记已读失败:', error)
-      ElMessage.error(error.message || '操作失败')
+    if (error !== "cancel") {
+      console.error("全部标记已读失败:", error);
+      ElMessage.error(error.message || "操作失败");
     }
   } finally {
-    markingAll.value = false
+    markingAll.value = false;
   }
 }
 
 async function handleBatchMarkRead() {
-  if (selectedIds.value.length === 0) return
+  if (selectedIds.value.length === 0) return;
 
   try {
-    const promises = selectedIds.value.map(id => markAsRead(id))
-    await Promise.all(promises)
+    const promises = selectedIds.value.map((id) => markAsRead(id));
+    await Promise.all(promises);
 
-    notifications.value.forEach(n => {
+    notifications.value.forEach((n) => {
       if (selectedIds.value.includes(n.id)) {
-        n.status = 'read'
+        n.status = "read";
       }
-    })
+    });
 
-    unreadCount.value = Math.max(0, unreadCount.value - selectedIds.value.length)
-    selectedIds.value = []
-    ElMessage.success('批量标记成功')
+    unreadCount.value = Math.max(
+      0,
+      unreadCount.value - selectedIds.value.length,
+    );
+    selectedIds.value = [];
+    ElMessage.success("批量标记成功");
   } catch (error) {
-    console.error('批量标记失败:', error)
-    ElMessage.error('批量标记失败')
+    console.error("批量标记失败:", error);
+    ElMessage.error("批量标记失败");
   }
 }
 
 async function handleDelete(notificationId) {
   try {
-    await ElMessageBox.confirm('确定要删除这条通知吗？', '确认删除', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm("确定要删除这条通知吗？", "确认删除", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
 
-    await deleteNotification(notificationId)
-    const notification = notifications.value.find(n => n.id === notificationId)
-    if (notification && notification.status === 'unread') {
-      unreadCount.value = Math.max(0, unreadCount.value - 1)
+    await deleteNotification(notificationId);
+    const notification = notifications.value.find(
+      (n) => n.id === notificationId,
+    );
+    if (notification && notification.status === "unread") {
+      unreadCount.value = Math.max(0, unreadCount.value - 1);
     }
-    notifications.value = notifications.value.filter(n => n.id !== notificationId)
-    total.value = Math.max(0, total.value - 1)
-    selectedIds.value = selectedIds.value.filter(id => id !== notificationId)
-    ElMessage.success('删除成功')
+    notifications.value = notifications.value.filter(
+      (n) => n.id !== notificationId,
+    );
+    total.value = Math.max(0, total.value - 1);
+    selectedIds.value = selectedIds.value.filter((id) => id !== notificationId);
+    ElMessage.success("删除成功");
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除通知失败:', error)
-      ElMessage.error(error.message || '删除失败')
+    if (error !== "cancel") {
+      console.error("删除通知失败:", error);
+      ElMessage.error(error.message || "删除失败");
     }
   }
 }
 
 async function handleBatchDelete() {
-  if (selectedIds.value.length === 0) return
+  if (selectedIds.value.length === 0) return;
 
   try {
     await ElMessageBox.confirm(
       `确定要删除选中的 ${selectedIds.value.length} 条通知吗？`,
-      '确认删除',
+      "确认删除",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
 
-    const promises = selectedIds.value.map(id => deleteNotification(id))
-    await Promise.all(promises)
+    const promises = selectedIds.value.map((id) => deleteNotification(id));
+    await Promise.all(promises);
 
     const deletedUnread = notifications.value.filter(
-      n => selectedIds.value.includes(n.id) && n.status === 'unread'
-    ).length
+      (n) => selectedIds.value.includes(n.id) && n.status === "unread",
+    ).length;
 
-    notifications.value = notifications.value.filter(n => !selectedIds.value.includes(n.id))
-    total.value = Math.max(0, total.value - selectedIds.value.length)
-    unreadCount.value = Math.max(0, unreadCount.value - deletedUnread)
-    selectedIds.value = []
-    ElMessage.success('批量删除成功')
+    notifications.value = notifications.value.filter(
+      (n) => !selectedIds.value.includes(n.id),
+    );
+    total.value = Math.max(0, total.value - selectedIds.value.length);
+    unreadCount.value = Math.max(0, unreadCount.value - deletedUnread);
+    selectedIds.value = [];
+    ElMessage.success("批量删除成功");
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('批量删除失败:', error)
+    if (error !== "cancel") {
+      console.error("批量删除失败:", error);
     }
   }
 }
 
 async function handleClearRead() {
   try {
-    await ElMessageBox.confirm('确定要清空所有已读通知吗？此操作不可恢复。', '确认清空', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      "确定要清空所有已读通知吗？此操作不可恢复。",
+      "确认清空",
+      {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
 
-    clearing.value = true
-    await clearReadNotifications()
-    notifications.value = notifications.value.filter(n => n.status === 'unread')
-    ElMessage.success('已清空已读通知')
+    clearing.value = true;
+    await clearReadNotifications();
+    notifications.value = notifications.value.filter(
+      (n) => n.status === "unread",
+    );
+    ElMessage.success("已清空已读通知");
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('清空已读失败:', error)
-      ElMessage.error(error.message || '操作失败')
+    if (error !== "cancel") {
+      console.error("清空已读失败:", error);
+      ElMessage.error(error.message || "操作失败");
     }
   } finally {
-    clearing.value = false
+    clearing.value = false;
   }
 }
 
 function handleKeydown(event) {
-  const items = notifications.value
+  const items = notifications.value;
 
   switch (event.key) {
-  case 'ArrowDown':
-    event.preventDefault()
-    focusedIndex.value = Math.min(focusedIndex.value + 1, items.length - 1)
-    break
-  case 'ArrowUp':
-    event.preventDefault()
-    focusedIndex.value = Math.max(focusedIndex.value - 1, 0)
-    break
-  case 'Enter':
-    event.preventDefault()
-    if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
-      handleNotificationClick(items[focusedIndex.value])
-    }
-    break
-  case 'Delete':
-    event.preventDefault()
-    if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
-      handleDelete(items[focusedIndex.value].id)
-    }
-    break
-  case 'Escape':
-    event.preventDefault()
-    selectedIds.value = []
-    break
-  case 'a':
-  case 'A':
-    if (event.ctrlKey || event.metaKey) {
-      event.preventDefault()
-      handleSelectAll(!isAllSelected.value)
-    }
-    break
+    case "ArrowDown":
+      event.preventDefault();
+      focusedIndex.value = Math.min(focusedIndex.value + 1, items.length - 1);
+      break;
+    case "ArrowUp":
+      event.preventDefault();
+      focusedIndex.value = Math.max(focusedIndex.value - 1, 0);
+      break;
+    case "Enter":
+      event.preventDefault();
+      if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
+        handleNotificationClick(items[focusedIndex.value]);
+      }
+      break;
+    case "Delete":
+      event.preventDefault();
+      if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
+        handleDelete(items[focusedIndex.value].id);
+      }
+      break;
+    case "Escape":
+      event.preventDefault();
+      selectedIds.value = [];
+      break;
+    case "a":
+    case "A":
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        handleSelectAll(!isAllSelected.value);
+      }
+      break;
   }
 }
 
 function getNotificationIcon(type) {
-  return notificationIcons[type] || Document
+  return notificationIcons[type] || Document;
 }
 
 function getNotificationColor(type) {
-  return notificationColors[type] || '#909399'
+  return notificationColors[type] || "#909399";
 }
 
 function getTypeTagType(type) {
   const typeMap = {
-    like: 'danger',
-    comment: 'primary',
-    follow: 'success',
-    system: 'info',
-    reply: 'primary',
-    answer: 'primary',
-    subscribe: 'warning',
-    audit: 'danger',
-  }
-  return typeMap[type] || 'info'
+    like: "danger",
+    comment: "primary",
+    follow: "success",
+    system: "info",
+    reply: "primary",
+    answer: "primary",
+    subscribe: "warning",
+    audit: "danger",
+  };
+  return typeMap[type] || "info";
 }
 
 function getTypeLabel(type) {
   const labelMap = {
-    like: '点赞',
-    comment: '评论',
-    follow: '关注',
-    system: '系统',
-    reply: '回复',
-    answer: '回答',
-    subscribe: '订阅',
-    audit: '审核',
-  }
-  return labelMap[type] || '通知'
+    like: "点赞",
+    comment: "评论",
+    follow: "关注",
+    system: "系统",
+    reply: "回复",
+    answer: "回答",
+    subscribe: "订阅",
+    audit: "审核",
+  };
+  return labelMap[type] || "通知";
 }
 
 function formatTime(time) {
-  if (!time) return ''
+  if (!time) return "";
 
-  const date = new Date(time)
-  const now = new Date()
-  const diff = now - date
+  const date = new Date(time);
+  const now = new Date();
+  const diff = now - date;
 
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
+  if (diff < 60000) return "刚刚";
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
+  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`;
 
-  return date.toLocaleDateString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return date.toLocaleDateString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 onMounted(() => {
-  loadNotifications()
-  loadUnreadCount()
-})
+  loadNotifications();
+  loadUnreadCount();
+});
 </script>
 
 <style scoped>

@@ -10,9 +10,10 @@
 
 <style>
 #app {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   height: 100vh;
@@ -45,7 +46,7 @@
   background-color: #ffffff !important;
   border-color: #6366f1 !important; /* Indigo 靛蓝色，现代感强 */
   /* 使用极细的扩散阴影模拟呼吸感，而非粗糙的蓝色框 */
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1) !important; 
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1) !important;
   transform: translateY(-1px); /* 微小的上浮感，增加交互反馈 */
 }
 

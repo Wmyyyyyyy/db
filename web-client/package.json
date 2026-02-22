@@ -6,7 +6,7 @@
     "dev": "vite  --host 0.0.0.0 --port 5173",
     "build": "vite build && node scripts/generate-sitemap.js",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix",
+    "lint": "eslint src --ext .vue,.js,.jsx,.cjs,.mjs --fix",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",

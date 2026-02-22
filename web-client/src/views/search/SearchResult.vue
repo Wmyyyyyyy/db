@@ -182,7 +182,6 @@ const keyword = ref('')
 const activeType = ref('all')
 const sortType = ref('relevance')
 const loading = ref(false)
-const showLoginDialog = ref(false)
 
 // 全部结果
 const allResults = ref({

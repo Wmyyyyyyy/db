@@ -44,13 +44,9 @@ size="large">
                 :on-change="handleFileChange"
               >
                 <el-icon class="el-icon--upload"><upload-filled /></el-icon>
-                <div class="el-upload__text">
-                  拖拽图片到此处或 <em>点击上传</em>
-                </div>
+                <div class="el-upload__text">拖拽图片到此处或 <em>点击上传</em></div>
                 <template #tip>
-                  <div class="el-upload__tip">
-                    支持 JPG、PNG、GIF、WebP 格式，最大 5MB
-                  </div>
+                  <div class="el-upload__tip">支持 JPG、PNG、GIF、WebP 格式，最大 5MB</div>
                 </template>
               </el-upload>
             </div>
@@ -62,11 +58,12 @@ size="large">
               />
               <el-button
                 type="danger"
-                :icon="Delete"
                 circle
                 class="absolute top-2 right-2"
                 @click="handleRemoveImage"
-              />
+              >
+                <el-icon><Delete /></el-icon>
+              </el-button>
             </div>
             <p v-if="uploadError" class="text-xs text-red-500 mt-1">
               {{ uploadError }}
@@ -113,9 +110,7 @@ const rules = {
     { required: true, message: '请输入专栏名称', trigger: 'blur' },
     { min: 2, max: 100, message: '专栏名称长度在 2 到 100 个字符', trigger: 'blur' },
   ],
-  description: [
-    { max: 500, message: '专栏描述不能超过 500 个字符', trigger: 'blur' },
-  ],
+  description: [{ max: 500, message: '专栏描述不能超过 500 个字符', trigger: 'blur' }],
 }
 
 const coverImagePreview = ref('')
@@ -123,7 +118,7 @@ const coverImageFile = ref(null)
 const submitting = ref(false)
 const uploadError = ref('')
 
-const handleFileChange = (uploadFile) => {
+const handleFileChange = uploadFile => {
   uploadError.value = ''
 
   const file = uploadFile.raw
@@ -228,17 +223,17 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.cover-uploader :deep(.el-upload-dragger) {
-  padding: 40px;
-}
+  .cover-uploader :deep(.el-upload-dragger) {
+    padding: 40px;
+  }
 
-.cover-uploader :deep(.el-icon--upload) {
-  font-size: 48px;
-  color: var(--el-text-color-placeholder);
-  margin-bottom: 8px;
-}
+  .cover-uploader :deep(.el-icon--upload) {
+    font-size: 48px;
+    color: var(--el-text-color-placeholder);
+    margin-bottom: 8px;
+  }
 
-.cover-uploader :deep(.el-upload__text) {
-  color: var(--el-text-color-regular);
-}
+  .cover-uploader :deep(.el-upload__text) {
+    color: var(--el-text-color-regular);
+  }
 </style>

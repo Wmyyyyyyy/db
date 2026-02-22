@@ -8,7 +8,11 @@
 
     <el-row :gutter="20" class="charts-row">
       <el-col :xs="24" :lg="12">
-        <el-card class="chart-card" shadow="hover" v-loading="loading.userGrowth">
+        <el-card
+          v-loading="loading.userGrowth"
+          class="chart-card"
+          shadow="hover"
+        >
           <template #header>
             <div class="card-header">
               <span class="card-title">用户增长趋势</span>
@@ -19,8 +23,8 @@
                     circle
                     size="small"
                     :loading="loading.userGrowth"
-                    @click="loadUserGrowthChart"
                     aria-label="刷新用户增长数据"
+                    @click="loadUserGrowthChart"
                   />
                 </el-tooltip>
                 <el-tag size="small">最近30天</el-tag>
@@ -31,7 +35,11 @@
             <div class="error-state" role="alert">
               <el-icon :size="48" color="#ef4444"><WarningFilled /></el-icon>
               <p>{{ error.userGrowth }}</p>
-              <el-button type="primary" size="small" @click="loadUserGrowthChart">
+              <el-button
+                type="primary"
+                size="small"
+                @click="loadUserGrowthChart"
+              >
                 重试
               </el-button>
             </div>
@@ -52,7 +60,11 @@
       </el-col>
 
       <el-col :xs="24" :lg="12">
-        <el-card class="chart-card" shadow="hover" v-loading="loading.contentGrowth">
+        <el-card
+          v-loading="loading.contentGrowth"
+          class="chart-card"
+          shadow="hover"
+        >
           <template #header>
             <div class="card-header">
               <span class="card-title">内容增长趋势</span>
@@ -63,8 +75,8 @@
                     circle
                     size="small"
                     :loading="loading.contentGrowth"
-                    @click="loadContentGrowthChart"
                     aria-label="刷新内容增长数据"
+                    @click="loadContentGrowthChart"
                   />
                 </el-tooltip>
                 <el-tag size="small">最近30天</el-tag>
@@ -75,7 +87,11 @@
             <div class="error-state" role="alert">
               <el-icon :size="48" color="#ef4444"><WarningFilled /></el-icon>
               <p>{{ error.contentGrowth }}</p>
-              <el-button type="primary" size="small" @click="loadContentGrowthChart">
+              <el-button
+                type="primary"
+                size="small"
+                @click="loadContentGrowthChart"
+              >
                 重试
               </el-button>
             </div>
@@ -109,8 +125,8 @@
                     circle
                     size="small"
                     :loading="loading.activeUsers"
-                    @click="loadActiveUsers"
                     aria-label="刷新活跃用户排行"
+                    @click="loadActiveUsers"
                   />
                 </el-tooltip>
                 <el-tag size="small" type="success">Top 10</el-tag>
@@ -128,16 +144,21 @@
           </template>
           <template v-else-if="activeUsers.length > 0">
             <el-table
+              v-loading="loading.activeUsers"
               :data="activeUsers"
               style="width: 100%"
               :show-header="true"
-              v-loading="loading.activeUsers"
               role="table"
               aria-label="活跃用户排行榜"
             >
               <el-table-column type="index" label="排名" width="60" />
               <el-table-column prop="username" label="用户名" />
-              <el-table-column prop="total_post_count" label="发帖数" width="100" align="right" />
+              <el-table-column
+                prop="total_post_count"
+                label="发帖数"
+                width="100"
+                align="right"
+              />
             </el-table>
           </template>
           <template v-else>
@@ -158,8 +179,8 @@
                     circle
                     size="small"
                     :loading="loading.hotContent"
-                    @click="loadHotContent"
                     aria-label="刷新热门内容排行"
+                    @click="loadHotContent"
                   />
                 </el-tooltip>
                 <el-tag size="small" type="warning">Top 10</el-tag>
@@ -177,16 +198,25 @@
           </template>
           <template v-else-if="hotContent.length > 0">
             <el-table
+              v-loading="loading.hotContent"
               :data="hotContent"
               style="width: 100%"
               :show-header="true"
-              v-loading="loading.hotContent"
               role="table"
               aria-label="热门内容排行榜"
             >
               <el-table-column type="index" label="排名" width="60" />
-              <el-table-column prop="title" label="标题" show-overflow-tooltip />
-              <el-table-column prop="hot_score" label="热度" width="80" align="right">
+              <el-table-column
+                prop="title"
+                label="标题"
+                show-overflow-tooltip
+              />
+              <el-table-column
+                prop="hot_score"
+                label="热度"
+                width="80"
+                align="right"
+              >
                 <template #default="{ row }">
                   <el-tag size="small" type="danger" effect="plain">
                     {{ Math.round(row.hot_score) }}
@@ -197,7 +227,9 @@
                 <template #default="{ row }">
                   <el-tooltip content="浏览/评论/收藏" placement="top">
                     <span class="interaction-stats">
-                      {{ row.view_count }}/{{ row.comment_count }}/{{ row.collection_count }}
+                      {{ row.view_count }}/{{ row.comment_count }}/{{
+                        row.collection_count
+                      }}
                     </span>
                   </el-tooltip>
                 </template>
@@ -216,12 +248,12 @@
         type="primary"
         :icon="Refresh"
         :loading="isRefreshing"
-        @click="refreshAll"
         aria-label="刷新所有数据"
+        @click="refreshAll"
       >
         刷新全部数据
       </el-button>
-      <span class="last-update" v-if="lastUpdateTime">
+      <span v-if="lastUpdateTime" class="last-update">
         上次更新: {{ lastUpdateTime }}
       </span>
     </div>
@@ -229,15 +261,15 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { Refresh, WarningFilled } from '@element-plus/icons-vue'
-import statisticsAPI from '@/api/admin/statistics'
-import PageContainer from '@/components/common/PageContainer.vue'
-import LineChart from '@/components/charts/LineChart.vue'
-import OverviewStats from '@/components/dashboard/OverviewStats.vue'
+import { ref, onMounted, onUnmounted } from "vue";
+import { ElMessage } from "element-plus";
+import { Refresh, WarningFilled } from "@element-plus/icons-vue";
+import statisticsAPI from "@/api/admin/statistics";
+import PageContainer from "@/components/common/PageContainer.vue";
+import LineChart from "@/components/charts/LineChart.vue";
+import OverviewStats from "@/components/dashboard/OverviewStats.vue";
 
-const AUTO_REFRESH_INTERVAL = 5 * 60 * 1000
+const AUTO_REFRESH_INTERVAL = 5 * 60 * 1000;
 
 const loading = ref({
   overview: false,
@@ -245,7 +277,7 @@ const loading = ref({
   contentGrowth: false,
   activeUsers: false,
   hotContent: false,
-})
+});
 
 const error = ref({
   overview: null,
@@ -253,132 +285,132 @@ const error = ref({
   contentGrowth: null,
   activeUsers: null,
   hotContent: null,
-})
+});
 
-const overview = ref({})
-const userGrowthData = ref({ dates: [], series: [] })
-const contentGrowthData = ref({ dates: [], series: [] })
-const activeUsers = ref([])
-const hotContent = ref([])
-const isRefreshing = ref(false)
-const lastUpdateTime = ref(null)
-let autoRefreshTimer = null
+const overview = ref({});
+const userGrowthData = ref({ dates: [], series: [] });
+const contentGrowthData = ref({ dates: [], series: [] });
+const activeUsers = ref([]);
+const hotContent = ref([]);
+const isRefreshing = ref(false);
+const lastUpdateTime = ref(null);
+let autoRefreshTimer = null;
 
-const getErrorMessage = (err, defaultMsg = '加载失败') => {
+const getErrorMessage = (err, defaultMsg = "加载失败") => {
   if (err.response?.data?.message) {
-    return err.response.data.message
+    return err.response.data.message;
   }
   if (err.message) {
-    return err.message
+    return err.message;
   }
-  return defaultMsg
-}
+  return defaultMsg;
+};
 
 const updateLastTime = () => {
-  const now = new Date()
-  lastUpdateTime.value = now.toLocaleTimeString('zh-CN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
-}
+  const now = new Date();
+  lastUpdateTime.value = now.toLocaleTimeString("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+};
 
 const loadOverview = async () => {
-  loading.value.overview = true
-  error.value.overview = null
+  loading.value.overview = true;
+  error.value.overview = null;
   try {
-    const response = await statisticsAPI.getOverview()
-    overview.value = response
+    const response = await statisticsAPI.getOverview();
+    overview.value = response;
   } catch (err) {
-    console.error('Failed to load overview:', err)
-    error.value.overview = getErrorMessage(err, '加载统计数据失败')
+    console.error("Failed to load overview:", err);
+    error.value.overview = getErrorMessage(err, "加载统计数据失败");
   } finally {
-    loading.value.overview = false
+    loading.value.overview = false;
   }
-}
+};
 
 const loadUserGrowthChart = async () => {
-  loading.value.userGrowth = true
-  error.value.userGrowth = null
+  loading.value.userGrowth = true;
+  error.value.userGrowth = null;
   try {
-    const response = await statisticsAPI.getUserGrowth({ days: 30 })
-    const growthData = response.growth_data || []
+    const response = await statisticsAPI.getUserGrowth({ days: 30 });
+    const growthData = response.growth_data || [];
     userGrowthData.value = {
-      dates: growthData.map(item => item.date),
+      dates: growthData.map((item) => item.date),
       series: [
         {
-          name: '新增用户',
-          data: growthData.map(item => item.count),
-          color: '#3b82f6',
+          name: "新增用户",
+          data: growthData.map((item) => item.count),
+          color: "#3b82f6",
         },
       ],
-    }
+    };
   } catch (err) {
-    console.error('Failed to load user growth:', err)
-    error.value.userGrowth = getErrorMessage(err, '加载用户增长数据失败')
+    console.error("Failed to load user growth:", err);
+    error.value.userGrowth = getErrorMessage(err, "加载用户增长数据失败");
   } finally {
-    loading.value.userGrowth = false
+    loading.value.userGrowth = false;
   }
-}
+};
 
 const loadContentGrowthChart = async () => {
-  loading.value.contentGrowth = true
-  error.value.contentGrowth = null
+  loading.value.contentGrowth = true;
+  error.value.contentGrowth = null;
   try {
-    const response = await statisticsAPI.getContentGrowth({ days: 30 })
-    const blogGrowth = response.blog_growth || []
+    const response = await statisticsAPI.getContentGrowth({ days: 30 });
+    const blogGrowth = response.blog_growth || [];
     contentGrowthData.value = {
-      dates: blogGrowth.map(item => item.date),
+      dates: blogGrowth.map((item) => item.date),
       series: [
         {
-          name: '博客',
-          data: blogGrowth.map(item => item.count),
-          color: '#3b82f6',
+          name: "博客",
+          data: blogGrowth.map((item) => item.count),
+          color: "#3b82f6",
         },
       ],
-    }
+    };
   } catch (err) {
-    console.error('Failed to load content growth:', err)
-    error.value.contentGrowth = getErrorMessage(err, '加载内容增长数据失败')
+    console.error("Failed to load content growth:", err);
+    error.value.contentGrowth = getErrorMessage(err, "加载内容增长数据失败");
   } finally {
-    loading.value.contentGrowth = false
+    loading.value.contentGrowth = false;
   }
-}
+};
 
 const loadActiveUsers = async () => {
-  loading.value.activeUsers = true
-  error.value.activeUsers = null
+  loading.value.activeUsers = true;
+  error.value.activeUsers = null;
   try {
-    const response = await statisticsAPI.getActiveUsers({ limit: 10 })
-    activeUsers.value = response.users || []
+    const response = await statisticsAPI.getActiveUsers({ limit: 10 });
+    activeUsers.value = response.users || [];
   } catch (err) {
-    console.error('Failed to load active users:', err)
-    error.value.activeUsers = getErrorMessage(err, '加载活跃用户失败')
-    activeUsers.value = []
+    console.error("Failed to load active users:", err);
+    error.value.activeUsers = getErrorMessage(err, "加载活跃用户失败");
+    activeUsers.value = [];
   } finally {
-    loading.value.activeUsers = false
+    loading.value.activeUsers = false;
   }
-}
+};
 
 const loadHotContent = async () => {
-  loading.value.hotContent = true
-  error.value.hotContent = null
+  loading.value.hotContent = true;
+  error.value.hotContent = null;
   try {
     const response = await statisticsAPI.getHotContent({
       limit: 10,
-      content_type: 'blog',
-      sort_by: 'hot_score',
+      content_type: "blog",
+      sort_by: "hot_score",
       days: 30,
-    })
-    hotContent.value = response.content || []
+    });
+    hotContent.value = response.content || [];
   } catch (err) {
-    console.error('Failed to load hot content:', err)
-    error.value.hotContent = getErrorMessage(err, '加载热门内容失败')
-    hotContent.value = []
+    console.error("Failed to load hot content:", err);
+    error.value.hotContent = getErrorMessage(err, "加载热门内容失败");
+    hotContent.value = [];
   } finally {
-    loading.value.hotContent = false
+    loading.value.hotContent = false;
   }
-}
+};
 
 const loadAllData = async () => {
   await Promise.all([
@@ -387,42 +419,42 @@ const loadAllData = async () => {
     loadContentGrowthChart(),
     loadActiveUsers(),
     loadHotContent(),
-  ])
-  updateLastTime()
-}
+  ]);
+  updateLastTime();
+};
 
 const refreshAll = async () => {
-  isRefreshing.value = true
+  isRefreshing.value = true;
   try {
-    await loadAllData()
-    ElMessage.success('数据已刷新')
+    await loadAllData();
+    ElMessage.success("数据已刷新");
   } finally {
-    isRefreshing.value = false
+    isRefreshing.value = false;
   }
-}
+};
 
 const startAutoRefresh = () => {
-  stopAutoRefresh()
+  stopAutoRefresh();
   autoRefreshTimer = setInterval(() => {
-    loadAllData()
-  }, AUTO_REFRESH_INTERVAL)
-}
+    loadAllData();
+  }, AUTO_REFRESH_INTERVAL);
+};
 
 const stopAutoRefresh = () => {
   if (autoRefreshTimer) {
-    clearInterval(autoRefreshTimer)
-    autoRefreshTimer = null
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
   }
-}
+};
 
 onMounted(() => {
-  loadAllData()
-  startAutoRefresh()
-})
+  loadAllData();
+  startAutoRefresh();
+});
 
 onUnmounted(() => {
-  stopAutoRefresh()
-})
+  stopAutoRefresh();
+});
 </script>
 
 <style scoped>

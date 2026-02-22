@@ -57,11 +57,7 @@
     </el-row>
 
     <!-- 筛选和搜索 -->
-    <SearchFilter
-      v-model="filters"
-      @search="loadReports"
-      @reset="handleReset"
-    >
+    <SearchFilter v-model="filters" @search="loadReports" @reset="handleReset">
       <el-form-item label="状态">
         <el-select
           v-model="filters.status"
@@ -94,15 +90,15 @@
 
     <!-- 举报列表表格 -->
     <DataTable
-      :data="reports"
-      :loading="loading"
       v-model:page="currentPage"
       v-model:limit="pageSize"
+      :data="reports"
+      :loading="loading"
       :total="total"
       @change="loadReports"
     >
       <el-table-column prop="id" label="ID" width="80" />
-      
+
       <el-table-column label="举报人" width="150">
         <template #default="{ row }">
           <div class="user-cell">
@@ -145,10 +141,7 @@
 
       <el-table-column label="状态" width="100">
         <template #default="{ row }">
-          <el-tag
-            :type="getStatusType(row.status)"
-            size="small"
-          >
+          <el-tag :type="getStatusType(row.status)" size="small">
             {{ row.status_display }}
           </el-tag>
         </template>
@@ -162,11 +155,7 @@
 
       <el-table-column label="操作" width="150" fixed="right">
         <template #default="{ row }">
-          <el-button
-            type="primary"
-            size="small"
-            @click="handleView(row)"
-          >
+          <el-button type="primary" size="small" @click="handleView(row)">
             查看详情
           </el-button>
         </template>
@@ -183,152 +172,147 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import {
-  Clock,
-  Check,
-  Close,
-  Document,
-} from '@element-plus/icons-vue'
-import { reportApi } from '@/api/report'
-import { getPaginatedData } from '@/utils/response'
-import ReportDetailDialog from './ReportDetailDialog.vue'
+import { ref, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import { Clock, Check, Close, Document } from "@element-plus/icons-vue";
+import { reportApi } from "@/api/report";
+import { getPaginatedData } from "@/utils/response";
+import ReportDetailDialog from "./ReportDetailDialog.vue";
 // 导入通用组件
-import PageContainer from '@/components/common/PageContainer.vue'
-import DataTable from '@/components/common/DataTable.vue'
-import SearchFilter from '@/components/common/SearchFilter.vue'
+import PageContainer from "@/components/common/PageContainer.vue";
+import DataTable from "@/components/common/DataTable.vue";
+import SearchFilter from "@/components/common/SearchFilter.vue";
 
 // 状态
-const loading = ref(false)
-const reports = ref([])
+const loading = ref(false);
+const reports = ref([]);
 const stats = ref({
   total: 0,
   pending: 0,
   resolved: 0,
   rejected: 0,
-})
+});
 
 // 筛选条件
 let filters = ref({
-  status: '',
-  content_type: '',
-})
+  status: "",
+  content_type: "",
+});
 
 // 分页
-const currentPage = ref(1)
-const pageSize = ref(20)
-const total = ref(0)
+const currentPage = ref(1);
+const pageSize = ref(20);
+const total = ref(0);
 
 // 详情对话框
-const detailDialogVisible = ref(false)
-const selectedReportId = ref(null)
+const detailDialogVisible = ref(false);
+const selectedReportId = ref(null);
 
 /**
  * 加载统计数据
  */
 const loadStats = async () => {
   try {
-    const response = await reportApi.getReportStats()
-    stats.value = response
+    const response = await reportApi.getReportStats();
+    stats.value = response;
   } catch (error) {
-    console.error('加载统计数据失败:', error)
+    console.error("加载统计数据失败:", error);
   }
-}
+};
 
 /**
  * 加载举报列表
  */
 const loadReports = async () => {
-  loading.value = true
+  loading.value = true;
   try {
     const response = await reportApi.getReports({
       status: filters.value.status,
       content_type: filters.value.content_type,
       page: currentPage.value,
       page_size: pageSize.value,
-    })
+    });
 
-    const data = getPaginatedData(response)
-    reports.value = data.items
-    total.value = data.total
+    const data = getPaginatedData(response);
+    reports.value = data.items;
+    total.value = data.total;
   } catch (error) {
-    console.error('加载举报列表失败:', error)
-    ElMessage.error('加载举报列表失败')
+    console.error("加载举报列表失败:", error);
+    ElMessage.error("加载举报列表失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 /**
  * 筛选条件变化
  */
 const handleFilterChange = () => {
-  currentPage.value = 1
-  loadReports()
-}
+  currentPage.value = 1;
+  loadReports();
+};
 
 /**
  * 重置筛选条件
  */
 const handleReset = () => {
   filters.value = {
-    status: '',
-    content_type: '',
-  }
-  currentPage.value = 1
-  loadReports()
-}
+    status: "",
+    content_type: "",
+  };
+  currentPage.value = 1;
+  loadReports();
+};
 
 /**
  * 查看举报详情
  */
 const handleView = (report) => {
-  selectedReportId.value = report.id
-  detailDialogVisible.value = true
-}
+  selectedReportId.value = report.id;
+  detailDialogVisible.value = true;
+};
 
 /**
  * 举报处理完成回调
  */
 const handleReportHandled = () => {
-  loadReports()
-  loadStats()
-}
+  loadReports();
+  loadStats();
+};
 
 /**
  * 获取状态标签类型
  */
 const getStatusType = (status) => {
   const typeMap = {
-    pending: 'warning',
-    reviewing: 'info',
-    resolved: 'success',
-    rejected: 'danger',
-  }
-  return typeMap[status] || 'info'
-}
+    pending: "warning",
+    reviewing: "info",
+    resolved: "success",
+    rejected: "danger",
+  };
+  return typeMap[status] || "info";
+};
 
 /**
  * 格式化日期时间
  */
 const formatDateTime = (dateString) => {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+  if (!dateString) return "-";
+  const date = new Date(dateString);
+  return date.toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 // 初始化
 onMounted(() => {
-  loadStats()
-  loadReports()
-})
+  loadStats();
+  loadReports();
+});
 </script>
 
 <style scoped>

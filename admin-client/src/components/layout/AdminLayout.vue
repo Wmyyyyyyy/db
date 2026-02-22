@@ -6,7 +6,7 @@
         <h2 v-if="!isCollapse">后台管理</h2>
         <h2 v-else>后台</h2>
       </div>
-      
+
       <el-menu
         :default-active="activeMenu"
         :collapse="isCollapse"
@@ -21,7 +21,7 @@
           <el-icon><House /></el-icon>
           <template #title>仪表盘</template>
         </el-menu-item>
-        
+
         <!-- User Management -->
         <el-sub-menu index="/users">
           <template #title>
@@ -30,7 +30,7 @@
           </template>
           <el-menu-item index="/users/list">用户列表</el-menu-item>
         </el-sub-menu>
-        
+
         <!-- Content Management -->
         <el-sub-menu index="/content">
           <template #title>
@@ -40,25 +40,25 @@
           <el-menu-item index="/content/blogs">博客管理</el-menu-item>
           <el-menu-item index="/content/comments">评论管理</el-menu-item>
         </el-sub-menu>
-        
+
         <!-- Column Management -->
         <el-menu-item index="/columns">
           <el-icon><Collection /></el-icon>
           <template #title>专栏管理</template>
         </el-menu-item>
-        
+
         <!-- Tag Management -->
         <el-menu-item index="/tags">
           <el-icon><PriceTag /></el-icon>
           <template #title>标签管理</template>
         </el-menu-item>
-        
+
         <!-- System Config -->
         <el-menu-item index="/config">
           <el-icon><Setting /></el-icon>
           <template #title>系统配置</template>
         </el-menu-item>
-        
+
         <!-- Logs Management -->
         <el-sub-menu index="/logs">
           <template #title>
@@ -68,25 +68,25 @@
           <el-menu-item index="/logs/operation">操作日志</el-menu-item>
           <el-menu-item index="/logs/login">登录日志</el-menu-item>
         </el-sub-menu>
-        
+
         <!-- Announcements -->
         <el-menu-item index="/announcements">
           <el-icon><Bell /></el-icon>
           <template #title>公告管理</template>
         </el-menu-item>
-        
+
         <!-- Reports -->
         <el-menu-item index="/reports">
           <el-icon><Warning /></el-icon>
           <template #title>举报处理</template>
         </el-menu-item>
-        
+
         <!-- Sensitive Words -->
         <el-menu-item index="/sensitive-words">
           <el-icon><WarningFilled /></el-icon>
           <template #title>敏感词管理</template>
         </el-menu-item>
-        
+
         <!-- Notification Center -->
         <el-menu-item index="/notifications">
           <el-icon><ChatDotRound /></el-icon>
@@ -100,7 +100,7 @@
         </el-menu-item>
       </el-menu>
     </el-aside>
-    
+
     <!-- Main Content Area -->
     <el-container>
       <!-- Header -->
@@ -110,7 +110,7 @@
             <Fold v-if="!isCollapse" />
             <Expand v-else />
           </el-icon>
-          
+
           <!-- Breadcrumb -->
           <el-breadcrumb separator="/">
             <el-breadcrumb-item
@@ -122,14 +122,16 @@
             </el-breadcrumb-item>
           </el-breadcrumb>
         </div>
-        
+
         <div class="header-right">
           <NotificationBell ref="notificationBell" />
-          
+
           <el-dropdown @command="handleCommand">
             <span class="user-info">
               <el-avatar :size="32" :icon="UserFilled" />
-              <span class="username">{{ adminUser?.username || '管理员' }}</span>
+              <span class="username">{{
+                adminUser?.username || "管理员"
+              }}</span>
               <el-icon><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
@@ -151,7 +153,7 @@
           </el-dropdown>
         </div>
       </el-header>
-      
+
       <!-- Main Content -->
       <el-main class="main-content">
         <router-view v-slot="{ Component }">
@@ -165,12 +167,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useAdminStore } from '@/stores/admin'
-import { useAppStore } from '@/stores/app'
-import adminAuthAPI from '@/api/admin/auth'
-import { ElMessageBox, ElMessage } from 'element-plus'
+import { computed, onMounted, onUnmounted } from "vue";
+import { useRouter, useRoute } from "vue-router";
+import { useAdminStore } from "@/stores/admin";
+import { useAppStore } from "@/stores/app";
+import adminAuthAPI from "@/api/admin/auth";
+import { ElMessageBox, ElMessage } from "element-plus";
 import {
   House,
   User,
@@ -189,93 +191,91 @@ import {
   SwitchButton,
   Monitor,
   ChatDotRound,
-} from '@element-plus/icons-vue'
-import NotificationBell from '@/components/notification/NotificationBell.vue'
+} from "@element-plus/icons-vue";
+import NotificationBell from "@/components/notification/NotificationBell.vue";
 
-const router = useRouter()
-const route = useRoute()
-const adminStore = useAdminStore()
-const appStore = useAppStore()
+const router = useRouter();
+const route = useRoute();
+const adminStore = useAdminStore();
+const appStore = useAppStore();
 
 // 侧边栏折叠状态
-const isCollapse = computed(() => appStore.sidebarCollapse)
+const isCollapse = computed(() => appStore.sidebarCollapse);
 
 // 管理员信息
-const adminUser = computed(() => adminStore.adminUser)
+const adminUser = computed(() => adminStore.adminUser);
 
 // Active menu item
 const activeMenu = computed(() => {
-  const { path } = route
-  return path
-})
+  const { path } = route;
+  return path;
+});
 
 // 初始化时获取用户信息 (针对 Cookie 模式或刷新页面)
-if (adminStore.authMode === 'cookie' && !adminStore.isAuthenticated) {
+if (adminStore.authMode === "cookie" && !adminStore.isAuthenticated) {
   adminStore.fetchAdminUser().catch(() => {
     // 错误处理由 store/router 处理，此处静默
-  })
+  });
 }
 
 // Breadcrumbs
 const breadcrumbs = computed(() => {
-  const matched = route.matched.filter(item => item.meta && item.meta.title)
-  const breadcrumbList = matched.map(item => ({
+  const matched = route.matched.filter((item) => item.meta && item.meta.title);
+  const breadcrumbList = matched.map((item) => ({
     path: item.path,
     title: item.meta.title,
-  }))
-  
+  }));
+
   // Add home breadcrumb if not on dashboard
-  if (route.path !== '/dashboard' && breadcrumbList.length > 0) {
+  if (route.path !== "/dashboard" && breadcrumbList.length > 0) {
     breadcrumbList.unshift({
-      path: '/dashboard',
-      title: '首页',
-    })
+      path: "/dashboard",
+      title: "首页",
+    });
   }
-  
-  return breadcrumbList
-})
 
-onMounted(() => {
-})
+  return breadcrumbList;
+});
 
-onUnmounted(() => {
-})
+onMounted(() => {});
+
+onUnmounted(() => {});
 
 function toggleCollapse() {
-  appStore.toggleSidebar()
+  appStore.toggleSidebar();
 }
 
 function handleCommand(command) {
   switch (command) {
-    case 'profile':
-      router.push('/profile')
-      break
-    case 'sessions':
-      router.push('/users/sessions')
-      break
-    case 'logout':
-      handleLogout()
-      break
+    case "profile":
+      router.push("/profile");
+      break;
+    case "sessions":
+      router.push("/users/sessions");
+      break;
+    case "logout":
+      handleLogout();
+      break;
   }
 }
 
 async function handleLogout() {
   try {
-    await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm("确定要退出登录吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
 
     try {
-      await adminAuthAPI.logout()
+      await adminAuthAPI.logout();
     } catch (error) {
-      console.error('退出登录失败:', error)
+      console.error("退出登录失败:", error);
     }
 
-    adminStore.logout()
-    router.push('/login')
-    ElMessage.success('已退出登录')
+    adminStore.logout();
+    router.push("/login");
+    ElMessage.success("已退出登录");
   } catch (error) {
     // User cancelled
   }

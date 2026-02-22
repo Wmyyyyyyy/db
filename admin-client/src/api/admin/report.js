@@ -1,11 +1,11 @@
 /**
  * Report Management API
- * 
+ *
  * Handles report management operations for admins
  * Requirements: 30.1-30.6
  */
 
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 export default {
   /**
@@ -19,10 +19,10 @@ export default {
    */
   getReportList(params) {
     return request({
-      url: '/admin/reports/',
-      method: 'get',
+      url: "/admin/reports/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -33,8 +33,8 @@ export default {
   getReportDetail(reportId) {
     return request({
       url: `/admin/reports/${reportId}/`,
-      method: 'get',
-    })
+      method: "get",
+    });
   },
 
   /**
@@ -48,9 +48,9 @@ export default {
   handleReport(reportId, data) {
     return request({
       url: `/admin/reports/${reportId}/handle/`,
-      method: 'post',
+      method: "post",
       data,
-    })
+    });
   },
 
   /**
@@ -62,9 +62,9 @@ export default {
    */
   batchHandleReports(data) {
     return request({
-      url: '/admin/reports/batch-handle/',
-      method: 'post',
+      url: "/admin/reports/batch-handle/",
+      method: "post",
       data,
-    })
+    });
   },
-}
+};

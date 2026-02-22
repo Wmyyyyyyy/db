@@ -1,11 +1,11 @@
 /**
  * User Management API
- * 
+ *
  * Handles user management operations for admins
  * Requirements: 22.1-22.7
  */
 
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 export default {
   /**
@@ -19,10 +19,10 @@ export default {
    */
   getUserList(params) {
     return request({
-      url: '/admin/users/',
-      method: 'get',
+      url: "/admin/users/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -33,8 +33,8 @@ export default {
   getUserDetail(userId) {
     return request({
       url: `/admin/users/${userId}/`,
-      method: 'get',
-    })
+      method: "get",
+    });
   },
 
   /**
@@ -45,8 +45,8 @@ export default {
   disableUser(userId) {
     return request({
       url: `/admin/users/${userId}/disable/`,
-      method: 'post',
-    })
+      method: "post",
+    });
   },
 
   /**
@@ -57,8 +57,8 @@ export default {
   enableUser(userId) {
     return request({
       url: `/admin/users/${userId}/enable/`,
-      method: 'post',
-    })
+      method: "post",
+    });
   },
 
   /**
@@ -69,8 +69,8 @@ export default {
   deleteUser(userId) {
     return request({
       url: `/admin/users/${userId}/delete/`,
-      method: 'delete',
-    })
+      method: "delete",
+    });
   },
 
   /**
@@ -86,9 +86,9 @@ export default {
   updateUser(userId, data) {
     return request({
       url: `/admin/users/${userId}/update/`,
-      method: 'put',
+      method: "put",
       data,
-    })
+    });
   },
 
   /**
@@ -99,8 +99,8 @@ export default {
   resetPassword(userId) {
     return request({
       url: `/admin/users/${userId}/reset-password/`,
-      method: 'post',
-    })
+      method: "post",
+    });
   },
 
   /**
@@ -110,10 +110,10 @@ export default {
    */
   updateMeProfile(data) {
     return request({
-      url: '/users/me/',
-      method: 'patch',
+      url: "/users/me/",
+      method: "patch",
       data,
-    })
+    });
   },
 
   /**
@@ -123,10 +123,10 @@ export default {
    */
   changeMePassword(data) {
     return request({
-      url: '/users/me/password/',
-      method: 'post',
+      url: "/users/me/password/",
+      method: "post",
       data,
-    })
+    });
   },
 
   /**
@@ -136,13 +136,13 @@ export default {
    */
   uploadAvatar(formData) {
     return request({
-      url: '/users/me/avatar/',
-      method: 'post',
+      url: "/users/me/avatar/",
+      method: "post",
       data: formData,
       headers: {
-        'Content-Type': 'multipart/form-data',
+        "Content-Type": "multipart/form-data",
       },
-    })
+    });
   },
 
   /**
@@ -152,11 +152,11 @@ export default {
    */
   syncUser(version) {
     return request({
-      url: '/users/sync/',
-      method: 'post',
+      url: "/users/sync/",
+      method: "post",
       data: { version },
       returnOriginalResponse: true,
-    })
+    });
   },
 
   /**
@@ -165,9 +165,9 @@ export default {
    */
   getSessions() {
     return request({
-      url: '/users/sessions/',
-      method: 'get',
-    })
+      url: "/users/sessions/",
+      method: "get",
+    });
   },
 
   /**
@@ -178,8 +178,8 @@ export default {
   revokeSession(sessionId) {
     return request({
       url: `/users/sessions/${sessionId}/revoke/`,
-      method: 'post',
-    })
+      method: "post",
+    });
   },
 
   /**
@@ -188,24 +188,38 @@ export default {
    */
   revokeAllSessions() {
     return request({
-      url: '/users/sessions/revoke-all/',
-      method: 'post',
-    })
+      url: "/users/sessions/revoke-all/",
+      method: "post",
+    });
   },
-}
+};
 
 // Export as named export for consistency
 export const userApi = {
-  getUserList: (params) => request({ url: '/admin/users/', method: 'get', params }),
-  getUserDetail: (userId) => request({ url: `/admin/users/${userId}/`, method: 'get' }),
-  disableUser: (userId) => request({ url: `/admin/users/${userId}/disable/`, method: 'post' }),
-  enableUser: (userId) => request({ url: `/admin/users/${userId}/enable/`, method: 'post' }),
-  deleteUser: (userId) => request({ url: `/admin/users/${userId}/delete/`, method: 'delete' }),
-  updateUser: (userId, data) => request({ url: `/admin/users/${userId}/update/`, method: 'put', data }),
-  resetPassword: (userId) => request({ url: `/admin/users/${userId}/reset-password/`, method: 'post' }),
-  syncUser: (version) => request({ url: '/users/sync/', method: 'post', data: { version }, returnOriginalResponse: true }),
-  getSessions: () => request({ url: '/users/sessions/', method: 'get' }),
-  revokeSession: (sessionId) => request({ url: `/users/sessions/${sessionId}/revoke/`, method: 'post' }),
-  revokeAllSessions: () => request({ url: '/users/sessions/revoke-all/', method: 'post' }),
-}
-
+  getUserList: (params) =>
+    request({ url: "/admin/users/", method: "get", params }),
+  getUserDetail: (userId) =>
+    request({ url: `/admin/users/${userId}/`, method: "get" }),
+  disableUser: (userId) =>
+    request({ url: `/admin/users/${userId}/disable/`, method: "post" }),
+  enableUser: (userId) =>
+    request({ url: `/admin/users/${userId}/enable/`, method: "post" }),
+  deleteUser: (userId) =>
+    request({ url: `/admin/users/${userId}/delete/`, method: "delete" }),
+  updateUser: (userId, data) =>
+    request({ url: `/admin/users/${userId}/update/`, method: "put", data }),
+  resetPassword: (userId) =>
+    request({ url: `/admin/users/${userId}/reset-password/`, method: "post" }),
+  syncUser: (version) =>
+    request({
+      url: "/users/sync/",
+      method: "post",
+      data: { version },
+      returnOriginalResponse: true,
+    }),
+  getSessions: () => request({ url: "/users/sessions/", method: "get" }),
+  revokeSession: (sessionId) =>
+    request({ url: `/users/sessions/${sessionId}/revoke/`, method: "post" }),
+  revokeAllSessions: () =>
+    request({ url: "/users/sessions/revoke-all/", method: "post" }),
+};

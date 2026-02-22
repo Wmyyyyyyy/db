@@ -96,8 +96,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { User, Document, ChatDotRound } from '@element-plus/icons-vue'
+import { computed } from "vue";
+import { User, Document, ChatDotRound } from "@element-plus/icons-vue";
 
 const props = defineProps({
   overview: {
@@ -108,16 +108,18 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-})
+});
 
-defineEmits(['retry'])
+defineEmits(["retry"]);
 
-const usersTotal = computed(() => props.overview?.users?.total ?? 0)
-const usersTodayNew = computed(() => props.overview?.users?.today_new ?? 0)
-const blogsTotal = computed(() => props.overview?.blogs?.total ?? 0)
-const blogsTodayNew = computed(() => props.overview?.blogs?.today_new ?? 0)
-const commentsTotal = computed(() => props.overview?.comments?.total ?? 0)
-const commentsTodayNew = computed(() => props.overview?.comments?.today_new ?? 0)
+const usersTotal = computed(() => props.overview?.users?.total ?? 0);
+const usersTodayNew = computed(() => props.overview?.users?.today_new ?? 0);
+const blogsTotal = computed(() => props.overview?.blogs?.total ?? 0);
+const blogsTodayNew = computed(() => props.overview?.blogs?.today_new ?? 0);
+const commentsTotal = computed(() => props.overview?.comments?.total ?? 0);
+const commentsTodayNew = computed(
+  () => props.overview?.comments?.today_new ?? 0,
+);
 </script>
 
 <style scoped>

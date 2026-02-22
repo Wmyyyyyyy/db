@@ -1,5 +1,8 @@
 <template>
-  <PageContainer title="登录设备管理" description="管理您在不同设备上的登录会话">
+  <PageContainer
+    title="登录设备管理"
+    description="管理您在不同设备上的登录会话"
+  >
     <template #actions>
       <el-button
         v-if="sessions.length > 1"
@@ -31,7 +34,12 @@
             <div class="session-header">
               <h3 class="session-device">
                 {{ session.device_name }}
-                <el-tag v-if="session.is_current" type="success" size="small" effect="plain">
+                <el-tag
+                  v-if="session.is_current"
+                  type="success"
+                  size="small"
+                  effect="plain"
+                >
                   当前设备
                 </el-tag>
               </h3>
@@ -68,17 +76,14 @@
       </div>
 
       <!-- 空状态 -->
-      <el-empty
-        v-else-if="!loading"
-        description="暂无登录会话"
-      />
+      <el-empty v-else-if="!loading" description="暂无登录会话" />
     </div>
   </PageContainer>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import {
   Monitor,
   Setting,
@@ -86,31 +91,31 @@ import {
   Location,
   Clock,
   Calendar,
-} from '@element-plus/icons-vue'
-import { userApi } from '@/api/admin/user'
+} from "@element-plus/icons-vue";
+import { userApi } from "@/api/admin/user";
 // 导入通用组件
-import PageContainer from '@/components/common/PageContainer.vue'
+import PageContainer from "@/components/common/PageContainer.vue";
 
-const sessions = ref([])
-const loading = ref(false)
+const sessions = ref([]);
+const loading = ref(false);
 
 onMounted(() => {
-  loadSessions()
-})
+  loadSessions();
+});
 
 /**
  * 加载会话列表
  */
 async function loadSessions() {
-  loading.value = true
+  loading.value = true;
   try {
-    const response = await userApi.getSessions()
-    sessions.value = response.sessions || []
+    const response = await userApi.getSessions();
+    sessions.value = response.sessions || [];
   } catch (error) {
-    console.error('加载会话列表失败:', error)
-    ElMessage.error(error.message || '加载失败')
+    console.error("加载会话列表失败:", error);
+    ElMessage.error(error.message || "加载失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
@@ -120,22 +125,22 @@ async function loadSessions() {
 async function handleRevoke(sessionId) {
   try {
     await ElMessageBox.confirm(
-      '撤销后该设备将需要重新登录，确定要撤销吗？',
-      '撤销会话',
+      "撤销后该设备将需要重新登录，确定要撤销吗？",
+      "撤销会话",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
 
-    await userApi.revokeSession(sessionId)
-    ElMessage.success('撤销成功')
-    loadSessions()
+    await userApi.revokeSession(sessionId);
+    ElMessage.success("撤销成功");
+    loadSessions();
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('撤销会话失败:', error)
-      ElMessage.error(error.message || '撤销失败')
+    if (error !== "cancel") {
+      console.error("撤销会话失败:", error);
+      ElMessage.error(error.message || "撤销失败");
     }
   }
 }
@@ -146,22 +151,22 @@ async function handleRevoke(sessionId) {
 async function handleRevokeAll() {
   try {
     await ElMessageBox.confirm(
-      '撤销后所有其他设备将需要重新登录，确定要撤销吗？',
-      '撤销所有会话',
+      "撤销后所有其他设备将需要重新登录，确定要撤销吗？",
+      "撤销所有会话",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-      }
-    )
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
 
-    const response = await userApi.revokeAllSessions()
-    ElMessage.success(`已撤销 ${response.revoked_count} 个会话`)
-    loadSessions()
+    const response = await userApi.revokeAllSessions();
+    ElMessage.success(`已撤销 ${response.revoked_count} 个会话`);
+    loadSessions();
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('撤销所有会话失败:', error)
-      ElMessage.error(error.message || '撤销失败')
+    if (error !== "cancel") {
+      console.error("撤销所有会话失败:", error);
+      ElMessage.error(error.message || "撤销失败");
     }
   }
 }
@@ -170,23 +175,23 @@ async function handleRevokeAll() {
  * 格式化时间
  */
 function formatTime(dateStr) {
-  if (!dateStr) return ''
-  const date = new Date(dateStr)
-  const now = new Date()
-  const diff = now - date
-  const seconds = Math.floor(diff / 1000)
-  const minutes = Math.floor(seconds / 60)
-  const hours = Math.floor(minutes / 60)
-  const days = Math.floor(hours / 24)
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diff = now - date;
+  const seconds = Math.floor(diff / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
 
   if (days > 0) {
-    return `${days}天前`
+    return `${days}天前`;
   } else if (hours > 0) {
-    return `${hours}小时前`
+    return `${hours}小时前`;
   } else if (minutes > 0) {
-    return `${minutes}分钟前`
+    return `${minutes}分钟前`;
   } else {
-    return '刚刚'
+    return "刚刚";
   }
 }
 </script>

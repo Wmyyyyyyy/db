@@ -67,10 +67,12 @@
           <div class="flex items-center gap-4">
             <el-button
               :type="dynamic.is_liked ? 'primary' : 'default'"
-              :icon="dynamic.is_liked ? StarFilled : Star"
               size="large"
               @click="handleLike"
             >
+              <el-icon>
+                <component :is="dynamic.is_liked ? StarFilled : Star" />
+              </el-icon>
               {{ dynamic.is_liked ? '已点赞' : '点赞' }}
               <span v-if="dynamic.like_count > 0" class="ml-1 text-xs opacity-75">
                 ({{ dynamic.like_count }})

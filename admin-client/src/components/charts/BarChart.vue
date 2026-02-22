@@ -3,13 +3,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import * as echarts from 'echarts'
+import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
+import * as echarts from "echarts";
 
 /**
  * BarChart - 柱状图组件
  * 用于显示统计对比数据
- * 
+ *
  * Props:
  * - data: 图表数据 { categories: string[], series: Array<{ name: string, data: number[], color?: string }> }
  * - title: 图表标题
@@ -24,243 +24,262 @@ const props = defineProps({
   data: {
     type: Object,
     required: true,
-    default: () => ({ categories: [], series: [] })
+    default: () => ({ categories: [], series: [] }),
   },
   title: {
     type: String,
-    default: ''
+    default: "",
   },
   width: {
     type: String,
-    default: '100%'
+    default: "100%",
   },
   height: {
     type: String,
-    default: '300px'
+    default: "300px",
   },
   horizontal: {
     type: Boolean,
-    default: false
+    default: false,
   },
   showLegend: {
     type: Boolean,
-    default: true
+    default: true,
   },
   stack: {
     type: Boolean,
-    default: false
-  }
-})
+    default: false,
+  },
+});
 
-const chartRef = ref(null)
-let chartInstance = null
+const chartRef = ref(null);
+let chartInstance = null;
 
 /**
  * 初始化图表
  */
 const initChart = () => {
-  if (!chartRef.value) return
-  
+  if (!chartRef.value) return;
+
   // 销毁已存在的实例
   if (chartInstance) {
-    chartInstance.dispose()
+    chartInstance.dispose();
   }
-  
-  chartInstance = echarts.init(chartRef.value)
-  updateChart()
-}
+
+  chartInstance = echarts.init(chartRef.value);
+  updateChart();
+};
 
 /**
  * 更新图表数据
  */
 const updateChart = () => {
-  if (!chartInstance || !props.data) return
-  
-  const { categories = [], series = [] } = props.data
-  
+  if (!chartInstance || !props.data) return;
+
+  const { categories = [], series = [] } = props.data;
+
   // 构建系列数据
   const seriesData = series.map((item, index) => {
-    const defaultColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
-    const color = item.color || defaultColors[index % defaultColors.length]
-    
+    const defaultColors = [
+      "#3b82f6",
+      "#10b981",
+      "#f59e0b",
+      "#ef4444",
+      "#8b5cf6",
+    ];
+    const color = item.color || defaultColors[index % defaultColors.length];
+
     const seriesConfig = {
       name: item.name,
-      type: 'bar',
+      type: "bar",
       data: item.data || [],
       itemStyle: {
         color: color,
-        borderRadius: props.horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]
+        borderRadius: props.horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0],
       },
       emphasis: {
-        focus: 'series',
+        focus: "series",
         itemStyle: {
           shadowBlur: 10,
-          shadowColor: 'rgba(0, 0, 0, 0.2)'
-        }
+          shadowColor: "rgba(0, 0, 0, 0.2)",
+        },
       },
-      barMaxWidth: 40
-    }
-    
+      barMaxWidth: 40,
+    };
+
     // 如果启用堆叠
     if (props.stack) {
-      seriesConfig.stack = 'total'
+      seriesConfig.stack = "total";
     }
-    
-    return seriesConfig
-  })
-  
+
+    return seriesConfig;
+  });
+
   // 构建图例数据
-  const legendData = series.map(item => item.name)
-  
+  const legendData = series.map((item) => item.name);
+
   // 根据横向或纵向配置坐标轴
-  const xAxisConfig = props.horizontal ? {
-    type: 'value',
-    axisLine: {
-      show: false
-    },
-    axisTick: {
-      show: false
-    },
-    axisLabel: {
-      color: '#64748b',
-      fontSize: 12
-    },
-    splitLine: {
-      lineStyle: {
-        color: '#f1f5f9',
-        type: 'dashed'
+  const xAxisConfig = props.horizontal
+    ? {
+        type: "value",
+        axisLine: {
+          show: false,
+        },
+        axisTick: {
+          show: false,
+        },
+        axisLabel: {
+          color: "#64748b",
+          fontSize: 12,
+        },
+        splitLine: {
+          lineStyle: {
+            color: "#f1f5f9",
+            type: "dashed",
+          },
+        },
       }
-    }
-  } : {
-    type: 'category',
-    data: categories,
-    axisLine: {
-      lineStyle: {
-        color: '#e2e8f0'
+    : {
+        type: "category",
+        data: categories,
+        axisLine: {
+          lineStyle: {
+            color: "#e2e8f0",
+          },
+        },
+        axisLabel: {
+          color: "#64748b",
+          fontSize: 12,
+          interval: 0,
+          rotate: categories.length > 10 ? 45 : 0,
+        },
+      };
+
+  const yAxisConfig = props.horizontal
+    ? {
+        type: "category",
+        data: categories,
+        axisLine: {
+          lineStyle: {
+            color: "#e2e8f0",
+          },
+        },
+        axisLabel: {
+          color: "#64748b",
+          fontSize: 12,
+        },
       }
-    },
-    axisLabel: {
-      color: '#64748b',
-      fontSize: 12,
-      interval: 0,
-      rotate: categories.length > 10 ? 45 : 0
-    }
-  }
-  
-  const yAxisConfig = props.horizontal ? {
-    type: 'category',
-    data: categories,
-    axisLine: {
-      lineStyle: {
-        color: '#e2e8f0'
-      }
-    },
-    axisLabel: {
-      color: '#64748b',
-      fontSize: 12
-    }
-  } : {
-    type: 'value',
-    axisLine: {
-      show: false
-    },
-    axisTick: {
-      show: false
-    },
-    axisLabel: {
-      color: '#64748b',
-      fontSize: 12
-    },
-    splitLine: {
-      lineStyle: {
-        color: '#f1f5f9',
-        type: 'dashed'
-      }
-    }
-  }
-  
+    : {
+        type: "value",
+        axisLine: {
+          show: false,
+        },
+        axisTick: {
+          show: false,
+        },
+        axisLabel: {
+          color: "#64748b",
+          fontSize: 12,
+        },
+        splitLine: {
+          lineStyle: {
+            color: "#f1f5f9",
+            type: "dashed",
+          },
+        },
+      };
+
   const option = {
-    title: props.title ? {
-      text: props.title,
-      left: 'center',
-      textStyle: {
-        fontSize: 16,
-        fontWeight: 500,
-        color: '#1e293b'
-      }
-    } : undefined,
+    title: props.title
+      ? {
+          text: props.title,
+          left: "center",
+          textStyle: {
+            fontSize: 16,
+            fontWeight: 500,
+            color: "#1e293b",
+          },
+        }
+      : undefined,
     tooltip: {
-      trigger: 'axis',
-      backgroundColor: 'rgba(255, 255, 255, 0.95)',
-      borderColor: '#e2e8f0',
+      trigger: "axis",
+      backgroundColor: "rgba(255, 255, 255, 0.95)",
+      borderColor: "#e2e8f0",
       borderWidth: 1,
       textStyle: {
-        color: '#1e293b'
+        color: "#1e293b",
       },
       axisPointer: {
-        type: 'shadow',
+        type: "shadow",
         shadowStyle: {
-          color: 'rgba(0, 0, 0, 0.05)'
-        }
-      }
+          color: "rgba(0, 0, 0, 0.05)",
+        },
+      },
     },
-    legend: props.showLegend && legendData.length > 0 ? {
-      data: legendData,
-      bottom: 10,
-      textStyle: {
-        color: '#64748b'
-      }
-    } : undefined,
+    legend:
+      props.showLegend && legendData.length > 0
+        ? {
+            data: legendData,
+            bottom: 10,
+            textStyle: {
+              color: "#64748b",
+            },
+          }
+        : undefined,
     grid: {
-      left: '3%',
-      right: '4%',
-      bottom: props.showLegend ? '15%' : '10%',
-      top: props.title ? '15%' : '10%',
-      containLabel: true
+      left: "3%",
+      right: "4%",
+      bottom: props.showLegend ? "15%" : "10%",
+      top: props.title ? "15%" : "10%",
+      containLabel: true,
     },
     xAxis: xAxisConfig,
     yAxis: yAxisConfig,
-    series: seriesData
-  }
-  
-  chartInstance.setOption(option, true)
-}
+    series: seriesData,
+  };
+
+  chartInstance.setOption(option, true);
+};
 
 /**
  * 处理窗口大小变化
  */
 const handleResize = () => {
-  chartInstance?.resize()
-}
+  chartInstance?.resize();
+};
 
 // 监听数据变化
-watch(() => props.data, () => {
-  nextTick(() => {
-    updateChart()
-  })
-}, { deep: true })
+watch(
+  () => props.data,
+  () => {
+    nextTick(() => {
+      updateChart();
+    });
+  },
+  { deep: true },
+);
 
 // 生命周期
 onMounted(() => {
   nextTick(() => {
-    initChart()
-  })
-  window.addEventListener('resize', handleResize)
-})
+    initChart();
+  });
+  window.addEventListener("resize", handleResize);
+});
 
 onUnmounted(() => {
   if (chartInstance) {
-    chartInstance.dispose()
-    chartInstance = null
+    chartInstance.dispose();
+    chartInstance = null;
   }
-  window.removeEventListener('resize', handleResize)
-})
+  window.removeEventListener("resize", handleResize);
+});
 
 // 暴露方法供父组件调用
 defineExpose({
   resize: handleResize,
-  getInstance: () => chartInstance
-})
+  getInstance: () => chartInstance,
+});
 </script>
 
 <style scoped>

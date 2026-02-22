@@ -35,6 +35,10 @@ import { enableSecurityMeasures } from './utils/security'
 
 import router from './router'
 import App from './App.vue'
+import { setAuthProvider } from './utils/request'
+import { useAuthStore } from './stores/auth'
+import { watch } from 'vue'
+import { ElMessage } from 'element-plus'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -44,6 +48,51 @@ const head = createHead()
 
 app.use(pinia)
 app.use(router)
+
+// 注入 auth provider 到 request 层，解耦请求与 store
+try {
+  const authStore = useAuthStore()
+  setAuthProvider({
+    getToken: () => authStore.token,
+    isTokenValid: () => authStore.checkTokenExpiry(),
+    isTokenNearExpiry: () => {
+      try {
+        const tokenExpiry = authStore.tokenExpiry
+        if (!tokenExpiry) return false
+        const now = Date.now()
+        const expiry = parseInt(tokenExpiry)
+        const remaining = expiry - now
+        return remaining > 0 && remaining < 60 * 60 * 1000 // 小于1小时视为接近过期
+      } catch {
+        return false
+      }
+    },
+    refreshToken: () => authStore.refreshToken(),
+    logout: () => authStore.logout(),
+  })
+} catch (e) {
+  console.warn('注入 auth provider 失败:', e)
+}
+
+// 监听 needsRelogin 标记，提示并跳转到登录页
+try {
+  const authStore = useAuthStore()
+  watch(
+    () => authStore.needsRelogin,
+    v => {
+      if (v) {
+        ElMessage.error('登录状态失效，请重新登录')
+        try {
+          router.replace({ name: 'Login', query: { redirect: window.location.pathname } })
+        } catch (e) {
+          window.location.href = '/login'
+        }
+      }
+    },
+  )
+} catch (e) {
+  // ignore
+}
 
 window.__PINIA__ = pinia
 window.__VUE_ROUTER__ = router

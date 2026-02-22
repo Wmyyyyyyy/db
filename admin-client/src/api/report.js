@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 /**
  * 举报相关API
@@ -10,10 +10,10 @@ export const reportApi = {
    */
   getReports(params) {
     return request({
-      url: '/admin/reports/',
-      method: 'get',
+      url: "/admin/reports/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -23,8 +23,8 @@ export const reportApi = {
   getReportDetail(reportId) {
     return request({
       url: `/admin/reports/${reportId}/`,
-      method: 'get',
-    })
+      method: "get",
+    });
   },
 
   /**
@@ -35,9 +35,9 @@ export const reportApi = {
   handleReport(reportId, data) {
     return request({
       url: `/admin/reports/${reportId}/handle/`,
-      method: 'post',
+      method: "post",
       data,
-    })
+    });
   },
 
   /**
@@ -45,8 +45,8 @@ export const reportApi = {
    */
   getReportStats() {
     return request({
-      url: '/admin/reports/stats/',
-      method: 'get',
-    })
+      url: "/admin/reports/stats/",
+      method: "get",
+    });
   },
-}
+};

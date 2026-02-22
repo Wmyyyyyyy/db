@@ -1,11 +1,11 @@
 /**
  * Operation Log API
- * 
+ *
  * Handles operation log queries for admins
  * Requirements: 28.1-28.5
  */
 
-import request from '@/utils/request'
+import request from "@/utils/request";
 
 export default {
   /**
@@ -21,10 +21,10 @@ export default {
    */
   getOperationLogs(params) {
     return request({
-      url: '/admin/logs/',
-      method: 'get',
+      url: "/admin/logs/",
+      method: "get",
       params,
-    })
+    });
   },
 
   /**
@@ -35,8 +35,8 @@ export default {
   getOperationLogDetail(logId) {
     return request({
       url: `/admin/logs/${logId}/`,
-      method: 'get',
-    })
+      method: "get",
+    });
   },
 
   /**
@@ -46,10 +46,10 @@ export default {
    */
   exportOperationLogs(params) {
     return request({
-      url: '/admin/logs/export/',
-      method: 'get',
+      url: "/admin/logs/export/",
+      method: "get",
       params,
-      responseType: 'blob',
-    })
+      responseType: "blob",
+    });
   },
-}
+};

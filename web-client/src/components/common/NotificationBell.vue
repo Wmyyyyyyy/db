@@ -2,14 +2,17 @@
   <div class="notification-bell" role="region" aria-label="通知中心">
     <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99">
       <el-button
-        :icon="Bell"
         circle
         @click="toggleNotifications"
         :class="{ 'has-unread': unreadCount > 0 }"
         :aria-label="`通知${unreadCount > 0 ? `，${unreadCount}条未读` : ''}`"
         aria-haspopup="dialog"
         :aria-expanded="drawerVisible"
-      />
+      >
+        <el-icon>
+          <Bell />
+        </el-icon>
+      </el-button>
     </el-badge>
 
     <el-drawer
@@ -40,17 +43,17 @@ effect="dark">
           </div>
           <div class="header-actions">
             <el-tooltip content="通知设置" placement="bottom">
-              <el-button :icon="Setting"
-circle
-size="small"
-@click="showSettings = true" />
+              <el-button circle size="small" @click="showSettings = true">
+                <el-icon><Setting /></el-icon>
+              </el-button>
             </el-tooltip>
             <el-tooltip content="刷新" placement="bottom">
-              <el-button :icon="Refresh"
-circle
+              <el-button circle
 size="small"
 :loading="loading"
-@click="loadNotifications" />
+@click="loadNotifications">
+                <el-icon><Refresh /></el-icon>
+              </el-button>
             </el-tooltip>
           </div>
         </div>
@@ -197,13 +200,18 @@ size="small"
                   type="danger"
                   size="small"
                   text
-                  :icon="Delete"
                   @click.stop="handleDelete(notification.id)"
                   aria-label="删除通知"
-                />
+                >
+                  <el-icon><Delete /></el-icon>
+                </el-button>
               </div>
 
-              <div v-if="notification.status === 'unread'" class="unread-dot" aria-hidden="true"></div>
+              <div
+                v-if="notification.status === 'unread'"
+                class="unread-dot"
+                aria-hidden="true"
+              ></div>
             </div>
 
             <div v-if="hasMore" class="load-more" ref="loadMoreRef">
@@ -280,7 +288,11 @@ size="small"
                 />
               </div>
 
-              <div v-if="notification.status === 'unread'" class="unread-dot" aria-hidden="true"></div>
+              <div
+                v-if="notification.status === 'unread'"
+                class="unread-dot"
+                aria-hidden="true"
+              ></div>
             </div>
           </template>
           <template #empty>
@@ -409,11 +421,11 @@ const notificationSettings = ref({
 const undoQueue = ref([])
 const UNDO_TIMEOUT = 5000
 
-
-
 const isAllSelected = computed({
   get: () => {
-    return notifications.value.length > 0 && selectedIds.value.length === notifications.value.length
+    return (
+      notifications.value.length > 0 && selectedIds.value.length === notifications.value.length
+    )
   },
   set: () => {},
 })
@@ -627,7 +639,7 @@ function showInAppNotification(notification) {
 
 async function loadUnreadCount() {
   if (!abortController?.signal) return
-  
+
   try {
     const response = await getUnreadCount(abortController.signal)
     if (isSuccess(response)) {
@@ -645,12 +657,12 @@ async function loadNotifications() {
   console.log('🔔 [NotificationBell] 开始加载通知')
   console.log('🔔 [NotificationBell] 当前标签页:', activeTab.value)
   console.log('🔔 [NotificationBell] 当前页码:', currentPage.value)
-  
+
   if (!abortController?.signal) {
     console.warn('🔔 [NotificationBell] 没有 abortController，取消加载')
     return
   }
-  
+
   loading.value = true
   currentPage.value = 1
 
@@ -671,10 +683,10 @@ async function loadNotifications() {
     }
 
     console.log('🔔 [NotificationBell] 请求参数:', params)
-    
+
     const response = await getNotifications(params, abortController.signal)
     console.log('🔔 [NotificationBell] API响应:', response)
-    
+
     if (isSuccess(response)) {
       const data = getData(response)
       console.log('🔔 [NotificationBell] 通知数据:', data)
@@ -740,9 +752,9 @@ function toggleNotifications() {
   console.log('🔔 [NotificationBell] 当前 drawerVisible:', drawerVisible.value)
   console.log('🔔 [NotificationBell] 通知数量:', notifications.value.length)
   console.log('🔔 [NotificationBell] 未读数量:', unreadCount.value)
-  
+
   drawerVisible.value = !drawerVisible.value
-  
+
   console.log('🔔 [NotificationBell] 切换后 drawerVisible:', drawerVisible.value)
 }
 
@@ -1150,246 +1162,246 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
-.notification-bell {
-  position: relative;
+  .notification-bell {
+    position: relative;
 
-  .el-button {
-    transition: all 0.3s ease;
+    .el-button {
+      transition: all 0.3s ease;
 
-    &.has-unread {
-      animation: bell-ring 2s ease-in-out infinite;
+      &.has-unread {
+        animation: bell-ring 2s ease-in-out infinite;
+      }
+
+      &:hover {
+        transform: scale(1.1);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--el-color-primary);
+        outline-offset: 2px;
+      }
     }
 
+    :deep(.el-drawer) {
+      z-index: 9999 !important;
+    }
+
+    :deep(.el-drawer__body) {
+      padding: 0;
+    }
+  }
+
+  @keyframes bell-ring {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    10%,
+    30% {
+      transform: rotate(-10deg);
+    }
+    20%,
+    40% {
+      transform: rotate(10deg);
+    }
+  }
+
+  .drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .drawer-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+  }
+
+  .notification-drawer-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .notification-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+
+    .toolbar-right {
+      display: flex;
+      gap: 8px;
+    }
+  }
+
+  .notification-tabs {
+    :deep(.el-tabs__header) {
+      margin-bottom: 0;
+    }
+
+    :deep(.el-tabs__nav-wrap)::after {
+      display: none;
+    }
+  }
+
+  .notification-search {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .notification-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 0;
+    outline: none;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .notification-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    margin-bottom: 8px;
+    background: var(--el-fill-color-lighter);
+    width: calc(100% - 16px);
+    margin-left: 8px;
+
     &:hover {
-      transform: scale(1.1);
+      background: var(--el-fill-color);
+      transform: translateX(4px);
     }
 
     &:focus-visible {
       outline: 2px solid var(--el-color-primary);
-      outline-offset: 2px;
+      outline-offset: -2px;
+    }
+
+    &.unread {
+      background: var(--el-color-primary-light-9);
+      border-left: 3px solid var(--el-color-primary);
+    }
+
+    &.selected {
+      background: var(--el-color-primary-light-8);
     }
   }
-  
-  :deep(.el-drawer) {
-    z-index: 9999 !important;
-  }
-  
-  :deep(.el-drawer__body) {
-    padding: 0;
-  }
-}
 
-@keyframes bell-ring {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  10%,
-  30% {
-    transform: rotate(-10deg);
-  }
-  20%,
-  40% {
-    transform: rotate(10deg);
-  }
-}
-
-.drawer-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  .notification-checkbox {
+    margin-right: 12px;
+    margin-top: 4px;
   }
 
-  .drawer-title {
-    font-size: 18px;
-    font-weight: 600;
-    margin: 0;
+  .notification-icon {
+    flex-shrink: 0;
+    margin-right: 12px;
+    margin-top: 4px;
   }
 
-  .header-actions {
-    display: flex;
-    gap: 8px;
-  }
-}
+  .notification-content {
+    flex: 1;
+    min-width: 0;
 
-.notification-drawer-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
+    .notification-title {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--el-text-color-primary);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
 
-.notification-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--el-border-color-lighter);
+    .notification-text {
+      font-size: 13px;
+      color: var(--el-text-color-regular);
+      line-height: 1.5;
+      margin-bottom: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
 
-  .toolbar-right {
-    display: flex;
-    gap: 8px;
-  }
-}
+    .notification-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-.notification-tabs {
-  :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-
-  :deep(.el-tabs__nav-wrap)::after {
-    display: none;
-  }
-}
-
-.notification-search {
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
-
-.notification-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px 0;
-  outline: none;
-
-  &:focus-visible {
-    outline: none;
-  }
-}
-
-.notification-item {
-  display: flex;
-  align-items: flex-start;
-  padding: 16px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  margin-bottom: 8px;
-  background: var(--el-fill-color-lighter);
-  width: calc(100% - 16px);
-  margin-left: 8px;
-
-  &:hover {
-    background: var(--el-fill-color);
-    transform: translateX(4px);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--el-color-primary);
-    outline-offset: -2px;
-  }
-
-  &.unread {
-    background: var(--el-color-primary-light-9);
-    border-left: 3px solid var(--el-color-primary);
-  }
-
-  &.selected {
-    background: var(--el-color-primary-light-8);
-  }
-}
-
-.notification-checkbox {
-  margin-right: 12px;
-  margin-top: 4px;
-}
-
-.notification-icon {
-  flex-shrink: 0;
-  margin-right: 12px;
-  margin-top: 4px;
-}
-
-.notification-content {
-  flex: 1;
-  min-width: 0;
-
-  .notification-title {
-    font-weight: 500;
-    font-size: 14px;
-    color: var(--el-text-color-primary);
-    margin-bottom: 4px;
-    line-height: 1.4;
-  }
-
-  .notification-text {
-    font-size: 13px;
-    color: var(--el-text-color-regular);
-    line-height: 1.5;
-    margin-bottom: 8px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-
-  .notification-meta {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .notification-time {
-    font-size: 12px;
-    color: var(--el-text-color-secondary);
-  }
-}
-
-.notification-actions {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-left: 12px;
-}
-
-.unread-dot {
-  position: absolute;
-  top: 20px;
-  right: 16px;
-  width: 8px;
-  height: 8px;
-  background-color: var(--el-color-primary);
-  border-radius: 50%;
-}
-
-.load-more {
-  display: flex;
-  justify-content: center;
-  padding: 16px 0;
-}
-
-.drawer-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 16px 0;
-  border-top: 1px solid var(--el-border-color-lighter);
-}
-
-.loading-state,
-.empty-state {
-  padding: 40px 0;
-}
-
-@media (max-width: 480px) {
-  .notification-item {
-    flex-wrap: wrap;
+    .notification-time {
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+    }
   }
 
   .notification-actions {
-    width: 100%;
-    flex-direction: row;
-    margin-left: 0;
-    margin-top: 12px;
-    justify-content: flex-end;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-left: 12px;
   }
-}
+
+  .unread-dot {
+    position: absolute;
+    top: 20px;
+    right: 16px;
+    width: 8px;
+    height: 8px;
+    background-color: var(--el-color-primary);
+    border-radius: 50%;
+  }
+
+  .load-more {
+    display: flex;
+    justify-content: center;
+    padding: 16px 0;
+  }
+
+  .drawer-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+
+  .loading-state,
+  .empty-state {
+    padding: 40px 0;
+  }
+
+  @media (max-width: 480px) {
+    .notification-item {
+      flex-wrap: wrap;
+    }
+
+    .notification-actions {
+      width: 100%;
+      flex-direction: row;
+      margin-left: 0;
+      margin-top: 12px;
+      justify-content: flex-end;
+    }
+  }
 </style>

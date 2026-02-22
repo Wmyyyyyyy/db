@@ -1,5 +1,8 @@
 <template>
-  <PageContainer title="反馈建议" description="管理用户提交的功能建议和反馈内容">
+  <PageContainer
+    title="反馈建议"
+    description="管理用户提交的功能建议和反馈内容"
+  >
     <!-- 筛选和搜索 -->
     <SearchFilter
       v-model="filters"
@@ -37,15 +40,15 @@
 
     <!-- 反馈列表表格 -->
     <DataTable
-      :data="feedbacks"
-      :loading="loading"
       v-model:page="currentPage"
       v-model:limit="pageSize"
+      :data="feedbacks"
+      :loading="loading"
       :total="total"
       @change="loadFeedbacks"
     >
       <el-table-column prop="id" label="ID" width="80" />
-      
+
       <el-table-column label="反馈人" width="180">
         <template #default="{ row }">
           <div v-if="row.user" class="user-cell">
@@ -91,11 +94,7 @@
 
       <el-table-column label="操作" width="120" fixed="right">
         <template #default="{ row }">
-          <el-button
-            type="primary"
-            link
-            @click="handleView(row)"
-          >
+          <el-button type="primary" link @click="handleView(row)">
             查看详情
           </el-button>
         </template>
@@ -117,10 +116,10 @@
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="反馈用户">
-            {{ selectedFeedback.user?.username || '匿名用户' }}
+            {{ selectedFeedback.user?.username || "匿名用户" }}
           </el-descriptions-item>
           <el-descriptions-item label="联系邮箱">
-            {{ selectedFeedback.email || '未提供' }}
+            {{ selectedFeedback.email || "未提供" }}
           </el-descriptions-item>
           <el-descriptions-item label="提交时间">
             {{ formatDateTime(selectedFeedback.created_at) }}
@@ -133,7 +132,7 @@
               {{ selectedFeedback.status_display }}
             </el-tag>
           </el-descriptions-item>
-          
+
           <template v-if="selectedFeedback.status !== 'pending'">
             <el-descriptions-item label="处理人">
               {{ selectedFeedback.handler?.username }}
@@ -142,13 +141,16 @@
               {{ formatDateTime(selectedFeedback.handled_at) }}
             </el-descriptions-item>
             <el-descriptions-item label="处理说明">
-              {{ selectedFeedback.handle_note || '无' }}
+              {{ selectedFeedback.handle_note || "无" }}
             </el-descriptions-item>
           </template>
         </el-descriptions>
 
         <!-- 处理表单 -->
-        <div v-if="['pending', 'reviewing'].includes(selectedFeedback.status)" class="handle-section mt-4">
+        <div
+          v-if="['pending', 'reviewing'].includes(selectedFeedback.status)"
+          class="handle-section mt-4"
+        >
           <h4 class="mb-2">处理反馈</h4>
           <el-form :model="handleForm" label-width="80px">
             <el-form-item label="处理状态">
@@ -173,7 +175,10 @@
         <div class="dialog-footer">
           <el-button @click="detailVisible = false">取消</el-button>
           <el-button
-            v-if="selectedFeedback && ['pending', 'reviewing'].includes(selectedFeedback.status)"
+            v-if="
+              selectedFeedback &&
+              ['pending', 'reviewing'].includes(selectedFeedback.status)
+            "
             type="primary"
             :loading="submitting"
             @click="submitHandle"
@@ -187,147 +192,151 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { feedbackAPI } from '@/api/admin'
-import dayjs from 'dayjs'
+import { ref, reactive, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import { feedbackAPI } from "@/api/admin";
+import dayjs from "dayjs";
 
 // 通用组件
-import PageContainer from '@/components/common/PageContainer.vue'
-import DataTable from '@/components/common/DataTable.vue'
-import SearchFilter from '@/components/common/SearchFilter.vue'
+import PageContainer from "@/components/common/PageContainer.vue";
+import DataTable from "@/components/common/DataTable.vue";
+import SearchFilter from "@/components/common/SearchFilter.vue";
 
 // 状态
-const loading = ref(false)
-const feedbacks = ref([])
-const total = ref(0)
-const currentPage = ref(1)
-const pageSize = ref(20)
+const loading = ref(false);
+const feedbacks = ref([]);
+const total = ref(0);
+const currentPage = ref(1);
+const pageSize = ref(20);
 
 // 筛选
 const filters = reactive({
-  status: '',
-  type: ''
-})
+  status: "",
+  type: "",
+});
 
 // 详情和处理
-const detailVisible = ref(false)
-const selectedFeedback = ref(null)
-const submitting = ref(false)
+const detailVisible = ref(false);
+const selectedFeedback = ref(null);
+const submitting = ref(false);
 const handleForm = reactive({
-  status: 'resolved',
-  note: ''
-})
+  status: "resolved",
+  note: "",
+});
 
 /**
  * 加载反馈列表
  */
 const loadFeedbacks = async () => {
-  loading.value = true
+  loading.value = true;
   try {
     const params = {
       page: currentPage.value,
       page_size: pageSize.value,
-      ...filters
-    }
-    const res = await feedbackAPI.getFeedbackList(params)
+      ...filters,
+    };
+    const res = await feedbackAPI.getFeedbackList(params);
     if (res.code === 200) {
-      feedbacks.value = res.data.items
-      total.value = res.data.total
+      feedbacks.value = res.data.items;
+      total.value = res.data.total;
     }
   } catch (error) {
-    console.error('Load feedbacks error:', error)
-    ElMessage.error('加载列表失败')
+    console.error("Load feedbacks error:", error);
+    ElMessage.error("加载列表失败");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 /**
  * 查看详情
  */
 const handleView = async (row) => {
   try {
-    const res = await feedbackAPI.getFeedbackDetail(row.id)
+    const res = await feedbackAPI.getFeedbackDetail(row.id);
     if (res.code === 200) {
-      selectedFeedback.value = res.data
-      handleForm.status = res.data.status === 'pending' ? 'resolved' : res.data.status
-      handleForm.note = res.data.handle_note || ''
-      detailVisible.value = true
+      selectedFeedback.value = res.data;
+      handleForm.status =
+        res.data.status === "pending" ? "resolved" : res.data.status;
+      handleForm.note = res.data.handle_note || "";
+      detailVisible.value = true;
     }
   } catch (error) {
-    ElMessage.error('获取详情失败')
+    ElMessage.error("获取详情失败");
   }
-}
+};
 
 /**
  * 提交处理
  */
 const submitHandle = async () => {
-  if (!selectedFeedback.value) return
-  
-  submitting.value = true
+  if (!selectedFeedback.value) return;
+
+  submitting.value = true;
   try {
-    const res = await feedbackAPI.handleFeedback(selectedFeedback.value.id, handleForm)
+    const res = await feedbackAPI.handleFeedback(
+      selectedFeedback.value.id,
+      handleForm,
+    );
     if (res.code === 200) {
-      ElMessage.success('处理成功')
-      detailVisible.value = false
-      loadFeedbacks()
+      ElMessage.success("处理成功");
+      detailVisible.value = false;
+      loadFeedbacks();
     }
   } catch (error) {
-    ElMessage.error('处理失败')
+    ElMessage.error("处理失败");
   } finally {
-    submitting.value = false
+    submitting.value = false;
   }
-}
+};
 
 /**
  * 筛选变更
  */
 const handleFilterChange = () => {
-  currentPage.value = 1
-  loadFeedbacks()
-}
+  currentPage.value = 1;
+  loadFeedbacks();
+};
 
 /**
  * 重置筛选
  */
 const handleReset = () => {
-  filters.status = ''
-  filters.type = ''
-  handleFilterChange()
-}
+  filters.status = "";
+  filters.type = "";
+  handleFilterChange();
+};
 
 /**
  * 样式工具
  */
 const getTypeStyle = (type) => {
   const styles = {
-    suggestion: 'success',
-    bug: 'danger',
-    complaint: 'warning',
-    other: 'info'
-  }
-  return styles[type] || 'info'
-}
+    suggestion: "success",
+    bug: "danger",
+    complaint: "warning",
+    other: "info",
+  };
+  return styles[type] || "info";
+};
 
 const getStatusStyle = (status) => {
   const styles = {
-    pending: 'info',
-    reviewing: 'warning',
-    resolved: 'success',
-    ignored: 'info'
-  }
-  return styles[status] || 'info'
-}
+    pending: "info",
+    reviewing: "warning",
+    resolved: "success",
+    ignored: "info",
+  };
+  return styles[status] || "info";
+};
 
 const formatDateTime = (date) => {
-  return date ? dayjs(date).format('YYYY-MM-DD HH:mm:ss') : '-'
-}
+  return date ? dayjs(date).format("YYYY-MM-DD HH:mm:ss") : "-";
+};
 
 onMounted(() => {
-  loadFeedbacks()
-})
+  loadFeedbacks();
+});
 </script>
 
 <style scoped>

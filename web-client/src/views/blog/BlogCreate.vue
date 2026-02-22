@@ -43,7 +43,8 @@ size="large">
                   :value="column.id"
                 />
               </el-select>
-              <el-button type="primary" :icon="Plus" @click="showCreateColumnDialog">
+              <el-button type="primary" @click="showCreateColumnDialog">
+                <el-icon class="mr-2"><Plus/></el-icon>
                 新建专栏
               </el-button>
             </div>

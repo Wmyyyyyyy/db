@@ -57,7 +57,7 @@
     <!-- 性能指标 -->
     <div class="performance-metrics">
       <div class="section-title">性能指标</div>
-      
+
       <div class="metric-item">
         <div class="metric-label">CPU 使用率</div>
         <el-progress
@@ -88,8 +88,12 @@
       <div class="metric-item">
         <div class="metric-label">网络流量</div>
         <div class="metric-value">
-          <span class="value-text">{{ formatBytes(metrics.networkIn) }}/s ↓</span>
-          <span class="value-text">{{ formatBytes(metrics.networkOut) }}/s ↑</span>
+          <span class="value-text"
+            >{{ formatBytes(metrics.networkIn) }}/s ↓</span
+          >
+          <span class="value-text"
+            >{{ formatBytes(metrics.networkOut) }}/s ↑</span
+          >
         </div>
       </div>
     </div>
@@ -99,7 +103,7 @@
     <!-- 连接统计 -->
     <div class="connection-stats">
       <div class="section-title">连接统计</div>
-      
+
       <div class="stats-grid">
         <div class="stat-box">
           <div class="stat-label">WebSocket 连接</div>
@@ -121,166 +125,164 @@
     </div>
 
     <!-- 最后更新时间 -->
-    <div class="last-update">
-      最后更新: {{ lastUpdateTime }}
-    </div>
+    <div class="last-update">最后更新: {{ lastUpdateTime }}</div>
   </el-card>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { Monitor, CircleCheck } from '@element-plus/icons-vue'
-import websocket from '@/utils/websocket'
-import { useAdminStore } from '@/stores/admin'
+import { ref, computed, onMounted, onUnmounted } from "vue";
+import { Monitor, CircleCheck } from "@element-plus/icons-vue";
+import websocket from "@/utils/websocket";
+import { useAdminStore } from "@/stores/admin";
 
-const adminStore = useAdminStore()
+const adminStore = useAdminStore();
 
 // 状态
 const systemStatus = ref({
-  database: 'healthy',
-  redis: 'healthy',
-  websocket: 'healthy',
-  celery: 'healthy'
-})
+  database: "healthy",
+  redis: "healthy",
+  websocket: "healthy",
+  celery: "healthy",
+});
 
 const metrics = ref({
   cpu: 0,
   memory: 0,
   disk: 0,
   networkIn: 0,
-  networkOut: 0
-})
+  networkOut: 0,
+});
 
 const connectionStats = ref({
   websocket: 0,
   database: 0,
   redis: 0,
-  activeRequests: 0
-})
+  activeRequests: 0,
+});
 
-const lastUpdateTime = ref('--')
+const lastUpdateTime = ref("--");
 
 // 计算系统整体状态
 const getSystemStatusType = () => {
-  const statuses = Object.values(systemStatus.value)
-  if (statuses.includes('error')) return 'danger'
-  if (statuses.includes('warning')) return 'warning'
-  return 'success'
-}
+  const statuses = Object.values(systemStatus.value);
+  if (statuses.includes("error")) return "danger";
+  if (statuses.includes("warning")) return "warning";
+  return "success";
+};
 
 const getSystemStatusText = () => {
-  const statuses = Object.values(systemStatus.value)
-  if (statuses.includes('error')) return '异常'
-  if (statuses.includes('warning')) return '警告'
-  return '正常'
-}
+  const statuses = Object.values(systemStatus.value);
+  if (statuses.includes("error")) return "异常";
+  if (statuses.includes("warning")) return "警告";
+  return "正常";
+};
 
 // 获取状态类型
 const getStatusType = (status) => {
   const typeMap = {
-    'healthy': 'success',
-    'warning': 'warning',
-    'error': 'danger',
-    'unknown': 'info'
-  }
-  return typeMap[status] || 'info'
-}
+    healthy: "success",
+    warning: "warning",
+    error: "danger",
+    unknown: "info",
+  };
+  return typeMap[status] || "info";
+};
 
 // 获取状态文本
 const getStatusText = (status) => {
   const textMap = {
-    'healthy': '正常',
-    'warning': '警告',
-    'error': '异常',
-    'unknown': '未知'
-  }
-  return textMap[status] || '未知'
-}
+    healthy: "正常",
+    warning: "警告",
+    error: "异常",
+    unknown: "未知",
+  };
+  return textMap[status] || "未知";
+};
 
 // 获取进度条颜色
 const getProgressColor = (percentage) => {
-  if (percentage < 60) return '#67c23a'
-  if (percentage < 80) return '#e6a23c'
-  return '#f56c6c'
-}
+  if (percentage < 60) return "#67c23a";
+  if (percentage < 80) return "#e6a23c";
+  return "#f56c6c";
+};
 
 // 格式化字节
 const formatBytes = (bytes) => {
-  if (bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
-}
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
+};
 
 // 格式化时间
 const formatTime = (timestamp) => {
-  const date = new Date(timestamp)
-  return date.toLocaleTimeString('zh-CN')
-}
+  const date = new Date(timestamp);
+  return date.toLocaleTimeString("zh-CN");
+};
 
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
-  const token = adminStore.token
-  if (!token && adminStore.authMode !== 'cookie') return
+  const token = adminStore.token;
+  if (!token && adminStore.authMode !== "cookie") return;
 
   // 连接到管理后台监控频道
-  websocket.connect(token, 'admin/monitoring')
+  websocket.connect(token, "admin/monitoring");
 
   // 监听系统状态更新
-  websocket.on('admin.system_status', (data) => {
+  websocket.on("admin.system_status", (data) => {
     systemStatus.value = {
-      database: data.database || 'unknown',
-      redis: data.redis || 'unknown',
-      websocket: data.websocket || 'unknown',
-      celery: data.celery || 'unknown'
-    }
-    lastUpdateTime.value = formatTime(Date.now())
-    console.log('🖥️ 系统状态已更新:', systemStatus.value)
-  })
+      database: data.database || "unknown",
+      redis: data.redis || "unknown",
+      websocket: data.websocket || "unknown",
+      celery: data.celery || "unknown",
+    };
+    lastUpdateTime.value = formatTime(Date.now());
+    console.log("🖥️ 系统状态已更新:", systemStatus.value);
+  });
 
   // 监听性能指标更新
-  websocket.on('admin.performance_metrics', (data) => {
+  websocket.on("admin.performance_metrics", (data) => {
     metrics.value = {
       cpu: Math.round(data.cpu || 0),
       memory: Math.round(data.memory || 0),
       disk: Math.round(data.disk || 0),
       networkIn: data.network_in || 0,
-      networkOut: data.network_out || 0
-    }
-    lastUpdateTime.value = formatTime(Date.now())
-    console.log('📊 性能指标已更新:', metrics.value)
-  })
+      networkOut: data.network_out || 0,
+    };
+    lastUpdateTime.value = formatTime(Date.now());
+    console.log("📊 性能指标已更新:", metrics.value);
+  });
 
   // 监听连接统计更新
-  websocket.on('admin.connection_stats', (data) => {
+  websocket.on("admin.connection_stats", (data) => {
     connectionStats.value = {
       websocket: data.websocket || 0,
       database: data.database || 0,
       redis: data.redis || 0,
-      activeRequests: data.active_requests || 0
-    }
-    lastUpdateTime.value = formatTime(Date.now())
-    console.log('🔗 连接统计已更新:', connectionStats.value)
-  })
-}
+      activeRequests: data.active_requests || 0,
+    };
+    lastUpdateTime.value = formatTime(Date.now());
+    console.log("🔗 连接统计已更新:", connectionStats.value);
+  });
+};
 
 // 清理 WebSocket
 const cleanupWebSocket = () => {
-  websocket.off('admin.system_status')
-  websocket.off('admin.performance_metrics')
-  websocket.off('admin.connection_stats')
-}
+  websocket.off("admin.system_status");
+  websocket.off("admin.performance_metrics");
+  websocket.off("admin.connection_stats");
+};
 
 // 初始化
 onMounted(() => {
-  setupWebSocket()
-})
+  setupWebSocket();
+});
 
 // 清理
 onUnmounted(() => {
-  cleanupWebSocket()
-})
+  cleanupWebSocket();
+});
 </script>
 
 <style scoped>

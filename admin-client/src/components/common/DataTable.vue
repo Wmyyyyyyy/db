@@ -2,9 +2,9 @@
   <el-card class="data-table-card" shadow="never">
     <!-- 表格主体：通过 v-bind="$attrs" 转发所有 el-table 的属性 -->
     <el-table
+      v-loading="loading"
       v-bind="$attrs"
       :data="data"
-      v-loading="loading"
       style="width: 100%"
       stripe
     >
@@ -34,60 +34,66 @@
  * 通用数据表格组件
  * 封装了 el-table 和 el-pagination，提供统一的样式和分页处理
  */
-import { ref, watch } from 'vue'
+import { ref, watch } from "vue";
 
 const props = defineProps({
   data: {
     type: Array,
-    required: true
+    required: true,
   },
   loading: {
     type: Boolean,
-    default: false
+    default: false,
   },
   total: {
     type: Number,
-    default: 0
+    default: 0,
   },
   pageSizes: {
     type: Array,
-    default: () => [10, 20, 50, 100]
+    default: () => [10, 20, 50, 100],
   },
   layout: {
     type: String,
-    default: 'total, sizes, prev, pager, next, jumper'
-  }
-})
+    default: "total, sizes, prev, pager, next, jumper",
+  },
+});
 
-const page = defineModel('page', { type: Number, default: 1 })
-const limit = defineModel('limit', { type: Number, default: 10 })
+const page = defineModel("page", { type: Number, default: 1 });
+const limit = defineModel("limit", { type: Number, default: 10 });
 
-const internalPage = ref(page.value)
-const internalLimit = ref(limit.value)
+const internalPage = ref(page.value);
+const internalLimit = ref(limit.value);
 
-watch(() => page.value, (val) => {
-  internalPage.value = val
-})
+watch(
+  () => page.value,
+  (val) => {
+    internalPage.value = val;
+  },
+);
 
-watch(() => limit.value, (val) => {
-  internalLimit.value = val
-})
+watch(
+  () => limit.value,
+  (val) => {
+    internalLimit.value = val;
+  },
+);
 
-const emit = defineEmits(['change', 'page-change'])
+const emit = defineEmits(["change", "page-change"]);
 
 const handlePageChange = (val) => {
-  page.value = val
-  emit('change')
-  emit('page-change')
-}
+  page.value = val;
+  emit("change");
+  emit("page-change");
+};
 
 const handleSizeChange = (val) => {
-  limit.value = val
-  page.value = 1
-  internalPage.value = 1
-  emit('change')
-  emit('page-change')
-}
+  limit.value = val;
+  page.value = 1;
+  internalPage.value = 1;
+  emit("change");
+  emit("page-change");
+};
 </script>
 
 <style scoped>

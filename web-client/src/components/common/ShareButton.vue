@@ -1,8 +1,8 @@
 <template>
-  <el-button :icon="Link"
-:text="text"
-:circle="circle"
-@click="handleCopyLink">
+  <el-button :text="text" :circle="circle" @click="handleCopyLink">
+    <el-icon>
+      <Link />
+    </el-icon>
     <span v-if="!circle">复制链接</span>
   </el-button>
 </template>

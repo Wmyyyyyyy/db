@@ -1,7 +1,7 @@
 <template>
   <div class="home-page">
     <!-- 主要内容区域 -->
-    <div class="content-grid">
+    <div class="content-grid" :style="contentGridStyle">
       <!-- 左侧主内容 -->
       <div class="main-content">
         <!-- 热门文章 -->
@@ -105,7 +105,7 @@
           </div>
         </section>
       </aside>
-      
+
       <!-- 平板端侧边栏内容（在主内容下方显示） -->
       <div class="sidebar-mobile mt-8">
         <div class="space-y-6">
@@ -193,7 +193,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, Collection } from '@element-plus/icons-vue'
 import BlogCard from '@/components/blog/BlogCard.vue'
@@ -212,7 +212,7 @@ const { getCache, setCache } = useHomeDataCache()
 // 设置页面标题和 meta 标签
 onMounted(() => {
   document.title = '首页 - 静心启慧'
-  
+
   // 设置 meta 标签
   const setMeta = (name, content) => {
     let meta = document.querySelector(`meta[name="${name}"]`)
@@ -223,10 +223,13 @@ onMounted(() => {
     }
     meta.content = content
   }
-  
-  setMeta('description', '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。')
+
+  setMeta(
+    'description',
+    '静心启慧 - 专注于中国传统文化的社区博客平台，提供博客、专栏等功能，心有所静，慧有所启。',
+  )
   setMeta('keywords', '传统文化,博客,专栏,社区,静心启慧')
-  
+
   // 加载数据
   loadHotBlogs()
   loadRecommendedColumns()
@@ -257,7 +260,7 @@ const loadHotBlogs = async (forceRefresh = false) => {
       return
     }
   }
-  
+
   loadingBlogs.value = true
   try {
     const response = await blogApi.getBlogs({
@@ -287,7 +290,7 @@ const loadRecommendedColumns = async (forceRefresh = false) => {
       return
     }
   }
-  
+
   loadingColumns.value = true
   try {
     const response = await columnApi.getColumns({
@@ -325,7 +328,7 @@ const loadHotTags = async (forceRefresh = false) => {
       return
     }
   }
-  
+
   loadingTags.value = true
   try {
     const response = await tagApi.getTags({
@@ -355,7 +358,7 @@ const loadActiveUsers = async (forceRefresh = false) => {
       return
     }
   }
-  
+
   loadingActiveUsers.value = true
   try {
     const response = await userApi.getUsers({
@@ -377,7 +380,7 @@ const loadActiveUsers = async (forceRefresh = false) => {
   }
 }
 
-const updateCache = (newData) => {
+const updateCache = newData => {
   const cached = getCache() || {}
   setCache({ ...cached, ...newData })
 }
@@ -409,6 +412,35 @@ const handleColumnCoverError = e => {
   e.target.onerror = null
 }
 
+// 强制内联样式：当全局 CSS 干扰组件 scoped 样式时，使用 inline style 覆盖
+const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
+
+const updateWidth = () => {
+  windowWidth.value = window.innerWidth
+}
+
+onMounted(() => {
+  window.addEventListener('resize', updateWidth)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', updateWidth)
+})
+
+const contentGridStyle = computed(() => {
+  const w = windowWidth.value
+  let cols = '1fr'
+  if (w >= 1024) cols = '3fr 1fr'
+  else if (w >= 768) cols = '2fr 1fr'
+  return {
+    display: 'grid',
+    gridTemplateColumns: cols,
+    gap: w >= 1024 ? '40px' : w >= 768 ? '32px' : '24px',
+    alignItems: 'start',
+    width: '100%',
+    boxSizing: 'border-box',
+  }
+})
 </script>
 
 <style scoped>
@@ -417,13 +449,29 @@ const handleColumnCoverError = e => {
     padding-top: 64px; /* Header高度 */
   }
 
+  /* 高优先级覆盖：确保本页网格不被全局样式破坏 */
+  .home-page .content-grid {
+    display: grid !important;
+    grid-auto-flow: row !important;
+    align-items: start !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .home-page .sidebar {
+    box-sizing: border-box !important;
+  }
+
   /* 主内容区域 - 优化的响应式布局 */
   .content-grid {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 16px 64px;
     display: grid;
+    /* 默认单列，移动端堆叠 */
     grid-template-columns: 1fr;
+    grid-auto-flow: row;
+    align-items: start;
     gap: 24px;
     width: 100%;
     box-sizing: border-box;
@@ -432,6 +480,7 @@ const handleColumnCoverError = e => {
   .main-content {
     min-width: 0;
     width: 100%;
+    grid-column: 1 / -1; /* 默认主内容占满一行，避免侧栏错位 */
   }
 
   .section {
@@ -539,6 +588,8 @@ const handleColumnCoverError = e => {
     overflow-y: auto;
     width: 100%;
     box-sizing: border-box;
+    /* 明确网格列位置，平板及以上会覆盖为右侧 */
+    grid-column: 2 / 3;
   }
 
   /* 移动端侧边栏 */
@@ -993,13 +1044,15 @@ const handleColumnCoverError = e => {
   }
 
   /* 响应式设计 - 使用 !important 确保优先级 */
-  
+
   /* 平板端优化 (768px-1024px) */
   @media (min-width: 768px) {
     .content-grid {
       grid-template-columns: 2fr 1fr !important;
       gap: 32px !important;
       padding: 0 24px 64px !important;
+      display: grid !important;
+      align-items: start !important;
     }
 
     .sidebar {
@@ -1013,6 +1066,20 @@ const handleColumnCoverError = e => {
     .sidebar-mobile {
       display: none !important; /* 平板端隐藏移动端侧边栏 */
     }
+
+    /* 平板布局：主内容和侧边栏明确列位置 */
+    .main-content {
+      grid-column: 1 / 2 !important;
+      width: 100% !important;
+    }
+
+    .sidebar {
+      grid-column: 2 / 3 !important;
+      width: auto !important;
+      max-width: 360px !important;
+      margin-left: 0 !important;
+      justify-self: end !important;
+    }
   }
 
   /* 桌面端优化 (1024px+) */
@@ -1022,6 +1089,20 @@ const handleColumnCoverError = e => {
       gap: 40px !important;
       padding: 0 32px 64px !important;
       max-width: 1280px !important;
+      display: grid !important;
+    }
+
+    /* 桌面布局：确保列占位正确 */
+    .main-content {
+      grid-column: 1 / 2 !important;
+      width: 100% !important;
+    }
+
+    .sidebar {
+      grid-column: 2 / 3 !important;
+      width: auto !important;
+      max-width: 380px !important;
+      justify-self: end !important;
     }
   }
 

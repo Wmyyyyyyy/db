@@ -3,7 +3,7 @@ import request from '@/utils/request'
 export const authApi = {
   getPasswordPolicy() {
     return request({
-      url: '/admin/password-policy/',
+      url: '/password-policy/',
       method: 'get',
     })
   },

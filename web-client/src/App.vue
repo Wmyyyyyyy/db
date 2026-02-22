@@ -14,15 +14,19 @@ role="main">
 </template>
 
 <script setup>
-import { ElMessage } from 'element-plus'
 import Header from '@/components/common/Header.vue'
 import Footer from '@/components/common/Footer.vue'
 import ErrorHandler from '@/components/common/ErrorHandler.vue'
 
 // 全局错误处理
+let isHandlingGlobalError = false
 function handleGlobalError({ error, component: _component, info: _info }) {
+  if (isHandlingGlobalError) return
+  isHandlingGlobalError = true
   console.error('Global error caught:', error)
-  ElMessage.error('应用出现错误，请刷新页面重试')
+  setTimeout(() => {
+    isHandlingGlobalError = false
+  }, 0)
 }
 </script>
 
@@ -52,7 +56,7 @@ function handleGlobalError({ error, component: _component, info: _info }) {
     font-family: 'Noto Serif TC', Georgia, serif;
   }
 
-  /* 全局滚动条样式 */
+  /* 全局滚动条样�?*/
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -71,3 +75,4 @@ function handleGlobalError({ error, component: _component, info: _info }) {
     background: #94a3b8;
   }
 </style>
+

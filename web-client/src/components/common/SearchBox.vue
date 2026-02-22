@@ -50,7 +50,7 @@ viewBox="0 0 24 24">
     </div>
 
     <!-- 搜索下拉面板 -->
-    <transition 
+    <transition
       name="dropdown"
       enter-active-class="transition-all duration-300 ease-out-expo"
       enter-from-class="opacity-0 translate-y-2"
@@ -97,7 +97,10 @@ viewBox="0 0 24 24">
                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
               />
             </svg>
-            <span class="item-text flex-1 truncate" v-html="highlightSuggestion(item.text, keyword)"></span>
+            <span
+              class="item-text flex-1 truncate"
+              v-html="sanitizeHtml(highlightSuggestion(item.text, keyword))"
+            ></span>
             <span v-if="item.count > 0" class="item-count">{{ formatCount(item.count) }}</span>
           </div>
         </div>
@@ -106,7 +109,7 @@ viewBox="0 0 24 24">
         <div v-if="history.length > 0 && !keyword" class="dropdown-section">
           <div class="section-title flex items-center justify-between">
             <span>搜索历史</span>
-            <button 
+            <button
               class="clear-history-btn touch-target px-3 py-2 text-sm touch-feedback"
               @click.stop="clearHistory"
               aria-label="清除搜索历史"
@@ -117,7 +120,10 @@ viewBox="0 0 24 24">
           <div
             v-for="(item, index) in history"
             :key="'history-' + item.id"
-            :class="['dropdown-item', { active: selectedIndex === suggestions.length + index, 'mobile-item': isMobile }]"
+            :class="[
+              'dropdown-item',
+              { active: selectedIndex === suggestions.length + index, 'mobile-item': isMobile },
+            ]"
             @mouseenter="selectedIndex = suggestions.length + index"
             role="option"
             :aria-selected="selectedIndex === suggestions.length + index"
@@ -135,13 +141,10 @@ viewBox="0 0 24 24">
                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
-            <span 
-              class="item-text flex-1 truncate" 
-              @click="selectHistory(item.keyword)"
-            >
+            <span class="item-text flex-1 truncate" @click="selectHistory(item.keyword)">
               {{ item.keyword }}
             </span>
-            <button 
+            <button
               class="delete-btn touch-target p-2 touch-feedback"
               @click.stop="deleteHistoryItem(item.id)"
               aria-label="删除此历史记录"
@@ -192,6 +195,7 @@ import { ElMessage } from 'element-plus'
 import { commonApi } from '@/api/common'
 import { isSuccess, getData } from '@/utils/response'
 import { highlightSuggestion } from '@/utils/highlight'
+import { sanitizeHtml } from '@/utils/sanitize'
 import { debounce } from '@/utils/debounce'
 import { useResponsive } from '@/composables/useResponsive'
 
@@ -416,8 +420,6 @@ defineExpose({
   focus: () => searchInput.value?.focus(),
   clear: clearKeyword,
 })
-
-
 </script>
 
 <style scoped>
@@ -604,46 +606,46 @@ defineExpose({
     background: var(--muted-foreground);
   }
 
-/* 移动端优化样式 */
-@media (max-width: 767px) {
-  .search-dropdown {
-    max-height: 70vh;
-    position: fixed;
-    top: auto;
-    left: 1rem;
-    right: 1rem;
-    bottom: 1rem;
-    border-radius: 12px;
-  }
-  
-  .dropdown-item.mobile-item {
-    padding: 14px 16px;
-    min-height: 3.5rem; /* 56px 确保触摸目标足够大 */
-  }
-  
-  .hot-keyword-tag.mobile-tag {
-    padding: 10px 16px;
-    font-size: 14px;
-    min-height: 3rem;
-  }
-  
-  .section-title {
-    padding: 12px 16px 8px;
-    font-size: 14px;
-  }
-  
-  .hot-keywords-grid {
-    gap: 12px;
-    padding: 0 16px 16px;
-  }
-}
+  /* 移动端优化样式 */
+  @media (max-width: 767px) {
+    .search-dropdown {
+      max-height: 70vh;
+      position: fixed;
+      top: auto;
+      left: 1rem;
+      right: 1rem;
+      bottom: 1rem;
+      border-radius: 12px;
+    }
 
-/* 深色模式适配 */
-.dark .search-dropdown {
-  --card: #1f1f1f;
-  --border: #3f3f3f;
-  --muted: #2a2a2a;
-  --foreground: #e5e5e5;
-  --muted-foreground: #a3a3a3;
-}
+    .dropdown-item.mobile-item {
+      padding: 14px 16px;
+      min-height: 3.5rem; /* 56px 确保触摸目标足够大 */
+    }
+
+    .hot-keyword-tag.mobile-tag {
+      padding: 10px 16px;
+      font-size: 14px;
+      min-height: 3rem;
+    }
+
+    .section-title {
+      padding: 12px 16px 8px;
+      font-size: 14px;
+    }
+
+    .hot-keywords-grid {
+      gap: 12px;
+      padding: 0 16px 16px;
+    }
+  }
+
+  /* 深色模式适配 */
+  .dark .search-dropdown {
+    --card: #1f1f1f;
+    --border: #3f3f3f;
+    --muted: #2a2a2a;
+    --foreground: #e5e5e5;
+    --muted-foreground: #a3a3a3;
+  }
 </style>

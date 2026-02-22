@@ -7,7 +7,7 @@
           实时用户活动
         </span>
         <el-tag :type="isConnected ? 'success' : 'danger'" size="small">
-          {{ isConnected ? '已连接' : '未连接' }}
+          {{ isConnected ? "已连接" : "未连接" }}
         </el-tag>
       </div>
     </template>
@@ -34,7 +34,7 @@
 
     <!-- 最近活动 -->
     <el-divider />
-    
+
     <div class="recent-activities">
       <div class="section-title">最近活动</div>
       <el-scrollbar height="300px">
@@ -54,141 +54,146 @@
                 {{ activity.target }}
               </span>
             </div>
-            <div class="activity-time">{{ formatTime(activity.timestamp) }}</div>
+            <div class="activity-time">
+              {{ formatTime(activity.timestamp) }}
+            </div>
           </div>
           <el-tag :type="getActionType(activity.action)" size="small">
             {{ activity.action }}
           </el-tag>
         </div>
-        <el-empty v-if="recentActivities.length === 0" description="暂无活动记录" />
+        <el-empty
+          v-if="recentActivities.length === 0"
+          description="暂无活动记录"
+        />
       </el-scrollbar>
     </div>
   </el-card>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { User } from '@element-plus/icons-vue'
-import websocket from '@/utils/websocket'
-import { useAdminStore } from '@/stores/admin'
+import { ref, onMounted, onUnmounted } from "vue";
+import { User } from "@element-plus/icons-vue";
+import websocket from "@/utils/websocket";
+import { useAdminStore } from "@/stores/admin";
 
-const adminStore = useAdminStore()
+const adminStore = useAdminStore();
 
 // 状态
-const isConnected = ref(false)
+const isConnected = ref(false);
 const stats = ref({
   onlineUsers: 0,
   activeUsers: 0,
   newUsersToday: 0,
-  totalUsers: 0
-})
-const recentActivities = ref([])
+  totalUsers: 0,
+});
+const recentActivities = ref([]);
 
 // 获取操作文本
 const getActionText = (action) => {
   const actionMap = {
-    'login': '登录了系统',
-    'logout': '退出了系统',
-    'create_blog': '发布了博客',
-    'create_question': '提出了问题',
-    'create_answer': '回答了问题',
-    'create_comment': '发表了评论',
-    'like': '点赞了',
-    'collect': '收藏了',
-    'follow': '关注了'
-  }
-  return actionMap[action] || action
-}
+    login: "登录了系统",
+    logout: "退出了系统",
+    create_blog: "发布了博客",
+    create_question: "提出了问题",
+    create_answer: "回答了问题",
+    create_comment: "发表了评论",
+    like: "点赞了",
+    collect: "收藏了",
+    follow: "关注了",
+  };
+  return actionMap[action] || action;
+};
 
 // 获取操作类型
 const getActionType = (action) => {
   const typeMap = {
-    'login': 'success',
-    'logout': 'info',
-    'create_blog': 'primary',
-    'create_question': 'warning',
-    'create_answer': 'success',
-    'create_comment': '',
-    'like': 'danger',
-    'collect': 'warning',
-    'follow': 'primary'
-  }
-  return typeMap[action] || ''
-}
+    login: "success",
+    logout: "info",
+    create_blog: "primary",
+    create_question: "warning",
+    create_answer: "success",
+    create_comment: "",
+    like: "danger",
+    collect: "warning",
+    follow: "primary",
+  };
+  return typeMap[action] || "";
+};
 
 // 格式化时间
 const formatTime = (timestamp) => {
-  const now = new Date()
-  const time = new Date(timestamp)
-  const diff = Math.floor((now - time) / 1000)
+  const now = new Date();
+  const time = new Date(timestamp);
+  const diff = Math.floor((now - time) / 1000);
 
-  if (diff < 60) return '刚刚'
-  if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`
-  if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`
-  return time.toLocaleDateString('zh-CN')
-}
+  if (diff < 60) return "刚刚";
+  if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+  return time.toLocaleDateString("zh-CN");
+};
 
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
-  const token = adminStore.token
-  if (!token && adminStore.authMode !== 'cookie') return
+  const token = adminStore.token;
+  if (!token && adminStore.authMode !== "cookie") return;
 
   // 连接到管理后台监控频道
-  websocket.connect(token, 'admin/monitoring')
+  websocket.connect(token, "admin/monitoring");
 
   // 监听连接状态
-  websocket.on('connection.success', () => {
-    isConnected.value = true
-    console.log('✅ 用户活动监控已连接')
-  })
+  websocket.on("connection.success", () => {
+    isConnected.value = true;
+    console.log("✅ 用户活动监控已连接");
+  });
 
   // 监听用户统计更新
-  websocket.on('admin.user_stats', (data) => {
+  websocket.on("admin.user_stats", (data) => {
     stats.value = {
       onlineUsers: data.online_users || 0,
       activeUsers: data.active_users || 0,
       newUsersToday: data.new_users_today || 0,
-      totalUsers: data.total_users || 0
-    }
-    console.log('📊 用户统计已更新:', stats.value)
-  })
+      totalUsers: data.total_users || 0,
+    };
+    console.log("📊 用户统计已更新:", stats.value);
+  });
 
   // 监听用户活动
-  websocket.on('admin.user_activity', (data) => {
+  websocket.on("admin.user_activity", (data) => {
     // 添加到最近活动列表（保持最多50条）
     recentActivities.value.unshift({
       id: Date.now(),
       user: data.user,
       action: data.action,
       target: data.target,
-      timestamp: data.timestamp || new Date().toISOString()
-    })
+      timestamp: data.timestamp || new Date().toISOString(),
+    });
 
     if (recentActivities.value.length > 50) {
-      recentActivities.value = recentActivities.value.slice(0, 50)
+      recentActivities.value = recentActivities.value.slice(0, 50);
     }
 
-    console.log('👤 用户活动:', data)
-  })
-}
+    console.log("👤 用户活动:", data);
+  });
+};
 
 // 清理 WebSocket
 const cleanupWebSocket = () => {
-  websocket.off('connection.success')
-  websocket.off('admin.user_stats')
-  websocket.off('admin.user_activity')
-  isConnected.value = false
-}
+  websocket.off("connection.success");
+  websocket.off("admin.user_stats");
+  websocket.off("admin.user_activity");
+  isConnected.value = false;
+};
 
 // 初始化
 onMounted(() => {
-  setupWebSocket()
-})
+  setupWebSocket();
+});
 
 // 清理
 onUnmounted(() => {
-  cleanupWebSocket()
-})
+  cleanupWebSocket();
+});
 </script>
 
 <style scoped>

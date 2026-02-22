@@ -314,7 +314,7 @@ const beforeAvatarUpload = file => {
 }
 
 // 头像上传成功（保留用于兼容，但实际使用 customUpload）
-const handleAvatarSuccess = async response => {
+const handleAvatarSuccess = async () => {
   // 这个方法在使用 http-request 时不会被调用
   // 保留是为了向后兼容
 }

@@ -11,8 +11,8 @@ const getAPIBaseURL = () => {
   if (isProduction) {
     const configuredBaseURL = import.meta.env.VITE_API_BASE_URL
     if (configuredBaseURL) {
-      return configuredBaseURL.endsWith('/v1/') 
-        ? configuredBaseURL 
+      return configuredBaseURL.endsWith('/v1/')
+        ? configuredBaseURL
         : `${configuredBaseURL.replace(/\/$/, '')}/v1/`
     }
   }
@@ -26,15 +26,66 @@ const service = axios.create({
   timeout: 5000,
 })
 
-service.interceptors.request.use(
-  config => {
-    const authStore = getAuthStore()
+// 可注入的 auth provider，用于解耦 request 与 store
+// provider 应包含以下可选方法：
+// - getToken(): string | Ref<string>
+// - isTokenValid(): boolean
+// - isTokenNearExpiry(): boolean
+// - refreshToken(): Promise<boolean>
+// - logout(): void
+let authProvider = null
 
-    if (authStore && authStore.token) {
-      if (!authStore.checkTokenExpiry()) {
-        return Promise.reject(new Error('Token expired'))
+export function setAuthProvider(provider) {
+  authProvider = provider
+}
+
+service.interceptors.request.use(
+  async config => {
+    // 跳过对认证端点的检查，避免刷新请求被拦截再触发刷新（递归）
+    if (config && config.url) {
+      const url = String(config.url)
+      if (url.includes('/auth/refresh') || url.includes('/auth/login') || url.includes('/auth/logout')) {
+        config.metadata = { startTime: Date.now() }
+        return config
       }
-      config.headers['Authorization'] = `Bearer ${authStore.token}`
+    }
+
+    // 优先使用注入的 authProvider（不再回退到全局 store）
+    const provider = authProvider
+
+    if (provider) {
+      try {
+        // 处理可能为 ref 的 token
+        let token = typeof provider.getToken === 'function' ? provider.getToken() : provider.token
+        if (token && token.value !== undefined) token = token.value
+
+        // 若提供了 isTokenNearExpiry，可以在此等待刷新完成
+        if (typeof provider.isTokenNearExpiry === 'function' && provider.isTokenNearExpiry()) {
+          if (typeof provider.refreshToken === 'function') {
+            try {
+              await provider.refreshToken()
+              // refresh 后重新读取 token
+              token = typeof provider.getToken === 'function' ? provider.getToken() : provider.token
+              if (token && token.value !== undefined) token = token.value
+            } catch (e) {
+              // 刷新失败则登出或拒绝请求
+              if (typeof provider.logout === 'function') provider.logout()
+              return Promise.reject(new Error('Token refresh failed'))
+            }
+          }
+        }
+
+        const isValid = typeof provider.isTokenValid === 'function' ? provider.isTokenValid() : !!token
+        if (!isValid) {
+          return Promise.reject(new Error('Token expired'))
+        }
+
+        if (token) {
+          config.headers['Authorization'] = `Bearer ${token}`
+        }
+      } catch (err) {
+        console.error('Auth provider error:', err)
+      }
     }
 
     config.metadata = { startTime: Date.now() }
@@ -64,44 +115,15 @@ service.interceptors.response.use(
   },
 )
 
-function getAuthStore() {
-  try {
-    const pinia = window.__PINIA__
-    if (!pinia) return null
-    
-    const authStore = pinia.state.value.auth
-    return authStore ? {
-      token: authStore.token,
-      checkTokenExpiry: () => {
-        const tokenExpiry = authStore.tokenExpiry
-        if (!authStore.token) return false
-        if (tokenExpiry) {
-          const now = Date.now()
-          const expiry = parseInt(tokenExpiry)
-          if (now >= expiry) return false
-        }
-        return true
-      },
-      logout: () => {
-        authStore.token = ''
-        authStore.user = null
-        authStore.tokenExpiry = null
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-        localStorage.removeItem('token_expiry')
-      }
-    } : null
-  } catch {
-    return null
-  }
-}
+// 强制使用注入的 authProvider；不再回退到全局 pinia，以保证一致性。
+// 若未注入 provider，则请求拦截器会继续，但不会尝试 logout 或刷新。
 
 function getRouter() {
   return window.__VUE_ROUTER__
 }
 
 function handleRequestError(error) {
-  const authStore = getAuthStore()
+  const provider = authProvider
 
   if (axios.isCancel(error)) {
     console.log('请求已取消:', error.message)
@@ -113,7 +135,7 @@ function handleRequestError(error) {
     return
   }
 
-  handleHTTPError(error, authStore)
+  handleHTTPError(error, provider)
 }
 
 function handleNetworkError(error) {
@@ -191,29 +213,35 @@ function handleBadRequestError(message) {
   }
 }
 
-function handleUnauthorizedError(message, error, authStore) {
+function handleUnauthorizedError(message, error, provider) {
   if (error.config?.url?.includes('/auth/login/')) {
     ElMessage.error(message || '用户名或密码错误')
-  } else {
-    ElMessage.error('登录已过期，请重新登录')
-    if (authStore) {
-      authStore.logout()
+    return
+  }
+
+  ElMessage.error('登录已过期，请重新登录')
+  if (provider && typeof provider.logout === 'function') {
+    try {
+      provider.logout()
+    } catch (e) {
+      console.warn('provider.logout error:', e)
     }
-    const router = getRouter()
-    if (router) {
+  }
+
+  const router = getRouter()
+  if (router) {
+    try {
       router.push('/login')
-    } else {
-      window.location.href = '/login'
+    } catch (e) {
+      // ignore navigation errors
     }
+  } else {
+    window.location.href = '/login'
   }
 }
 
 export async function retryRequest(requestFn, options = {}) {
-  const {
-    maxRetries = 2,
-    retryDelay = 1000,
-    shouldRetry = null,
-  } = options
+  const { maxRetries = 2, retryDelay = 1000, shouldRetry = null } = options
 
   let lastError = null
 

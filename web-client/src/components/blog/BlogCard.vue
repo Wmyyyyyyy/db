@@ -102,7 +102,7 @@ const displayTags = computed(() => {
   }
   return props.blog.tags.slice(0, 3).map((tag, index) => ({
     id: tag?.id || `tag-${index}`,
-    name: tag?.name || tag || ''
+    name: tag?.name || tag || '',
   }))
 })
 
