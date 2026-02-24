@@ -285,6 +285,29 @@ initialize_database() {
 # ========================================
 # 步骤10: 构建前端
 # ========================================
+# ========================================
+# 解决 Rollup 平台兼容性问题的专用函数
+# ========================================
+fix_rollup_compatibility() {
+    log_info "解决 Rollup 平台兼容性问题..."
+    
+    # 1. 清理所有可能的缓存
+    log_info "清理 npm 缓存..."
+    npm cache clean --force
+    
+    # 2. 检查是否存在 rollup 相关的错误模块
+    if npm ls @rollup/rollup-linux-x64-gnu >/dev/null 2>&1; then
+        log_info "发现 @rollup/rollup-linux-x64-gnu，重新安装..."
+        npm uninstall @rollup/rollup-linux-x64-gnu 2>/dev/null || true
+    fi
+    
+    # 3. 重新安装正确的平台模块
+    log_info "重新安装 Linux 平台的 Rollup 模块..."
+    npm install --platform=linux --arch=x64 --force
+    
+    log_success "Rollup 平台兼容性修复完成"
+}
+
 build_frontend() {
     log_info "构建前端..."
     
@@ -296,16 +319,40 @@ build_frontend() {
         apt-get install -y nodejs
     fi
     
+    # 检查并升级 npm 到最新版本（解决可选依赖问题）
+    log_info "检查 npm 版本..."
+    CURRENT_NPM_VERSION=$(npm --version)
+    log_info "当前 npm 版本: $CURRENT_NPM_VERSION"
+    
+    # 升级 npm 到最新版本
+    log_info "升级 npm 到最新版本..."
+    npm install -g npm@latest
+    
+    NEW_NPM_VERSION=$(npm --version)
+    log_info "升级后 npm 版本: $NEW_NPM_VERSION"
+    
     cd "$DEPLOY_DIR/web-client"
-    rm -rf node_modules package-lock.json
-    npm install
+    log_info "清理 web-client 依赖缓存..."
+    rm -rf node_modules package-lock.json dist
+    
+    # 使用 --platform 和 --arch 参数确保安装正确的原生模块
+    log_info "安装 web-client 依赖 (指定 Linux 平台)..."
+    npm install --platform=linux --arch=x64 --verbose
+    
+    log_info "构建 web-client..."
     npm run build
     
     log_success "web-client 构建完成"
     
     cd "$DEPLOY_DIR/admin-client"
-    rm -rf node_modules package-lock.json
-    npm install
+    log_info "清理 admin-client 依赖缓存..."
+    rm -rf node_modules package-lock.json dist
+    
+    # 使用 --platform 和 --arch 参数确保安装正确的原生模块
+    log_info "安装 admin-client 依赖 (指定 Linux 平台)..."
+    npm install --platform=linux --arch=x64 --verbose
+    
+    log_info "构建 admin-client..."
     VITE_WS_HOST=${DOMAIN} npm run build
     
     log_success "admin-client 构建完成"

@@ -41,27 +41,28 @@ const emit = defineEmits(["search", "reset", "update:modelValue"]);
 
 <style scoped>
 .search-filter-card {
-  margin-bottom: 20px;
-  background-color: #f5f7fa;
+  margin-bottom: 16px;
+  background-color: var(--color-bg-muted);
   border: none;
   overflow: visible;
 }
 
 :deep(.el-card__body) {
-  padding: 18px 20px;
+  padding: 14px 16px;
   overflow: visible;
 }
 
 .search-form {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
 }
 
 :deep(.el-form-item) {
   margin-bottom: 0;
   margin-right: 0;
+  min-width: 220px;
 }
 
 :deep(.el-select) {
@@ -74,5 +75,34 @@ const emit = defineEmits(["search", "reset", "update:modelValue"]);
 
 .search-actions {
   margin-left: auto;
+  min-width: auto;
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 1023px) {
+  .search-filter-card {
+    margin-bottom: 12px;
+  }
+
+  .search-form {
+    gap: 10px;
+  }
+
+  :deep(.el-form-item) {
+    min-width: 180px;
+  }
+
+  .search-actions {
+    margin-left: 0;
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 767px) {
+  .search-actions {
+    justify-content: flex-start;
+  }
 }
 </style>

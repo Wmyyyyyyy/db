@@ -106,9 +106,26 @@ const handleSizeChange = (val) => {
 }
 
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 16px;
   display: flex;
   justify-content: flex-end;
-  padding: 0 0 20px;
+  padding: 0 0 16px;
+}
+
+:deep(.el-table th.el-table__cell) {
+  background-color: var(--color-bg-muted);
+  font-weight: 600;
+}
+
+:deep(.el-table .el-table__cell) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+@media (max-width: 767px) {
+  .pagination-container {
+    justify-content: center;
+    padding-bottom: 12px;
+  }
 }
 </style>

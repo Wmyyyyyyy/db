@@ -1,0 +1,59 @@
+:root {
+  --font-family-base: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-family-display:
+    "DIN Alternate", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+
+  --color-bg-app: #f3f5f8;
+  --color-bg-surface: #ffffff;
+  --color-bg-muted: #f7f9fc;
+  --color-bg-hover: #eef3f9;
+
+  --color-text-primary: #1f2937;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #94a3b8;
+
+  --color-border: #dbe2ea;
+  --color-border-strong: #c4d0df;
+
+  --color-primary: #2563eb;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #64748b;
+
+  --color-sidebar-bg: #1f2d3d;
+  --color-sidebar-logo-bg: #17212d;
+  --color-sidebar-text: #c7d2e0;
+  --color-sidebar-text-active: #ffffff;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --shadow-header: 0 1px 8px rgba(15, 23, 42, 0.08);
+}
+
+:root {
+  --el-color-primary: var(--color-primary);
+  --el-color-success: var(--color-success);
+  --el-color-warning: var(--color-warning);
+  --el-color-danger: var(--color-danger);
+  --el-color-info: var(--color-info);
+  --el-text-color-primary: var(--color-text-primary);
+  --el-text-color-regular: var(--color-text-secondary);
+  --el-text-color-secondary: var(--color-text-secondary);
+  --el-text-color-placeholder: var(--color-text-muted);
+  --el-border-color: var(--color-border);
+  --el-border-color-light: #e5ebf2;
+  --el-fill-color-light: var(--color-bg-muted);
+  --el-fill-color-blank: var(--color-bg-surface);
+  --el-bg-color: var(--color-bg-surface);
+  --el-bg-color-page: var(--color-bg-app);
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  font-family: var(--font-family-base);
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-app);
+}

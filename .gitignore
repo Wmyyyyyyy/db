@@ -173,6 +173,7 @@ admin-client/docs/
 !complete-nginx-fix.sh
 !diagnose-paths.sh
 !fix-build-config.sh
+!fix-rollup.sh
 !backend/docker-entrypoint.sh
 
 # 测试文件

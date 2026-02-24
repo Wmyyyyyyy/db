@@ -39,11 +39,11 @@ defineProps({
 
 <style scoped>
 .page-container {
-  padding: 20px;
+  padding: 16px;
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .page-header {
@@ -57,13 +57,13 @@ defineProps({
   margin: 0;
   font-size: 24px;
   font-weight: 600;
-  color: #303133;
+  color: var(--color-text-primary);
 }
 
 .page-description {
   margin: 4px 0 0;
   font-size: 14px;
-  color: #909399;
+  color: var(--color-text-secondary);
 }
 
 .action-section {
@@ -73,5 +73,16 @@ defineProps({
 
 .page-content {
   flex: 1;
+}
+
+@media (max-width: 1023px) {
+  .page-container {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
 }
 </style>

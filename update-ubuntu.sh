@@ -85,23 +85,48 @@ update_backend() {
     deactivate
 }
 
+# 解决 Rollup 平台兼容性问题的专用函数
+fix_rollup_compatibility() {
+    log_info "解决 Rollup 平台兼容性问题..."
+    
+    # 1. 清理 npm 缓存
+    npm cache clean --force
+    
+    # 2. 检查并重新安装平台特定模块
+    if npm ls @rollup/rollup-linux-x64-gnu >/dev/null 2>&1; then
+        log_info "重新安装 Linux 平台的 Rollup 模块..."
+        npm uninstall @rollup/rollup-linux-x64-gnu 2>/dev/null || true
+        npm install @rollup/rollup-linux-x64-gnu --platform=linux --arch=x64 --force
+    fi
+    
+    log_success "Rollup 平台兼容性修复完成"
+}
+
 build_frontend() {
     log_info "Building web-client"
     cd "$WEB_DIR"
-    if [ -f package-lock.json ]; then
-        npm ci
-    else
-        npm install
-    fi
+    
+    # 解决 Rollup 平台兼容性问题
+    log_info "清理前端依赖缓存..."
+    rm -rf node_modules package-lock.json dist
+    
+    # 重新安装依赖，确保获取正确的平台原生模块
+    log_info "安装 web-client 依赖..."
+    npm install --platform=linux --arch=x64
+    
+    # 构建
     npm run build
 
     log_info "Building admin-client"
     cd "$ADMIN_DIR"
-    if [ -f package-lock.json ]; then
-        npm ci
-    else
-        npm install
-    fi
+    
+    # 解决 Rollup 平台兼容性问题
+    log_info "清理 admin-client 依赖缓存..."
+    rm -rf node_modules package-lock.json dist
+    
+    # 重新安装依赖，确保获取正确的平台原生模块
+    log_info "安装 admin-client 依赖..."
+    npm install --platform=linux --arch=x64
 
     if [ -n "${VITE_WS_HOST:-}" ]; then
         VITE_WS_HOST="${VITE_WS_HOST}" npm run build
@@ -162,6 +187,8 @@ main() {
     log_info "Start rolling update in ${DEPLOY_DIR}"
     pull_latest_code
     update_backend
+    # 在构建前端之前先修复 Rollup 兼容性问题
+    fix_rollup_compatibility
     build_frontend
     restart_services
     verify_ws_strict

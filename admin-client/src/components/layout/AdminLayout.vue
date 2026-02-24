@@ -1,7 +1,10 @@
 <template>
   <el-container class="admin-layout">
-    <!-- Sidebar -->
-    <el-aside :width="isCollapse ? '64px' : '200px'" class="sidebar">
+    <el-aside
+      v-if="!isMobile"
+      :width="isCollapse ? '64px' : '220px'"
+      class="sidebar desktop-sidebar"
+    >
       <div class="logo">
         <h2 v-if="!isCollapse">后台管理</h2>
         <h2 v-else>后台</h2>
@@ -12,107 +15,56 @@
         :collapse="isCollapse"
         :unique-opened="true"
         router
-        background-color="#304156"
-        text-color="#bfcbd9"
-        active-text-color="#409EFF"
+        class="sidebar-menu"
+        background-color="var(--color-sidebar-bg)"
+        text-color="var(--color-sidebar-text)"
+        active-text-color="var(--color-primary)"
       >
-        <!-- Dashboard -->
-        <el-menu-item index="/dashboard">
-          <el-icon><House /></el-icon>
-          <template #title>仪表盘</template>
-        </el-menu-item>
-
-        <!-- User Management -->
-        <el-sub-menu index="/users">
-          <template #title>
-            <el-icon><User /></el-icon>
-            <span>用户管理</span>
-          </template>
-          <el-menu-item index="/users/list">用户列表</el-menu-item>
-        </el-sub-menu>
-
-        <!-- Content Management -->
-        <el-sub-menu index="/content">
-          <template #title>
-            <el-icon><Document /></el-icon>
-            <span>内容管理</span>
-          </template>
-          <el-menu-item index="/content/blogs">博客管理</el-menu-item>
-          <el-menu-item index="/content/comments">评论管理</el-menu-item>
-        </el-sub-menu>
-
-        <!-- Column Management -->
-        <el-menu-item index="/columns">
-          <el-icon><Collection /></el-icon>
-          <template #title>专栏管理</template>
-        </el-menu-item>
-
-        <!-- Tag Management -->
-        <el-menu-item index="/tags">
-          <el-icon><PriceTag /></el-icon>
-          <template #title>标签管理</template>
-        </el-menu-item>
-
-        <!-- System Config -->
-        <el-menu-item index="/config">
-          <el-icon><Setting /></el-icon>
-          <template #title>系统配置</template>
-        </el-menu-item>
-
-        <!-- Logs Management -->
-        <el-sub-menu index="/logs">
-          <template #title>
-            <el-icon><Tickets /></el-icon>
-            <span>日志管理</span>
-          </template>
-          <el-menu-item index="/logs/operation">操作日志</el-menu-item>
-          <el-menu-item index="/logs/login">登录日志</el-menu-item>
-        </el-sub-menu>
-
-        <!-- Announcements -->
-        <el-menu-item index="/announcements">
-          <el-icon><Bell /></el-icon>
-          <template #title>公告管理</template>
-        </el-menu-item>
-
-        <!-- Reports -->
-        <el-menu-item index="/reports">
-          <el-icon><Warning /></el-icon>
-          <template #title>举报处理</template>
-        </el-menu-item>
-
-        <!-- Sensitive Words -->
-        <el-menu-item index="/sensitive-words">
-          <el-icon><WarningFilled /></el-icon>
-          <template #title>敏感词管理</template>
-        </el-menu-item>
-
-        <!-- Notification Center -->
-        <el-menu-item index="/notifications">
-          <el-icon><ChatDotRound /></el-icon>
-          <template #title>通知中心</template>
-        </el-menu-item>
-
-        <!-- System Monitoring -->
-        <el-menu-item index="/monitoring">
-          <el-icon><Monitor /></el-icon>
-          <template #title>系统监控</template>
-        </el-menu-item>
+        <SidebarMenuItems :menu-items="menuItems" />
       </el-menu>
     </el-aside>
 
-    <!-- Main Content Area -->
-    <el-container>
-      <!-- Header -->
+    <el-drawer
+      v-model="mobileMenuOpen"
+      direction="ltr"
+      size="260px"
+      :with-header="false"
+      class="mobile-menu-drawer"
+    >
+      <div class="logo mobile-logo">
+        <h2>后台管理</h2>
+      </div>
+
+      <el-menu
+        :default-active="activeMenu"
+        :unique-opened="true"
+        router
+        class="sidebar-menu mobile-sidebar-menu"
+        background-color="var(--color-sidebar-bg)"
+        text-color="var(--color-sidebar-text)"
+        active-text-color="var(--color-primary)"
+        @select="handleMobileMenuSelect"
+      >
+        <SidebarMenuItems :menu-items="menuItems" />
+      </el-menu>
+    </el-drawer>
+
+    <el-container class="content-container">
       <el-header class="header">
         <div class="header-left">
-          <el-icon class="collapse-icon" @click="toggleCollapse">
+          <el-icon
+            v-if="isMobile"
+            class="collapse-icon"
+            @click="mobileMenuOpen = true"
+          >
+            <Menu />
+          </el-icon>
+          <el-icon v-else class="collapse-icon" @click="toggleCollapse">
             <Fold v-if="!isCollapse" />
             <Expand v-else />
           </el-icon>
 
-          <!-- Breadcrumb -->
-          <el-breadcrumb separator="/">
+          <el-breadcrumb v-if="!isMobile" separator="/" class="breadcrumb">
             <el-breadcrumb-item
               v-for="item in breadcrumbs"
               :key="item.path"
@@ -121,6 +73,10 @@
               {{ item.title }}
             </el-breadcrumb-item>
           </el-breadcrumb>
+
+          <span v-else class="mobile-title">
+            {{ breadcrumbs[breadcrumbs.length - 1]?.title || "后台管理" }}
+          </span>
         </div>
 
         <div class="header-right">
@@ -129,9 +85,7 @@
           <el-dropdown @command="handleCommand">
             <span class="user-info">
               <el-avatar :size="32" :icon="UserFilled" />
-              <span class="username">{{
-                adminUser?.username || "管理员"
-              }}</span>
+              <span class="username">{{ adminUser?.username || "管理员" }}</span>
               <el-icon><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
@@ -154,7 +108,6 @@
         </div>
       </el-header>
 
-      <!-- Main Content -->
       <el-main class="main-content">
         <router-view v-slot="{ Component }">
           <transition name="fade-transform" mode="out-in">
@@ -167,58 +120,174 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAdminStore } from "@/stores/admin";
 import { useAppStore } from "@/stores/app";
 import adminAuthAPI from "@/api/admin/auth";
 import { ElMessageBox, ElMessage } from "element-plus";
 import {
-  House,
-  User,
-  Document,
-  Collection,
-  PriceTag,
-  Setting,
-  Tickets,
-  Bell,
-  Warning,
-  WarningFilled,
   Fold,
   Expand,
+  User,
   UserFilled,
   ArrowDown,
   SwitchButton,
   Monitor,
-  ChatDotRound,
+  Menu,
 } from "@element-plus/icons-vue";
 import NotificationBell from "@/components/notification/NotificationBell.vue";
+import SidebarMenuItems from "@/components/layout/SidebarMenuItems.vue";
 
 const router = useRouter();
 const route = useRoute();
 const adminStore = useAdminStore();
 const appStore = useAppStore();
 
-// 侧边栏折叠状态
-const isCollapse = computed(() => appStore.sidebarCollapse);
+const mobileMenuOpen = ref(false);
+const notificationBell = ref(null);
+const isMobile = ref(
+  typeof window !== "undefined" ? window.innerWidth < 1024 : false,
+);
 
-// 管理员信息
-const adminUser = computed(() => adminStore.adminUser);
+const toAbsolutePath = (parentPath, routePath) => {
+  if (!routePath) return parentPath || "/";
+  if (routePath.startsWith("/")) return routePath;
+  const normalizedParent = parentPath === "/" ? "" : parentPath.replace(/\/$/, "");
+  return `${normalizedParent}/${routePath}`.replace(/\/+/g, "/");
+};
 
-// Active menu item
-const activeMenu = computed(() => {
-  const { path } = route;
-  return path;
+const resolveRedirectPath = (routeRecord, fallbackPath) => {
+  const redirect = routeRecord.redirect;
+  if (!redirect) return fallbackPath;
+  if (typeof redirect === "string") {
+    return redirect.startsWith("/")
+      ? redirect
+      : toAbsolutePath(fallbackPath, redirect);
+  }
+  if (typeof redirect === "object" && redirect.path) {
+    return redirect.path.startsWith("/")
+      ? redirect.path
+      : toAbsolutePath(fallbackPath, redirect.path);
+  }
+  return fallbackPath;
+};
+
+const buildMenuItems = (records, parentPath = "/") => {
+  return records.flatMap((record) => {
+    if (record.meta?.hidden) return [];
+
+    const fullPath = toAbsolutePath(parentPath, record.path);
+    const children = buildMenuItems(record.children || [], fullPath);
+    const title = record.meta?.title;
+
+    if (!title && children.length === 0) {
+      return [];
+    }
+
+    if (!title && children.length > 0) {
+      return children;
+    }
+
+    if (children.length > 0) {
+      const defaultChildPath = children[0]?.path || fullPath;
+      return [
+        {
+          path: fullPath,
+          title,
+          icon: record.meta?.icon || children[0]?.icon,
+          children,
+          activePath: resolveRedirectPath(record, defaultChildPath),
+        },
+      ];
+    }
+
+    return [
+      {
+        path: fullPath,
+        title,
+        icon: record.meta?.icon,
+        children: [],
+      },
+    ];
+  });
+};
+
+const menuItems = computed(() => {
+  const layoutRoute = router.options.routes.find((item) => item.path === "/");
+  return buildMenuItems(layoutRoute?.children || [], "/");
 });
 
-// 初始化时获取用户信息 (针对 Cookie 模式或刷新页面)
+const leafMenuPathSet = computed(() => {
+  const pathSet = new Set();
+  const walk = (items) => {
+    items.forEach((item) => {
+      if (item.children?.length) {
+        walk(item.children);
+      } else {
+        pathSet.add(item.path);
+      }
+    });
+  };
+  walk(menuItems.value);
+  return pathSet;
+});
+
+const branchActivePathMap = computed(() => {
+  const map = new Map();
+  const walk = (items) => {
+    items.forEach((item) => {
+      if (item.children?.length) {
+        map.set(item.path, item.activePath || item.children[0]?.path);
+        walk(item.children);
+      }
+    });
+  };
+  walk(menuItems.value);
+  return map;
+});
+
+const syncViewport = () => {
+  if (typeof window === "undefined") return;
+  isMobile.value = window.innerWidth < 1024;
+  if (!isMobile.value) {
+    mobileMenuOpen.value = false;
+  }
+};
+
+const isCollapse = computed(() => appStore.sidebarCollapse);
+const adminUser = computed(() => adminStore.adminUser);
+
+const activeMenu = computed(() => {
+  const customActiveMenu =
+    typeof route.meta?.activeMenu === "string" ? route.meta.activeMenu : "";
+  if (customActiveMenu) return customActiveMenu;
+
+  if (leafMenuPathSet.value.has(route.path)) {
+    return route.path;
+  }
+
+  for (let i = route.matched.length - 1; i >= 0; i -= 1) {
+    const matchedPath = route.matched[i]?.path;
+    if (!matchedPath) continue;
+    if (leafMenuPathSet.value.has(matchedPath)) {
+      return matchedPath;
+    }
+    const branchFallback = branchActivePathMap.value.get(matchedPath);
+    if (branchFallback) {
+      return branchFallback;
+    }
+  }
+
+  return route.path;
+});
+
 if (adminStore.authMode === "cookie" && !adminStore.isAuthenticated) {
   adminStore.fetchAdminUser().catch(() => {
-    // 错误处理由 store/router 处理，此处静默
+    // 错误处理由 store/router 负责，此处静默。
   });
 }
 
-// Breadcrumbs
 const breadcrumbs = computed(() => {
   const matched = route.matched.filter((item) => item.meta && item.meta.title);
   const breadcrumbList = matched.map((item) => ({
@@ -226,7 +295,6 @@ const breadcrumbs = computed(() => {
     title: item.meta.title,
   }));
 
-  // Add home breadcrumb if not on dashboard
   if (route.path !== "/dashboard" && breadcrumbList.length > 0) {
     breadcrumbList.unshift({
       path: "/dashboard",
@@ -237,15 +305,35 @@ const breadcrumbs = computed(() => {
   return breadcrumbList;
 });
 
-onMounted(() => {});
+watch(
+  () => route.fullPath,
+  () => {
+    mobileMenuOpen.value = false;
+  },
+);
 
-onUnmounted(() => {});
+onMounted(() => {
+  syncViewport();
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", syncViewport);
+  }
+});
 
-function toggleCollapse() {
+onUnmounted(() => {
+  if (typeof window !== "undefined") {
+    window.removeEventListener("resize", syncViewport);
+  }
+});
+
+const toggleCollapse = () => {
   appStore.toggleSidebar();
-}
+};
 
-function handleCommand(command) {
+const handleMobileMenuSelect = () => {
+  mobileMenuOpen.value = false;
+};
+
+const handleCommand = (command) => {
   switch (command) {
     case "profile":
       router.push("/profile");
@@ -256,10 +344,12 @@ function handleCommand(command) {
     case "logout":
       handleLogout();
       break;
+    default:
+      break;
   }
-}
+};
 
-async function handleLogout() {
+const handleLogout = async () => {
   try {
     await ElMessageBox.confirm("确定要退出登录吗？", "提示", {
       confirmButtonText: "确定",
@@ -279,18 +369,18 @@ async function handleLogout() {
   } catch (error) {
     // User cancelled
   }
-}
+};
 </script>
 
 <style scoped>
 .admin-layout {
-  height: 100vh;
+  height: 100dvh;
+  background-color: var(--color-bg-app);
 }
 
-/* Sidebar */
 .sidebar {
-  background-color: #304156;
-  color: #fff;
+  background-color: var(--color-sidebar-bg);
+  color: var(--color-sidebar-text-active);
   transition: width 0.3s;
   overflow-x: hidden;
 }
@@ -300,21 +390,24 @@ async function handleLogout() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #2b3a4a;
+  background-color: var(--color-sidebar-logo-bg);
   transition: all 0.3s;
 }
 
 .logo h2 {
   margin: 0;
-  color: #fff;
+  color: var(--color-sidebar-text-active);
   font-size: 18px;
   white-space: nowrap;
 }
 
-/* Header */
+.content-container {
+  min-width: 0;
+}
+
 .header {
-  background-color: #fff;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+  background-color: var(--color-bg-surface);
+  box-shadow: var(--shadow-header);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -324,7 +417,8 @@ async function handleLogout() {
 .header-left {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
+  min-width: 0;
 }
 
 .collapse-icon {
@@ -334,13 +428,14 @@ async function handleLogout() {
 }
 
 .collapse-icon:hover {
-  color: #409eff;
+  color: var(--color-primary);
 }
 
 .header-right {
   display: flex;
   align-items: center;
   gap: 16px;
+  flex-shrink: 0;
 }
 
 .user-info {
@@ -349,27 +444,63 @@ async function handleLogout() {
   gap: 8px;
   cursor: pointer;
   padding: 8px 12px;
-  border-radius: 4px;
+  border-radius: 6px;
   transition: background-color 0.3s;
 }
 
 .user-info:hover {
-  background-color: #f5f7fa;
+  background-color: var(--color-bg-muted);
 }
 
 .username {
   font-size: 14px;
-  color: #303133;
+  color: var(--color-text-primary);
 }
 
-/* Main Content */
+.breadcrumb {
+  min-width: 0;
+  max-width: min(56vw, 720px);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mobile-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+:deep(.breadcrumb .el-breadcrumb__inner) {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
 .main-content {
-  background-color: #f0f2f5;
-  padding: 20px;
+  background-color: var(--color-bg-app);
+  padding: 0;
   overflow-y: auto;
 }
 
-/* Page transition */
+:deep(.mobile-menu-drawer .el-drawer__body) {
+  padding: 0;
+  background-color: var(--color-sidebar-bg);
+}
+
+.mobile-logo {
+  background-color: var(--color-sidebar-logo-bg);
+}
+
+.mobile-sidebar-menu {
+  border-right: none;
+}
+
+:deep(.sidebar-menu) {
+  border-right: none;
+}
+
 .fade-transform-leave-active,
 .fade-transform-enter-active {
   transition: all 0.3s;
@@ -383,5 +514,29 @@ async function handleLogout() {
 .fade-transform-leave-to {
   opacity: 0;
   transform: translateX(30px);
+}
+
+@media (max-width: 1279px) {
+  .username {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .header {
+    padding: 0 12px;
+  }
+
+  .header-left {
+    gap: 10px;
+  }
+
+  .header-right {
+    gap: 8px;
+  }
+
+  .user-info {
+    padding: 6px 8px;
+  }
 }
 </style>

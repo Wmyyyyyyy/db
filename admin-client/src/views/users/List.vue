@@ -71,51 +71,63 @@
           {{ formatDate(row.created_at) }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="280" fixed="right">
+      <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">
-          <el-button
-            type="primary"
-            size="small"
-            link
-            @click="handleViewDetail(row.id)"
-          >
-            详情
-          </el-button>
-          <el-button
-            v-if="row.status === 'active'"
-            type="warning"
-            size="small"
-            link
-            @click="handleDisable(row)"
-          >
-            禁用
-          </el-button>
-          <el-button
-            v-if="row.status === 'disabled' || row.status === 'deleted'"
-            type="success"
-            size="small"
-            link
-            @click="handleEnable(row)"
-          >
-            启用
-          </el-button>
-          <el-button
-            type="info"
-            size="small"
-            link
-            @click="handleResetPassword(row)"
-          >
-            重置密码
-          </el-button>
-          <el-button
-            v-if="row.status !== 'deleted'"
-            type="danger"
-            size="small"
-            link
-            @click="handleDelete(row)"
-          >
-            删除
-          </el-button>
+          <div class="action-group">
+            <el-button
+              type="primary"
+              size="small"
+              link
+              @click="handleViewDetail(row.id)"
+            >
+              详情
+            </el-button>
+            <el-button
+              v-if="row.status === 'active'"
+              type="warning"
+              size="small"
+              link
+              @click="handleDisable(row)"
+            >
+              禁用
+            </el-button>
+            <el-button
+              v-else
+              type="success"
+              size="small"
+              link
+              @click="handleEnable(row)"
+            >
+              启用
+            </el-button>
+
+            <el-dropdown
+              trigger="click"
+              @command="(command) => handleRowCommand(command, row)"
+            >
+              <el-button size="small" link type="info">
+                更多
+                <el-icon class="el-icon--right">
+                  <ArrowDown />
+                </el-icon>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="reset-password">
+                    重置密码
+                  </el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="row.status !== 'deleted'"
+                    command="delete"
+                    divided
+                    class="danger-action"
+                  >
+                    删除
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </DataTable>
@@ -126,6 +138,7 @@
 import { ref, reactive, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { ArrowDown } from "@element-plus/icons-vue";
 import userAPI from "@/api/admin/user";
 // 导入通用组件
 import PageContainer from "@/components/common/PageContainer.vue";
@@ -303,6 +316,19 @@ const handleDelete = async (user) => {
   }
 };
 
+const handleRowCommand = (command, row) => {
+  switch (command) {
+    case "reset-password":
+      handleResetPassword(row);
+      break;
+    case "delete":
+      handleDelete(row);
+      break;
+    default:
+      break;
+  }
+};
+
 /**
  * 格式化日期显示
  */
@@ -319,5 +345,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 样式已迁移至通用组件，此处仅保留特殊样式需求 */
+.action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:deep(.danger-action) {
+  color: var(--color-danger);
+}
 </style>

@@ -39,13 +39,13 @@ const routes = [
             path: "detail/:id",
             name: "UserDetail",
             component: () => import("@/views/users/Detail.vue"),
-            meta: { title: "用户详情", hidden: true },
+            meta: { title: "用户详情", hidden: true, activeMenu: "/users/list" },
           },
           {
             path: "sessions",
             name: "SessionManagement",
             component: () => import("@/views/users/SessionManagement.vue"),
-            meta: { title: "会话管理", hidden: true },
+            meta: { title: "会话管理", hidden: true, activeMenu: "/users/list" },
           },
         ],
       },
@@ -95,7 +95,7 @@ const routes = [
       {
         path: "logs",
         name: "LogManagement",
-        meta: { title: "日志管理", icon: "Document" },
+        meta: { title: "日志管理", icon: "Tickets" },
         redirect: "/logs/operation",
         children: [
           {
@@ -138,7 +138,7 @@ const routes = [
         path: "feedbacks",
         name: "FeedbackManagement",
         component: () => import("@/views/feedback/List.vue"),
-        meta: { title: "反馈建议", icon: "ChatDotRound" },
+        meta: { title: "反馈建议", icon: "ChatLineRound" },
       },
       // Notification center
       {
@@ -151,7 +151,7 @@ const routes = [
         path: "profile",
         name: "Profile",
         component: () => import("@/views/users/Profile.vue"),
-        meta: { title: "个人中心", hidden: true },
+        meta: { title: "个人中心", hidden: true, activeMenu: "/users/list" },
       },
       {
         path: "monitoring",
