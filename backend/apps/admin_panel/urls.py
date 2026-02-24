@@ -7,13 +7,15 @@ user_urlpatterns = [
     path('reports/my-reports/', views.my_reports, name='my_reports'),
     path('reports/check/', views.check_report, name='check_report'),
     path('feedback/', views.submit_feedback, name='submit_feedback'),
-    path('password-policy/', views.get_password_policy, name='get_password_policy'),
 ]
 
 # 管理员接口
 urlpatterns = [
     # 管理员认证
     path('auth/login/', views.admin_login, name='admin_login'),
+    
+    # 密码策略（公开接口，供前端注册页面使用）
+    path('password-policy/', views.get_password_policy, name='get_password_policy'),
     
     # 管理员接口示例
     path('dashboard/', views.admin_dashboard, name='admin_dashboard'),

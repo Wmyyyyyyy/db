@@ -210,14 +210,19 @@ let authStoreInstance = null
 function getAuthStore() {
   if (typeof window === 'undefined') return null
 
+  if (authStoreInstance) return authStoreInstance
+
   try {
     const pinia = window.__PINIA__
     if (!pinia) return null
 
-    if (!authStoreInstance) {
-      authStoreInstance = useAuthStore(pinia)
+    const piniaInstance = pinia._s instanceof Map ? pinia._s.get('auth') : null
+    if (piniaInstance) {
+      authStoreInstance = piniaInstance
+      return authStoreInstance
     }
 
+    authStoreInstance = useAuthStore()
     return authStoreInstance
   } catch (error) {
     console.warn('获取 authStore 失败:', error)

@@ -31,13 +31,33 @@ export default defineConfig(({ mode }) => {
               dts: false,
             }),
           ]),
+
     ],
 
     // 路径别名配置（生产/开发环境共用）
     resolve: {
       alias: {
-        '@': resolve(__dirname, 'src'), // 配置 @ 指向 src 目录
+        '@': resolve(__dirname, 'src'),
+        lodash: 'lodash-es',
+        'lodash-es': resolve(__dirname, 'node_modules/lodash-es'),
       },
+    },
+
+    // 依赖优化配置 - 解决 lodash 版本冲突问题
+    optimizeDeps: {
+      include: [
+        'vue',
+        'vue-router',
+        'pinia',
+        'axios',
+        'element-plus',
+        '@element-plus/icons-vue',
+        'marked',
+        'date-fns',
+        'dompurify',
+        '@vueuse/head',
+        'lodash-es',
+      ],
     },
 
     test: {
@@ -74,14 +94,14 @@ export default defineConfig(({ mode }) => {
 
     // 预览服务器配置（npm run preview）
     preview: {
-      port: 4173,
+      port: 5173,
       cors: true,
     },
 
     // 生产环境构建配置（核心！npm run build 生效）
     build: {
-      // 1. 生产环境禁用 sourcemap（减小打包体积，避免源码暴露）
-      sourcemap: false,
+      // 1. 为了解决错误，启用 sourcemap 便于调试
+      sourcemap: true,
 
       // 2. 打包输出目录（默认 dist，可自定义）
       outDir: 'dist',
@@ -171,24 +191,8 @@ export default defineConfig(({ mode }) => {
       // 6. 启用 CSS 代码分割（单独打包 CSS 文件，不内嵌到 JS 中）
       cssCodeSplit: true,
 
-      // 7. 生产环境压缩（使用 terser 移除 console/debugger）
-      minify: 'terser',
-      terserOptions: {
-        compress: {
-          drop_console: true, // 移除所有 console 语句
-          drop_debugger: true, // 移除所有 debugger 语句
-          pure_funcs: ['console.log', 'console.warn'], // 精准移除指定 console 方法
-          passes: 2, // 多轮压缩优化
-        },
-        mangle: {
-          properties: {
-            regex: /^__/,
-          },
-        },
-        format: {
-          comments: false, // 移除注释
-        },
-      },
+      // 7. 生产环境压缩（使用 esbuild 代替 terser 以避免函数名压缩问题）
+      minify: 'esbuild',
 
       // 8. 启用 brotli 压缩（比 gzip 更好）
       brotliSize: true,
@@ -202,26 +206,12 @@ export default defineConfig(({ mode }) => {
       assetsInlineLimit: 2048, // 降低阈值，减少内联资源大小
     },
 
-    // 9. 依赖预构建优化（提升打包速度，生产/开发环境共用）
-    optimizeDeps: {
-      include: [
-        'vue',
-        'vue-router',
-        'pinia',
-        'axios',
-        'element-plus',
-        '@element-plus/icons-vue',
-        'marked',
-        'date-fns',
-        'dompurify',
-        '@vueuse/head',
-      ],
-      // 排除不需要预构建的依赖
-      // exclude: ['vditor'],
-    },
-
     // 10. CSS 预处理器配置（生产/开发环境共用）
     css: {
+      // 禁用内联CSS以避免构建错误
+      modules: {
+        localsConvention: 'camelCase',
+      },
       preprocessorOptions: {
         scss: {
           // 使用现代 Sass API，避免 legacy-js-api 警告

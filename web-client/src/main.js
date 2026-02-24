@@ -23,7 +23,64 @@ import { useAuthStore } from './stores/auth'
 
 const AUTH_ROUTE_PATHS = new Set(['/login', '/register', '/forgot-password'])
 
+function isInjectedScriptStackOverflow(message, source) {
+  if (!String(message || '').includes('Maximum call stack size exceeded')) {
+    return false
+  }
+
+  const scriptSource = String(source || '')
+  if (!scriptSource) return false
+
+  return (
+    /jquery-3\.3\.1(\.min)?\.js/i.test(scriptSource)
+    || scriptSource.startsWith('chrome-extension://')
+    || scriptSource.startsWith('moz-extension://')
+    || scriptSource.startsWith('safari-web-extension://')
+  )
+}
+
+function registerExternalErrorGuard() {
+  if (typeof window === 'undefined') {
+    return () => {}
+  }
+
+  const onError = event => {
+    if (!isInjectedScriptStackOverflow(event?.message, event?.filename)) {
+      return
+    }
+
+    event.preventDefault?.()
+    event.stopImmediatePropagation?.()
+    console.warn('[Ignored external stack-overflow script error]', {
+      message: event?.message,
+      filename: event?.filename,
+    })
+  }
+
+  const onUnhandledRejection = event => {
+    const reason = event?.reason
+    const message = String(reason?.message || reason || '')
+    const stack = String(reason?.stack || '')
+    if (!message.includes('Maximum call stack size exceeded')) return
+    if (!/jquery-3\.3\.1(\.min)?\.js|chrome-extension:\/\/|moz-extension:\/\/|safari-web-extension:\/\//i.test(stack)) {
+      return
+    }
+
+    event.preventDefault?.()
+    console.warn('[Ignored external stack-overflow promise rejection]', { message, stack })
+  }
+
+  window.addEventListener('error', onError, true)
+  window.addEventListener('unhandledrejection', onUnhandledRejection)
+
+  return () => {
+    window.removeEventListener('error', onError, true)
+    window.removeEventListener('unhandledrejection', onUnhandledRejection)
+  }
+}
+
 async function bootstrap() {
+  const disposeErrorGuard = registerExternalErrorGuard()
   const app = createApp(App)
   const pinia = createPinia()
   const head = createHead()
@@ -99,6 +156,14 @@ async function bootstrap() {
   userSyncManager.init()
   userSyncManager.startAutoSync()
   window.__USER_SYNC_MANAGER__ = userSyncManager
+
+  window.addEventListener(
+    'beforeunload',
+    () => {
+      disposeErrorGuard()
+    },
+    { once: true },
+  )
 }
 
 bootstrap().catch(error => {

@@ -56,7 +56,14 @@ function getExifOrientation(file) {
     const reader = new FileReader()
     reader.onload = event => {
       try {
-        const view = new DataView(event.target.result)
+        // 确保 ArrayBuffer 是有效的，防止 DataCloneError 或其他问题
+        const buffer = event.target.result;
+        if (!(buffer instanceof ArrayBuffer)) {
+          resolve(1);
+          return;
+        }
+        
+        const view = new DataView(buffer);
         resolve(parseExifOrientation(view))
       } catch {
         resolve(1)
