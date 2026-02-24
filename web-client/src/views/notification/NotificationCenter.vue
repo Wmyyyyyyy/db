@@ -10,19 +10,13 @@
           <el-button v-if="selectedIds.length > 0" type="primary" @click="handleBatchMarkRead">
             标记已读 ({{ selectedIds.length }})
           </el-button>
-          <el-button v-if="selectedIds.length > 0"
-type="danger"
-plain
-@click="handleBatchDelete">
+          <el-button v-if="selectedIds.length > 0" type="danger" plain @click="handleBatchDelete">
             删除 ({{ selectedIds.length }})
           </el-button>
           <el-button v-if="notifications.length > 0 && unreadCount > 0" @click="handleMarkAllRead">
             全部已读
           </el-button>
-          <el-button v-if="notifications.length > 0"
-type="danger"
-plain
-@click="handleClearAll">
+          <el-button v-if="notifications.length > 0" type="danger" plain @click="handleClearAll">
             清空通知
           </el-button>
         </div>
@@ -173,10 +167,7 @@ plain
           </div>
 
           <div v-if="hasMore" class="load-more-container" ref="loadMoreRef">
-            <el-button v-if="!loadingMore"
-type="primary"
-text
-@click="loadMore">
+            <el-button v-if="!loadingMore" type="primary" text @click="loadMore">
               <el-icon><ArrowDown /></el-icon>
               加载更多
             </el-button>
@@ -199,38 +190,38 @@ text
 </template>
 
 <script setup>
-import { Bell, Delete, ArrowDown, Loading } from '@element-plus/icons-vue'
-import { useNotificationCenterPage } from '@/composables/useNotificationCenterPage'
+  import { Bell, Delete, ArrowDown, Loading } from '@element-plus/icons-vue'
+  import { useNotificationCenterPage } from '@/composables/useNotificationCenterPage'
 
-const {
-  activeTab,
-  notifications,
-  loading,
-  loadingMore,
-  total,
-  unreadCount,
-  selectedIds,
-  focusedIndex,
-  notificationListRef,
-  loadMoreRef,
-  hasMore,
-  isAllSelected,
-  isIndeterminate,
-  handleBatchMarkRead,
-  handleBatchDelete,
-  handleMarkAllRead,
-  handleClearAll,
-  handleTabChange,
-  handleSelectAll,
-  handleNotificationClick,
-  handleMarkRead,
-  handleDelete,
-  loadMore,
-  handleKeydown,
-  getTypeTagType,
-  getTypeLabel,
-  formatTime,
-} = useNotificationCenterPage()
+  const {
+    activeTab,
+    notifications,
+    loading,
+    loadingMore,
+    total,
+    unreadCount,
+    selectedIds,
+    focusedIndex,
+    notificationListRef,
+    loadMoreRef,
+    hasMore,
+    isAllSelected,
+    isIndeterminate,
+    handleBatchMarkRead,
+    handleBatchDelete,
+    handleMarkAllRead,
+    handleClearAll,
+    handleTabChange,
+    handleSelectAll,
+    handleNotificationClick,
+    handleMarkRead,
+    handleDelete,
+    loadMore,
+    handleKeydown,
+    getTypeTagType,
+    getTypeLabel,
+    formatTime,
+  } = useNotificationCenterPage()
 </script>
 
 <style scoped>

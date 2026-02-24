@@ -69,7 +69,7 @@ export function useSEO(options = {}) {
         { name: 'copyright', content: '静心启慧' },
       ],
       link: [{ rel: 'canonical', href: fullUrl }],
-    }),
+    })
   )
 }
 

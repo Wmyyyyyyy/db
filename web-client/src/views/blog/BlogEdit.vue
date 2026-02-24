@@ -19,11 +19,7 @@
       <div
         class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
       >
-        <el-form ref="formRef"
-:model="form"
-:rules="rules"
-label-position="top"
-size="large">
+        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large">
           <!-- 标题 -->
           <el-form-item label="文章标题" prop="title">
             <el-input
@@ -109,10 +105,7 @@ size="large">
               placeholder="请选择或输入标签"
               class="w-full"
             >
-              <el-option v-for="tag in tags"
-:key="tag.id"
-:label="tag.name"
-:value="tag.name" />
+              <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="tag.name" />
             </el-select>
             <div class="text-xs text-slate-500 mt-2">最多选择5个标签，可以输入自定义标签</div>
           </el-form-item>
@@ -139,10 +132,7 @@ size="large">
               >
                 发布文章
               </el-button>
-              <el-button type="primary"
-size="large"
-:loading="saving"
-@click="handleSave">
+              <el-button type="primary" size="large" :loading="saving" @click="handleSave">
                 保存修改
               </el-button>
               <el-button size="large" @click="handleCancel"> 取消 </el-button>
@@ -162,250 +152,250 @@ size="large"
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Close, Loading } from '@element-plus/icons-vue'
-import { useAuthStore } from '@/stores/auth'
-import BlogEditor from '@/components/blog/BlogEditor.vue'
-import { blogApi } from '@/api/blog'
-import { columnApi } from '@/api/column'
-import { tagApi } from '@/api/tag'
-import { uploadApi } from '@/api/upload'
-import { isSuccess, getData, getPaginatedData, getErrorMessage } from '@/utils/response'
+  import { ref, onMounted } from 'vue'
+  import { useRouter, useRoute } from 'vue-router'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { Plus, Close, Loading } from '@element-plus/icons-vue'
+  import { useAuthStore } from '@/stores/auth'
+  import BlogEditor from '@/components/blog/BlogEditor.vue'
+  import { blogApi } from '@/api/blog'
+  import { columnApi } from '@/api/column'
+  import { tagApi } from '@/api/tag'
+  import { uploadApi } from '@/api/upload'
+  import { isSuccess, getData, getPaginatedData, getErrorMessage } from '@/utils/response'
 
-const router = useRouter()
-const route = useRoute()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const route = useRoute()
+  const authStore = useAuthStore()
 
-// 表单引用
-const formRef = ref(null)
-const editorRef = ref(null)
+  // 表单引用
+  const formRef = ref(null)
+  const editorRef = ref(null)
 
-// 原始博客数据
-const blog = ref(null)
+  // 原始博客数据
+  const blog = ref(null)
 
-// 表单数据
-const form = ref({
-  title: '',
-  summary: '',
-  content_markdown: '',
-  cover_image: '',
-  column_id: null,
-  tags: [],
-})
+  // 表单数据
+  const form = ref({
+    title: '',
+    summary: '',
+    content_markdown: '',
+    cover_image: '',
+    column_id: null,
+    tags: [],
+  })
 
-// 验证规则
-const rules = {
-  title: [
-    { required: true, message: '请输入文章标题', trigger: 'blur' },
-    { min: 1, max: 200, message: '标题长度在1到200个字符之间', trigger: 'blur' },
-  ],
-  content_markdown: [
-    { required: true, message: '请输入文章内容', trigger: 'blur' },
-    { min: 10, message: '文章内容至少10个字符', trigger: 'blur' },
-  ],
-}
+  // 验证规则
+  const rules = {
+    title: [
+      { required: true, message: '请输入文章标题', trigger: 'blur' },
+      { min: 1, max: 200, message: '标题长度在1到200个字符之间', trigger: 'blur' },
+    ],
+    content_markdown: [
+      { required: true, message: '请输入文章内容', trigger: 'blur' },
+      { min: 10, message: '文章内容至少10个字符', trigger: 'blur' },
+    ],
+  }
 
-// 状态
-const loading = ref(false)
-const publishing = ref(false)
-const saving = ref(false)
-const columns = ref([])
-const tags = ref([])
+  // 状态
+  const loading = ref(false)
+  const publishing = ref(false)
+  const saving = ref(false)
+  const columns = ref([])
+  const tags = ref([])
 
-// 加载博客详情
-const loadBlogDetail = async () => {
-  loading.value = true
-  try {
-    const blogId = route.params.id
-    const response = await blogApi.getBlogDetail(blogId)
+  // 加载博客详情
+  const loadBlogDetail = async () => {
+    loading.value = true
+    try {
+      const blogId = route.params.id
+      const response = await blogApi.getBlogDetail(blogId)
 
-    if (isSuccess(response)) {
-      blog.value = getData(response)
+      if (isSuccess(response)) {
+        blog.value = getData(response)
 
-      // 填充表单
-      form.value = {
-        title: blog.value.title || '',
-        summary: blog.value.summary || '',
-        content_markdown: blog.value.content_markdown || '',
-        cover_image: blog.value.cover_image || '',
-        column_id: blog.value.column?.id || null,
-        tags: blog.value.tags?.map(tag => (typeof tag === 'object' ? tag.name : tag)) || [],
+        // 填充表单
+        form.value = {
+          title: blog.value.title || '',
+          summary: blog.value.summary || '',
+          content_markdown: blog.value.content_markdown || '',
+          cover_image: blog.value.cover_image || '',
+          column_id: blog.value.column?.id || null,
+          tags: blog.value.tags?.map(tag => (typeof tag === 'object' ? tag.name : tag)) || [],
+        }
       }
+    } catch (error) {
+      console.error('加载博客详情失败:', error)
+      if (error.response?.status === 404) {
+        blog.value = null
+      } else {
+        ElMessage.error('加载博客详情失败')
+      }
+    } finally {
+      loading.value = false
     }
-  } catch (error) {
-    console.error('加载博客详情失败:', error)
-    if (error.response?.status === 404) {
-      blog.value = null
-    } else {
-      ElMessage.error('加载博客详情失败')
+  }
+
+  // 加载专栏列表
+  const loadColumns = async () => {
+    try {
+      const response = await columnApi.getColumns()
+      if (isSuccess(response)) {
+        const { items } = getPaginatedData(response)
+        columns.value = items
+      }
+    } catch (error) {
+      console.error('加载专栏列表失败:', error)
     }
-  } finally {
-    loading.value = false
   }
-}
 
-// 加载专栏列表
-const loadColumns = async () => {
-  try {
-    const response = await columnApi.getColumns()
-    if (isSuccess(response)) {
-      const { items } = getPaginatedData(response)
-      columns.value = items
+  // 加载标签列表
+  const loadTags = async () => {
+    try {
+      const response = await tagApi.getTags({ sort: 'popular' })
+      if (isSuccess(response)) {
+        const data = getData(response)
+        tags.value = Array.isArray(data) ? data.slice(0, 50) : (data?.items || []).slice(0, 50)
+      }
+    } catch (error) {
+      console.error('加载标签列表失败:', error)
     }
-  } catch (error) {
-    console.error('加载专栏列表失败:', error)
   }
-}
 
-// 加载标签列表
-const loadTags = async () => {
-  try {
-    const response = await tagApi.getTags({ sort: 'popular' })
-    if (isSuccess(response)) {
-      const data = getData(response)
-      tags.value = Array.isArray(data) ? data.slice(0, 50) : (data?.items || []).slice(0, 50)
+  // 封面图上传前验证
+  const beforeCoverUpload = file => {
+    const isImage = file.type.startsWith('image/')
+    const isLt5M = file.size / 1024 / 1024 < 5
+
+    if (!isImage) {
+      ElMessage.error('只能上传图片文件!')
+      return false
     }
-  } catch (error) {
-    console.error('加载标签列表失败:', error)
-  }
-}
-
-// 封面图上传前验证
-const beforeCoverUpload = file => {
-  const isImage = file.type.startsWith('image/')
-  const isLt5M = file.size / 1024 / 1024 < 5
-
-  if (!isImage) {
-    ElMessage.error('只能上传图片文件!')
-    return false
-  }
-  if (!isLt5M) {
-    ElMessage.error('图片大小不能超过5MB!')
-    return false
-  }
-  return true
-}
-
-// 处理封面图上传
-const handleCoverUpload = async ({ file }) => {
-  try {
-    const formData = new FormData()
-    formData.append('image', file) // 后端接收的字段名是 'image'
-
-    const response = await uploadApi.uploadImage(formData)
-    if (isSuccess(response)) {
-      const data = getData(response)
-      form.value.cover_image = data.url
-      ElMessage.success('封面图上传成功')
+    if (!isLt5M) {
+      ElMessage.error('图片大小不能超过5MB!')
+      return false
     }
-  } catch (error) {
-    console.error('封面图上传失败:', error)
-    ElMessage.error('封面图上传失败')
+    return true
   }
-}
 
-// 移除封面图
-const removeCoverImage = () => {
-  form.value.cover_image = ''
-}
+  // 处理封面图上传
+  const handleCoverUpload = async ({ file }) => {
+    try {
+      const formData = new FormData()
+      formData.append('image', file) // 后端接收的字段名是 'image'
 
-// 保存修改
-const handleSave = async () => {
-  try {
-    // 验证表单
-    await formRef.value.validate()
+      const response = await uploadApi.uploadImage(formData)
+      if (isSuccess(response)) {
+        const data = getData(response)
+        form.value.cover_image = data.url
+        ElMessage.success('封面图上传成功')
+      }
+    } catch (error) {
+      console.error('封面图上传失败:', error)
+      ElMessage.error('封面图上传失败')
+    }
+  }
 
-    saving.value = true
+  // 移除封面图
+  const removeCoverImage = () => {
+    form.value.cover_image = ''
+  }
 
-    // 更新博客
-    const response = await blogApi.updateBlog(blog.value.id, form.value)
+  // 保存修改
+  const handleSave = async () => {
+    try {
+      // 验证表单
+      await formRef.value.validate()
 
-    if (isSuccess(response)) {
-      ElMessage.success('保存成功')
+      saving.value = true
+
+      // 更新博客
+      const response = await blogApi.updateBlog(blog.value.id, form.value)
+
+      if (isSuccess(response)) {
+        ElMessage.success('保存成功')
+        router.push(`/blog/${blog.value.id}`)
+      } else {
+        const errorMsg = getErrorMessage(response)
+        ElMessage.error(errorMsg || '保存失败')
+      }
+    } catch (error) {
+      console.error('保存失败:', error)
+      // 如果是表单验证错误
+      if (error && typeof error === 'object' && !error.response) {
+        ElMessage.error('请检查表单填写是否正确')
+      } else {
+        ElMessage.error(error.response?.data?.message || '保存失败')
+      }
+    } finally {
+      saving.value = false
+    }
+  }
+
+  // 发布文章（仅草稿状态）
+  const handlePublish = async () => {
+    try {
+      // 验证表单
+      await formRef.value.validate()
+
+      // 确认发布
+      await ElMessageBox.confirm('确定要发布这篇文章吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'info',
+      })
+
+      publishing.value = true
+
+      // 先保存修改
+      await blogApi.updateBlog(blog.value.id, form.value)
+
+      // 发布博客
+      await blogApi.publishBlog(blog.value.id)
+
+      ElMessage.success('文章发布成功')
       router.push(`/blog/${blog.value.id}`)
-    } else {
-      const errorMsg = getErrorMessage(response)
-      ElMessage.error(errorMsg || '保存失败')
+    } catch (error) {
+      if (error !== 'cancel') {
+        console.error('发布文章失败:', error)
+        ElMessage.error(error.response?.data?.message || '发布文章失败')
+      }
+    } finally {
+      publishing.value = false
     }
-  } catch (error) {
-    console.error('保存失败:', error)
-    // 如果是表单验证错误
-    if (error && typeof error === 'object' && !error.response) {
-      ElMessage.error('请检查表单填写是否正确')
-    } else {
-      ElMessage.error(error.response?.data?.message || '保存失败')
-    }
-  } finally {
-    saving.value = false
   }
-}
 
-// 发布文章（仅草稿状态）
-const handlePublish = async () => {
-  try {
-    // 验证表单
-    await formRef.value.validate()
+  // 取消
+  const handleCancel = async () => {
+    try {
+      await ElMessageBox.confirm('确定要取消吗？未保存的修改将丢失', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '继续编辑',
+        type: 'warning',
+      })
 
-    // 确认发布
-    await ElMessageBox.confirm('确定要发布这篇文章吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'info',
-    })
-
-    publishing.value = true
-
-    // 先保存修改
-    await blogApi.updateBlog(blog.value.id, form.value)
-
-    // 发布博客
-    await blogApi.publishBlog(blog.value.id)
-
-    ElMessage.success('文章发布成功')
-    router.push(`/blog/${blog.value.id}`)
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error('发布文章失败:', error)
-      ElMessage.error(error.response?.data?.message || '发布文章失败')
+      router.back()
+    } catch {
+      // 用户取消
     }
-  } finally {
-    publishing.value = false
   }
-}
 
-// 取消
-const handleCancel = async () => {
-  try {
-    await ElMessageBox.confirm('确定要取消吗？未保存的修改将丢失', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '继续编辑',
-      type: 'warning',
-    })
-
+  // 返回
+  const goBack = () => {
     router.back()
-  } catch {
-    // 用户取消
   }
-}
 
-// 返回
-const goBack = () => {
-  router.back()
-}
-
-// 初始化
-onMounted(async () => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
-    return
-  }
-  await loadBlogDetail()
-  loadColumns()
-  loadTags()
-})
+  // 初始化
+  onMounted(async () => {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      router.push('/login')
+      return
+    }
+    await loadBlogDetail()
+    loadColumns()
+    loadTags()
+  })
 </script>
 
 <style scoped>

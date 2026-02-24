@@ -2,10 +2,7 @@
   <div id="app">
     <ErrorHandler @error="handleGlobalError">
       <Header />
-      <main id="main-content"
-class="outline-none"
-tabindex="-1"
-role="main">
+      <main id="main-content" class="outline-none" tabindex="-1" role="main">
         <router-view />
       </main>
       <Footer />
@@ -14,20 +11,20 @@ role="main">
 </template>
 
 <script setup>
-import Header from '@/components/common/Header.vue'
-import Footer from '@/components/common/Footer.vue'
-import ErrorHandler from '@/components/common/ErrorHandler.vue'
+  import Header from '@/components/common/Header.vue'
+  import Footer from '@/components/common/Footer.vue'
+  import ErrorHandler from '@/components/common/ErrorHandler.vue'
 
-// 全局错误处理
-let isHandlingGlobalError = false
-function handleGlobalError({ error }) {
-  if (isHandlingGlobalError) return
-  isHandlingGlobalError = true
-  console.error('Global error caught:', error)
-  setTimeout(() => {
-    isHandlingGlobalError = false
-  }, 0)
-}
+  // 全局错误处理
+  let isHandlingGlobalError = false
+  function handleGlobalError({ error }) {
+    if (isHandlingGlobalError) return
+    isHandlingGlobalError = true
+    console.error('Global error caught:', error)
+    setTimeout(() => {
+      isHandlingGlobalError = false
+    }, 0)
+  }
 </script>
 
 <style>
@@ -75,4 +72,3 @@ function handleGlobalError({ error }) {
     background: #94a3b8;
   }
 </style>
-

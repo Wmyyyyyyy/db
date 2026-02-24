@@ -32,12 +32,7 @@ async function runBeforeHook(onBefore) {
   return shouldContinue !== false
 }
 
-async function runConfirmDialog({
-  needConfirm,
-  confirmMessage,
-  confirmTitle,
-  confirmType,
-}) {
+async function runConfirmDialog({ needConfirm, confirmMessage, confirmTitle, confirmType }) {
   if (!needConfirm) return true
   try {
     await ElMessageBox.confirm(confirmMessage, confirmTitle, {

@@ -2,10 +2,7 @@
   <div class="dynamic-card">
     <!-- 用户信息 -->
     <div class="user-info">
-      <UserAvatar :user="dynamic.user"
-:size="'md'"
-:clickable="true"
-@click="goToUserProfile()" />
+      <UserAvatar :user="dynamic.user" :size="'md'" :clickable="true" @click="goToUserProfile()" />
       <div class="user-details">
         <div class="username" @click="goToUserProfile()">
           {{ dynamic.user.nickname || dynamic.user.username }}
@@ -124,10 +121,7 @@
     </div>
 
     <!-- 评论对话框 -->
-    <el-dialog v-model="showCommentDialog"
-title="评论"
-width="600px"
-@open="handleDialogOpen">
+    <el-dialog v-model="showCommentDialog" title="评论" width="600px" @open="handleDialogOpen">
       <div class="comment-input">
         <el-input
           v-model="commentContent"
@@ -169,206 +163,206 @@ width="600px"
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { ElMessage, ElMessageBox, ElImageViewer } from 'element-plus'
-import { Star, StarFilled, ChatDotRound, Share, MoreFilled } from '@element-plus/icons-vue'
-import { likeDynamic, commentDynamic, deleteDynamic, getDynamicComments } from '@/api/dynamic'
-import { isSuccess, getData } from '@/utils/response'
-import { getImageUrl } from '@/utils/image'
-import ReportDialog from '@/components/common/ReportDialog.vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
-import OptimizedImage from '@/components/common/OptimizedImage.vue'
+  import { ref, computed } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { useAuthStore } from '@/stores/auth'
+  import { ElMessage, ElMessageBox, ElImageViewer } from 'element-plus'
+  import { Star, StarFilled, ChatDotRound, Share, MoreFilled } from '@element-plus/icons-vue'
+  import { likeDynamic, commentDynamic, deleteDynamic, getDynamicComments } from '@/api/dynamic'
+  import { isSuccess, getData } from '@/utils/response'
+  import { getImageUrl } from '@/utils/image'
+  import ReportDialog from '@/components/common/ReportDialog.vue'
+  import UserAvatar from '@/components/common/UserAvatar.vue'
+  import OptimizedImage from '@/components/common/OptimizedImage.vue'
 
-const props = defineProps({
-  dynamic: {
-    type: Object,
-    required: true,
-  },
-})
+  const props = defineProps({
+    dynamic: {
+      type: Object,
+      required: true,
+    },
+  })
 
-const emit = defineEmits(['refresh', 'delete', 'update'])
+  const emit = defineEmits(['refresh', 'delete', 'update'])
 
-const router = useRouter()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const authStore = useAuthStore()
 
-const showCommentDialog = ref(false)
-const showReportDialog = ref(false)
-const commentContent = ref('')
-const commenting = ref(false)
-const allComments = ref([])
-const showImageViewer = ref(false)
-const imageViewerIndex = ref(0)
+  const showCommentDialog = ref(false)
+  const showReportDialog = ref(false)
+  const commentContent = ref('')
+  const commenting = ref(false)
+  const allComments = ref([])
+  const showImageViewer = ref(false)
+  const imageViewerIndex = ref(0)
 
-const isOwner = computed(() => {
-  return authStore.user && authStore.user.id === props.dynamic.user.id
-})
+  const isOwner = computed(() => {
+    return authStore.user && authStore.user.id === props.dynamic.user.id
+  })
 
-// 处理图片URL，将相对路径转换为完整URL
-const getFullImageUrl = imageUrl => {
-  return getImageUrl(imageUrl)
-}
-
-// 处理动态图片列表
-const dynamicImages = computed(() => {
-  if (!props.dynamic.images || !Array.isArray(props.dynamic.images)) {
-    return []
-  }
-  return props.dynamic.images.map(img => getFullImageUrl(img))
-})
-
-const formatTime = time => {
-  const date = new Date(time)
-  const now = new Date()
-  const diff = now - date
-
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
-
-  return date.toLocaleDateString()
-}
-
-const goToUserProfile = async (userId) => {
-  // 如果传入了userId，使用传入的；否则使用dynamic.user.id
-  const id = userId || props.dynamic.user?.id
-
-  // 确保ID存在且有效
-  if (!id || isNaN(id)) {
-    console.error('Invalid user ID:', id)
-    ElMessage.error('用户信息无效')
-    return
+  // 处理图片URL，将相对路径转换为完整URL
+  const getFullImageUrl = imageUrl => {
+    return getImageUrl(imageUrl)
   }
 
-  try {
-    await router.push(`/user/${id}`)
-  } catch (error) {
-    console.error('导航到用户主页失败:', error)
-  }
-}
+  // 处理动态图片列表
+  const dynamicImages = computed(() => {
+    if (!props.dynamic.images || !Array.isArray(props.dynamic.images)) {
+      return []
+    }
+    return props.dynamic.images.map(img => getFullImageUrl(img))
+  })
 
-const goToBlog = async (blogId) => {
-  try {
-    await router.push(`/blog/${blogId}`)
-  } catch (error) {
-    console.error('导航到博客详情失败:', error)
-  }
-}
+  const formatTime = time => {
+    const date = new Date(time)
+    const now = new Date()
+    const diff = now - date
 
-const goToDetail = async () => {
-  try {
-    await router.push(`/dynamics/${props.dynamic.id}`)
-  } catch (error) {
-    console.error('导航到动态详情失败:', error)
-  }
-}
+    if (diff < 60000) return '刚刚'
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
+    if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
 
-const handleLike = async () => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    return
+    return date.toLocaleDateString()
   }
 
-  try {
-    const response = await likeDynamic(props.dynamic.id)
+  const goToUserProfile = async userId => {
+    // 如果传入了userId，使用传入的；否则使用dynamic.user.id
+    const id = userId || props.dynamic.user?.id
+
+    // 确保ID存在且有效
+    if (!id || isNaN(id)) {
+      console.error('Invalid user ID:', id)
+      ElMessage.error('用户信息无效')
+      return
+    }
+
+    try {
+      await router.push(`/user/${id}`)
+    } catch (error) {
+      console.error('导航到用户主页失败:', error)
+    }
+  }
+
+  const goToBlog = async blogId => {
+    try {
+      await router.push(`/blog/${blogId}`)
+    } catch (error) {
+      console.error('导航到博客详情失败:', error)
+    }
+  }
+
+  const goToDetail = async () => {
+    try {
+      await router.push(`/dynamics/${props.dynamic.id}`)
+    } catch (error) {
+      console.error('导航到动态详情失败:', error)
+    }
+  }
+
+  const handleLike = async () => {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      return
+    }
+
+    try {
+      const response = await likeDynamic(props.dynamic.id)
+      if (isSuccess(response)) {
+        const data = getData(response)
+        emit('update', {
+          ...props.dynamic,
+          is_liked: data.liked,
+          like_count: data.like_count,
+        })
+      }
+    } catch (error) {
+      console.error('点赞失败:', error)
+      ElMessage.error('操作失败')
+    }
+  }
+
+  const handleComment = async () => {
+    if (!commentContent.value.trim()) {
+      ElMessage.warning('请输入评论内容')
+      return
+    }
+
+    commenting.value = true
+    try {
+      const response = await commentDynamic(props.dynamic.id, {
+        content: commentContent.value,
+      })
+      if (isSuccess(response)) {
+        ElMessage.success('评论成功')
+        commentContent.value = ''
+        emit('update', {
+          ...props.dynamic,
+          comment_count: props.dynamic.comment_count + 1,
+        })
+        loadComments()
+      }
+    } finally {
+      commenting.value = false
+    }
+  }
+
+  const loadComments = async () => {
+    const response = await getDynamicComments(props.dynamic.id)
     if (isSuccess(response)) {
       const data = getData(response)
-      emit('update', {
-        ...props.dynamic,
-        is_liked: data.liked,
-        like_count: data.like_count,
-      })
+      allComments.value = data.items || []
     }
-  } catch (error) {
-    console.error('点赞失败:', error)
-    ElMessage.error('操作失败')
-  }
-}
-
-const handleComment = async () => {
-  if (!commentContent.value.trim()) {
-    ElMessage.warning('请输入评论内容')
-    return
   }
 
-  commenting.value = true
-  try {
-    const response = await commentDynamic(props.dynamic.id, {
-      content: commentContent.value,
-    })
-    if (isSuccess(response)) {
-      ElMessage.success('评论成功')
-      commentContent.value = ''
-      emit('update', {
-        ...props.dynamic,
-        comment_count: props.dynamic.comment_count + 1,
+  const handleDelete = async () => {
+    try {
+      await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
       })
+
+      const response = await deleteDynamic(props.dynamic.id)
+      if (isSuccess(response)) {
+        ElMessage.success('删除成功')
+        emit('delete', props.dynamic.id)
+      }
+    } catch {
+      // 用户取消
+    }
+  }
+
+  // 处理举报
+  const handleReport = () => {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      return
+    }
+    showReportDialog.value = true
+  }
+
+  // 举报成功回调
+  const handleReportSuccess = () => {
+    ElMessage.success('举报提交成功')
+  }
+
+  // 监听对话框打开，加载评论
+  const handleDialogOpen = () => {
+    if (showCommentDialog.value) {
       loadComments()
     }
-  } finally {
-    commenting.value = false
   }
-}
 
-const loadComments = async () => {
-  const response = await getDynamicComments(props.dynamic.id)
-  if (isSuccess(response)) {
-    const data = getData(response)
-    allComments.value = data.items || []
+  // 处理图片预览
+  const handleImagePreview = index => {
+    imageViewerIndex.value = index
+    showImageViewer.value = true
   }
-}
 
-const handleDelete = async () => {
-  try {
-    await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
-
-    const response = await deleteDynamic(props.dynamic.id)
-    if (isSuccess(response)) {
-      ElMessage.success('删除成功')
-      emit('delete', props.dynamic.id)
-    }
-  } catch {
-    // 用户取消
+  // 关闭图片预览
+  const closeImageViewer = () => {
+    showImageViewer.value = false
   }
-}
-
-// 处理举报
-const handleReport = () => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    return
-  }
-  showReportDialog.value = true
-}
-
-// 举报成功回调
-const handleReportSuccess = () => {
-  ElMessage.success('举报提交成功')
-}
-
-// 监听对话框打开，加载评论
-const handleDialogOpen = () => {
-  if (showCommentDialog.value) {
-    loadComments()
-  }
-}
-
-// 处理图片预览
-const handleImagePreview = index => {
-  imageViewerIndex.value = index
-  showImageViewer.value = true
-}
-
-// 关闭图片预览
-const closeImageViewer = () => {
-  showImageViewer.value = false
-}
 </script>
 
 <style scoped lang="scss" src="./DynamicCard.scss"></style>

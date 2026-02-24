@@ -53,13 +53,7 @@ function processListLine(state, line, trimmed, output) {
   }
   return false
 }
-function processParagraphLine({
-  lines,
-  index,
-  line,
-  trimmed,
-  output,
-}) {
+function processParagraphLine({ lines, index, line, trimmed, output }) {
   if (trimmed === '' || trimmed.startsWith('#') || trimmed.startsWith('>')) {
     output.push(line)
     return
@@ -107,10 +101,22 @@ function formatParagraphContent(markdown) {
 }
 function normalizeHeadings(markdown) {
   let formatted = markdown
-  formatted = formatted.replace(/^(#{1})\s+(.+)$/gm, (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n\n`)
-  formatted = formatted.replace(/^(#{2})\s+(.+)$/gm, (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n`)
-  formatted = formatted.replace(/^(#{3})\s+(.+)$/gm, (_, hashes, title) => `\n${hashes} ${title.trim()}\n`)
-  formatted = formatted.replace(/^(#{4,6})\s+(.+)$/gm, (_, hashes, title) => `\n${hashes} ${title.trim()}\n`)
+  formatted = formatted.replace(
+    /^(#{1})\s+(.+)$/gm,
+    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n\n`
+  )
+  formatted = formatted.replace(
+    /^(#{2})\s+(.+)$/gm,
+    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n`
+  )
+  formatted = formatted.replace(
+    /^(#{3})\s+(.+)$/gm,
+    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`
+  )
+  formatted = formatted.replace(
+    /^(#{4,6})\s+(.+)$/gm,
+    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`
+  )
   return formatted
 }
 function normalizeQuotes(markdown) {
@@ -224,8 +230,10 @@ function convertPlainTextToMarkdown(text) {
     }
     const nextLine = i < lines.length - 1 ? lines[i + 1].trim() : ''
     const isLikelyTitle =
-      trimmed.length < 50
-      && (trimmed === trimmed.toUpperCase() || nextLine === '' || /^[一二三四五六七八九十、（）)]+$/.test(trimmed))
+      trimmed.length < 50 &&
+      (trimmed === trimmed.toUpperCase() ||
+        nextLine === '' ||
+        /^[一二三四五六七八九十、（）)]+$/.test(trimmed))
     if (isLikelyTitle && !inParagraph) {
       output.push(`## ${trimmed}`, '')
       continue
@@ -237,9 +245,9 @@ function convertPlainTextToMarkdown(text) {
       continue
     }
     if (
-      trimmed.startsWith('——')
-      || trimmed.startsWith('“')
-      || /^(引用|摘自|来源)[：:]/.test(trimmed)
+      trimmed.startsWith('——') ||
+      trimmed.startsWith('“') ||
+      /^(引用|摘自|来源)[：:]/.test(trimmed)
     ) {
       output.push(`> ${trimmed}`, '')
       inParagraph = false
@@ -380,7 +388,7 @@ export function safeFormat(markdown, options = {}, templateConfig = null) {
         ...options,
         enableLogging: options.enableLogging !== false,
       },
-      templateConfig,
+      templateConfig
     )
     const formatted = formatter.format(markdown)
     const lossDetection = formatter.detectContentLoss(original, formatted)
@@ -389,7 +397,9 @@ export function safeFormat(markdown, options = {}, templateConfig = null) {
         success: false,
         formatted: original,
         original,
-        error: new Error(`内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`),
+        error: new Error(
+          `内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`
+        ),
         stats: formatter.getFormatStats(original, original),
         rollback: true,
       }

@@ -69,71 +69,71 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { User, View, ChatDotRound, Delete, Loading } from '@element-plus/icons-vue'
+  import { computed } from 'vue'
+  import { User, View, ChatDotRound, Delete, Loading } from '@element-plus/icons-vue'
 
-// Props
-defineProps({
-  items: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  total: {
-    type: Number,
-    default: 0,
-  },
-  currentPage: {
-    type: Number,
-    default: 1,
-  },
-  pageSize: {
-    type: Number,
-    default: 20,
-  },
-  contentType: {
-    type: String,
-    required: true,
-    validator: value => ['blog'].includes(value),
-  },
-})
-
-// Emits
-const emit = defineEmits(['page-change', 'uncollect', 'click'])
-
-// 计算属性
-const emptyText = computed(() => {
-  return '暂无收藏的博客'
-})
-
-// 格式化日期
-const formatDate = dateString => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  // Props
+  defineProps({
+    items: {
+      type: Array,
+      default: () => [],
+    },
+    loading: {
+      type: Boolean,
+      default: false,
+    },
+    total: {
+      type: Number,
+      default: 0,
+    },
+    currentPage: {
+      type: Number,
+      default: 1,
+    },
+    pageSize: {
+      type: Number,
+      default: 20,
+    },
+    contentType: {
+      type: String,
+      required: true,
+      validator: value => ['blog'].includes(value),
+    },
   })
-}
 
-// 处理点击
-const handleClick = item => {
-  emit('click', item)
-}
+  // Emits
+  const emit = defineEmits(['page-change', 'uncollect', 'click'])
 
-// 处理分页
-const handlePageChange = page => {
-  emit('page-change', page)
-}
+  // 计算属性
+  const emptyText = computed(() => {
+    return '暂无收藏的博客'
+  })
 
-// 处理取消收藏
-const handleUncollect = item => {
-  emit('uncollect', item)
-}
+  // 格式化日期
+  const formatDate = dateString => {
+    if (!dateString) return ''
+    const date = new Date(dateString)
+    return date.toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  }
+
+  // 处理点击
+  const handleClick = item => {
+    emit('click', item)
+  }
+
+  // 处理分页
+  const handlePageChange = page => {
+    emit('page-change', page)
+  }
+
+  // 处理取消收藏
+  const handleUncollect = item => {
+    emit('uncollect', item)
+  }
 </script>
 
 <style scoped>
