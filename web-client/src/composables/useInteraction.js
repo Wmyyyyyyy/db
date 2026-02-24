@@ -92,7 +92,12 @@ export function useInteraction() {
   const checkAuth = () => {
     if (authStore.isAuthenticated) return true
     ElMessage.warning('请先登录')
-    router.push('/login')
+    router.push({
+      path: '/login',
+      query: {
+        redirect: router.currentRoute.value.fullPath,
+      },
+    })
     return false
   }
 
@@ -205,20 +210,30 @@ export function useInteraction() {
     })
 
   const handleShare = async (options = {}) => {
+    const fallbackUrl = typeof window !== 'undefined' ? window.location.href : ''
+    const fallbackTitle = typeof document !== 'undefined' ? document.title : ''
+
     const {
-      url = window.location.href,
-      title = document.title,
+      url = fallbackUrl,
+      title = fallbackTitle,
       text = '',
       successMessage = '链接已复制到剪贴板',
       errorMessage = '分享失败',
     } = options
 
     try {
+      if (typeof navigator === 'undefined') {
+        throw new Error('当前环境不支持分享')
+      }
+
       if (navigator.share) {
         await navigator.share({ url, title, text })
         return { success: true, method: 'native' }
       }
 
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('当前环境不支持剪贴板写入')
+      }
       await navigator.clipboard.writeText(url)
       ElMessage.success(successMessage)
       return { success: true, method: 'clipboard' }

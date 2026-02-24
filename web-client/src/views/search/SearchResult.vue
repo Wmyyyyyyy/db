@@ -106,7 +106,8 @@
             <el-radio-button v-if="activeType === 'blog'" label="views">浏览量</el-radio-button>
             <el-radio-button v-if="activeType === 'blog'" label="likes">点赞数</el-radio-button>
             <el-radio-button v-if="activeType === 'column'" label="time">最新</el-radio-button>
-            <el-radio-button v-if="activeType === 'column'" label="subscribers"
+            <el-radio-button v-if="activeType === 'column'"
+label="subscribers"
               >订阅数</el-radio-button
             >
             <el-radio-button v-if="activeType === 'dynamic'" label="time">最新</el-radio-button>
@@ -158,208 +159,208 @@
 </template>
 
 <script setup>
-  import { ref, computed, onMounted, watch } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-  import { ArrowRight } from '@element-plus/icons-vue'
-  import SearchBar from '@/components/common/SearchBar.vue'
-  import BlogCard from '@/components/blog/BlogCard.vue'
-  import ColumnCard from '@/components/column/ColumnCard.vue'
-  import DynamicCard from '@/components/dynamic/DynamicCard.vue'
-  import UserCard from '@/components/user/UserCard.vue'
-  import SkeletonCard from '@/components/common/SkeletonCard.vue'
-  import { commonApi } from '@/api/common'
-  import { isSuccess, getData, getErrorMessage } from '@/utils/response'
-  import { debounce } from '@/utils/debounce'
-  import { ElMessage, ElMessageBox } from 'element-plus'
-  import { useAuthStore } from '@/stores/auth'
+import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowRight } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import BlogCard from '@/components/blog/BlogCard.vue'
+import ColumnCard from '@/components/column/ColumnCard.vue'
+import DynamicCard from '@/components/dynamic/DynamicCard.vue'
+import UserCard from '@/components/user/UserCard.vue'
+import SkeletonCard from '@/components/common/SkeletonCard.vue'
+import { commonApi } from '@/api/common'
+import { isSuccess, getData, getErrorMessage } from '@/utils/response'
+import { debounce } from '@/utils/debounce'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
 
-  const route = useRoute()
-  const router = useRouter()
-  const authStore = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
 
-  const keyword = ref('')
-  const activeType = ref('all')
-  const sortType = ref('relevance')
-  const loading = ref(false)
+const keyword = ref('')
+const activeType = ref('all')
+const sortType = ref('relevance')
+const loading = ref(false)
 
-  // 全部结果
-  const allResults = ref({
-    blogs: [],
-    columns: [],
-    dynamics: [],
-    users: [],
-  })
-  const totalCounts = ref({
-    blogs: 0,
-    columns: 0,
-    dynamics: 0,
-    users: 0,
-  })
+// 全部结果
+const allResults = ref({
+  blogs: [],
+  columns: [],
+  dynamics: [],
+  users: [],
+})
+const totalCounts = ref({
+  blogs: 0,
+  columns: 0,
+  dynamics: 0,
+  users: 0,
+})
 
-  // 单类型结果
-  const items = ref([])
-  const total = ref(0)
-  const currentPage = ref(1)
-  const pageSize = ref(20)
+// 单类型结果
+const items = ref([])
+const total = ref(0)
+const currentPage = ref(1)
+const pageSize = ref(20)
 
-  // 是否全部为空
-  const isAllEmpty = computed(() => {
-    return (
-      allResults.value.blogs.length === 0 &&
+// 是否全部为空
+const isAllEmpty = computed(() => {
+  return (
+    allResults.value.blogs.length === 0 &&
       allResults.value.columns.length === 0 &&
       allResults.value.dynamics.length === 0 &&
       allResults.value.users.length === 0
-    )
-  })
-
-  // 创建防抖的搜索函数
-  const debouncedLoadResults = debounce(async () => {
-    if (!keyword.value) return
-
-    if (activeType.value === 'all') {
-      await loadAllResults()
-    } else {
-      await loadTypeResults()
-    }
-  }, 300)
-
-  // 加载搜索结果
-  const loadResults = async () => {
-    if (!keyword.value) return
-
-    // 检查用户是否登录
-    if (!authStore.isAuthenticated) {
-      await ElMessageBox.alert('搜索功能需要登录后使用', '请登录', {
-        confirmButtonText: '去登录',
-        cancelButtonText: '取消',
-        showCancelButton: true,
-      })
-        .then(() => {
-          router.push('/login?redirect=' + encodeURIComponent(route.fullPath))
-        })
-        .catch(() => {
-          // 用户取消
-        })
-      return
-    }
-
-    debouncedLoadResults()
-  }
-
-  // 加载全部结果
-  const loadAllResults = async () => {
-    loading.value = true
-
-    try {
-      const response = await commonApi.search({ q: keyword.value })
-
-      if (isSuccess(response)) {
-        const data = getData(response)
-        allResults.value = {
-          blogs: data.blogs || [],
-          columns: data.columns || [],
-          dynamics: data.dynamics || [],
-          users: data.users || [],
-        }
-        totalCounts.value = data.total || {
-          blogs: 0,
-          columns: 0,
-          dynamics: 0,
-          users: 0,
-        }
-      } else {
-        ElMessage.error(getErrorMessage(response))
-      }
-    } catch {
-      ElMessage.error('搜索失败')
-    } finally {
-      loading.value = false
-    }
-  }
-
-  // 加载单类型结果
-  const loadTypeResults = async () => {
-    loading.value = true
-
-    try {
-      const response = await commonApi.search({
-        q: keyword.value,
-        type: activeType.value,
-        page: currentPage.value,
-        page_size: pageSize.value,
-        sort: sortType.value,
-      })
-
-      if (isSuccess(response)) {
-        const data = getData(response)
-        items.value = data.items || []
-        total.value = data.total || 0
-      } else {
-        ElMessage.error(getErrorMessage(response))
-      }
-    } catch {
-      ElMessage.error('搜索失败')
-    } finally {
-      loading.value = false
-    }
-  }
-
-  // 切换类型
-  const handleTypeChange = type => {
-    activeType.value = type
-    currentPage.value = 1
-    sortType.value = 'relevance'
-
-    router.push({
-      name: 'SearchResult',
-      query: { q: keyword.value, type },
-    })
-  }
-
-  // 查看更多
-  const viewMore = type => {
-    activeType.value = type
-    currentPage.value = 1
-    sortType.value = 'relevance'
-
-    router.push({
-      name: 'SearchResult',
-      query: { q: keyword.value, type },
-    })
-  }
-
-  // 切换排序
-  const handleSortChange = () => {
-    currentPage.value = 1
-    loadTypeResults()
-  }
-
-  // 翻页
-  const handlePageChange = page => {
-    currentPage.value = page
-    loadTypeResults()
-
-    // 滚动到顶部
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  // 监听路由变化
-  watch(
-    () => route.query,
-    () => {
-      keyword.value = route.query.q || ''
-      activeType.value = route.query.type || 'all'
-      currentPage.value = 1
-      loadResults()
-    },
-    { immediate: true }
   )
+})
 
-  onMounted(() => {
+// 创建防抖的搜索函数
+const debouncedLoadResults = debounce(async () => {
+  if (!keyword.value) return
+
+  if (activeType.value === 'all') {
+    await loadAllResults()
+  } else {
+    await loadTypeResults()
+  }
+}, 300)
+
+// 加载搜索结果
+const loadResults = async () => {
+  if (!keyword.value) return
+
+  // 检查用户是否登录
+  if (!authStore.isAuthenticated) {
+    await ElMessageBox.alert('搜索功能需要登录后使用', '请登录', {
+      confirmButtonText: '去登录',
+      cancelButtonText: '取消',
+      showCancelButton: true,
+    })
+      .then(() => {
+        router.push('/login?redirect=' + encodeURIComponent(route.fullPath))
+      })
+      .catch(() => {
+        // 用户取消
+      })
+    return
+  }
+
+  debouncedLoadResults()
+}
+
+// 加载全部结果
+const loadAllResults = async () => {
+  loading.value = true
+
+  try {
+    const response = await commonApi.search({ q: keyword.value })
+
+    if (isSuccess(response)) {
+      const data = getData(response)
+      allResults.value = {
+        blogs: data.blogs || [],
+        columns: data.columns || [],
+        dynamics: data.dynamics || [],
+        users: data.users || [],
+      }
+      totalCounts.value = data.total || {
+        blogs: 0,
+        columns: 0,
+        dynamics: 0,
+        users: 0,
+      }
+    } else {
+      ElMessage.error(getErrorMessage(response))
+    }
+  } catch {
+    ElMessage.error('搜索失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 加载单类型结果
+const loadTypeResults = async () => {
+  loading.value = true
+
+  try {
+    const response = await commonApi.search({
+      q: keyword.value,
+      type: activeType.value,
+      page: currentPage.value,
+      page_size: pageSize.value,
+      sort: sortType.value,
+    })
+
+    if (isSuccess(response)) {
+      const data = getData(response)
+      items.value = data.items || []
+      total.value = data.total || 0
+    } else {
+      ElMessage.error(getErrorMessage(response))
+    }
+  } catch {
+    ElMessage.error('搜索失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 切换类型
+const handleTypeChange = type => {
+  activeType.value = type
+  currentPage.value = 1
+  sortType.value = 'relevance'
+
+  router.push({
+    name: 'SearchResult',
+    query: { q: keyword.value, type },
+  })
+}
+
+// 查看更多
+const viewMore = type => {
+  activeType.value = type
+  currentPage.value = 1
+  sortType.value = 'relevance'
+
+  router.push({
+    name: 'SearchResult',
+    query: { q: keyword.value, type },
+  })
+}
+
+// 切换排序
+const handleSortChange = () => {
+  currentPage.value = 1
+  loadTypeResults()
+}
+
+// 翻页
+const handlePageChange = page => {
+  currentPage.value = page
+  loadTypeResults()
+
+  // 滚动到顶部
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 监听路由变化
+watch(
+  () => route.query,
+  () => {
     keyword.value = route.query.q || ''
     activeType.value = route.query.type || 'all'
+    currentPage.value = 1
     loadResults()
-  })
+  },
+  { immediate: true },
+)
+
+onMounted(() => {
+  keyword.value = route.query.q || ''
+  activeType.value = route.query.type || 'all'
+  loadResults()
+})
 </script>
 
 <style scoped>

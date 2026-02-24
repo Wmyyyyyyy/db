@@ -19,42 +19,55 @@ export function useLazyLoad(options = {}) {
 
   const observer = ref(null)
   const loadedImages = ref(new Set())
+  const hasWindow = typeof window !== 'undefined'
+  const hasDocument = typeof document !== 'undefined'
+  const supportsObserver = hasWindow && 'IntersectionObserver' in window
+
+  const loadImageImmediately = img => {
+    if (!img) return
+    const src = img.dataset?.src
+    if (!src) return
+    img.src = src
+    loadedImages.value.add(src)
+    img.removeAttribute('data-src')
+    img.classList.add('lazy-loaded')
+  }
 
   /**
    * 初始化 Intersection Observer
    */
   const initObserver = () => {
-    if ('IntersectionObserver' in window) {
-      observer.value = new IntersectionObserver(
-        entries => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting) {
-              const img = entry.target
-              const src = img.dataset.src
+    if (!supportsObserver) return
 
-              if (src && !loadedImages.value.has(src)) {
-                // 加载图片
-                img.src = src
-                loadedImages.value.add(src)
+    observer.value = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const img = entry.target
+            const src = img.dataset.src
 
-                // 移除 data-src 属性
-                img.removeAttribute('data-src')
+            if (src && !loadedImages.value.has(src)) {
+              // 加载图片
+              img.src = src
+              loadedImages.value.add(src)
 
-                // 停止观察该元素
-                observer.value.unobserve(img)
+              // 移除 data-src 属性
+              img.removeAttribute('data-src')
 
-                // 添加加载完成的类
-                img.classList.add('lazy-loaded')
-              }
+              // 停止观察该元素
+              observer.value.unobserve(img)
+
+              // 添加加载完成的类
+              img.classList.add('lazy-loaded')
             }
-          })
-        },
-        {
-          rootMargin,
-          threshold,
-        },
-      )
-    }
+          }
+        })
+      },
+      {
+        rootMargin,
+        threshold,
+      },
+    )
   }
 
   /**
@@ -63,9 +76,12 @@ export function useLazyLoad(options = {}) {
    * @param {HTMLElement} element - 要观察的图片元素
    */
   const observe = element => {
-    if (observer.value && element) {
+    if (!element) return
+    if (observer.value) {
       observer.value.observe(element)
+      return
     }
+    loadImageImmediately(element)
   }
 
   /**
@@ -85,12 +101,15 @@ export function useLazyLoad(options = {}) {
    * @param {string} selector - CSS 选择器（默认：'img[data-src]'）
    */
   const observeAll = (selector = 'img[data-src]') => {
+    if (!hasDocument) return
+    const images = document.querySelectorAll(selector)
     if (observer.value) {
-      const images = document.querySelectorAll(selector)
       images.forEach(img => {
         observer.value.observe(img)
       })
+      return
     }
+    images.forEach(img => loadImageImmediately(img))
   }
 
   /**
@@ -139,32 +158,39 @@ export const lazyLoadDirective = {
     // 添加懒加载类
     el.classList.add('lazy-image')
 
+    const loadImage = () => {
+      const src = el.dataset.src
+      if (!src) return
+
+      // 创建新图片对象预加载
+      const tempImg = new Image()
+      tempImg.onload = () => {
+        el.src = src
+        el.classList.add('lazy-loaded')
+        el.removeAttribute('data-src')
+      }
+      tempImg.onerror = () => {
+        // 加载失败，显示错误图片
+        el.src =
+          'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23fee2e2" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="%23ef4444" font-size="16"%3E加载失败%3C/text%3E%3C/svg%3E'
+        el.classList.add('lazy-error')
+      }
+      tempImg.src = src
+    }
+
+    const canObserve = typeof window !== 'undefined' && 'IntersectionObserver' in window
+    if (!canObserve) {
+      loadImage()
+      return
+    }
+
     // 创建 Intersection Observer
     const observer = new IntersectionObserver(
       entries => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
-            const img = entry.target
-            const src = img.dataset.src
-
-            if (src) {
-              // 创建新图片对象预加载
-              const tempImg = new Image()
-              tempImg.onload = () => {
-                img.src = src
-                img.classList.add('lazy-loaded')
-                img.removeAttribute('data-src')
-              }
-              tempImg.onerror = () => {
-                // 加载失败，显示错误图片
-                img.src =
-                  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23fee2e2" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="%23ef4444" font-size="16"%3E加载失败%3C/text%3E%3C/svg%3E'
-                img.classList.add('lazy-error')
-              }
-              tempImg.src = src
-
-              observer.unobserve(img)
-            }
+            loadImage()
+            observer.unobserve(entry.target)
           }
         })
       },
@@ -203,26 +229,33 @@ export const lazyBgDirective = {
     // 添加懒加载类
     el.classList.add('lazy-bg')
 
+    const loadBg = () => {
+      const src = el.dataset.bgSrc
+      if (!src) return
+
+      // 预加载图片
+      const tempImg = new Image()
+      tempImg.onload = () => {
+        el.style.backgroundImage = `url(${src})`
+        el.classList.add('lazy-bg-loaded')
+        el.removeAttribute('data-bg-src')
+      }
+      tempImg.src = src
+    }
+
+    const canObserve = typeof window !== 'undefined' && 'IntersectionObserver' in window
+    if (!canObserve) {
+      loadBg()
+      return
+    }
+
     // 创建 Intersection Observer
     const observer = new IntersectionObserver(
       entries => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
-            const element = entry.target
-            const src = element.dataset.bgSrc
-
-            if (src) {
-              // 预加载图片
-              const tempImg = new Image()
-              tempImg.onload = () => {
-                element.style.backgroundImage = `url(${src})`
-                element.classList.add('lazy-bg-loaded')
-                element.removeAttribute('data-bg-src')
-              }
-              tempImg.src = src
-
-              observer.unobserve(element)
-            }
+            loadBg()
+            observer.unobserve(entry.target)
           }
         })
       },

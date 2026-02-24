@@ -103,19 +103,19 @@ function normalizeHeadings(markdown) {
   let formatted = markdown
   formatted = formatted.replace(
     /^(#{1})\s+(.+)$/gm,
-    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n\n`
+    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n\n`,
   )
   formatted = formatted.replace(
     /^(#{2})\s+(.+)$/gm,
-    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n`
+    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n`,
   )
   formatted = formatted.replace(
     /^(#{3})\s+(.+)$/gm,
-    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`
+    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`,
   )
   formatted = formatted.replace(
     /^(#{4,6})\s+(.+)$/gm,
-    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`
+    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`,
   )
   return formatted
 }
@@ -388,7 +388,7 @@ export function safeFormat(markdown, options = {}, templateConfig = null) {
         ...options,
         enableLogging: options.enableLogging !== false,
       },
-      templateConfig
+      templateConfig,
     )
     const formatted = formatter.format(markdown)
     const lossDetection = formatter.detectContentLoss(original, formatted)
@@ -398,7 +398,7 @@ export function safeFormat(markdown, options = {}, templateConfig = null) {
         formatted: original,
         original,
         error: new Error(
-          `内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`
+          `内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`,
         ),
         stats: formatter.getFormatStats(original, original),
         rollback: true,

@@ -125,6 +125,7 @@ export function useNotificationCenterPage() {
 
   const setupScrollObserver = () => {
     if (!loadMoreRef.value) return
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return
 
     scrollObserver = new IntersectionObserver(
       entries => {
@@ -407,7 +408,12 @@ export function useNotificationCenterPage() {
   onMounted(() => {
     if (!authStore.isAuthenticated) {
       ElMessage.warning('请先登录')
-      router.push('/login')
+      router.push({
+        path: '/login',
+        query: {
+          redirect: router.currentRoute.value.fullPath,
+        },
+      })
       return
     }
 

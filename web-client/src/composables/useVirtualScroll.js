@@ -114,7 +114,12 @@ export function useVirtualScroll(options) {
     updateContainerHeight()
 
     // 监听容器大小变化
-    if (containerRef && containerRef.value && 'ResizeObserver' in window) {
+    if (
+      typeof window !== 'undefined'
+      && containerRef
+      && containerRef.value
+      && 'ResizeObserver' in window
+    ) {
       resizeObserver.value = new ResizeObserver(() => {
         updateContainerHeight()
       })

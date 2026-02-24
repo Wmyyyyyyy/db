@@ -114,204 +114,204 @@
 </template>
 
 <script setup>
-  import { ref, computed } from 'vue'
-  import { ElMessage, ElMessageBox } from 'element-plus'
-  import { Plus, Loading } from '@element-plus/icons-vue'
-  import OptimizedImage from './OptimizedImage.vue'
-  import { useAuthStore } from '@/stores/auth'
-  import { imageApi } from '@/api/image'
-  import { isSuccess, getData, getErrorMessage } from '@/utils/response'
+import { ref, computed } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, Loading } from '@element-plus/icons-vue'
+import OptimizedImage from './OptimizedImage.vue'
+import { useAuthStore } from '@/stores/auth'
+import { imageApi } from '@/api/image'
+import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 
-  const props = defineProps({
-    // 图片类型
-    imageType: {
-      type: String,
-      default: 'general',
-    },
+const props = defineProps({
+  // 图片类型
+  imageType: {
+    type: String,
+    default: 'general',
+  },
 
-    // 是否允许多选
-    multiple: {
-      type: Boolean,
-      default: false,
-    },
+  // 是否允许多选
+  multiple: {
+    type: Boolean,
+    default: false,
+  },
 
-    // 最大文件大小(MB)
-    maxSizeMB: {
-      type: Number,
-      default: 5,
-    },
+  // 最大文件大小(MB)
+  maxSizeMB: {
+    type: Number,
+    default: 5,
+  },
 
-    // 是否自动压缩
-    autoCompress: {
-      type: Boolean,
-      default: true,
-    },
+  // 是否自动压缩
+  autoCompress: {
+    type: Boolean,
+    default: true,
+  },
 
-    // 是否显示压缩设置
-    showSettings: {
-      type: Boolean,
-      default: false,
-    },
+  // 是否显示压缩设置
+  showSettings: {
+    type: Boolean,
+    default: false,
+  },
 
-    // 接受的文件类型
-    acceptTypes: {
-      type: String,
-      default: 'image/jpeg,image/png,image/webp',
-    },
-  })
+  // 接受的文件类型
+  acceptTypes: {
+    type: String,
+    default: 'image/jpeg,image/png,image/webp',
+  },
+})
 
-  const emit = defineEmits(['upload-success', 'upload-error'])
+const emit = defineEmits(['upload-success', 'upload-error'])
 
-  // 响应式数据
-  const uploadRef = ref(null)
-  const uploading = ref(false)
-  const uploadProgress = ref(0)
-  const uploadedImages = ref([])
+// 响应式数据
+const uploadRef = ref(null)
+const uploading = ref(false)
+const uploadProgress = ref(0)
+const uploadedImages = ref([])
 
-  // 压缩设置
-  const compressionQuality = ref(80)
-  const outputFormat = ref('WEBP')
-  const generateSizes = ref(true)
+// 压缩设置
+const compressionQuality = ref(80)
+const outputFormat = ref('WEBP')
+const generateSizes = ref(true)
 
-  // 认证store
-  const authStore = useAuthStore()
+// 认证store
+const authStore = useAuthStore()
 
-  // 计算属性
-  const uploadUrl = computed(() => {
-    return '/api/v1/common/images/upload/'
-  })
+// 计算属性
+const uploadUrl = computed(() => {
+  return '/api/v1/common/images/upload/'
+})
 
-  const uploadHeaders = computed(() => {
-    return {
-      Authorization: `Bearer ${authStore.token}`,
-    }
-  })
+const uploadHeaders = computed(() => {
+  return {
+    Authorization: `Bearer ${authStore.token}`,
+  }
+})
 
-  const uploadData = computed(() => {
-    return {
-      type: props.imageType,
-      quality: compressionQuality.value,
-      format: outputFormat.value,
-      generate_sizes: generateSizes.value,
-    }
-  })
+const uploadData = computed(() => {
+  return {
+    type: props.imageType,
+    quality: compressionQuality.value,
+    format: outputFormat.value,
+    generate_sizes: generateSizes.value,
+  }
+})
 
-  // 方法
-  const beforeUpload = file => {
-    // 检查文件类型
-    const isValidType = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)
-    if (!isValidType) {
-      ElMessage.error('只支持 JPG、PNG、WebP、GIF 格式的图片')
-      return false
-    }
-
-    // 检查文件大小
-    const isValidSize = file.size / 1024 / 1024 < props.maxSizeMB
-    if (!isValidSize) {
-      ElMessage.error(`图片大小不能超过 ${props.maxSizeMB}MB`)
-      return false
-    }
-
-    uploading.value = true
-    uploadProgress.value = 0
-
-    return true
+// 方法
+const beforeUpload = file => {
+  // 检查文件类型
+  const isValidType = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)
+  if (!isValidType) {
+    ElMessage.error('只支持 JPG、PNG、WebP、GIF 格式的图片')
+    return false
   }
 
-  const handleProgress = event => {
-    uploadProgress.value = Math.round(event.percent)
+  // 检查文件大小
+  const isValidSize = file.size / 1024 / 1024 < props.maxSizeMB
+  if (!isValidSize) {
+    ElMessage.error(`图片大小不能超过 ${props.maxSizeMB}MB`)
+    return false
   }
 
-  const handleSuccess = response => {
-    uploading.value = false
-    uploadProgress.value = 0
+  uploading.value = true
+  uploadProgress.value = 0
+
+  return true
+}
+
+const handleProgress = event => {
+  uploadProgress.value = Math.round(event.percent)
+}
+
+const handleSuccess = response => {
+  uploading.value = false
+  uploadProgress.value = 0
+
+  if (isSuccess(response)) {
+    const imageData = getData(response)
+    uploadedImages.value.push(imageData)
+
+    ElMessage.success('图片上传并压缩成功')
+    emit('upload-success', imageData)
+  } else {
+    ElMessage.error(getErrorMessage(response))
+    emit('upload-error', response)
+  }
+}
+
+const handleError = error => {
+  uploading.value = false
+  uploadProgress.value = 0
+
+  ElMessage.error('图片上传失败')
+  emit('upload-error', error)
+}
+
+const handleImageClick = image => {
+  // 可以实现图片预览功能
+  console.log('点击图片:', image)
+}
+
+const copyImageUrl = async image => {
+  const url = image.compressed_url || image.original_url
+
+  try {
+    await navigator.clipboard.writeText(url)
+    ElMessage.success('图片链接已复制到剪贴板')
+  } catch {
+    // 降级方案
+    const textArea = document.createElement('textarea')
+    textArea.value = url
+    document.body.appendChild(textArea)
+    textArea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textArea)
+    ElMessage.success('图片链接已复制到剪贴板')
+  }
+}
+
+const deleteImage = async image => {
+  try {
+    await ElMessageBox.confirm('确定要删除这张图片吗？', '确认删除', {
+      type: 'warning',
+    })
+
+    const response = await imageApi.deleteImage(image.id)
 
     if (isSuccess(response)) {
-      const imageData = getData(response)
-      uploadedImages.value.push(imageData)
-
-      ElMessage.success('图片上传并压缩成功')
-      emit('upload-success', imageData)
+      const index = uploadedImages.value.findIndex(img => img.id === image.id)
+      if (index > -1) {
+        uploadedImages.value.splice(index, 1)
+      }
+      ElMessage.success('图片删除成功')
     } else {
       ElMessage.error(getErrorMessage(response))
-      emit('upload-error', response)
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('删除图片失败')
     }
   }
+}
 
-  const handleError = error => {
-    uploading.value = false
-    uploadProgress.value = 0
+const formatFileSize = bytes => {
+  if (!bytes) return '0 B'
 
-    ElMessage.error('图片上传失败')
-    emit('upload-error', error)
-  }
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
 
-  const handleImageClick = image => {
-    // 可以实现图片预览功能
-    console.log('点击图片:', image)
-  }
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
 
-  const copyImageUrl = async image => {
-    const url = image.compressed_url || image.original_url
-
-    try {
-      await navigator.clipboard.writeText(url)
-      ElMessage.success('图片链接已复制到剪贴板')
-    } catch {
-      // 降级方案
-      const textArea = document.createElement('textarea')
-      textArea.value = url
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
-      ElMessage.success('图片链接已复制到剪贴板')
-    }
-  }
-
-  const deleteImage = async image => {
-    try {
-      await ElMessageBox.confirm('确定要删除这张图片吗？', '确认删除', {
-        type: 'warning',
-      })
-
-      const response = await imageApi.deleteImage(image.id)
-
-      if (isSuccess(response)) {
-        const index = uploadedImages.value.findIndex(img => img.id === image.id)
-        if (index > -1) {
-          uploadedImages.value.splice(index, 1)
-        }
-        ElMessage.success('图片删除成功')
-      } else {
-        ElMessage.error(getErrorMessage(response))
-      }
-    } catch (error) {
-      if (error !== 'cancel') {
-        ElMessage.error('删除图片失败')
-      }
-    }
-  }
-
-  const formatFileSize = bytes => {
-    if (!bytes) return '0 B'
-
-    const k = 1024
-    const sizes = ['B', 'KB', 'MB', 'GB']
-    const i = Math.floor(Math.log(bytes) / Math.log(k))
-
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
-  }
-
-  // 暴露方法
-  defineExpose({
-    clearImages: () => {
-      uploadedImages.value = []
-    },
-    getUploadedImages: () => {
-      return uploadedImages.value
-    },
-  })
+// 暴露方法
+defineExpose({
+  clearImages: () => {
+    uploadedImages.value = []
+  },
+  getUploadedImages: () => {
+    return uploadedImages.value
+  },
+})
 </script>
 
 <style scoped>

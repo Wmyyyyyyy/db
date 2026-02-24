@@ -129,7 +129,7 @@ export const interactionApi = {
    */
   unlike() {
     console.warn(
-      'unlike(likeId) is deprecated, use unlikeByContent(contentType, contentId) instead'
+      'unlike(likeId) is deprecated, use unlikeByContent(contentType, contentId) instead',
     )
     return request({
       url: '/interactions/likes/delete/',

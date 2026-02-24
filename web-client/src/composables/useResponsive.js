@@ -8,12 +8,13 @@ import { BREAKPOINTS } from '@/config/breakpoints'
 export function useResponsive() {
   // 断点定义（与统一配置保持一致）
   const breakpoints = BREAKPOINTS
+  const hasWindow = typeof window !== 'undefined'
 
   // 当前屏幕宽度
-  const windowWidth = ref(window.innerWidth)
+  const windowWidth = ref(hasWindow ? window.innerWidth : breakpoints.lg)
 
   // 当前屏幕高度
-  const windowHeight = ref(window.innerHeight)
+  const windowHeight = ref(hasWindow ? window.innerHeight : 0)
 
   // 是否为移动设备
   const isMobile = ref(windowWidth.value < breakpoints.md)
@@ -31,10 +32,14 @@ export function useResponsive() {
   const isExtraLargeScreen = ref(windowWidth.value >= breakpoints['2xl'])
 
   // 是否为触摸设备
-  const isTouchDevice = ref('ontouchstart' in window || navigator.maxTouchPoints > 0)
+  const isTouchDevice = ref(
+    hasWindow && ('ontouchstart' in window || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)),
+  )
 
   // 更新屏幕信息
   const updateScreenInfo = () => {
+    if (!hasWindow) return
+
     windowWidth.value = window.innerWidth
     windowHeight.value = window.innerHeight
 
@@ -58,12 +63,15 @@ export function useResponsive() {
 
   // 生命周期钩子
   onMounted(() => {
+    if (!hasWindow) return
     window.addEventListener('resize', handleResize)
     updateScreenInfo()
   })
 
   onUnmounted(() => {
-    window.removeEventListener('resize', handleResize)
+    if (hasWindow) {
+      window.removeEventListener('resize', handleResize)
+    }
     if (resizeTimer) {
       clearTimeout(resizeTimer)
     }
@@ -118,17 +126,22 @@ export function useResponsive() {
  */
 export function useMobileMenu() {
   const isMenuOpen = ref(false)
+  const hasDocument = typeof document !== 'undefined'
 
   const openMenu = () => {
     isMenuOpen.value = true
     // 防止背景滚动
-    document.body.style.overflow = 'hidden'
+    if (hasDocument && document.body) {
+      document.body.style.overflow = 'hidden'
+    }
   }
 
   const closeMenu = () => {
     isMenuOpen.value = false
     // 恢复背景滚动
-    document.body.style.overflow = ''
+    if (hasDocument && document.body) {
+      document.body.style.overflow = ''
+    }
   }
 
   const toggleMenu = () => {
@@ -141,7 +154,9 @@ export function useMobileMenu() {
 
   // 组件卸载时清理
   onUnmounted(() => {
-    document.body.style.overflow = ''
+    if (hasDocument && document.body) {
+      document.body.style.overflow = ''
+    }
   })
 
   return {

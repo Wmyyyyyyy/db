@@ -6,6 +6,15 @@ const CACHE_DURATION = 5 * 60 * 1000
 let cacheData = null
 let cacheTime = null
 
+function getLocalStorage() {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 function initCache() {
   if (cacheData === null) {
     cacheData = ref(null)
@@ -27,42 +36,61 @@ export function useHomeDataCache() {
   initCache()
 
   const getCache = () => {
+    if (cacheData.value && cacheTime.value && Date.now() - cacheTime.value < CACHE_DURATION) {
+      return safeClone(cacheData.value)
+    }
+
+    const storage = getLocalStorage()
+    if (!storage) return null
+
     try {
-      const cached = localStorage.getItem(CACHE_KEY)
+      const cached = storage.getItem(CACHE_KEY)
       if (cached) {
         const { data, timestamp } = JSON.parse(cached)
         const now = Date.now()
         if (now - timestamp < CACHE_DURATION) {
+          cacheData.value = safeClone(data)
+          cacheTime.value = timestamp
           return safeClone(data)
         } else {
-          localStorage.removeItem(CACHE_KEY)
+          storage.removeItem(CACHE_KEY)
         }
       }
     } catch (error) {
       console.error('读取缓存失败:', error)
-      localStorage.removeItem(CACHE_KEY)
+      storage.removeItem(CACHE_KEY)
     }
     return null
   }
 
   const setCache = (data) => {
+    const plainData = safeClone(data)
+    cacheData.value = plainData
+    cacheTime.value = Date.now()
+
+    const storage = getLocalStorage()
+    if (!storage) return
+
     try {
-      const plainData = safeClone(data)
       const cacheEntry = {
         data: plainData,
-        timestamp: Date.now(),
+        timestamp: cacheTime.value,
       }
-      localStorage.setItem(CACHE_KEY, JSON.stringify(cacheEntry))
+      storage.setItem(CACHE_KEY, JSON.stringify(cacheEntry))
     } catch (error) {
       console.error('写入缓存失败:', error)
     }
   }
 
   const clearCache = () => {
+    cacheData.value = null
+    cacheTime.value = null
+
+    const storage = getLocalStorage()
+    if (!storage) return
+
     try {
-      localStorage.removeItem(CACHE_KEY)
-      cacheData.value = null
-      cacheTime.value = null
+      storage.removeItem(CACHE_KEY)
     } catch (error) {
       console.error('清除缓存失败:', error)
     }

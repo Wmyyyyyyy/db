@@ -1,6 +1,5 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useHead } from '@vueuse/head'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { blogApi } from '@/api/blog'
 import { columnApi } from '@/api/column'
 import { tagApi } from '@/api/tag'
@@ -13,19 +12,6 @@ export function useHomePage() {
   const router = useRouter()
   const { getCache, setCache } = useHomeDataCache()
 
-  useHead({
-    title: '首页 - 静心启慧',
-    meta: [
-      {
-        name: 'description',
-        content: '静心启慧 - 心有所静，慧有所启。',
-      },
-      {
-        name: 'keywords',
-        content: '传统文化,博客,专栏,社区,静心启慧',
-      },
-    ],
-  })
 
   const hotBlogs = ref([])
   const recommendedColumns = ref([])
@@ -81,6 +67,7 @@ export function useHomePage() {
     return (
       error?.name === 'CanceledError'
       || error?.name === 'AbortError'
+      || error?.code === 'ERR_CANCELED'
       || error?.message?.includes('ERR_ABORTED')
     )
   }
@@ -327,6 +314,10 @@ export function useHomePage() {
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', updateWidth)
     }
+  })
+
+  onBeforeRouteLeave(() => {
+    abortAllRequests()
   })
 
   onUnmounted(() => {

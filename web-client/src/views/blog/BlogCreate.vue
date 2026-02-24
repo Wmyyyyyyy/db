@@ -11,7 +11,11 @@
       <div
         class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
       >
-        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large">
+        <el-form ref="formRef"
+:model="form"
+:rules="rules"
+label-position="top"
+size="large">
           <!-- 标题 -->
           <el-form-item label="文章标题" prop="title">
             <el-input
@@ -57,7 +61,10 @@
               placeholder="请选择或输入标签"
               class="w-full"
             >
-              <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="tag.name" />
+              <el-option v-for="tag in tags"
+:key="tag.id"
+:label="tag.name"
+:value="tag.name" />
             </el-select>
             <div class="text-xs text-slate-500 mt-2">最多选择5个标签，可以输入自定义标签</div>
           </el-form-item>
@@ -76,7 +83,10 @@
           <el-form-item>
             <div class="flex flex-col gap-3">
               <div class="flex gap-3">
-                <el-button type="primary" size="large" :loading="publishing" @click="handlePublish">
+                <el-button type="primary"
+size="large"
+:loading="publishing"
+@click="handlePublish">
                   发布文章
                 </el-button>
                 <el-button size="large" :loading="saving" @click="handleSaveDraft">
@@ -100,7 +110,10 @@
       width="500px"
       :close-on-click-modal="false"
     >
-      <el-form ref="columnFormRef" :model="columnForm" :rules="columnRules" label-position="top">
+      <el-form ref="columnFormRef"
+:model="columnForm"
+:rules="columnRules"
+label-position="top">
         <el-form-item label="专栏名称" prop="name">
           <el-input
             v-model="columnForm.name"
@@ -146,37 +159,37 @@
 </template>
 
 <script setup>
-  import { Plus } from '@element-plus/icons-vue'
-  import { useBlogCreatePage } from '@/composables/useBlogCreatePage'
+import { Plus } from '@element-plus/icons-vue'
+import { useBlogCreatePage } from '@/composables/useBlogCreatePage'
 
-  const {
-    BlogEditor,
-    SensitiveWordDialog,
-    formRef,
-    editorRef,
-    columnFormRef,
-    form,
-    columnForm,
-    rules,
-    columnRules,
-    publishing,
-    saving,
-    columns,
-    tags,
-    createColumnDialogVisible,
-    creatingColumn,
-    lastAutosave,
-    sensitiveWordDialogVisible,
-    sensitiveWordMessage,
-    detectedWords,
-    canForcePublish,
-    riskLevel,
-    showCreateColumnDialog,
-    handleCreateColumn,
-    handlePublish,
-    handleSaveDraft,
-    handleCancel,
-    handleSensitiveWordCancel,
-    handleForcePublish,
-  } = useBlogCreatePage()
+const {
+  BlogEditor,
+  SensitiveWordDialog,
+  formRef,
+  editorRef,
+  columnFormRef,
+  form,
+  columnForm,
+  rules,
+  columnRules,
+  publishing,
+  saving,
+  columns,
+  tags,
+  createColumnDialogVisible,
+  creatingColumn,
+  lastAutosave,
+  sensitiveWordDialogVisible,
+  sensitiveWordMessage,
+  detectedWords,
+  canForcePublish,
+  riskLevel,
+  showCreateColumnDialog,
+  handleCreateColumn,
+  handlePublish,
+  handleSaveDraft,
+  handleCancel,
+  handleSensitiveWordCancel,
+  handleForcePublish,
+} = useBlogCreatePage()
 </script>

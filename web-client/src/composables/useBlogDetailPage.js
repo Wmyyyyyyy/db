@@ -64,6 +64,7 @@ export function useBlogDetailPage(options = {}) {
   watch(
     blog,
     newBlog => {
+      if (typeof document === 'undefined') return
       const baseTitle = '静心启慧'
       const title = newBlog?.title
         ? `${newBlog.title} - ${baseTitle}`
@@ -438,7 +439,9 @@ export function useBlogDetailPage(options = {}) {
     loadRequestVersion.value += 1
     clearAnimationTimers()
     cleanupWebSocket()
-    document.title = '静心启慧'
+    if (typeof document !== 'undefined') {
+      document.title = '静心启慧'
+    }
   })
 
   return {

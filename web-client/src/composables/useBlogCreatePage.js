@@ -71,13 +71,25 @@ export function useBlogCreatePage() {
   const riskLevel = ref('MEDIUM')
   const pendingPublishData = ref(null)
 
+  const getLocalStorage = () => {
+    if (typeof window === 'undefined') return null
+    try {
+      return window.localStorage
+    } catch {
+      return null
+    }
+  }
+
   const saveToLocalStorage = () => {
+    const storage = getLocalStorage()
+    if (!storage) return
+
     try {
       const data = {
         form: form.value,
         timestamp: Date.now(),
       }
-      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(data))
+      storage.setItem(AUTOSAVE_KEY, JSON.stringify(data))
       lastAutosave.value = new Date().toLocaleTimeString()
       hasUnsavedChanges.value = false
     } catch (error) {
@@ -86,8 +98,11 @@ export function useBlogCreatePage() {
   }
 
   const loadFromLocalStorage = () => {
+    const storage = getLocalStorage()
+    if (!storage) return null
+
     try {
-      const saved = localStorage.getItem(AUTOSAVE_KEY)
+      const saved = storage.getItem(AUTOSAVE_KEY)
       if (!saved) return null
 
       const { form: savedForm, timestamp } = JSON.parse(saved)
@@ -96,17 +111,19 @@ export function useBlogCreatePage() {
       if (hoursSinceSave < 24) {
         return { form: savedForm, timestamp }
       }
-      localStorage.removeItem(AUTOSAVE_KEY)
+      storage.removeItem(AUTOSAVE_KEY)
     } catch (error) {
       console.error('加载自动保存失败:', error)
-      localStorage.removeItem(AUTOSAVE_KEY)
+      storage.removeItem(AUTOSAVE_KEY)
     }
     return null
   }
 
   const clearAutosave = () => {
+    const storage = getLocalStorage()
+
     try {
-      localStorage.removeItem(AUTOSAVE_KEY)
+      storage?.removeItem(AUTOSAVE_KEY)
       lastAutosave.value = null
       hasUnsavedChanges.value = false
     } catch (error) {

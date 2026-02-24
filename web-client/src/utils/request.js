@@ -29,6 +29,8 @@ const service = axios.create({
 })
 
 let authProvider = null
+const AUTH_ROUTE_PATHS = new Set(['/login', '/register', '/forgot-password'])
+let isRedirectingToLogin = false
 
 export function setAuthProvider(provider) {
   authProvider = provider
@@ -115,7 +117,7 @@ service.interceptors.request.use(
   error => {
     console.error('请求配置错误:', error)
     return Promise.reject(error)
-  }
+  },
 )
 
 service.interceptors.response.use(
@@ -131,11 +133,74 @@ service.interceptors.response.use(
   error => {
     handleRequestError(error)
     return Promise.reject(error)
-  }
+  },
 )
 
 function getRouter() {
   return window.__VUE_ROUTER__
+}
+
+function getCurrentRoutePath(router) {
+  if (router?.currentRoute?.value?.path) {
+    return router.currentRoute.value.path
+  }
+  if (typeof window !== 'undefined') {
+    return window.location.pathname
+  }
+  return '/'
+}
+
+function getCurrentRouteFullPath(router) {
+  if (router?.currentRoute?.value?.fullPath) {
+    return router.currentRoute.value.fullPath
+  }
+  if (typeof window !== 'undefined') {
+    return `${window.location.pathname}${window.location.search}${window.location.hash}`
+  }
+  return '/'
+}
+
+function isAuthRoute(path) {
+  return AUTH_ROUTE_PATHS.has(path)
+}
+
+function normalizeRedirectPath(path) {
+  if (typeof path !== 'string') return ''
+  if (!path.startsWith('/')) return ''
+  if (path.startsWith('//')) return ''
+  if (isAuthRoute(path.split('?')[0])) return ''
+  return path
+}
+
+function redirectToLogin(router) {
+  const currentPath = getCurrentRoutePath(router)
+  if (isAuthRoute(currentPath) || isRedirectingToLogin) {
+    return
+  }
+
+  const redirect = normalizeRedirectPath(getCurrentRouteFullPath(router))
+  const query = redirect ? { redirect } : undefined
+
+  if (router) {
+    isRedirectingToLogin = true
+    Promise.resolve(router.replace({ name: 'Login', query }))
+      .catch(() => {
+        // ignore navigation errors
+      })
+      .finally(() => {
+        setTimeout(() => {
+          isRedirectingToLogin = false
+        }, 0)
+      })
+    return
+  }
+
+  const loginUrl = query?.redirect
+    ? `/login?redirect=${encodeURIComponent(query.redirect)}`
+    : '/login'
+  if (typeof window !== 'undefined') {
+    window.location.href = loginUrl
+  }
 }
 
 function handleRequestError(error) {
@@ -189,29 +254,29 @@ function handleHTTPError(error, provider) {
 
 function handleClientError(status, message, error, provider) {
   switch (status) {
-    case 400:
-      handleBadRequestError(message)
-      return
-    case 401:
-      handleUnauthorizedError(message, error, provider)
-      return
-    case 403:
-      ElMessage.error('没有权限执行此操作')
-      return
-    case 404:
-      ElMessage.error('请求的资源不存在')
-      return
-    case 409:
-      ElMessage.error(message || '资源冲突')
-      return
-    case 422:
-      ElMessage.error(message || '操作失败')
-      return
-    case 429:
-      ElMessage.error('请求过于频繁，请稍后再试')
-      return
-    default:
-      ElMessage.error(message || '请求失败')
+  case 400:
+    handleBadRequestError(message)
+    return
+  case 401:
+    handleUnauthorizedError(message, error, provider)
+    return
+  case 403:
+    ElMessage.error('没有权限执行此操作')
+    return
+  case 404:
+    ElMessage.error('请求的资源不存在')
+    return
+  case 409:
+    ElMessage.error(message || '资源冲突')
+    return
+  case 422:
+    ElMessage.error(message || '操作失败')
+    return
+  case 429:
+    ElMessage.error('请求过于频繁，请稍后再试')
+    return
+  default:
+    ElMessage.error(message || '请求失败')
   }
 }
 
@@ -239,15 +304,7 @@ function handleUnauthorizedError(message, error, provider) {
   }
 
   const router = getRouter()
-  if (router) {
-    try {
-      router.push('/login')
-    } catch {
-      // ignore navigation errors
-    }
-  } else {
-    window.location.href = '/login'
-  }
+  redirectToLogin(router)
 }
 
 export async function retryRequest(requestFn, options = {}) {

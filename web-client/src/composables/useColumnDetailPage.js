@@ -40,6 +40,7 @@ export function useColumnDetailPage() {
   watch(
     column,
     newColumn => {
+      if (typeof document === 'undefined') return
       const baseTitle = '静心启慧'
       const name = newColumn?.name || '专栏'
       document.title = `${name} - ${baseTitle}`
@@ -253,7 +254,9 @@ export function useColumnDetailPage() {
     isPageActive.value = false
     requestVersion.detail += 1
     requestVersion.blogs += 1
-    document.title = '静心启慧'
+    if (typeof document !== 'undefined') {
+      document.title = '静心启慧'
+    }
   })
 
   return {

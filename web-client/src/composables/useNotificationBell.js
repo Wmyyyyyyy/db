@@ -76,6 +76,7 @@ export function useNotificationBell() {
 
   const showDesktopNotification = notification => {
     if (!notificationSettings.value.desktop) return
+    if (typeof Notification === 'undefined') return
     if (Notification.permission !== 'granted') return
 
     new Notification(notification.title, {
@@ -293,7 +294,8 @@ export function useNotificationBell() {
   }
 
   const loadSettings = () => {
-    const saved = localStorage.getItem('notification_settings')
+    const storage = typeof window !== 'undefined' ? window.localStorage : null
+    const saved = storage?.getItem('notification_settings')
     if (saved) {
       notificationSettings.value = {
         ...DEFAULT_SETTINGS,
@@ -301,13 +303,18 @@ export function useNotificationBell() {
       }
     }
 
-    if (notificationSettings.value.desktop && Notification.permission === 'default') {
+    if (
+      typeof Notification !== 'undefined'
+      && notificationSettings.value.desktop
+      && Notification.permission === 'default'
+    ) {
       Notification.requestPermission()
     }
   }
 
   const saveSettings = () => {
-    localStorage.setItem('notification_settings', JSON.stringify(notificationSettings.value))
+    const storage = typeof window !== 'undefined' ? window.localStorage : null
+    storage?.setItem('notification_settings', JSON.stringify(notificationSettings.value))
     showSettings.value = false
     ElMessage.success('设置已保存')
   }

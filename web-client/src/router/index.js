@@ -1,11 +1,55 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { userApi } from '@/api/user'
+import { useAuthStore } from '@/stores/auth'
+
+const DEFAULT_ROUTE_HEAD = Object.freeze({
+  title: '静心启慧 - 心有静，慧有启',
+  description: '静心启慧是一个专注于中国传统文化的社区博客平台，提供博客、专栏等功能。',
+  keywords: '传统文化,博客,专栏,社区',
+})
+
+function upsertMetaTag(name, content) {
+  if (typeof document === 'undefined') return
+  let meta = document.head.querySelector(`meta[name="${name}"]`)
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.setAttribute('name', name)
+    document.head.appendChild(meta)
+  }
+  meta.setAttribute('content', content || '')
+}
+
+function resolveRouteHead(to) {
+  const routeHead = [...to.matched]
+    .reverse()
+    .map(record => record.meta?.head)
+    .find(Boolean)
+
+  return {
+    ...DEFAULT_ROUTE_HEAD,
+    ...(routeHead || {}),
+  }
+}
+
+function applyRouteHead(to) {
+  if (typeof document === 'undefined') return
+  const head = resolveRouteHead(to)
+  document.title = head.title || DEFAULT_ROUTE_HEAD.title
+  upsertMetaTag('description', head.description || DEFAULT_ROUTE_HEAD.description)
+  upsertMetaTag('keywords', head.keywords || DEFAULT_ROUTE_HEAD.keywords)
+}
 
 const routes = [
   {
     path: '/',
     name: 'Home',
     component: () => import('@/views/Home.vue'),
+    meta: {
+      head: {
+        title: '首页 - 静心启慧',
+        description: '静心启慧 - 心有静，慧有启。',
+        keywords: '传统文化,博客,专栏,社区,静心启慧',
+      },
+    },
   },
   {
     path: '/login',
@@ -161,41 +205,20 @@ const router = createRouter({
   routes,
 })
 
+let authStoreInstance = null
+
 function getAuthStore() {
+  if (typeof window === 'undefined') return null
+
   try {
     const pinia = window.__PINIA__
-    if (pinia && pinia.state && pinia.state.value && pinia.state.value.auth) {
-      return {
-        token: pinia.state.value.auth.token,
-        user: pinia.state.value.auth.user,
-        isAuthenticated: pinia.state.value.auth.token && pinia.state.value.auth.user,
-        checkTokenExpiry: () => {
-          const tokenExpiry = pinia.state.value.auth.tokenExpiry
-          const token = pinia.state.value.auth.token
-          if (!token) return false
-          if (tokenExpiry) {
-            const now = Date.now()
-            const expiry = parseInt(tokenExpiry)
-            if (now >= expiry) return false
-          }
-          return true
-        },
-        logout: () => {
-          pinia.state.value.auth.token = ''
-          pinia.state.value.auth.user = null
-          pinia.state.value.auth.tokenExpiry = null
-          localStorage.removeItem('token')
-          localStorage.removeItem('user')
-          localStorage.removeItem('token_expiry')
-        },
-        fetchCurrentUser: async () => {
-          const response = await userApi.getCurrentUser()
-          pinia.state.value.auth.user = response.data
-          localStorage.setItem('user', JSON.stringify(response.data))
-          return response.data
-        },
-      }
+    if (!pinia) return null
+
+    if (!authStoreInstance) {
+      authStoreInstance = useAuthStore(pinia)
     }
+
+    return authStoreInstance
   } catch (error) {
     console.warn('获取 authStore 失败:', error)
   }
@@ -207,20 +230,16 @@ router.beforeEach(async (to, from, next) => {
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresGuest = to.matched.some(record => record.meta.requiresGuest)
 
-  if (authStore && authStore.token && !authStore.user) {
+  if (authStore && authStore.token && !authStore.checkTokenExpiry()) {
+    authStore.logout()
+  }
+
+  // 认证页只需要判断登录态，不在这里触发用户信息请求，避免 401 -> push('/login') 递归。
+  if (authStore && authStore.token && !authStore.user && !requiresGuest) {
     try {
       await authStore.fetchCurrentUser()
     } catch (error) {
       console.error('移动端用户数据同步失败:', error)
-    }
-  }
-
-  if (authStore && authStore.token && !authStore.checkTokenExpiry()) {
-    authStore.logout()
-
-    if (requiresAuth) {
-      next({ name: 'Login', query: { redirect: to.fullPath } })
-      return
     }
   }
 
@@ -233,7 +252,9 @@ router.beforeEach(async (to, from, next) => {
   }
 })
 
-router.afterEach(() => {
+router.afterEach(to => {
+  applyRouteHead(to)
+
   setTimeout(() => {
     const main = document.getElementById('main-content')
     if (main) main.focus({ preventScroll: true })

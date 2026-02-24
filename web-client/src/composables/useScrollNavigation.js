@@ -11,6 +11,8 @@ import { ref, onMounted, onUnmounted } from 'vue'
  */
 export function useScrollNavigation(navItems, options = {}) {
   const { offset = 80 } = options
+  const hasWindow = typeof window !== 'undefined'
+  const hasDocument = typeof document !== 'undefined'
   
   const activeSection = ref(navItems[0]?.id || '')
 
@@ -19,6 +21,8 @@ export function useScrollNavigation(navItems, options = {}) {
    * @param {string} id - 区域ID
    */
   const scrollToSection = (id) => {
+    if (!hasWindow || !hasDocument) return
+
     const element = document.getElementById(id)
     if (element) {
       const bodyRect = document.body.getBoundingClientRect().top
@@ -38,6 +42,8 @@ export function useScrollNavigation(navItems, options = {}) {
    * 处理滚动事件，自动更新当前活动区域
    */
   const handleScroll = () => {
+    if (!hasWindow || !hasDocument) return
+
     const scrollPosition = window.scrollY + offset + 20
 
     for (let i = navItems.length - 1; i >= 0; i--) {
@@ -50,10 +56,12 @@ export function useScrollNavigation(navItems, options = {}) {
   }
 
   onMounted(() => {
+    if (!hasWindow) return
     window.addEventListener('scroll', handleScroll)
   })
 
   onUnmounted(() => {
+    if (!hasWindow) return
     window.removeEventListener('scroll', handleScroll)
   })
 
