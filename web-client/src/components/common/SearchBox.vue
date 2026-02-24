@@ -97,10 +97,15 @@ viewBox="0 0 24 24">
                 d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
               />
             </svg>
-            <span
-              class="item-text flex-1 truncate"
-              v-html="sanitizeHtml(highlightSuggestion(item.text, keyword))"
-            ></span>
+            <span class="item-text flex-1 truncate">
+              <template
+                v-for="(segment, segmentIndex) in getHighlightSegments(item.text, keyword)"
+                :key="`${item.text}-${segmentIndex}`"
+              >
+                <mark v-if="segment.highlight">{{ segment.text }}</mark>
+                <span v-else>{{ segment.text }}</span>
+              </template>
+            </span>
             <span v-if="item.count > 0" class="item-count">{{ formatCount(item.count) }}</span>
           </div>
         </div>
@@ -194,8 +199,6 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { commonApi } from '@/api/common'
 import { isSuccess, getData } from '@/utils/response'
-import { highlightSuggestion } from '@/utils/highlight'
-import { sanitizeHtml } from '@/utils/sanitize'
 import { debounce } from '@/utils/debounce'
 import { useResponsive } from '@/composables/useResponsive'
 
@@ -415,6 +418,46 @@ const formatCount = count => {
   return count
 }
 
+const getHighlightSegments = (text, query) => {
+  const safeText = String(text || '')
+  const safeQuery = String(query || '').trim()
+  if (!safeQuery) {
+    return [{ text: safeText, highlight: false }]
+  }
+
+  const lowerText = safeText.toLowerCase()
+  const lowerQuery = safeQuery.toLowerCase()
+  const segments = []
+  let cursor = 0
+
+  while (cursor < safeText.length) {
+    const start = lowerText.indexOf(lowerQuery, cursor)
+    if (start === -1) {
+      segments.push({
+        text: safeText.slice(cursor),
+        highlight: false,
+      })
+      break
+    }
+
+    if (start > cursor) {
+      segments.push({
+        text: safeText.slice(cursor, start),
+        highlight: false,
+      })
+    }
+
+    const end = start + safeQuery.length
+    segments.push({
+      text: safeText.slice(start, end),
+      highlight: true,
+    })
+    cursor = end
+  }
+
+  return segments
+}
+
 // 暴露方法给父组件
 defineExpose({
   focus: () => searchInput.value?.focus(),
@@ -422,230 +465,4 @@ defineExpose({
 })
 </script>
 
-<style scoped>
-  .search-box-wrapper {
-    position: relative;
-    width: 100%;
-  }
-
-  .search-input-container {
-    position: relative;
-  }
-
-  .search-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
-    background: var(--card);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--border);
-    max-height: 500px;
-    overflow-y: auto;
-    z-index: 1000;
-  }
-
-  .dropdown-section {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .dropdown-section:last-child {
-    border-bottom: none;
-  }
-
-  .section-title {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 16px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted-foreground);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .clear-history-btn {
-    font-size: 12px;
-    color: var(--primary);
-    font-weight: 500;
-    text-transform: none;
-    letter-spacing: normal;
-    transition: opacity 0.3s;
-  }
-
-  .clear-history-btn:hover {
-    opacity: 0.8;
-  }
-
-  .dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    cursor: pointer;
-    transition: background-color 0.3s;
-  }
-
-  .dropdown-item:hover,
-  .dropdown-item.active {
-    background-color: var(--muted);
-  }
-
-  .item-icon {
-    flex-shrink: 0;
-    color: var(--muted-foreground);
-  }
-
-  .item-text {
-    flex: 1;
-    font-size: 14px;
-    color: var(--foreground);
-  }
-
-  .item-count {
-    font-size: 12px;
-    color: var(--muted-foreground);
-  }
-
-  .delete-btn {
-    flex-shrink: 0;
-    padding: 4px;
-    color: var(--muted-foreground);
-    transition: color 0.3s;
-  }
-
-  .delete-btn:hover {
-    color: var(--destructive);
-  }
-
-  .hot-keywords-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 0 16px;
-  }
-
-  .hot-keyword-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    background: var(--secondary);
-    border-radius: 16px;
-    font-size: 13px;
-    color: var(--secondary-foreground);
-    cursor: pointer;
-    transition: all 0.3s ease-in-out;
-  }
-
-  .hot-keyword-tag:hover {
-    background: var(--accent);
-    transform: translateY(-1px);
-  }
-
-  .hot-keyword-tag.top-3 {
-    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-    color: #92400e;
-    font-weight: 500;
-  }
-
-  .hot-keyword-tag .rank {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    background: var(--card);
-    border-radius: 50%;
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  .hot-keyword-tag.top-3 .rank {
-    background: #fff7ed;
-    color: #c2410c;
-  }
-
-  /* 高亮样式 */
-  :deep(.suggestion-highlight) {
-    color: var(--primary);
-    font-weight: 600;
-  }
-
-  /* 过渡动画 */
-  .dropdown-enter-active,
-  .dropdown-leave-active {
-    transition: all 0.3s ease;
-  }
-
-  .dropdown-enter-from,
-  .dropdown-leave-to {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-
-  /* 滚动条样式 */
-  .search-dropdown::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .search-dropdown::-webkit-scrollbar-track {
-    background: var(--muted);
-    border-radius: 3px;
-  }
-
-  .search-dropdown::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 3px;
-  }
-
-  .search-dropdown::-webkit-scrollbar-thumb:hover {
-    background: var(--muted-foreground);
-  }
-
-  /* 移动端优化样式 */
-  @media (max-width: 767px) {
-    .search-dropdown {
-      max-height: 70vh;
-      position: fixed;
-      top: auto;
-      left: 1rem;
-      right: 1rem;
-      bottom: 1rem;
-      border-radius: 12px;
-    }
-
-    .dropdown-item.mobile-item {
-      padding: 14px 16px;
-      min-height: 3.5rem; /* 56px 确保触摸目标足够大 */
-    }
-
-    .hot-keyword-tag.mobile-tag {
-      padding: 10px 16px;
-      font-size: 14px;
-      min-height: 3rem;
-    }
-
-    .section-title {
-      padding: 12px 16px 8px;
-      font-size: 14px;
-    }
-
-    .hot-keywords-grid {
-      gap: 12px;
-      padding: 0 16px 16px;
-    }
-  }
-
-  /* 深色模式适配 */
-  .dark .search-dropdown {
-    --card: #1f1f1f;
-    --border: #3f3f3f;
-    --muted: #2a2a2a;
-    --foreground: #e5e5e5;
-    --muted-foreground: #a3a3a3;
-  }
-</style>
+<style scoped src="./SearchBox.css"></style>

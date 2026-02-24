@@ -8,11 +8,12 @@ export const tagApi = {
    * 获取标签列表
    * @param {Object} params - 查询参数
    */
-  getTags(params) {
+  getTags(params, config = {}) {
     return request({
       url: '/tags/',
       method: 'get',
       params,
+      ...config,
     })
   },
 

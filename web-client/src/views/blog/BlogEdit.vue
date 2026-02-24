@@ -385,7 +385,7 @@ const handleCancel = async () => {
     })
 
     router.back()
-  } catch (error) {
+  } catch {
     // 用户取消
   }
 }

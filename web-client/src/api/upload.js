@@ -2,10 +2,8 @@ import request from '@/utils/request'
 import { compressImage, validateImageDimensions } from '@/utils/imageCompress'
 
 const UPLOAD_REQUEST_TIMEOUT = 60000
+const MB = 1024 * 1024
 
-/**
- * 错误类型枚举
- */
 export const UploadErrorType = {
   NETWORK: 'NETWORK',
   SERVER: 'SERVER',
@@ -18,9 +16,6 @@ export const UploadErrorType = {
   UNKNOWN: 'UNKNOWN',
 }
 
-/**
- * 上传错误类
- */
 export class UploadError extends Error {
   constructor(type, message, originalError = null) {
     super(message)
@@ -30,15 +25,9 @@ export class UploadError extends Error {
   }
 }
 
-/**
- * 验证图片文件
- * @param {File} file - 文件对象
- * @param {Object} options - 验证选项
- * @returns {Object} - 验证结果 {valid: boolean, error: string, errorType: string}
- */
 function validateImageFile(file, options = {}) {
   const {
-    maxSize = 20 * 1024 * 1024,
+    maxSize = 20 * MB,
     allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'],
   } = options
 
@@ -53,7 +42,7 @@ function validateImageFile(file, options = {}) {
   if (!allowedTypes.includes(file.type)) {
     return {
       valid: false,
-      error: `不支持的文件类型：${file.type}。支持的类型：JPG, PNG, GIF, WebP`,
+      error: `不支持的文件类型：${file.type}。支持类型：JPG, PNG, GIF, WebP`,
       errorType: UploadErrorType.TYPE,
     }
   }
@@ -61,7 +50,7 @@ function validateImageFile(file, options = {}) {
   if (file.size > maxSize) {
     return {
       valid: false,
-      error: `文件大小超过限制（最大${(maxSize / 1024 / 1024).toFixed(0)}MB）`,
+      error: `文件大小超过限制（最大 ${(maxSize / MB).toFixed(0)}MB）`,
       errorType: UploadErrorType.SIZE,
     }
   }
@@ -77,11 +66,6 @@ function validateImageFile(file, options = {}) {
   return { valid: true }
 }
 
-/**
- * 解析服务器错误
- * @param {Error} error - 原始错误
- * @returns {UploadError} - 上传错误
- */
 function parseServerError(error) {
   if (!error.response) {
     if (error.code === 'ECONNABORTED') {
@@ -112,240 +96,308 @@ function parseServerError(error) {
   case 503:
     return new UploadError(UploadErrorType.SERVER, '服务器繁忙，请稍后再试', error)
   default:
-    return new UploadError(UploadErrorType.SERVER, serverMessage || `服务器错误 (${status})`, error)
+    return new UploadError(UploadErrorType.SERVER, serverMessage || `服务器错误(${status})`, error)
   }
 }
 
-/**
- * 上传单张图片（带前端压缩、进度回调、取消支持）
- * @param {File} file - 文件对象
- * @param {Object} options - 上传选项
- * @param {AbortSignal} signal - 取消信号
- * @returns {Promise} - 返回上传结果
- */
-export async function uploadImage(file, options = {}, signal = null) {
-  const {
-    compress = true,
-    maxWidth = 2000,
-    maxHeight = 2000,
-    quality = 0.8,
-    type = 'general',
-    generateSizes = false,
-    onProgress = null,
-    validateDimensions = true,
-    minDimensionWidth = 50,
-    minDimensionHeight = 50,
-    maxDimensionWidth = 10000,
-    maxDimensionHeight = 10000,
-  } = options
+async function validateFileDimensionsIfNeeded(file, options) {
+  if (!options.validateDimensions) return
 
-  const validation = validateImageFile(file, options)
+  const dimensionValidation = await validateImageDimensions(file, {
+    minWidth: options.minDimensionWidth,
+    minHeight: options.minDimensionHeight,
+    maxWidth: options.maxDimensionWidth,
+    maxHeight: options.maxDimensionHeight,
+  })
+
+  if (!dimensionValidation.valid) {
+    throw new UploadError(UploadErrorType.DIMENSION, dimensionValidation.error)
+  }
+}
+
+async function maybeCompressFile(file, options) {
+  if (!options.compress || file.size <= MB) {
+    return file
+  }
+
+  try {
+    return await compressImage(file, {
+      maxWidth: options.maxWidth,
+      maxHeight: options.maxHeight,
+      quality: options.quality,
+      mimeType: 'image/jpeg',
+      fixOrientation: true,
+    })
+  } catch (compressError) {
+    console.warn('图片压缩失败，使用原图上传:', compressError.message)
+    return file
+  }
+}
+
+function buildUploadConfig(fileToUpload, options, signal) {
+  const formData = new FormData()
+  formData.append('image', fileToUpload)
+  formData.append('type', options.type)
+  formData.append('generate_sizes', options.generateSizes ? 'true' : 'false')
+
+  const config = {
+    url: '/images/upload/',
+    method: 'post',
+    data: formData,
+    timeout: UPLOAD_REQUEST_TIMEOUT,
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  }
+
+  if (typeof options.onProgress === 'function') {
+    config.onUploadProgress = progressEvent => {
+      const total = progressEvent.total || fileToUpload.size
+      if (total <= 0) return
+      const percentCompleted = Math.round((progressEvent.loaded * 100) / total)
+      options.onProgress({
+        loaded: progressEvent.loaded,
+        total,
+        percentage: Math.min(percentCompleted, 99),
+      })
+    }
+  }
+
+  if (signal) {
+    config.signal = signal
+  }
+
+  return config
+}
+
+function normalizeSingleUploadOptions(options = {}) {
+  return {
+    compress: options.compress !== false,
+    maxWidth: options.maxWidth || 2000,
+    maxHeight: options.maxHeight || 2000,
+    quality: options.quality || 0.8,
+    type: options.type || 'general',
+    generateSizes: options.generateSizes === true,
+    onProgress: options.onProgress || null,
+    validateDimensions: options.validateDimensions !== false,
+    minDimensionWidth: options.minDimensionWidth || 50,
+    minDimensionHeight: options.minDimensionHeight || 50,
+    maxDimensionWidth: options.maxDimensionWidth || 10000,
+    maxDimensionHeight: options.maxDimensionHeight || 10000,
+    maxSize: options.maxSize || 20 * MB,
+    allowedTypes: options.allowedTypes || ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'],
+  }
+}
+
+export async function uploadImage(file, options = {}, signal = null) {
+  const normalizedOptions = normalizeSingleUploadOptions(options)
+  const validation = validateImageFile(file, normalizedOptions)
   if (!validation.valid) {
     throw new UploadError(validation.errorType, validation.error)
   }
 
-  if (validateDimensions) {
-    const dimensionValidation = await validateImageDimensions(file, {
-      minWidth: minDimensionWidth,
-      minHeight: minDimensionHeight,
-      maxWidth: maxDimensionWidth,
-      maxHeight: maxDimensionHeight,
-    })
-    if (!dimensionValidation.valid) {
-      throw new UploadError(UploadErrorType.DIMENSION, dimensionValidation.error)
-    }
-  }
-
-  let fileToUpload = file
-
-  if (compress && file.size > 1024 * 1024) {
-    console.log(`压缩图片: ${file.name}, 原始大小: ${(file.size / 1024 / 1024).toFixed(2)}MB`)
-    
-    try {
-      fileToUpload = await compressImage(file, {
-        maxWidth,
-        maxHeight,
-        quality,
-        mimeType: 'image/jpeg',
-        fixOrientation: true,
-      })
-      
-      console.log(`压缩完成: 压缩后大小: ${(fileToUpload.size / 1024 / 1024).toFixed(2)}MB, 压缩率: ${((1 - fileToUpload.size / file.size) * 100).toFixed(2)}%`)
-    } catch (compressError) {
-      console.warn('图片压缩失败，使用原图上传:', compressError.message)
-    }
-  }
-
-  const formData = new FormData()
-  formData.append('image', fileToUpload)
-  formData.append('type', type)
-  formData.append('generate_sizes', generateSizes ? 'true' : 'false')
+  await validateFileDimensionsIfNeeded(file, normalizedOptions)
+  const fileToUpload = await maybeCompressFile(file, normalizedOptions)
 
   try {
-    const config = {
-      url: '/images/upload/',
-      method: 'post',
-      data: formData,
-      timeout: UPLOAD_REQUEST_TIMEOUT,
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    }
-
-    if (onProgress) {
-      config.onUploadProgress = (progressEvent) => {
-        const total = progressEvent.total || fileToUpload.size
-        if (total > 0) {
-          const percentCompleted = Math.round((progressEvent.loaded * 100) / total)
-          onProgress({
-            loaded: progressEvent.loaded,
-            total: total,
-            percentage: Math.min(percentCompleted, 99),
-          })
-        }
-      }
-    }
-
-    if (signal) {
-      config.signal = signal
-    }
-
+    const config = buildUploadConfig(fileToUpload, normalizedOptions, signal)
     return await request(config)
   } catch (error) {
     throw parseServerError(error)
   }
 }
 
-/**
- * 批量上传多张图片（并发上传 + 前端压缩 + 重试机制 + 进度回调）
- * @param {Array<File>} files - 文件数组
- * @param {Object} options - 上传选项
- * @param {Function} onProgress - 进度回调
- * @param {Function} onFileProgress - 单文件进度回调
- * @param {AbortSignal} signal - 取消信号
- * @returns {Promise} - 返回上传结果
- */
-export async function uploadImages(files, options = {}, onProgress = null, onFileProgress = null, signal = null) {
-  const {
-    compress = true,
-    maxWidth = 2000,
-    maxHeight = 2000,
-    quality = 0.8,
-    maxConcurrent = 3,
-    maxRetries = 2,
-  } = options
+function normalizeBatchUploadArgs(options, arg3, arg4, arg5) {
+  const hasCallbacksObject =
+    arg3
+    && typeof arg3 === 'object'
+    && !('aborted' in arg3)
+    && (Object.prototype.hasOwnProperty.call(arg3, 'onProgress')
+      || Object.prototype.hasOwnProperty.call(arg3, 'onFileProgress')
+      || Object.prototype.hasOwnProperty.call(arg3, 'signal'))
 
-  const results = {
+  if (hasCallbacksObject) {
+    return {
+      callbacks: arg3,
+      signal: arg3.signal || null,
+      options,
+    }
+  }
+
+  return {
+    callbacks: {
+      onProgress: typeof arg3 === 'function' ? arg3 : null,
+      onFileProgress: typeof arg4 === 'function' ? arg4 : null,
+    },
+    signal: arg5 || null,
+    options,
+  }
+}
+
+function buildBatchResultPayload() {
+  return {
     urls: [],
     errors: [],
     details: [],
   }
+}
 
+function splitIntoBatches(files, batchSize) {
   const batches = []
-  for (let i = 0; i < files.length; i += maxConcurrent) {
-    batches.push(files.slice(i, i + maxConcurrent))
+  for (let i = 0; i < files.length; i += batchSize) {
+    batches.push(files.slice(i, i + batchSize))
+  }
+  return batches
+}
+
+function getImageUrlFromResponse(response) {
+  if (!(response && response.code === 200 && response.data)) {
+    throw new Error(response?.message || '上传失败')
+  }
+  return response.data.compressed_image || response.data.original_image || response.data.url
+}
+
+function pushBatchSuccess({
+  results,
+  file,
+  response,
+  imageUrl,
+  attempts,
+}) {
+  results.urls.push(imageUrl)
+  results.details.push({
+    success: true,
+    url: imageUrl,
+    originalName: file.name,
+    size: response.data.compressed_size || response.data.original_size || file.size,
+    attempts,
+  })
+}
+
+function pushBatchFailure(results, file, error, attempts) {
+  const errorMsg = error instanceof UploadError
+    ? error.message
+    : (error?.message || `图片 ${file.name} 上传失败`)
+  const errorType = error instanceof UploadError ? error.type : UploadErrorType.UNKNOWN
+
+  results.errors.push(errorMsg)
+  results.details.push({
+    success: false,
+    originalName: file.name,
+    error: errorMsg,
+    errorType,
+    attempts,
+  })
+}
+
+function notifyBatchProgress(handlers, completedCount, totalCount) {
+  if (typeof handlers.onProgress === 'function') {
+    handlers.onProgress({
+      completed: completedCount,
+      total: totalCount,
+      percentage: Math.round((completedCount / totalCount) * 100),
+    })
+  }
+}
+
+function notifySingleFileProgress(handlers, file) {
+  if (typeof handlers.onFileProgress === 'function') {
+    handlers.onFileProgress({
+      file,
+      loaded: file.size,
+      total: file.size,
+      percentage: 100,
+    })
+  }
+}
+
+function assertNotCancelled(signal) {
+  if (signal?.aborted) {
+    throw new UploadError(UploadErrorType.CANCELLED, '上传已取消')
+  }
+}
+
+async function uploadFileWithRetry(file, context) {
+  const {
+    uploadOptions,
+    signal,
+    maxRetries,
+    handlers,
+    results,
+    totalCount,
+    state,
+  } = context
+
+  let lastError = null
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    assertNotCancelled(signal)
+    try {
+      const response = await uploadImage(file, uploadOptions, signal)
+      const imageUrl = getImageUrlFromResponse(response)
+
+      notifySingleFileProgress(handlers, file)
+      state.completedCount += 1
+      notifyBatchProgress(handlers, state.completedCount, totalCount)
+      pushBatchSuccess({
+        results,
+        file,
+        response,
+        imageUrl,
+        attempts: attempt + 1,
+      })
+      return
+    } catch (error) {
+      lastError = error
+      if (error instanceof UploadError && error.type === UploadErrorType.CANCELLED) {
+        throw error
+      }
+
+      const hasNextAttempt = attempt < maxRetries
+      if (hasNextAttempt) {
+        await new Promise(resolve => setTimeout(resolve, 1000))
+      }
+    }
   }
 
-  let completedCount = 0
+  state.completedCount += 1
+  notifyBatchProgress(handlers, state.completedCount, totalCount)
+  pushBatchFailure(results, file, lastError, maxRetries + 1)
+}
 
+export async function uploadImages(files, options = {}, ...legacyArgs) {
+  const arg3 = legacyArgs[0] ?? null
+  const arg4 = legacyArgs[1] ?? null
+  const arg5 = legacyArgs[2] ?? null
+  const { callbacks, signal } = normalizeBatchUploadArgs(options, arg3, arg4, arg5)
+  const uploadOptions = {
+    compress: options.compress !== false,
+    maxWidth: options.maxWidth || 2000,
+    maxHeight: options.maxHeight || 2000,
+    quality: options.quality || 0.8,
+  }
+  const maxConcurrent = options.maxConcurrent || 3
+  const maxRetries = options.maxRetries ?? 2
+  const results = buildBatchResultPayload()
+  const state = { completedCount: 0 }
+
+  const batches = splitIntoBatches(files, maxConcurrent)
   for (const batch of batches) {
-    if (signal?.aborted) {
-      throw new UploadError(UploadErrorType.CANCELLED, '上传已取消')
+    assertNotCancelled(signal)
+
+    const context = {
+      uploadOptions,
+      signal,
+      maxRetries,
+      handlers: callbacks,
+      results,
+      totalCount: files.length,
+      state,
     }
 
-    const batchPromises = batch.map(async (file) => {
-      let lastError = null
-      
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        if (signal?.aborted) {
-          throw new UploadError(UploadErrorType.CANCELLED, '上传已取消')
-        }
-
-        try {
-          const response = await uploadImage(file, {
-            compress,
-            maxWidth,
-            maxHeight,
-            quality,
-          }, signal)
-
-          if (onFileProgress) {
-            onFileProgress({
-              file,
-              loaded: file.size,
-              total: file.size,
-              percentage: 100,
-            })
-          }
-
-          completedCount++
-          if (onProgress) {
-            onProgress({
-              completed: completedCount,
-              total: files.length,
-              percentage: Math.round((completedCount / files.length) * 100),
-            })
-          }
-
-          if (response && response.code === 200 && response.data) {
-            const imageUrl = response.data.compressed_image || 
-                            response.data.original_image ||
-                            response.data.url
-            
-            if (imageUrl) {
-              results.urls.push(imageUrl)
-              results.details.push({
-                success: true,
-                url: imageUrl,
-                originalName: file.name,
-                size: response.data.compressed_size || response.data.original_size || file.size,
-                attempts: attempt + 1,
-              })
-              return
-            }
-          }
-          
-          throw new Error(response?.message || '无法获取图片URL')
-          
-        } catch (error) {
-          lastError = error
-          
-          if (error instanceof UploadError && error.type === UploadErrorType.CANCELLED) {
-            throw error
-          }
-          
-          if (attempt < maxRetries) {
-            console.log(`图片 ${file.name} 上传失败，${1000}ms 后进行第 ${attempt + 1} 次重试...`)
-            await new Promise(resolve => setTimeout(resolve, 1000))
-          }
-        }
-      }
-      
-      completedCount++
-      if (onProgress) {
-        onProgress({
-          completed: completedCount,
-          total: files.length,
-          percentage: Math.round((completedCount / files.length) * 100),
-        })
-      }
-
-      const errorMsg = lastError instanceof UploadError 
-        ? lastError.message 
-        : (lastError?.message || `图片${completedCount}上传失败`)
-      
-      results.errors.push(errorMsg)
-      results.details.push({
-        success: false,
-        originalName: file.name,
-        error: errorMsg,
-        errorType: lastError instanceof UploadError ? lastError.type : UploadErrorType.UNKNOWN,
-        attempts: maxRetries + 1,
-      })
-    })
-
+    const uploadTasks = batch.map(file => uploadFileWithRetry(file, context))
     try {
-      await Promise.all(batchPromises)
+      await Promise.all(uploadTasks)
     } catch (error) {
       if (error instanceof UploadError && error.type === UploadErrorType.CANCELLED) {
         throw error
@@ -360,9 +412,6 @@ export async function uploadImages(files, options = {}, onProgress = null, onFil
   }
 }
 
-/**
- * 上传头像
- */
 export function uploadAvatar(file, onProgress = null, signal = null) {
   const formData = new FormData()
   formData.append('image', file)
@@ -378,15 +427,14 @@ export function uploadAvatar(file, onProgress = null, signal = null) {
   }
 
   if (onProgress) {
-    config.onUploadProgress = (progressEvent) => {
-      if (progressEvent.total) {
-        const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-        onProgress({
-          loaded: progressEvent.loaded,
-          total: progressEvent.total,
-          percentage: percentCompleted,
-        })
-      }
+    config.onUploadProgress = progressEvent => {
+      if (!progressEvent.total) return
+      const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+      onProgress({
+        loaded: progressEvent.loaded,
+        total: progressEvent.total,
+        percentage: percentCompleted,
+      })
     }
   }
 
@@ -397,10 +445,6 @@ export function uploadAvatar(file, onProgress = null, signal = null) {
   return request(config)
 }
 
-/**
- * 创建上传取消控制器
- * @returns {Object} - { controller, signal, cancel }
- */
 export function createUploadController() {
   const controller = new AbortController()
   return {
@@ -411,15 +455,6 @@ export function createUploadController() {
 }
 
 export const uploadApi = {
-  uploadImage,
-  uploadImages,
-  uploadAvatar,
-  createUploadController,
-  UploadError,
-  UploadErrorType,
-}
-
-export default {
   uploadImage,
   uploadImages,
   uploadAvatar,

@@ -1,22 +1,23 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
-const isDevelopment = import.meta.env.MODE === 'development'
-const isProduction = import.meta.env.MODE === 'production'
+function normalizeAPIBaseURL(baseURL) {
+  const normalized = String(baseURL || '').trim()
+  if (!normalized) return ''
+  if (/\/v1\/?$/.test(normalized)) {
+    return normalized.endsWith('/') ? normalized : `${normalized}/`
+  }
+  return `${normalized.replace(/\/$/, '')}/v1/`
+}
 
 const getAPIBaseURL = () => {
-  if (isDevelopment) {
-    return '/api/v1/'
+  const configuredBaseURL = normalizeAPIBaseURL(import.meta.env.VITE_API_BASE_URL)
+  if (configuredBaseURL) return configuredBaseURL
+  if (import.meta.env.DEV) return '/api/v1/'
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}/api/v1/`
   }
-  if (isProduction) {
-    const configuredBaseURL = import.meta.env.VITE_API_BASE_URL
-    if (configuredBaseURL) {
-      return configuredBaseURL.endsWith('/v1/')
-        ? configuredBaseURL
-        : `${configuredBaseURL.replace(/\/$/, '')}/v1/`
-    }
-  }
-  return `${window.location.origin}/api/v1/`
+  return '/api/v1/'
 }
 
 const API_BASE_URL = getAPIBaseURL()
@@ -27,71 +28,89 @@ const service = axios.create({
   timeout: DEFAULT_REQUEST_TIMEOUT,
 })
 
-// 可注入的 auth provider，用于解耦 request 与 store
-// provider 应包含以下可选方法：
-// - getToken(): string | Ref<string>
-// - isTokenValid(): boolean
-// - isTokenNearExpiry(): boolean
-// - refreshToken(): Promise<boolean>
-// - logout(): void
 let authProvider = null
 
 export function setAuthProvider(provider) {
   authProvider = provider
 }
 
+function addRequestMetadata(config) {
+  config.metadata = { startTime: Date.now() }
+  return config
+}
+
+function isAuthBypassUrl(config) {
+  const url = String(config?.url || '')
+  return url.includes('/auth/refresh')
+    || url.includes('/auth/login')
+    || url.includes('/auth/logout')
+}
+
+function getProviderToken(provider) {
+  if (!provider) return ''
+  const tokenCandidate =
+    typeof provider.getToken === 'function' ? provider.getToken() : provider.token
+  return tokenCandidate && tokenCandidate.value !== undefined
+    ? tokenCandidate.value
+    : tokenCandidate
+}
+
+function shouldRefreshToken(provider) {
+  return typeof provider?.isTokenNearExpiry === 'function' && provider.isTokenNearExpiry()
+}
+
+async function resolveProviderToken(provider) {
+  let token = getProviderToken(provider)
+  if (!shouldRefreshToken(provider)) return token
+  if (typeof provider.refreshToken !== 'function') return token
+  await provider.refreshToken()
+  token = getProviderToken(provider)
+  return token
+}
+
+function isTokenValid(provider, token) {
+  if (typeof provider?.isTokenValid === 'function') {
+    return provider.isTokenValid()
+  }
+  return !!token
+}
+
+function attachAuthorization(config, token) {
+  if (!token) return
+  config.headers = config.headers || {}
+  config.headers.Authorization = `Bearer ${token}`
+}
+
+async function prepareAuthorizedRequest(config) {
+  if (!authProvider) return
+
+  try {
+    const token = await resolveProviderToken(authProvider)
+    if (!isTokenValid(authProvider, token)) {
+      throw new Error('Token expired')
+    }
+    attachAuthorization(config, token)
+  } catch (error) {
+    if (typeof authProvider?.logout === 'function') {
+      authProvider.logout()
+    }
+    throw error || new Error('Token refresh failed')
+  }
+}
+
 service.interceptors.request.use(
   async config => {
-    // 跳过对认证端点的检查，避免刷新请求被拦截再触发刷新（递归）
-    if (config && config.url) {
-      const url = String(config.url)
-      if (url.includes('/auth/refresh') || url.includes('/auth/login') || url.includes('/auth/logout')) {
-        config.metadata = { startTime: Date.now() }
-        return config
-      }
+    if (isAuthBypassUrl(config)) {
+      return addRequestMetadata(config)
     }
 
-    // 优先使用注入的 authProvider（不再回退到全局 store）
-    const provider = authProvider
-
-    if (provider) {
-      try {
-        // 处理可能为 ref 的 token
-        let token = typeof provider.getToken === 'function' ? provider.getToken() : provider.token
-        if (token && token.value !== undefined) token = token.value
-
-        // 若提供了 isTokenNearExpiry，可以在此等待刷新完成
-        if (typeof provider.isTokenNearExpiry === 'function' && provider.isTokenNearExpiry()) {
-          if (typeof provider.refreshToken === 'function') {
-            try {
-              await provider.refreshToken()
-              // refresh 后重新读取 token
-              token = typeof provider.getToken === 'function' ? provider.getToken() : provider.token
-              if (token && token.value !== undefined) token = token.value
-            } catch (e) {
-              // 刷新失败则登出或拒绝请求
-              if (typeof provider.logout === 'function') provider.logout()
-              return Promise.reject(new Error('Token refresh failed'))
-            }
-          }
-        }
-
-        const isValid = typeof provider.isTokenValid === 'function' ? provider.isTokenValid() : !!token
-        if (!isValid) {
-          return Promise.reject(new Error('Token expired'))
-        }
-
-        if (token) {
-          config.headers['Authorization'] = `Bearer ${token}`
-        }
-      } catch (err) {
-        console.error('Auth provider error:', err)
-      }
+    try {
+      await prepareAuthorizedRequest(config)
+    } catch (error) {
+      return Promise.reject(error)
     }
 
-    config.metadata = { startTime: Date.now() }
-
-    return config
+    return addRequestMetadata(config)
   },
   error => {
     console.error('请求配置错误:', error)
@@ -107,7 +126,6 @@ service.interceptors.response.use(
         console.warn(`慢请求警告: ${response.config.url} 耗时 ${duration}ms`)
       }
     }
-
     return response.data
   },
   error => {
@@ -116,16 +134,11 @@ service.interceptors.response.use(
   },
 )
 
-// 强制使用注入的 authProvider；不再回退到全局 pinia，以保证一致性。
-// 若未注入 provider，则请求拦截器会继续，但不会尝试 logout 或刷新。
-
 function getRouter() {
   return window.__VUE_ROUTER__
 }
 
 function handleRequestError(error) {
-  const provider = authProvider
-
   if (axios.isCancel(error)) {
     console.log('请求已取消:', error.message)
     return
@@ -136,7 +149,7 @@ function handleRequestError(error) {
     return
   }
 
-  handleHTTPError(error, provider)
+  handleHTTPError(error, authProvider)
 }
 
 function handleNetworkError(error) {
@@ -155,14 +168,14 @@ function handleNetworkError(error) {
   console.error('网络错误:', error)
 }
 
-function handleHTTPError(error, authStore) {
+function handleHTTPError(error, provider) {
   const { status, data } = error.response
   const message = data?.message || data?.detail || '操作失败'
 
   if (status >= 500) {
-    handleServerError()
+    ElMessage.error('服务器错误，请稍后重试')
   } else {
-    handleClientError(status, message, error, authStore)
+    handleClientError(status, message, error, provider)
   }
 
   console.error('API 错误:', {
@@ -174,33 +187,29 @@ function handleHTTPError(error, authStore) {
   })
 }
 
-function handleServerError() {
-  ElMessage.error('服务器错误，请稍后重试')
-}
-
-function handleClientError(status, message, error, authStore) {
+function handleClientError(status, message, error, provider) {
   switch (status) {
   case 400:
     handleBadRequestError(message)
-    break
+    return
   case 401:
-    handleUnauthorizedError(message, error, authStore)
-    break
+    handleUnauthorizedError(message, error, provider)
+    return
   case 403:
     ElMessage.error('没有权限执行此操作')
-    break
+    return
   case 404:
     ElMessage.error('请求的资源不存在')
-    break
+    return
   case 409:
     ElMessage.error(message || '资源冲突')
-    break
+    return
   case 422:
     ElMessage.error(message || '操作失败')
-    break
+    return
   case 429:
     ElMessage.error('请求过于频繁，请稍后再试')
-    break
+    return
   default:
     ElMessage.error(message || '请求失败')
   }
@@ -209,9 +218,9 @@ function handleClientError(status, message, error, authStore) {
 function handleBadRequestError(message) {
   if (typeof message === 'object' && message !== null) {
     console.log('表单验证错误，由页面处理:', message)
-  } else {
-    ElMessage.error(message || '请求参数错误')
+    return
   }
+  ElMessage.error(message || '请求参数错误')
 }
 
 function handleUnauthorizedError(message, error, provider) {
@@ -224,8 +233,8 @@ function handleUnauthorizedError(message, error, provider) {
   if (provider && typeof provider.logout === 'function') {
     try {
       provider.logout()
-    } catch (e) {
-      console.warn('provider.logout error:', e)
+    } catch (logoutError) {
+      console.warn('provider.logout error:', logoutError)
     }
   }
 
@@ -233,7 +242,7 @@ function handleUnauthorizedError(message, error, provider) {
   if (router) {
     try {
       router.push('/login')
-    } catch (e) {
+    } catch {
       // ignore navigation errors
     }
   } else {
@@ -242,28 +251,30 @@ function handleUnauthorizedError(message, error, provider) {
 }
 
 export async function retryRequest(requestFn, options = {}) {
-  const { maxRetries = 2, retryDelay = 1000, shouldRetry = null } = options
+  const {
+    maxRetries = 2,
+    retryDelay = 1000,
+    shouldRetry = null,
+  } = options
 
   let lastError = null
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const result = await requestFn()
-
       if (attempt > 0) {
-        console.log(`请求重试成功 (第 ${attempt} 次重试)`)
+        console.log(`请求重试成功 (第${attempt}次重试)`)
       }
       return result
     } catch (error) {
       lastError = error
-
       const shouldRetryRequest = shouldRetry
         ? shouldRetry(error, attempt)
         : shouldRetryByDefault(error)
 
       if (!shouldRetryRequest || attempt === maxRetries) {
         if (attempt > 0) {
-          console.error(`请求重试失败 (已重试 ${attempt} 次)`)
+          console.error(`请求重试失败 (已重试${attempt}次)`)
         }
         throw error
       }
@@ -277,20 +288,9 @@ export async function retryRequest(requestFn, options = {}) {
 }
 
 function shouldRetryByDefault(error) {
-  if (!error.response) {
-    return true
-  }
-
+  if (!error.response) return true
   const status = error.response.status
-  if (status >= 500 && status < 600) {
-    return true
-  }
-
-  if (status === 429) {
-    return true
-  }
-
-  return false
+  return (status >= 500 && status < 600) || status === 429
 }
 
 export default service

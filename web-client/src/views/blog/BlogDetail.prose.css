@@ -1,0 +1,133 @@
+.prose {
+  color: var(--foreground);
+  line-height: 1.8;
+}
+
+.prose :deep(h1),
+.prose :deep(h2),
+.prose :deep(h3),
+.prose :deep(h4),
+.prose :deep(h5),
+.prose :deep(h6) {
+  font-family: 'Noto Serif TC', serif;
+  font-weight: 600;
+  margin-top: 2em;
+  margin-bottom: 1em;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+
+.prose :deep(h1) {
+  font-size: 2em;
+}
+
+.prose :deep(h2) {
+  font-size: 1.5em;
+}
+
+.prose :deep(h3) {
+  font-size: 1.25em;
+}
+
+.prose :deep(p) {
+  margin-bottom: 1.5em;
+}
+
+.prose :deep(a) {
+  color: var(--primary);
+  text-decoration: none;
+  transition: all 0.3s ease-in-out;
+}
+
+.prose :deep(a:hover) {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+.prose :deep(img) {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  margin: 2em auto;
+  display: block;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.prose :deep(code) {
+  background-color: var(--muted);
+  color: var(--foreground);
+  padding: 0.2em 0.4em;
+  border-radius: var(--radius-sm);
+  font-size: 0.9em;
+  font-family: 'Consolas', 'Monaco', monospace;
+}
+
+.prose :deep(pre) {
+  background-color: var(--foreground);
+  color: var(--card);
+  padding: 1.5em;
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  margin: 2em 0;
+}
+
+.prose :deep(pre code) {
+  background-color: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.prose :deep(blockquote) {
+  border-left: 4px solid var(--primary);
+  padding: 1em 1.5em;
+  margin: 2em 0;
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  font-style: italic;
+  border-radius: var(--radius-sm);
+}
+
+.prose :deep(ul),
+.prose :deep(ol) {
+  padding-left: 2em;
+  margin-bottom: 1.5em;
+}
+
+.prose :deep(li) {
+  margin-bottom: 0.5em;
+}
+
+.prose :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2em 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.prose :deep(th),
+.prose :deep(td) {
+  border: 1px solid var(--border);
+  padding: 0.75em;
+  text-align: left;
+}
+
+.prose :deep(th) {
+  background-color: var(--muted);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.prose :deep(hr) {
+  border: none;
+  border-top: 2px solid var(--border);
+  margin: 3em 0;
+}
+
+.no-underline {
+  text-decoration: none;
+}
+
+.no-underline:hover {
+  text-decoration: none;
+}

@@ -8,11 +8,12 @@ export const columnApi = {
    * 获取专栏列表
    * @param {Object} params - 查询参数
    */
-  getColumns(params) {
+  getColumns(params, config = {}) {
     return request({
       url: '/columns/',
       method: 'get',
       params,
+      ...config,
     })
   },
 

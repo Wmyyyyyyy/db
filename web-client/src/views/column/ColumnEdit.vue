@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="column-edit-page min-h-screen bg-slate-50">
     <div class="max-w-3xl mx-auto px-4 py-8">
       <!-- 页面标题 -->
@@ -50,6 +50,7 @@ size="large">
               >
                 <img :src="form.cover_image" alt="专栏封面" class="w-full h-full object-cover" />
                 <button
+                  type="button"
                   class="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
                   @click="removeCoverImage"
                 >
@@ -112,147 +113,190 @@ size="large"
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Close } from '@element-plus/icons-vue'
 import { columnApi } from '@/api/column'
 import { uploadApi } from '@/api/upload'
 import { isSuccess, getData } from '@/utils/response'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 
-// 表单引用
 const formRef = ref(null)
 
-// 状态
 const loading = ref(false)
 const saving = ref(false)
 const column = ref(null)
+const isPageActive = ref(true)
 
-// 表单数据
 const form = ref({
   name: '',
   description: '',
   cover_image: '',
 })
 
-// 验证规则
+const requestVersion = {
+  load: 0,
+  save: 0,
+  upload: 0,
+}
+
 const rules = {
   name: [
     { required: true, message: '请输入专栏名称', trigger: 'blur' },
-    { min: 2, max: 100, message: '专栏名称长度在2到100个字符之间', trigger: 'blur' },
+    { min: 2, max: 100, message: '专栏名称长度在 2 到 100 个字符之间', trigger: 'blur' },
   ],
   description: [
     { required: true, message: '请输入专栏描述', trigger: 'blur' },
-    { min: 2, max: 500, message: '专栏描述长度在2到500个字符之间', trigger: 'blur' },
+    { min: 2, max: 500, message: '专栏描述长度在 2 到 500 个字符之间', trigger: 'blur' },
   ],
 }
 
-// 获取专栏ID
-const columnId = parseInt(route.params.id)
+const columnId = computed(() => Number.parseInt(route.params.id, 10) || 0)
 
-// 加载专栏详情
-const loadColumn = async () => {
-  loading.value = true
+const isRequestActive = (key, version) => {
+  return isPageActive.value && requestVersion[key] === version
+}
+
+const safePush = async target => {
   try {
-    const response = await columnApi.getColumnDetail(columnId)
-    if (isSuccess(response)) {
-      column.value = getData(response)
-
-      // 填充表单
-      form.value = {
-        name: column.value.name,
-        description: column.value.description || '',
-        cover_image: column.value.cover_image || '',
-      }
-    } else {
-      ElMessage.error('获取专栏信息失败')
-      router.push('/columns')
-    }
+    await router.push(target)
   } catch (error) {
-    console.error('加载专栏失败:', error)
-    ElMessage.error('加载专栏失败')
-    router.push('/columns')
-  } finally {
-    loading.value = false
+    const message = String(error?.message || '')
+    if (
+      error?.name === 'NavigationDuplicated'
+      || message.includes('Avoided redundant navigation')
+    ) {
+      return
+    }
+    console.error('route navigation failed:', error)
   }
 }
 
-// 封面图上传前验证
+const loadColumn = async () => {
+  if (!columnId.value) {
+    column.value = null
+    loading.value = false
+    return
+  }
+
+  const version = ++requestVersion.load
+  loading.value = true
+
+  try {
+    const response = await columnApi.getColumnDetail(columnId.value)
+    if (!isRequestActive('load', version)) return
+
+    if (isSuccess(response)) {
+      column.value = getData(response)
+      form.value = {
+        name: column.value?.name || '',
+        description: column.value?.description || '',
+        cover_image: column.value?.cover_image || '',
+      }
+    } else {
+      ElMessage.error('获取专栏信息失败')
+      await safePush('/columns')
+    }
+  } catch (error) {
+    if (!isRequestActive('load', version)) return
+    console.error('load column failed:', error)
+    ElMessage.error('加载专栏失败')
+    await safePush('/columns')
+  } finally {
+    if (isRequestActive('load', version)) {
+      loading.value = false
+    }
+  }
+}
+
 const beforeCoverUpload = file => {
   const isImage = file.type.startsWith('image/')
   const isLt5M = file.size / 1024 / 1024 < 5
 
   if (!isImage) {
-    ElMessage.error('只能上传图片文件!')
+    ElMessage.error('只能上传图片文件')
     return false
   }
   if (!isLt5M) {
-    ElMessage.error('图片大小不能超过5MB!')
+    ElMessage.error('图片大小不能超过 5MB')
     return false
   }
   return true
 }
 
-// 处理封面图上传
 const handleCoverUpload = async ({ file }) => {
+  const version = ++requestVersion.upload
+
   try {
     const response = await uploadApi.uploadImage(file)
+    if (!isRequestActive('upload', version)) return
+
     if (isSuccess(response)) {
       const data = getData(response)
-      form.value.cover_image = data?.url || ''
+      form.value.cover_image = data?.compressed_image || data?.original_image || data?.url || ''
       ElMessage.success('封面图上传成功')
     } else {
       ElMessage.error('封面图上传失败')
     }
   } catch (error) {
-    console.error('封面图上传失败:', error)
-    ElMessage.error(error.response?.data?.message || '封面图上传失败')
+    if (!isRequestActive('upload', version)) return
+    console.error('upload cover failed:', error)
+    ElMessage.error(error?.response?.data?.message || error?.message || '封面图上传失败')
   }
 }
 
-// 移除封面图
 const removeCoverImage = () => {
   form.value.cover_image = ''
 }
 
-// 保存修改
 const handleSave = async () => {
+  if (!formRef.value || saving.value) return
+
   try {
-    // 验证表单
     await formRef.value.validate()
 
-    // 确认保存
     await ElMessageBox.confirm('确定要保存修改吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'info',
     })
+  } catch (error) {
+    const reason = String(error || '')
+    if (reason !== 'cancel' && reason !== 'close') {
+      console.error('validate/confirm failed:', error)
+    }
+    return
+  }
 
-    saving.value = true
+  const version = ++requestVersion.save
+  saving.value = true
 
-    // 更新专栏
-    const response = await columnApi.updateColumn(columnId, form.value)
+  try {
+    const response = await columnApi.updateColumn(columnId.value, form.value)
+    if (!isRequestActive('save', version)) return
 
     if (isSuccess(response)) {
       ElMessage.success('专栏更新成功')
-      router.push(`/columns/${columnId}`)
+      await safePush(`/columns/${columnId.value}`)
     } else {
       ElMessage.error('专栏更新失败')
     }
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('保存失败:', error)
-      ElMessage.error(error.response?.data?.message || '保存失败')
-    }
+    if (!isRequestActive('save', version)) return
+    console.error('save column failed:', error)
+    ElMessage.error(error?.response?.data?.message || '保存失败')
   } finally {
-    saving.value = false
+    if (isRequestActive('save', version)) {
+      saving.value = false
+    }
   }
 }
 
-// 取消
 const handleCancel = async () => {
   try {
     await ElMessageBox.confirm('确定要取消吗？未保存的修改将丢失', '提示', {
@@ -261,15 +305,34 @@ const handleCancel = async () => {
       type: 'warning',
     })
 
-    router.push(`/columns/${columnId}`)
-  } catch (_error) {
-    // 用户取消
+    await safePush(`/columns/${columnId.value}`)
+  } catch {
+    // user continues editing
   }
 }
 
-// 初始化
-onMounted(() => {
-  loadColumn()
+watch(
+  () => route.params.id,
+  async () => {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      await safePush({
+        path: '/login',
+        query: { redirect: route.fullPath },
+      })
+      return
+    }
+
+    loadColumn()
+  },
+  { immediate: true },
+)
+
+onUnmounted(() => {
+  isPageActive.value = false
+  requestVersion.load += 1
+  requestVersion.save += 1
+  requestVersion.upload += 1
 })
 </script>
 

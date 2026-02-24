@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="column-create-page min-h-screen bg-background">
     <div class="max-w-3xl mx-auto px-4 py-8">
       <div class="mb-6">
@@ -85,8 +85,8 @@ size="large">
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { UploadFilled, Delete } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
@@ -95,6 +95,7 @@ import { uploadApi } from '@/api/upload'
 import { isSuccess, getData, getCreatedId } from '@/utils/response'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 const formRef = ref(null)
 const uploadRef = ref(null)
@@ -117,6 +118,27 @@ const coverImagePreview = ref('')
 const coverImageFile = ref(null)
 const submitting = ref(false)
 const uploadError = ref('')
+const isPageActive = ref(true)
+const requestVersion = ref(0)
+
+const isRequestActive = version => {
+  return isPageActive.value && requestVersion.value === version
+}
+
+const safePush = async target => {
+  try {
+    await router.push(target)
+  } catch (error) {
+    const message = String(error?.message || '')
+    if (
+      error?.name === 'NavigationDuplicated'
+      || message.includes('Avoided redundant navigation')
+    ) {
+      return
+    }
+    console.error('route navigation failed:', error)
+  }
+}
 
 const handleFileChange = uploadFile => {
   uploadError.value = ''
@@ -126,7 +148,7 @@ const handleFileChange = uploadFile => {
 
   const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
   if (!validTypes.includes(file.type)) {
-    uploadError.value = '只支持 JPG、PNG、GIF、WebP 格式的图片'
+    uploadError.value = '仅支持 JPG、PNG、GIF、WebP 格式的图片'
     return
   }
 
@@ -137,8 +159,9 @@ const handleFileChange = uploadFile => {
   }
 
   const reader = new FileReader()
-  reader.onload = e => {
-    coverImagePreview.value = e.target.result
+  reader.onload = event => {
+    if (!isPageActive.value) return
+    coverImagePreview.value = event?.target?.result || ''
   }
   reader.readAsDataURL(file)
 
@@ -158,22 +181,27 @@ const uploadCoverImage = async () => {
   if (!coverImageFile.value) return ''
 
   try {
-    const formDataObj = new FormData()
-    formDataObj.append('image', coverImageFile.value)
+    const response = await uploadApi.uploadImage(coverImageFile.value, {
+      compress: true,
+      maxWidth: 1600,
+      maxHeight: 900,
+      quality: 0.85,
+    })
 
-    const response = await uploadApi.uploadImage(formDataObj)
-    if (isSuccess(response)) {
-      const data = getData(response)
-      return data?.url || ''
+    if (!isSuccess(response)) {
+      throw new Error('上传封面图失败')
     }
+
+    const data = getData(response)
+    return data?.compressed_image || data?.original_image || data?.url || ''
   } catch (error) {
-    console.error('上传封面图失败:', error)
-    throw new Error('上传封面图失败')
+    console.error('upload cover failed:', error)
+    throw new Error(error?.message || '上传封面图失败')
   }
 }
 
 const handleSubmit = async () => {
-  if (!formRef.value) return
+  if (!formRef.value || submitting.value) return
 
   try {
     await formRef.value.validate()
@@ -181,11 +209,13 @@ const handleSubmit = async () => {
     return
   }
 
+  const version = ++requestVersion.value
   submitting.value = true
 
   try {
     if (coverImageFile.value) {
       formData.cover_image = await uploadCoverImage()
+      if (!isRequestActive(version)) return
     }
 
     const response = await columnApi.createColumn({
@@ -194,31 +224,47 @@ const handleSubmit = async () => {
       cover_image: formData.cover_image,
     })
 
+    if (!isRequestActive(version)) return
+
     const columnId = getCreatedId(response)
     if (columnId) {
       ElMessage.success('专栏创建成功')
-      router.push(`/columns/${columnId}`)
+      await safePush(`/columns/${columnId}`)
     } else {
       ElMessage.error('创建专栏失败')
     }
   } catch (error) {
-    console.error('创建专栏失败:', error)
-    ElMessage.error(error.message || '创建专栏失败')
+    if (!isRequestActive(version)) return
+    console.error('create column failed:', error)
+    ElMessage.error(error?.message || '创建专栏失败')
   } finally {
-    submitting.value = false
+    if (isRequestActive(version)) {
+      submitting.value = false
+    }
   }
 }
 
 const handleCancel = () => {
-  router.back()
+  if (typeof window !== 'undefined' && window.history.length > 1) {
+    router.back()
+    return
+  }
+  safePush('/columns')
 }
 
 onMounted(() => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
-    return
-  }
+  if (authStore.isAuthenticated) return
+
+  ElMessage.warning('请先登录')
+  safePush({
+    path: '/login',
+    query: { redirect: route.fullPath },
+  })
+})
+
+onUnmounted(() => {
+  isPageActive.value = false
+  requestVersion.value += 1
 })
 </script>
 

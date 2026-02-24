@@ -27,12 +27,6 @@ class CommentCreateListView(APIView):
     
     authentication_classes = [JWTAuthentication]
     
-    def get_authenticators(self):
-        """GET请求不需要认证"""
-        if self.request.method == 'GET':
-            return []
-        return super().get_authenticators()
-    
     def post(self, request):
         """
         创建评论
@@ -413,7 +407,8 @@ class CommentLikeView(APIView):
                                 recipient=comment.author,
                                 sender=request.user,
                                 content_type='comment',
-                                content_id=comment_id
+                                content_title=(comment.content[:30] or f'评论#{comment.id}'),
+                                content_id=comment.content_id
                             )
                         except Exception as e:
                             print(f'创建点赞通知失败: {e}')

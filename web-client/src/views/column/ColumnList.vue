@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="min-h-screen bg-background pt-16">
     <div class="container-responsive py-8 md:py-10">
       <!-- 页面标题 -->
@@ -152,7 +152,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus, Loading } from '@element-plus/icons-vue'
@@ -164,25 +164,23 @@ import { getPaginatedData, isSuccess } from '@/utils/response'
 const router = useRouter()
 const authStore = useAuthStore()
 
-// 状态
 const columns = ref([])
 const loading = ref(false)
 const currentPage = ref(1)
 const pageSize = ref(12)
 const total = ref(0)
 const currentSort = ref('latest')
+const isPageActive = ref(true)
+const requestVersion = ref(0)
 
-// 排序选项
 const sortOptions = [
   { label: '最新', value: 'latest' },
   { label: '热门', value: 'popular' },
 ]
 
-// 计算属性
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
 
-// 显示的页码
 const displayPages = computed(() => {
   const pages = []
   const maxDisplay = 5
@@ -193,69 +191,98 @@ const displayPages = computed(() => {
     start = Math.max(1, end - maxDisplay + 1)
   }
 
-  for (let i = start; i <= end; i++) {
+  for (let i = start; i <= end; i += 1) {
     pages.push(i)
   }
 
   return pages
 })
 
-// 获取专栏列表
+const isRequestActive = version => {
+  return isPageActive.value && requestVersion.value === version
+}
+
+const safePush = async target => {
+  try {
+    await router.push(target)
+  } catch (error) {
+    const message = String(error?.message || '')
+    if (
+      error?.name === 'NavigationDuplicated'
+      || message.includes('Avoided redundant navigation')
+    ) {
+      return
+    }
+    console.error('route navigation failed:', error)
+  }
+}
+
 const fetchColumns = async () => {
+  const version = ++requestVersion.value
   loading.value = true
+
+  const targetPage = currentPage.value
+  const targetSort = currentSort.value
+
   try {
     const response = await columnApi.getColumns({
-      page: currentPage.value,
+      page: targetPage,
       page_size: pageSize.value,
-      sort: currentSort.value,
+      sort: targetSort,
     })
+
+    if (!isRequestActive(version)) return
 
     if (isSuccess(response)) {
       const { items, total: totalCount } = getPaginatedData(response)
-      columns.value = items
-      total.value = totalCount
+      columns.value = Array.isArray(items) ? items : []
+      total.value = Number.isFinite(Number(totalCount)) ? Number(totalCount) : 0
     }
   } catch (error) {
-    console.error('获取专栏列表失败:', error)
+    if (!isRequestActive(version)) return
+    console.error('fetch columns failed:', error)
     ElMessage.error('获取专栏列表失败')
   } finally {
-    loading.value = false
+    if (isRequestActive(version)) {
+      loading.value = false
+    }
   }
 }
 
-// 处理排序变化
 const handleSortChange = sort => {
-  if (currentSort.value !== sort) {
-    currentSort.value = sort
-    currentPage.value = 1
-    fetchColumns()
-  }
+  if (currentSort.value === sort) return
+  currentSort.value = sort
+  currentPage.value = 1
+  fetchColumns()
 }
 
-// 处理页码变化
 const handlePageChange = page => {
-  if (page >= 1 && page <= totalPages.value) {
-    currentPage.value = page
-    fetchColumns()
+  if (page === currentPage.value) return
+  if (page < 1 || page > totalPages.value) return
+
+  currentPage.value = page
+  fetchColumns()
+
+  if (typeof window !== 'undefined') {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 }
 
-// 处理专栏点击
 const handleColumnClick = column => {
-  router.push(`/columns/${column.id}`)
+  safePush(`/columns/${column.id}`)
 }
 
-// 处理创建专栏
 const handleCreateColumn = () => {
-  router.push('/columns/create')
+  safePush('/columns/create')
 }
 
-// 初始化
 onMounted(() => {
-  // 设置页面标题
   document.title = '专栏广场 - 静心启慧'
-
   fetchColumns()
+})
+
+onUnmounted(() => {
+  isPageActive.value = false
+  requestVersion.value += 1
 })
 </script>

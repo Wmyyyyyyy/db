@@ -12,11 +12,12 @@ export const blogApi = {
    * @param {string} params.tag - 标签过滤
    * @param {string} params.sort - 排序方式 (latest/popular)
    */
-  getBlogs(params) {
+  getBlogs(params, config = {}) {
     return request({
       url: '/blogs/',
       method: 'get',
       params,
+      ...config,
     })
   },
 

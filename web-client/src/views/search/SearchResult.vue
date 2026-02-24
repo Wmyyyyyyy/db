@@ -159,7 +159,7 @@ label="subscribers"
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -273,7 +273,7 @@ const loadAllResults = async () => {
     } else {
       ElMessage.error(getErrorMessage(response))
     }
-  } catch (error) {
+  } catch {
     ElMessage.error('搜索失败')
   } finally {
     loading.value = false
@@ -300,7 +300,7 @@ const loadTypeResults = async () => {
     } else {
       ElMessage.error(getErrorMessage(response))
     }
-  } catch (error) {
+  } catch {
     ElMessage.error('搜索失败')
   } finally {
     loading.value = false

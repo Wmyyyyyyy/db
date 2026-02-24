@@ -257,7 +257,7 @@ const copyImageUrl = async image => {
   try {
     await navigator.clipboard.writeText(url)
     ElMessage.success('图片链接已复制到剪贴板')
-  } catch (_error) {
+  } catch {
     // 降级方案
     const textArea = document.createElement('textarea')
     textArea.value = url

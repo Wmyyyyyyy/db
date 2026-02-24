@@ -64,7 +64,7 @@ show-icon>
 </template>
 
 <script setup>
-import { ref, reactive, watch, computed } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { reportApi } from '@/api/report'
 import { isSuccess } from '@/utils/response'
@@ -118,7 +118,7 @@ const handleSubmit = async () => {
 
   try {
     await formRef.value.validate()
-  } catch (error) {
+  } catch {
     return
   }
 

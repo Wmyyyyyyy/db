@@ -8,50 +8,56 @@
  * @param {File} file - 图片文件
  * @returns {Promise<number>} - EXIF 方向值 (1-8)
  */
+function readOrientationTag(view, tiffOffset, little) {
+  const length = view.byteLength
+  const tags = view.getUint16(tiffOffset + 2, little)
+  let offset = tiffOffset + 4
+
+  for (let i = 0; i < tags; i++) {
+    if (offset + 12 > length) break
+    if (view.getUint16(offset, little) === 0x0112) {
+      return view.getUint16(offset + 8, little)
+    }
+    offset += 12
+  }
+  return 1
+}
+
+function parseExifOrientation(view) {
+  if (view.getUint16(0, false) !== 0xffd8) return 1
+
+  const length = view.byteLength
+  let offset = 2
+  while (offset < length) {
+    if (offset + 2 > length) return 1
+    const marker = view.getUint16(offset, false)
+    offset += 2
+
+    if (marker === 0xffe1) {
+      if (offset + 8 > length) return 1
+      if (view.getUint32(offset + 2, false) !== 0x45786966) return 1
+
+      const tiffOffset = offset + 8
+      if (tiffOffset + 8 > length) return 1
+      const little = view.getUint16(tiffOffset, false) === 0x4949
+      return readOrientationTag(view, tiffOffset, little)
+    }
+
+    if ((marker & 0xff00) !== 0xff00) return 1
+    if (offset + 2 > length) return 1
+    offset += view.getUint16(offset, false)
+  }
+
+  return 1
+}
+
 function getExifOrientation(file) {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const reader = new FileReader()
-    reader.onload = (e) => {
+    reader.onload = event => {
       try {
-        const view = new DataView(e.target.result)
-        if (view.getUint16(0, false) !== 0xffd8) {
-          resolve(1)
-          return
-        }
-        const length = view.byteLength
-        let offset = 2
-        while (offset < length) {
-          if (offset + 2 > length) break
-          const marker = view.getUint16(offset, false)
-          offset += 2
-          if (marker === 0xffe1) {
-            if (offset + 8 > length) break
-            const exifHeader = view.getUint32(offset + 2, false)
-            if (exifHeader !== 0x45786966) {
-              resolve(1)
-              return
-            }
-            const tiffOffset = offset + 8
-            if (tiffOffset + 8 > length) break
-            const little = view.getUint16(tiffOffset, false) === 0x4949
-            const tags = view.getUint16(tiffOffset + 2, little)
-            offset = tiffOffset + 4
-            for (let i = 0; i < tags; i++) {
-              if (offset + 12 > length) break
-              if (view.getUint16(offset, little) === 0x0112) {
-                resolve(view.getUint16(offset + 8, little))
-                return
-              }
-              offset += 12
-            }
-          } else if ((marker & 0xff00) !== 0xff00) {
-            break
-          } else {
-            if (offset + 2 > length) break
-            offset += view.getUint16(offset, false)
-          }
-        }
-        resolve(1)
+        const view = new DataView(event.target.result)
+        resolve(parseExifOrientation(view))
       } catch {
         resolve(1)
       }

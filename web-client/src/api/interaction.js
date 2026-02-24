@@ -127,7 +127,7 @@ export const interactionApi = {
    * @param {number} _likeId - 点赞ID (已废弃，请使用 unlikeByContent)
    * @deprecated 使用 unlikeByContent 代替
    */
-  unlike(_likeId) {
+  unlike() {
     console.warn('unlike(likeId) is deprecated, use unlikeByContent(contentType, contentId) instead')
     return request({
       url: '/interactions/likes/delete/',

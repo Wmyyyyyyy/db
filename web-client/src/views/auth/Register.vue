@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="register-container">
     <div class="register-card">
       <!-- Logo and Title -->
@@ -130,7 +130,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
@@ -145,6 +145,7 @@ const authStore = useAuthStore()
 const registerFormRef = ref(null)
 const loading = ref(false)
 const passwordPolicy = ref(null)
+const isPageActive = ref(true)
 
 const registerForm = reactive({
   username: '',
@@ -157,43 +158,84 @@ const registerForm = reactive({
 
 const countdown = ref(0)
 const sendingCode = ref(false)
+
+const requestVersion = {
+  policy: 0,
+  sendCode: 0,
+  register: 0,
+}
+
 let countdownTimer = null
+let redirectTimer = null
+
+const isRequestActive = (key, version) => isPageActive.value && requestVersion[key] === version
+
+const invalidateRequests = () => {
+  Object.keys(requestVersion).forEach(key => {
+    requestVersion[key] += 1
+  })
+}
+
+const clearCountdownTimer = () => {
+  if (!countdownTimer) return
+  clearInterval(countdownTimer)
+  countdownTimer = null
+}
+
+const clearRedirectTimer = () => {
+  if (!redirectTimer) return
+  clearTimeout(redirectTimer)
+  redirectTimer = null
+}
+
+const clearTimers = () => {
+  clearCountdownTimer()
+  clearRedirectTimer()
+}
+
+const safePush = async target => {
+  try {
+    await router.push(target)
+  } catch (error) {
+    const message = String(error?.message || '')
+    const isDuplicated =
+      error?.name === 'NavigationDuplicated'
+      || message.includes('Avoided redundant navigation')
+    if (!isDuplicated) {
+      console.error('route navigation failed:', error)
+    }
+  }
+}
 
 const passwordStrength = computed(() => {
   return validatePasswordStrength(registerForm.password, passwordPolicy.value)
 })
 
 const passwordPlaceholder = computed(() => {
-  if (!passwordPolicy.value) return '密码（至少6个字符）'
+  if (!passwordPolicy.value) return '密码（至少 8 个字符）'
   const { min_length, min_types } = passwordPolicy.value
-  return `密码（至少${min_length}个字符，需包含字母、数字、符号中的${min_types}种）`
+  return `密码（至少 ${min_length} 个字符，需包含字母、数字、符号中的 ${min_types} 种）`
 })
 
 const loadPasswordPolicy = async () => {
+  const version = ++requestVersion.policy
+
   try {
-    // 不走全局 request 封装，直接调用公开密码策略接口
     const response = await axios.get('/api/v1/admin/password-policy/')
-    if (response?.data) {
-      // 兼容后端两种返回结构：
-      // 1) 直接返回策略对象
-      // 2) 包裹在 { code, message, data } 中
-      const raw = response.data
-      const policy = raw && raw.data ? raw.data : raw
-      if (policy && typeof policy === 'object') {
-        passwordPolicy.value = policy
-      }
+    if (!isRequestActive('policy', version)) return
+
+    const raw = response?.data
+    const policy = raw && raw.data ? raw.data : raw
+    if (policy && typeof policy === 'object') {
+      passwordPolicy.value = policy
     }
   } catch (error) {
-    // 接口不可用时，静默使用前端默认策略
+    if (!isRequestActive('policy', version)) return
     console.warn('Failed to load password policy, using defaults:', error)
   }
 }
 
-onMounted(() => {
-  loadPasswordPolicy()
-})
-
-const handlePasswordInput = (value) => {
+const handlePasswordInput = value => {
   const converted = convertChineseToEnglishSymbols(value)
   if (converted !== value) {
     registerForm.password = converted
@@ -201,7 +243,7 @@ const handlePasswordInput = (value) => {
   }
 }
 
-const handleConfirmPasswordInput = (value) => {
+const handleConfirmPasswordInput = value => {
   const converted = convertChineseToEnglishSymbols(value)
   if (converted !== value) {
     registerForm.confirmPassword = converted
@@ -209,47 +251,63 @@ const handleConfirmPasswordInput = (value) => {
   }
 }
 
-const validatePassword = (rule, value, callback) => {
+const validatePassword = (_rule, value, callback) => {
   const result = validatePasswordStrength(value, passwordPolicy.value)
   if (!result.isValid) {
     callback(new Error(result.message))
-  } else {
-    callback()
+    return
   }
+  callback()
 }
 
-const validateConfirmPassword = (rule, value, callback) => {
+const validateConfirmPassword = (_rule, value, callback) => {
   if (value === '') {
     callback(new Error('请再次输入密码'))
-  } else if (value !== registerForm.password) {
-    callback(new Error('两次输入的密码不一致'))
-  } else {
-    callback()
+    return
   }
+
+  if (value !== registerForm.password) {
+    callback(new Error('两次输入的密码不一致'))
+    return
+  }
+
+  callback()
 }
 
-const validateEmail = (rule, value, callback) => {
+const validateEmail = (_rule, value, callback) => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   if (value === '') {
     callback(new Error('请输入邮箱地址'))
-  } else if (!emailRegex.test(value)) {
-    callback(new Error('请输入有效的邮箱地址'))
-  } else {
-    callback()
+    return
   }
+
+  if (!emailRegex.test(value)) {
+    callback(new Error('请输入有效的邮箱地址'))
+    return
+  }
+
+  callback()
 }
 
-const validateUsername = (rule, value, callback) => {
+const validateUsername = (_rule, value, callback) => {
   const usernameRegex = /^[a-zA-Z0-9_]+$/
+
   if (value === '') {
     callback(new Error('请输入用户名'))
-  } else if (value.length < 3 || value.length > 50) {
-    callback(new Error('用户名长度在 3 到 50 个字符'))
-  } else if (!usernameRegex.test(value)) {
-    callback(new Error('用户名只能包含字母、数字和下划线'))
-  } else {
-    callback()
+    return
   }
+
+  if (value.length < 3 || value.length > 50) {
+    callback(new Error('用户名长度在 3 到 50 个字符'))
+    return
+  }
+
+  if (!usernameRegex.test(value)) {
+    callback(new Error('用户名只允许字母、数字和下划线'))
+    return
+  }
+
+  callback()
 }
 
 const registerRules = {
@@ -261,59 +319,113 @@ const registerRules = {
   confirmPassword: [{ required: true, validator: validateConfirmPassword, trigger: 'blur' }],
 }
 
-// Send verification code
+const startCountdown = seconds => {
+  countdown.value = seconds
+  clearCountdownTimer()
+
+  countdownTimer = setInterval(() => {
+    if (!isPageActive.value) {
+      clearCountdownTimer()
+      return
+    }
+
+    countdown.value -= 1
+    if (countdown.value <= 0) {
+      countdown.value = 0
+      clearCountdownTimer()
+    }
+  }, 1000)
+}
+
 const sendVerificationCode = async () => {
-  if (!registerForm.email) {
+  if (sendingCode.value || countdown.value > 0) return
+
+  const email = registerForm.email
+  if (!email) {
     ElMessage.warning('请先输入邮箱地址')
     return
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!emailRegex.test(registerForm.email)) {
+  if (!emailRegex.test(email)) {
     ElMessage.warning('请输入有效的邮箱地址')
     return
   }
 
+  const version = ++requestVersion.sendCode
+
   try {
     sendingCode.value = true
     await authApi.sendVerificationCode({
-      email: registerForm.email,
+      email,
       purpose: 'register',
     })
-    ElMessage.success('验证码已发送，请查收邮箱')
 
-    // Start countdown
-    countdown.value = 60
-    countdownTimer = setInterval(() => {
-      countdown.value--
-      if (countdown.value <= 0) {
-        clearInterval(countdownTimer)
-        countdownTimer = null
-      }
-    }, 1000)
+    if (!isRequestActive('sendCode', version)) return
+
+    ElMessage.success('验证码已发送，请注意查收')
+    startCountdown(60)
   } catch (error) {
+    if (!isRequestActive('sendCode', version)) return
     console.error('Send verification code error:', error)
-    if (error.response?.data?.message) {
-      ElMessage.error(error.response.data.message)
-    } else {
-      ElMessage.error('发送验证码失败，请稍后重试')
-    }
+    const message = error?.response?.data?.message || '发送验证码失败，请稍后重试'
+    ElMessage.error(message)
   } finally {
-    sendingCode.value = false
+    if (isRequestActive('sendCode', version)) {
+      sendingCode.value = false
+    }
   }
 }
 
-// Handle register
+const applyRegisterAuthData = response => {
+  const token = response?.data?.token
+  const user = response?.data?.user
+
+  if (token) {
+    authStore.setToken(token)
+  }
+  if (user) {
+    authStore.setUser(user)
+  }
+}
+
+const scheduleRegisterRedirect = version => {
+  clearRedirectTimer()
+  redirectTimer = setTimeout(async () => {
+    if (!isRequestActive('register', version)) return
+    await safePush('/')
+  }, 500)
+}
+
+const resolveRegisterErrorMessage = error => {
+  const errors = error?.response?.data?.errors
+  if (errors && typeof errors === 'object') {
+    const firstError = Object.values(errors)[0]
+    return Array.isArray(firstError) ? firstError[0] : firstError
+  }
+
+  const message = error?.response?.data?.message
+  if (typeof message === 'string') {
+    return message
+  }
+
+  return '注册失败，请稍后重试'
+}
+
 const handleRegister = async () => {
-  if (!registerFormRef.value) return
+  if (!registerFormRef.value || loading.value) return
 
   try {
-    // Validate form
     await registerFormRef.value.validate()
+  } catch {
+    return
+  }
 
+  const version = ++requestVersion.register
+
+  try {
     loading.value = true
 
-    // Call register API
     const response = await authApi.register({
       username: registerForm.username,
       real_name: registerForm.realName,
@@ -322,152 +434,32 @@ const handleRegister = async () => {
       password: registerForm.password,
     })
 
-    ElMessage.success('注册成功，正在自动登录...')
+    if (!isRequestActive('register', version)) return
 
-    // Auto login: save token and user info
-    authStore.setToken(response.data.token)
-    authStore.setUser(response.data.user)
-
-    // Redirect to home page
-    setTimeout(() => {
-      router.push('/')
-    }, 500)
+    ElMessage.success('注册成功，正在自动登录')
+    applyRegisterAuthData(response)
+    scheduleRegisterRedirect(version)
   } catch (error) {
+    if (!isRequestActive('register', version)) return
     console.error('Register error:', error)
-    // 只处理 API 错误，表单验证错误会自动显示在输入框下方
-    if (error.response?.data?.errors) {
-      const errors = error.response.data.errors
-      const firstError = Object.values(errors)[0]
-      ElMessage.error(Array.isArray(firstError) ? firstError[0] : firstError)
-    } else if (error.response?.data?.message && typeof error.response.data.message === 'string') {
-      ElMessage.error(error.response.data.message)
-    }
-    // 表单验证错误不显示 ElMessage，因为已经显示在输入框下方了
-    // 其他错误也不显示，因为 request.js 会统一处理
+    ElMessage.error(resolveRegisterErrorMessage(error))
   } finally {
-    loading.value = false
+    if (isRequestActive('register', version)) {
+      loading.value = false
+    }
   }
 }
+
+onMounted(() => {
+  loadPasswordPolicy()
+})
+
+onUnmounted(() => {
+  isPageActive.value = false
+  invalidateRequests()
+  clearTimers()
+})
 </script>
 
-<style scoped>
-  .register-container {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
-    padding: 1rem;
-  }
+<style scoped src="./Register.css"></style>
 
-  .register-card {
-    width: 100%;
-    max-width: 420px;
-    background: var(--card);
-    border-radius: var(--radius-xl);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--border);
-    padding: 3rem 2.5rem;
-    transition: all 0.3s ease-in-out;
-  }
-
-  .register-card:hover {
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
-  }
-
-  .register-header {
-    text-align: center;
-    margin-bottom: 2.5rem;
-  }
-
-  .register-form {
-    margin-bottom: 1.5rem;
-  }
-
-  .register-button {
-    width: 100%;
-    height: 48px;
-    font-size: 1rem;
-    font-weight: 500;
-    transition: all 0.3s ease-in-out;
-  }
-
-  .register-button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(90, 125, 110, 0.3);
-  }
-
-  .login-link {
-    text-align: center;
-    font-size: 0.875rem;
-  }
-
-  .password-strength {
-    margin-top: 8px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .strength-bar {
-    flex: 1;
-    height: 4px;
-    background-color: var(--muted);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .strength-fill {
-    height: 100%;
-    transition: width 0.3s ease, background-color 0.3s ease;
-    border-radius: 2px;
-  }
-
-  .strength-1 {
-    background-color: #f56c6c;
-  }
-
-  .strength-2 {
-    background-color: #e6a23c;
-  }
-
-  .strength-3 {
-    background-color: #67c23a;
-  }
-
-  .strength-4 {
-    background-color: #409eff;
-  }
-
-  .strength-text {
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  .text-1 {
-    color: #f56c6c;
-  }
-
-  .text-2 {
-    color: #e6a23c;
-  }
-
-  .text-3 {
-    color: #67c23a;
-  }
-
-  .text-4 {
-    color: #409eff;
-  }
-
-  @media (max-width: 767px) {
-    .register-card {
-      padding: 2rem 1.5rem;
-    }
-
-    .register-header h1 {
-      font-size: 2rem;
-    }
-  }
-</style>

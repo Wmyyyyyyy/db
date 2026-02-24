@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="dynamic-detail-page min-h-screen bg-background pt-20">
     <div v-loading="loading" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- 动态内容 -->
@@ -126,7 +126,7 @@
         class="bg-card rounded-xl shadow-sm border border-border p-16 text-center"
       >
         <el-empty description="动态不存在或已被删除">
-          <el-button type="primary" @click="router.push('/dynamics')">返回动态广场</el-button>
+          <el-button type="primary" @click="goToDynamics">返回动态广场</el-button>
         </el-empty>
       </div>
     </div>
@@ -143,7 +143,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -164,8 +164,34 @@ const authStore = useAuthStore()
 
 const dynamic = ref(null)
 const loading = ref(false)
+const likeLoading = ref(false)
+const deleteLoading = ref(false)
 
-// 计算属性
+const showImageViewer = ref(false)
+const currentImageIndex = ref(0)
+
+const isPageActive = ref(true)
+const loadRequestVersion = ref(0)
+
+const isRequestActive = version => {
+  return isPageActive.value && loadRequestVersion.value === version
+}
+
+const safePush = async target => {
+  try {
+    await router.push(target)
+  } catch (error) {
+    const message = String(error?.message || '')
+    if (
+      error?.name === 'NavigationDuplicated'
+      || message.includes('Avoided redundant navigation')
+    ) {
+      return
+    }
+    console.error('route navigation failed:', error)
+  }
+}
+
 const isAuthor = computed(() => {
   return authStore.user && dynamic.value && authStore.user.id === dynamic.value.user?.id
 })
@@ -175,68 +201,98 @@ const dynamicImages = computed(() => {
   return dynamic.value.images.map(img => getImageUrl(img))
 })
 
-watch(() => route.params.id, () => {
-  loadDynamic()
-}, { immediate: true })
-
 const loadDynamic = async () => {
-  loading.value = true
-  try {
-    const response = await getDynamicDetail(route.params.id)
-    if (isSuccess(response)) {
-      dynamic.value = getData(response)
-    } else {
-      ElMessage.error('动态不存在')
-    }
-  } catch (error) {
-    console.error('加载动态失败:', error)
-    ElMessage.error('加载失败')
-  } finally {
+  const dynamicId = Number(route.params.id)
+  if (!Number.isFinite(dynamicId) || dynamicId <= 0) {
+    dynamic.value = null
     loading.value = false
-  }
-}
-
-// 评论添加后的处理
-const handleCommentAdded = () => {
-  if (dynamic.value) {
-    dynamic.value.comment_count = (dynamic.value.comment_count || 0) + 1
-  }
-}
-
-// 评论删除后的处理
-const handleCommentDeleted = () => {
-  if (dynamic.value && dynamic.value.comment_count > 0) {
-    dynamic.value.comment_count -= 1
-  }
-}
-
-const handleLike = async () => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
     return
   }
 
+  const version = ++loadRequestVersion.value
+  loading.value = true
+
   try {
-    const response = await likeDynamic(dynamic.value.id)
+    const response = await getDynamicDetail(dynamicId)
+    if (!isRequestActive(version)) return
+
     if (isSuccess(response)) {
-      const data = getData(response)
-      dynamic.value.is_liked = data.liked
-      if (data.liked) {
-        dynamic.value.like_count++
-        ElMessage.success('点赞成功')
-      } else {
-        dynamic.value.like_count--
-        ElMessage.success('取消点赞')
-      }
+      dynamic.value = getData(response)
+    } else {
+      dynamic.value = null
+      ElMessage.error('动态不存在')
     }
   } catch (error) {
-    console.error('点赞失败:', error)
+    if (!isRequestActive(version)) return
+    dynamic.value = null
+    console.error('load dynamic failed:', error)
+    ElMessage.error('加载失败')
+  } finally {
+    if (isRequestActive(version)) {
+      loading.value = false
+    }
+  }
+}
+
+watch(
+  () => route.params.id,
+  () => {
+    showImageViewer.value = false
+    currentImageIndex.value = 0
+    loadDynamic()
+  },
+  { immediate: true },
+)
+
+const handleCommentAdded = () => {
+  if (!dynamic.value) return
+  dynamic.value.comment_count = (dynamic.value.comment_count || 0) + 1
+}
+
+const handleCommentDeleted = () => {
+  if (!dynamic.value || dynamic.value.comment_count <= 0) return
+  dynamic.value.comment_count -= 1
+}
+
+const handleLike = async () => {
+  if (likeLoading.value || !dynamic.value) return
+
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    await safePush('/login')
+    return
+  }
+
+  likeLoading.value = true
+
+  try {
+    const response = await likeDynamic(dynamic.value.id)
+    if (!isPageActive.value) return
+
+    if (isSuccess(response)) {
+      const data = getData(response) || {}
+      const liked = Boolean(data.liked)
+      dynamic.value.is_liked = liked
+
+      const currentCount = Number(dynamic.value.like_count) || 0
+      dynamic.value.like_count = liked ? currentCount + 1 : Math.max(0, currentCount - 1)
+
+      ElMessage.success(liked ? '点赞成功' : '已取消点赞')
+    }
+  } catch (error) {
+    if (!isPageActive.value) return
+    console.error('like dynamic failed:', error)
     ElMessage.error('操作失败')
+  } finally {
+    if (isPageActive.value) {
+      likeLoading.value = false
+    }
   }
 }
 
 const handleDeleteDynamic = async () => {
+  if (!dynamic.value || deleteLoading.value) return
+
   try {
     await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
       confirmButtonText: '确定',
@@ -244,22 +300,27 @@ const handleDeleteDynamic = async () => {
       type: 'warning',
     })
 
+    deleteLoading.value = true
     const response = await deleteDynamic(dynamic.value.id)
+
+    if (!isPageActive.value) return
+
     if (isSuccess(response)) {
       ElMessage.success('删除成功')
-      router.push('/dynamics')
+      await safePush('/dynamics')
     }
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除动态失败:', error)
+    const reason = String(error || '')
+    if (reason !== 'cancel' && reason !== 'close') {
+      console.error('delete dynamic failed:', error)
       ElMessage.error('删除失败')
+    }
+  } finally {
+    if (isPageActive.value) {
+      deleteLoading.value = false
     }
   }
 }
-
-// 图片预览相关
-const showImageViewer = ref(false)
-const currentImageIndex = ref(0)
 
 const handleImagePreview = index => {
   currentImageIndex.value = index
@@ -271,7 +332,15 @@ const closeImageViewer = () => {
 }
 
 const goBack = () => {
-  router.back()
+  if (typeof window !== 'undefined' && window.history.length > 1) {
+    router.back()
+    return
+  }
+  safePush('/dynamics')
+}
+
+const goToDynamics = () => {
+  safePush('/dynamics')
 }
 
 const formatDate = dateString => {
@@ -293,6 +362,11 @@ const formatDate = dateString => {
     minute: '2-digit',
   })
 }
+
+onUnmounted(() => {
+  isPageActive.value = false
+  loadRequestVersion.value += 1
+})
 </script>
 
 <style scoped>

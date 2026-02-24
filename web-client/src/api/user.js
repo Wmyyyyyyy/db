@@ -8,11 +8,12 @@ export const userApi = {
    * 获取用户列表
    * @param {Object} params - 查询参数
    */
-  getUsers(params) {
+  getUsers(params, config = {}) {
     return request({
       url: '/users/',
       method: 'get',
       params,
+      ...config,
     })
   },
 

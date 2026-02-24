@@ -343,187 +343,32 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { columnApi } from '@/api/column'
-import { useAuthStore } from '@/stores/auth'
-import { isSuccess, getData, getPaginatedData } from '@/utils/response'
-import { getUserAvatarUrl, getImageUrl, getDefaultAvatar } from '@/utils/image'
 import ReportButton from '@/components/common/ReportButton.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
+import { useColumnDetailPage } from '@/composables/useColumnDetailPage'
 
-const route = useRoute()
-const router = useRouter()
-const authStore = useAuthStore()
-
-// 状态
-const column = ref(null)
-const blogs = ref([])
-const loading = ref(false)
-const loadingBlogs = ref(false)
-const isSubscribed = ref(false)
-const subscribing = ref(false)
-const blogCount = ref(0)
-const coverError = ref(false)
-let abortController = null
-
-// 根据专栏内容更新页面标题
-watch(column, (newColumn) => {
-  const baseTitle = '静心启慧'
-  const name = newColumn?.name || '专栏'
-  document.title = `${name} - ${baseTitle}`
-}, { immediate: true })
-
-// 计算属性
-const isAuthenticated = computed(() => authStore.isAuthenticated)
-const columnId = computed(() => parseInt(route.params.id))
-const isAuthor = computed(() => {
-  return (
-    authStore.isAuthenticated &&
-      column.value &&
-      authStore.user &&
-      column.value.author?.id === authStore.user.id
-  )
-})
-
-// 格式化日期
-const formatDate = dateString => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-}
-
-// 获取专栏详情
-const fetchColumnDetail = async () => {
-  loading.value = true
-  coverError.value = false
-  abortController = new AbortController()
-  try {
-    const response = await columnApi.getColumnDetail(columnId.value, {
-      signal: abortController.signal,
-    })
-    if (isSuccess(response)) {
-      column.value = getData(response)
-      isSubscribed.value = column.value?.is_subscribed || false
-      fetchColumnBlogs()
-    }
-  } catch (error) {
-    if (error.name === 'AbortError' || error.name === 'CanceledError') {
-      return
-    }
-    console.error('获取专栏详情失败:', error)
-    ElMessage.error('获取专栏详情失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-// 获取专栏文章
-const fetchColumnBlogs = async () => {
-  loadingBlogs.value = true
-  try {
-    const response = await columnApi.getColumnBlogs(columnId.value, {
-      page: 1,
-      page_size: 20,
-    })
-    if (isSuccess(response)) {
-      const { items, total } = getPaginatedData(response)
-      blogs.value = items
-      blogCount.value = total
-    }
-  } catch (error) {
-    console.error('获取专栏文章失败:', error)
-  } finally {
-    loadingBlogs.value = false
-  }
-}
-
-// 处理头像加载失败
-const handleAvatarError = event => {
-  const firstChar = column.value?.author?.username
-    ? column.value.author.username.charAt(0).toUpperCase()
-    : '用'
-  event.target.src = getDefaultAvatar(firstChar)
-  event.target.onerror = null
-}
-
-// 处理订阅
-const handleSubscribe = async () => {
-  subscribing.value = true
-  try {
-    const response = await columnApi.subscribeColumn(columnId.value)
-    if (isSuccess(response)) {
-      isSubscribed.value = true
-      if (column.value) {
-        column.value.subscriber_count = (column.value.subscriber_count || 0) + 1
-      }
-      ElMessage.success('订阅成功')
-    }
-  } catch (error) {
-    console.error('订阅失败:', error)
-    ElMessage.error('订阅失败')
-  } finally {
-    subscribing.value = false
-  }
-}
-
-// 处理取消订阅
-const handleUnsubscribe = async () => {
-  subscribing.value = true
-  try {
-    const response = await columnApi.unsubscribeColumn(columnId.value)
-    if (isSuccess(response)) {
-      isSubscribed.value = false
-      if (column.value) {
-        column.value.subscriber_count = Math.max(0, (column.value.subscriber_count || 0) - 1)
-      }
-      ElMessage.success('已取消订阅')
-    }
-  } catch (error) {
-    console.error('取消订阅失败:', error)
-    ElMessage.error('取消订阅失败')
-  } finally {
-    subscribing.value = false
-  }
-}
-
-// 处理文章点击
-const handleBlogClick = blog => {
-  router.push(`/blog/${blog.id}`)
-}
-
-// 返回上一页
-const goBack = () => {
-  router.back()
-}
-
-// 处理登录
-const handleLogin = () => {
-  router.push('/login')
-}
-
-// 处理编辑
-const handleEdit = () => {
-  router.push(`/columns/${columnId.value}/edit`)
-}
-
-// 初始化
-onMounted(() => {
-  fetchColumnDetail()
-})
-
-// 清理
-onUnmounted(() => {
-  if (abortController) {
-    abortController.abort()
-    abortController = null
-  }
-})
+const {
+  column,
+  blogs,
+  loading,
+  loadingBlogs,
+  isSubscribed,
+  subscribing,
+  blogCount,
+  coverError,
+  isAuthenticated,
+  isAuthor,
+  getUserAvatarUrl,
+  getImageUrl,
+  formatDate,
+  handleAvatarError,
+  handleSubscribe,
+  handleUnsubscribe,
+  handleBlogClick,
+  goBack,
+  handleLogin,
+  handleEdit,
+} = useColumnDetailPage()
 </script>
 
 <style scoped>

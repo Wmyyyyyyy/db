@@ -33,8 +33,25 @@ class WebSocketClient {
 
   buildWsUrl(token, endpoint) {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    const host = import.meta.env.VITE_WS_HOST || window.location.host
-    return `${protocol}//${host}/ws/${endpoint}/?token=${token}`
+    const safeEndpoint = String(endpoint || this.defaultEndpoint).replace(/^\/+|\/+$/g, '')
+    const encodedToken = encodeURIComponent(token)
+
+    const configuredWsURL = String(import.meta.env.VITE_WS_URL || '').trim()
+    if (configuredWsURL) {
+      const baseURL = configuredWsURL.replace(/\/+$/, '')
+      if (/\/ws$/.test(baseURL)) {
+        return `${baseURL}/${safeEndpoint}/?token=${encodedToken}`
+      }
+      return `${baseURL}/ws/${safeEndpoint}/?token=${encodedToken}`
+    }
+
+    const configuredHost = String(import.meta.env.VITE_WS_HOST || '').trim()
+    if (configuredHost) {
+      const host = configuredHost.replace(/^wss?:\/\//i, '')
+      return `${protocol}//${host}/ws/${safeEndpoint}/?token=${encodedToken}`
+    }
+
+    return `${protocol}//${window.location.host}/ws/${safeEndpoint}/?token=${encodedToken}`
   }
 
   connect(token, endpoint = this.defaultEndpoint) {

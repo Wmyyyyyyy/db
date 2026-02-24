@@ -207,8 +207,7 @@ router.beforeEach(async (to, from, next) => {
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresGuest = to.matched.some(record => record.meta.requiresGuest)
 
-  const isMobile = window.innerWidth < 768
-  if (isMobile && authStore && authStore.token && !authStore.user) {
+  if (authStore && authStore.token && !authStore.user) {
     try {
       await authStore.fetchCurrentUser()
     } catch (error) {

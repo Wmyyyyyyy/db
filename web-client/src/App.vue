@@ -20,7 +20,7 @@ import ErrorHandler from '@/components/common/ErrorHandler.vue'
 
 // 全局错误处理
 let isHandlingGlobalError = false
-function handleGlobalError({ error, component: _component, info: _info }) {
+function handleGlobalError({ error }) {
   if (isHandlingGlobalError) return
   isHandlingGlobalError = true
   console.error('Global error caught:', error)
@@ -56,7 +56,7 @@ function handleGlobalError({ error, component: _component, info: _info }) {
     font-family: 'Noto Serif TC', Georgia, serif;
   }
 
-  /* 全局滚动条样�?*/
+  /* 全局滚动条样�?*/
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;

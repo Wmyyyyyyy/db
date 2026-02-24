@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-dialog
     v-model="visible"
     title="排版预览"
@@ -77,7 +77,13 @@ aria-atomic="true">
           tabindex="0"
           @scroll="handleScroll('original')"
         >
-          <div class="markdown-body" v-html="renderedOriginal"></div>
+          <SafeHtmlContent
+            :html="renderedOriginal"
+            :sanitize="false"
+            content-class="markdown-body"
+            :add-link-safety="true"
+            :lazy-image="true"
+          />
         </div>
       </div>
 
@@ -98,7 +104,13 @@ aria-atomic="true">
           tabindex="0"
           @scroll="handleScroll('formatted')"
         >
-          <div class="markdown-body formatted" v-html="renderedFormatted"></div>
+          <SafeHtmlContent
+            :html="renderedFormatted"
+            :sanitize="false"
+            content-class="markdown-body formatted"
+            :add-link-safety="true"
+            :lazy-image="true"
+          />
         </div>
       </div>
     </div>
@@ -133,6 +145,9 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { AutoFormatEngine } from '@/utils/vditor-formatter'
 import { getAllTemplates } from '@/config/format-templates'
+import SafeHtmlContent from '@/components/common/SafeHtmlContent.vue'
+import { BASIC_HTML_SANITIZE_CONFIG } from '@/constants/sanitize'
+import { applyTemplateStyles } from '@/utils/formatPreviewStyle'
 
 // Props
 const props = defineProps({
@@ -227,7 +242,7 @@ const renderedOriginal = computed(() => {
     }
     // 使用同步的 marked.parse
     const html = marked.parse(content)
-    return DOMPurify.sanitize(html)
+    return DOMPurify.sanitize(html, BASIC_HTML_SANITIZE_CONFIG)
   } catch (error) {
     console.error('渲染原内容失败:', error)
     return '<p>渲染失败</p>'
@@ -245,7 +260,7 @@ const renderedFormatted = computed(() => {
     }
     // 使用同步的 marked.parse
     const html = marked.parse(content)
-    const sanitized = DOMPurify.sanitize(html)
+    const sanitized = DOMPurify.sanitize(html, BASIC_HTML_SANITIZE_CONFIG)
 
     // 应用模板样式类
     return applyTemplateStyles(sanitized, selectedTemplate.value)
@@ -258,48 +273,7 @@ const renderedFormatted = computed(() => {
 /**
    * 应用模板样式到 HTML
    */
-const applyTemplateStyles = (html, templateName) => {
-  if (!html) return html
 
-  // 创建临时 DOM 元素
-  const tempDiv = document.createElement('div')
-  tempDiv.innerHTML = html
-
-  // 为不同元素添加模板样式类
-  const templateClass = templateName // 直接使用中文模板名
-
-  // 标题
-  tempDiv.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(el => {
-    el.classList.add(`template-${templateClass}-heading`)
-  })
-
-  // 段落
-  tempDiv.querySelectorAll('p').forEach(el => {
-    el.classList.add(`template-${templateClass}-paragraph`)
-  })
-
-  // 引用块
-  tempDiv.querySelectorAll('blockquote').forEach(el => {
-    el.classList.add(`template-${templateClass}-blockquote`)
-  })
-
-  // 代码块
-  tempDiv.querySelectorAll('pre').forEach(el => {
-    el.classList.add(`template-${templateClass}-code`)
-  })
-
-  // 列表
-  tempDiv.querySelectorAll('ul, ol').forEach(el => {
-    el.classList.add(`template-${templateClass}-list`)
-  })
-
-  // 图片
-  tempDiv.querySelectorAll('img').forEach(el => {
-    el.classList.add(`template-${templateClass}-image`)
-  })
-
-  return tempDiv.innerHTML
-}
 
 // 初始化预览
 const initPreview = async () => {
@@ -497,422 +471,5 @@ defineExpose({
 })
 </script>
 
-<style lang="scss" scoped>
-  // 导入排版样式
-  @use '@/styles/vditor-format.scss';
+<style lang="scss" scoped src="./FormatPreviewDialog.scss"></style>
 
-  // 屏幕阅读器专用样式（视觉上隐藏，但屏幕阅读器可读）
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border-width: 0;
-  }
-
-  .format-preview-dialog {
-    :deep(.el-dialog__body) {
-      padding: 0;
-      height: 70vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    :deep(.el-dialog__footer) {
-      padding: 16px 20px;
-      border-top: 1px solid #e2e8f0;
-    }
-  }
-
-  .preview-toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 12px 20px;
-    border-bottom: 1px solid #e2e8f0;
-    background-color: #f8fafc;
-
-    .toolbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .toolbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-  }
-
-  .preview-container {
-    flex: 1;
-    display: flex;
-    overflow: hidden;
-  }
-
-  .preview-pane {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-
-    .pane-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 20px;
-      border-bottom: 1px solid #e2e8f0;
-      background-color: #ffffff;
-
-      h3 {
-        margin: 0;
-        font-size: 14px;
-        font-weight: 600;
-        color: #1e293b;
-      }
-    }
-
-    .pane-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 20px;
-      background-color: #ffffff;
-
-      &:focus {
-        outline: 2px solid #3b82f6;
-        outline-offset: -2px;
-      }
-
-      &::-webkit-scrollbar {
-        width: 8px;
-      }
-
-      &::-webkit-scrollbar-track {
-        background: #f1f5f9;
-      }
-
-      &::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 4px;
-
-        &:hover {
-          background: #94a3b8;
-        }
-      }
-    }
-  }
-
-  .original-pane {
-    .pane-content {
-      background-color: #fafafa;
-    }
-  }
-
-  .formatted-pane {
-    .pane-content {
-      background-color: #ffffff;
-    }
-  }
-
-  .preview-divider {
-    width: 1px;
-    background-color: #e2e8f0;
-    flex-shrink: 0;
-  }
-
-  .dialog-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    .footer-left {
-      display: flex;
-      align-items: center;
-    }
-
-    .footer-right {
-      display: flex;
-      gap: 12px;
-    }
-  }
-
-  // Markdown 样式
-  .markdown-body {
-    font-family:
-      'Noto Sans TC',
-      -apple-system,
-      BlinkMacSystemFont,
-      'Segoe UI',
-      sans-serif;
-    font-size: 16px;
-    line-height: 1.8;
-    color: #1e293b;
-
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6 {
-      font-family: 'Noto Serif TC', serif;
-      font-weight: 600;
-      margin-top: 24px;
-      margin-bottom: 16px;
-      line-height: 1.4;
-    }
-
-    h1 {
-      font-size: 24px;
-    }
-
-    h2 {
-      font-size: 20px;
-    }
-
-    h3 {
-      font-size: 18px;
-    }
-
-    p {
-      margin-bottom: 16px;
-    }
-
-    blockquote {
-      margin: 16px 0;
-      padding: 12px 16px;
-      border-left: 4px solid #4caf50;
-      background-color: #f1f5f9;
-      color: #475569;
-      border-radius: 0 4px 4px 0;
-    }
-
-    code {
-      padding: 2px 6px;
-      background-color: #f1f5f9;
-      color: #ef4444;
-      border-radius: 3px;
-      font-family: Monaco, Consolas, 'Courier New', monospace;
-      font-size: 14px;
-    }
-
-    pre {
-      margin: 16px 0;
-      padding: 16px;
-      background-color: #f5f5f5;
-      border-radius: 4px;
-      border: 1px solid #e2e8f0;
-      overflow-x: auto;
-
-      code {
-        padding: 0;
-        background-color: transparent;
-        color: inherit;
-      }
-    }
-
-    ul,
-    ol {
-      margin: 12px 0;
-      padding-left: 20px;
-
-      li {
-        margin-bottom: 6px;
-        line-height: 1.6;
-      }
-    }
-
-    img {
-      max-width: 100%;
-      max-height: 800px;
-      display: block;
-      margin: 16px auto;
-      border-radius: 4px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 16px 0;
-
-      th,
-      td {
-        padding: 8px 12px;
-        border: 1px solid #e2e8f0;
-        text-align: left;
-      }
-
-      th {
-        background-color: #f8fafc;
-        font-weight: 600;
-      }
-    }
-
-    hr {
-      margin: 24px 0;
-      border: none;
-      border-top: 1px solid #e2e8f0;
-    }
-
-    a {
-      color: #3b82f6;
-      text-decoration: none;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-
-    // 简约模板样式
-    h1.template-简约-heading {
-      font-size: 26px !important;
-      margin-top: 32px !important;
-      margin-bottom: 20px !important;
-    }
-
-    h2.template-简约-heading {
-      font-size: 20px !important;
-      margin-top: 28px !important;
-      margin-bottom: 16px !important;
-    }
-
-    h3.template-简约-heading {
-      font-size: 17px !important;
-      margin-top: 24px !important;
-      margin-bottom: 12px !important;
-    }
-
-    p.template-简约-paragraph {
-      font-size: 17px !important;
-      line-height: 2 !important;
-      margin-bottom: 20px !important;
-    }
-
-    blockquote.template-简约-blockquote {
-      border-left-color: #3b82f6 !important;
-      background-color: #eff6ff !important;
-      color: #1e40af !important;
-    }
-
-    // 商务模板样式
-    h1.template-商务-heading {
-      font-size: 22px !important;
-      margin-top: 24px !important;
-      margin-bottom: 14px !important;
-    }
-
-    h2.template-商务-heading {
-      font-size: 17px !important;
-      margin-top: 20px !important;
-      margin-bottom: 12px !important;
-    }
-
-    h3.template-商务-heading {
-      font-size: 15px !important;
-      margin-top: 16px !important;
-      margin-bottom: 10px !important;
-    }
-
-    p.template-商务-paragraph {
-      font-size: 15px !important;
-      line-height: 1.6 !important;
-      margin-bottom: 12px !important;
-    }
-
-    blockquote.template-商务-blockquote {
-      border-left-color: #64748b !important;
-      background-color: #f8fafc !important;
-      color: #334155 !important;
-    }
-
-    // 文艺模板样式
-    h1.template-文艺-heading {
-      font-size: 28px !important;
-      margin-top: 36px !important;
-      margin-bottom: 24px !important;
-      font-weight: 600 !important;
-    }
-
-    h2.template-文艺-heading {
-      font-size: 21px !important;
-      margin-top: 32px !important;
-      margin-bottom: 18px !important;
-      font-weight: 600 !important;
-    }
-
-    h3.template-文艺-heading {
-      font-size: 18px !important;
-      margin-top: 28px !important;
-      margin-bottom: 14px !important;
-      font-weight: 600 !important;
-    }
-
-    p.template-文艺-paragraph {
-      font-size: 17px !important;
-      line-height: 2 !important;
-      margin-bottom: 20px !important;
-      text-indent: 2em !important;
-    }
-
-    blockquote.template-文艺-blockquote {
-      border-left-color: #f59e0b !important;
-      background-color: #fffbeb !important;
-      color: #92400e !important;
-      font-style: italic !important;
-    }
-  }
-
-  // 排版后内容的特殊样式
-  .markdown-body.formatted {
-    // 可以添加排版后的特殊样式
-  }
-
-  // 响应式适配
-  @media (max-width: 768px) {
-    .format-preview-dialog {
-      :deep(.el-dialog) {
-        width: 95% !important;
-      }
-
-      :deep(.el-dialog__body) {
-        height: 60vh;
-      }
-    }
-
-    .preview-container {
-      flex-direction: column;
-    }
-
-    .preview-divider {
-      width: 100%;
-      height: 1px;
-    }
-
-    .preview-toolbar {
-      flex-direction: column;
-      gap: 12px;
-      align-items: stretch;
-
-      .toolbar-left,
-      .toolbar-right {
-        justify-content: space-between;
-      }
-    }
-
-    .dialog-footer {
-      flex-direction: column;
-      gap: 12px;
-
-      .footer-left,
-      .footer-right {
-        width: 100%;
-        justify-content: center;
-      }
-    }
-  }
-</style>

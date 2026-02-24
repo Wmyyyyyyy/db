@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "vite  --host 0.0.0.0 --port 5173",
     "build": "vite build && node scripts/generate-sitemap.js",
+    "build:preview": "vite build --mode preview && node scripts/generate-sitemap.js",
     "preview": "vite preview",
+    "preview:safe": "npm run build:preview && vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "lint": "eslint src --ext .vue,.js,.jsx,.cjs,.mjs --fix",
     "format": "prettier --write .",
     "test": "vitest run",

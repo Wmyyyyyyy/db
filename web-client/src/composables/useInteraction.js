@@ -1,43 +1,106 @@
-/**
- * 统一交互系统 Composable
- * 统一处理点赞、收藏、删除、举报、关注、分享等所有交互操作
- *
- * 核心特性：
- * 1. 统一的API调用封装
- * 2. 统一的认证检查
- * 3. 统一的动画效果
- * 4. 统一的错误处理
- * 5. 统一的成功提示
- * 6. 灵活的回调机制
- * 7. 乐观更新支持
- */
-
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 
+const DEFAULT_INTERACTION_OPTIONS = {
+  requireAuth: true,
+  needConfirm: false,
+  confirmTitle: '确认操作',
+  confirmMessage: '确定要执行此操作吗？',
+  confirmType: 'warning',
+  withAnimation: false,
+  animationDuration: 300,
+  showSuccessMessage: false,
+  successMessage: '操作成功',
+  showErrorMessage: true,
+  errorMessage: '操作失败',
+  optimisticUpdate: null,
+  rollbackUpdate: null,
+  onBefore: null,
+  onSuccess: null,
+  onError: null,
+  onFinally: null,
+}
+
+const isFn = value => typeof value === 'function'
+
+async function runBeforeHook(onBefore) {
+  if (!isFn(onBefore)) return true
+  const shouldContinue = await onBefore()
+  return shouldContinue !== false
+}
+
+async function runConfirmDialog({
+  needConfirm,
+  confirmMessage,
+  confirmTitle,
+  confirmType,
+}) {
+  if (!needConfirm) return true
+  try {
+    await ElMessageBox.confirm(confirmMessage, confirmTitle, {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: confirmType,
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+function runRollback(rollbackUpdate) {
+  if (isFn(rollbackUpdate)) {
+    rollbackUpdate()
+  }
+}
+
+function runErrorCallback(onError, payload) {
+  if (isFn(onError)) {
+    onError(payload)
+  }
+}
+
+function runFinallyCallback(onFinally) {
+  if (isFn(onFinally)) {
+    onFinally()
+  }
+}
+
+function showErrorIfNeeded(showErrorMessage, message) {
+  if (showErrorMessage) {
+    ElMessage.error(message)
+  }
+}
+
+function showSuccessIfNeeded(showSuccessMessage, message) {
+  if (showSuccessMessage) {
+    ElMessage.success(message)
+  }
+}
+
+function buildFailedResult(error, message = '') {
+  return {
+    success: false,
+    error,
+    ...(message ? { message } : {}),
+  }
+}
+
 export function useInteraction() {
   const router = useRouter()
   const authStore = useAuthStore()
   const isAnimating = ref(false)
 
-  /**
-   * 检查是否已登录
-   */
   const checkAuth = () => {
-    if (!authStore.isAuthenticated) {
-      ElMessage.warning('请先登录')
-      router.push('/login')
-      return false
-    }
-    return true
+    if (authStore.isAuthenticated) return true
+    ElMessage.warning('请先登录')
+    router.push('/login')
+    return false
   }
 
-  /**
-   * 触发动画
-   */
   const triggerAnimation = (duration = 300) => {
     isAnimating.value = true
     setTimeout(() => {
@@ -45,168 +108,80 @@ export function useInteraction() {
     }, duration)
   }
 
-  /**
-   * 通用交互处理器
-   * @param {Function} apiCall - API调用函数
-   * @param {Object} options - 配置选项
-   * @returns {Promise<Object>} 返回结果
-   */
   const handleInteraction = async (apiCall, options = {}) => {
-    const {
-      // 认证相关
-      requireAuth = true,
+    const settings = {
+      ...DEFAULT_INTERACTION_OPTIONS,
+      ...options,
+    }
 
-      // 确认对话框
-      needConfirm = false,
-      confirmTitle = '确认操作',
-      confirmMessage = '确定要执行此操作吗？',
-      confirmType = 'warning',
+    if (settings.requireAuth && !checkAuth()) {
+      return { success: false, reason: 'unauthorized' }
+    }
 
-      // 动画效果
-      withAnimation = false,
-      animationDuration = 300,
+    const beforeHookPassed = await runBeforeHook(settings.onBefore)
+    if (!beforeHookPassed) {
+      return { success: false, reason: 'cancelled_by_before' }
+    }
 
-      // 消息提示
-      showSuccessMessage = false,
-      successMessage = '操作成功',
-      showErrorMessage = true,
-      errorMessage = '操作失败',
+    const confirmPassed = await runConfirmDialog(settings)
+    if (!confirmPassed) {
+      return { success: false, reason: 'cancelled', cancelled: true }
+    }
 
-      // 乐观更新
-      optimisticUpdate = null,
-      rollbackUpdate = null,
+    if (isFn(settings.optimisticUpdate)) {
+      settings.optimisticUpdate()
+    }
 
-      // 回调函数
-      onBefore = null,
-      onSuccess = null,
-      onError = null,
-      onFinally = null,
-    } = options
+    if (settings.withAnimation) {
+      triggerAnimation(settings.animationDuration)
+    }
 
     try {
-      // 1. 认证检查
-      if (requireAuth && !checkAuth()) {
-        return { success: false, reason: 'unauthorized' }
-      }
-
-      // 2. 前置回调
-      if (onBefore) {
-        const shouldContinue = await onBefore()
-        if (shouldContinue === false) {
-          return { success: false, reason: 'cancelled_by_before' }
-        }
-      }
-
-      // 3. 确认对话框
-      if (needConfirm) {
-        try {
-          await ElMessageBox.confirm(confirmMessage, confirmTitle, {
-            confirmButtonText: '确定',
-            cancelButtonText: '取消',
-            type: confirmType,
-          })
-        } catch (_error) {
-          return { success: false, reason: 'cancelled', cancelled: true }
-        }
-      }
-
-      // 4. 乐观更新
-      if (optimisticUpdate) {
-        optimisticUpdate()
-      }
-
-      // 5. 触发动画
-      if (withAnimation) {
-        triggerAnimation(animationDuration)
-      }
-
-      // 6. 执行API调用
       const response = await apiCall()
-
-      // 7. 检查响应
       if (!isSuccess(response)) {
-        // 回滚乐观更新
-        if (rollbackUpdate) {
-          rollbackUpdate()
-        }
-
-        const errMsg = getErrorMessage(response) || errorMessage
-        if (showErrorMessage) {
-          ElMessage.error(errMsg)
-        }
-
-        if (onError) {
-          onError(response)
-        }
-
-        return { success: false, error: response, message: errMsg }
+        runRollback(settings.rollbackUpdate)
+        const errMsg = getErrorMessage(response) || settings.errorMessage
+        showErrorIfNeeded(settings.showErrorMessage, errMsg)
+        runErrorCallback(settings.onError, response)
+        return buildFailedResult(response, errMsg)
       }
 
-      // 8. 成功处理
       const data = getData(response)
-
-      if (showSuccessMessage) {
-        ElMessage.success(successMessage)
-      }
-
-      if (onSuccess) {
-        onSuccess(data, response)
+      showSuccessIfNeeded(settings.showSuccessMessage, settings.successMessage)
+      if (isFn(settings.onSuccess)) {
+        settings.onSuccess(data, response)
       }
 
       return { success: true, data, response }
     } catch (error) {
-      // 回滚乐观更新
-      if (rollbackUpdate) {
-        rollbackUpdate()
-      }
-
+      runRollback(settings.rollbackUpdate)
       console.error('Interaction failed:', error)
-
-      if (showErrorMessage) {
-        ElMessage.error(errorMessage)
-      }
-
-      if (onError) {
-        onError(error)
-      }
-
-      return { success: false, error }
+      showErrorIfNeeded(settings.showErrorMessage, settings.errorMessage)
+      runErrorCallback(settings.onError, error)
+      return buildFailedResult(error)
     } finally {
-      if (onFinally) {
-        onFinally()
-      }
+      runFinallyCallback(settings.onFinally)
     }
   }
 
-  /**
-   * 点赞/取消点赞
-   */
-  const handleLike = async (apiCall, options = {}) => {
-    return handleInteraction(apiCall, {
+  const handleLike = async (apiCall, options = {}) =>
+    handleInteraction(apiCall, {
       requireAuth: true,
       withAnimation: true,
       showSuccessMessage: false,
       ...options,
     })
-  }
 
-  /**
-   * 收藏/取消收藏
-   */
-  const handleCollect = async (apiCall, options = {}) => {
-    return handleInteraction(apiCall, {
+  const handleCollect = async (apiCall, options = {}) =>
+    handleInteraction(apiCall, {
       requireAuth: true,
       withAnimation: true,
       showSuccessMessage: false,
       ...options,
     })
-  }
 
-  /**
-   * 删除操作
-   */
-  const handleDelete = async (apiCall, options = {}) => {
-    return handleInteraction(apiCall, {
+  const handleDelete = async (apiCall, options = {}) =>
+    handleInteraction(apiCall, {
       requireAuth: true,
       needConfirm: true,
       confirmTitle: '确认删除',
@@ -216,36 +191,24 @@ export function useInteraction() {
       errorMessage: '删除失败',
       ...options,
     })
-  }
 
-  /**
-   * 举报操作
-   */
-  const handleReport = async (apiCall, options = {}) => {
-    return handleInteraction(apiCall, {
+  const handleReport = async (apiCall, options = {}) =>
+    handleInteraction(apiCall, {
       requireAuth: true,
       showSuccessMessage: true,
       successMessage: '举报提交成功',
       errorMessage: '举报失败',
       ...options,
     })
-  }
 
-  /**
-   * 关注/取消关注
-   */
-  const handleFollow = async (apiCall, options = {}) => {
-    return handleInteraction(apiCall, {
+  const handleFollow = async (apiCall, options = {}) =>
+    handleInteraction(apiCall, {
       requireAuth: true,
       withAnimation: false,
       showSuccessMessage: false,
       ...options,
     })
-  }
 
-  /**
-   * 分享操作
-   */
   const handleShare = async (options = {}) => {
     const {
       url = window.location.href,
@@ -256,13 +219,11 @@ export function useInteraction() {
     } = options
 
     try {
-      // 尝试使用 Web Share API
       if (navigator.share) {
         await navigator.share({ url, title, text })
         return { success: true, method: 'native' }
       }
 
-      // 降级到复制链接
       await navigator.clipboard.writeText(url)
       ElMessage.success(successMessage)
       return { success: true, method: 'clipboard' }
@@ -273,43 +234,28 @@ export function useInteraction() {
     }
   }
 
-  /**
-   * 评论操作
-   */
-  const handleComment = async (apiCall, options = {}) => {
-    return handleInteraction(apiCall, {
+  const handleComment = async (apiCall, options = {}) =>
+    handleInteraction(apiCall, {
       requireAuth: true,
       showSuccessMessage: true,
       successMessage: '评论成功',
       errorMessage: '评论失败',
       ...options,
     })
-  }
 
-  /**
-   * 订阅/取消订阅
-   */
-  const handleSubscribe = async (apiCall, options = {}) => {
-    return handleInteraction(apiCall, {
+  const handleSubscribe = async (apiCall, options = {}) =>
+    handleInteraction(apiCall, {
       requireAuth: true,
       withAnimation: false,
       showSuccessMessage: false,
       ...options,
     })
-  }
 
   return {
-    // 状态
     isAnimating,
-
-    // 工具方法
     checkAuth,
     triggerAnimation,
-
-    // 通用处理器
     handleInteraction,
-
-    // 具体操作
     handleLike,
     handleCollect,
     handleDelete,

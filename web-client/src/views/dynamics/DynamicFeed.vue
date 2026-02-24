@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="dynamic-feed-page min-h-screen bg-background pt-16">
     <div class="container-responsive py-8 md:py-10">
       <!-- 页面标题 -->
@@ -147,11 +147,11 @@ border-color="primary/20" />
               <el-empty description="暂无动态">
                 <template v-if="filterType === 'following' && !authStore.isAuthenticated">
                   <p class="text-slate-500 mb-4">登录后可以查看关注用户的动态</p>
-                  <el-button type="primary" @click="$router.push('/login')">立即登录</el-button>
+                  <el-button type="primary" @click="goToLogin">立即登录</el-button>
                 </template>
                 <template v-else-if="filterType === 'following' && authStore.isAuthenticated">
                   <p class="text-slate-500 mb-4">关注一些用户，查看他们的动态吧</p>
-                  <el-button type="primary" @click="$router.push('/my-following')">发现用户</el-button>
+                  <el-button type="primary" @click="goToDiscoverUsers">发现用户</el-button>
                 </template>
                 <template v-else>
                   <p class="text-slate-500 mb-4">还没有人发布动态</p>
@@ -189,7 +189,8 @@ border-color="primary/20" />
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { View, Promotion } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
@@ -199,6 +200,7 @@ import ImageUpload from '@/components/upload/ImageUpload.vue'
 import { getDynamicFeed, createStatus } from '@/api/dynamic'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 
+const router = useRouter()
 const authStore = useAuthStore()
 
 const dynamics = ref([])
@@ -214,16 +216,45 @@ const uploadedImages = ref([])
 const visibility = ref('public')
 const publishing = ref(false)
 
-// 筛选和排序
 const filterType = ref('all')
 const dynamicType = ref('')
 const sortBy = ref('time')
 
-onMounted(() => {
-  loadDynamics()
-})
+const isPageActive = ref(true)
+const requestVersion = ref(0)
+
+const isRequestActive = version => {
+  return isPageActive.value && requestVersion.value === version
+}
+
+const safePush = async target => {
+  try {
+    await router.push(target)
+  } catch (error) {
+    const message = String(error?.message || '')
+    if (
+      error?.name === 'NavigationDuplicated'
+      || message.includes('Avoided redundant navigation')
+    ) {
+      return
+    }
+    console.error('route navigation failed:', error)
+  }
+}
+
+const normalizeDynamicItems = items => {
+  return Array.isArray(items) ? items : []
+}
 
 const loadDynamics = async (isLoadMore = false) => {
+  if (isLoadMore) {
+    if (loadingMore.value || loading.value || !hasMore.value) return
+  } else if (loading.value) {
+    return
+  }
+
+  const version = ++requestVersion.value
+
   if (isLoadMore) {
     loadingMore.value = true
   } else {
@@ -231,33 +262,44 @@ const loadDynamics = async (isLoadMore = false) => {
     page.value = 1
   }
 
+  const currentPage = page.value
+
   try {
     const response = await getDynamicFeed({
-      page: page.value,
+      page: currentPage,
       page_size: pageSize.value,
       filter: filterType.value,
       type: dynamicType.value,
       sort: sortBy.value,
     })
 
+    if (!isRequestActive(version)) return
+
     if (isSuccess(response)) {
-      const data = getData(response)
+      const data = getData(response) || {}
+      const incomingItems = normalizeDynamicItems(data.items)
 
       if (isLoadMore) {
-        dynamics.value.push(...data.items)
+        dynamics.value = [...dynamics.value, ...incomingItems]
       } else {
-        dynamics.value = data.items
+        dynamics.value = incomingItems
       }
 
-      totalDynamics.value = data.total
-      hasMore.value = dynamics.value.length < data.total
+      const total = Number(data.total)
+      totalDynamics.value = Number.isFinite(total) && total >= 0 ? total : dynamics.value.length
+      hasMore.value = dynamics.value.length < totalDynamics.value
+    } else {
+      ElMessage.error(getErrorMessage(response))
     }
   } catch (error) {
-    console.error('加载动态失败:', error)
+    if (!isRequestActive(version)) return
+    console.error('load dynamics failed:', error)
     ElMessage.error('加载动态失败')
   } finally {
-    loading.value = false
-    loadingMore.value = false
+    if (isRequestActive(version)) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
 }
 
@@ -270,80 +312,113 @@ const handleFilterChange = value => {
 
   filterType.value = value
   page.value = 1
+  hasMore.value = true
   loadDynamics()
 }
 
 const handleTypeChange = value => {
-  dynamicType.value = value
+  dynamicType.value = value || ''
   page.value = 1
+  hasMore.value = true
   loadDynamics()
 }
 
 const handleSortChange = value => {
-  sortBy.value = value
+  sortBy.value = value || 'time'
   page.value = 1
+  hasMore.value = true
   loadDynamics()
 }
 
 const loadMore = () => {
-  page.value++
+  if (!hasMore.value || loadingMore.value) return
+  page.value += 1
   loadDynamics(true)
 }
 
 const publishStatus = async () => {
+  if (publishing.value) return
+
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    await safePush('/login')
+    return
+  }
+
   if (!statusContent.value.trim() && uploadedImages.value.length === 0) {
     ElMessage.warning('请输入内容或上传图片')
     return
   }
 
   publishing.value = true
-  
+
   try {
-    // 发布动态（图片URL已经在uploadedImages中）
     const response = await createStatus({
       content: statusContent.value,
       images: uploadedImages.value,
       visibility: visibility.value,
     })
 
+    if (!isPageActive.value) return
+
     if (isSuccess(response)) {
       ElMessage.success('发布成功')
       statusContent.value = ''
       uploadedImages.value = []
       visibility.value = 'public'
-
-      // 重新加载动态列表
       page.value = 1
-      loadDynamics()
+      hasMore.value = true
+      await loadDynamics()
     } else {
       ElMessage.error(getErrorMessage(response))
     }
   } catch (error) {
-    console.error('发布失败:', error)
+    if (!isPageActive.value) return
+    console.error('publish status failed:', error)
     ElMessage.error('发布失败，请重试')
   } finally {
-    publishing.value = false
+    if (isPageActive.value) {
+      publishing.value = false
+    }
   }
 }
 
-const handleUploadProgress = (progress) => {
-  console.log('上传进度:', progress)
+const handleUploadProgress = progress => {
+  console.log('upload progress:', progress)
 }
 
-const handleUploadSuccess = (urls) => {
-  console.log('上传成功:', urls)
+const handleUploadSuccess = urls => {
+  console.log('upload success:', urls)
   ElMessage.success(`成功上传 ${urls.length} 张图片`)
 }
 
-const handleUploadError = (error) => {
-  console.error('上传失败:', error)
+const handleUploadError = error => {
+  console.error('upload failed:', error)
   ElMessage.error('图片上传失败，请重试')
 }
 
 const handleDelete = dynamicId => {
-  dynamics.value = dynamics.value.filter(d => d.id !== dynamicId)
-  totalDynamics.value--
+  dynamics.value = dynamics.value.filter(item => item.id !== dynamicId)
+  totalDynamics.value = Math.max(0, totalDynamics.value - 1)
+  hasMore.value = dynamics.value.length < totalDynamics.value
 }
+
+const goToLogin = () => {
+  safePush('/login')
+}
+
+const goToDiscoverUsers = () => {
+  safePush('/my-following')
+}
+
+onMounted(() => {
+  loadDynamics()
+})
+
+onUnmounted(() => {
+  isPageActive.value = false
+  requestVersion.value += 1
+})
 </script>
 
 <style scoped>

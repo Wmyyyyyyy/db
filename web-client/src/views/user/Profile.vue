@@ -300,7 +300,7 @@ const handleFollow = async () => {
 
   try {
     followLoading.value = true
-    const response = await interactionApi.followUser({ following_id: userId.value })
+    await interactionApi.followUser({ following_id: userId.value })
     isFollowing.value = true
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count++
@@ -323,7 +323,7 @@ const handleUnfollow = async () => {
     // 或者使用users应用的关注接口，它会自动处理关注/取消关注
 
     // 使用users应用的关注接口（POST同一个接口会自动切换关注/取消关注）
-    const response = await request({
+    await request({
       url: `/users/${userId.value}/follow/`,
       method: 'post',
     })

@@ -32,43 +32,45 @@ export function useSEO(options = {}) {
   const fullImage = image.startsWith('http') ? image : `${baseUrl}${image}`
 
   // 使用 JSON.parse(JSON.stringify()) 创建完全不可响应的对象
-  return JSON.parse(JSON.stringify({
-    title: fullTitle,
-    meta: [
-      // 基础 meta
-      { name: 'description', content: description },
-      { name: 'keywords', content: keywords },
+  return JSON.parse(
+    JSON.stringify({
+      title: fullTitle,
+      meta: [
+        // 基础 meta
+        { name: 'description', content: description },
+        { name: 'keywords', content: keywords },
 
-      // Open Graph (Facebook, LinkedIn)
-      { property: 'og:type', content: 'website' },
-      { property: 'og:title', content: fullTitle },
-      { property: 'og:description', content: description },
-      { property: 'og:image', content: fullImage },
-      { property: 'og:url', content: fullUrl },
-      { property: 'og:site_name', content: '静心启慧' },
-      { property: 'og:locale', content: 'zh_CN' },
+        // Open Graph (Facebook, LinkedIn)
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: fullTitle },
+        { property: 'og:description', content: description },
+        { property: 'og:image', content: fullImage },
+        { property: 'og:url', content: fullUrl },
+        { property: 'og:site_name', content: '静心启慧' },
+        { property: 'og:locale', content: 'zh_CN' },
 
-      // Twitter Card
-      { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: fullTitle },
-      { name: 'twitter:description', content: description },
-      { name: 'twitter:image', content: fullImage },
+        // Twitter Card
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: fullTitle },
+        { name: 'twitter:description', content: description },
+        { name: 'twitter:image', content: fullImage },
 
-      // 移动端
-      { name: 'viewport', content: 'width=device-width, initial-scale=1.0, maximum-scale=5.0' },
-      { name: 'theme-color', content: '#5a7d6e' },
+        // 移动端
+        { name: 'viewport', content: 'width=device-width, initial-scale=1.0, maximum-scale=5.0' },
+        { name: 'theme-color', content: '#5a7d6e' },
 
-      // 搜索引擎
-      { name: 'robots', content: 'index, follow' },
-      { name: 'googlebot', content: 'index, follow' },
-      { name: 'bingbot', content: 'index, follow' },
+        // 搜索引擎
+        { name: 'robots', content: 'index, follow' },
+        { name: 'googlebot', content: 'index, follow' },
+        { name: 'bingbot', content: 'index, follow' },
 
-      // 作者和版权
-      { name: 'author', content: '静心启慧' },
-      { name: 'copyright', content: '静心启慧' },
-    ],
-    link: [{ rel: 'canonical', href: fullUrl }],
-  }))
+        // 作者和版权
+        { name: 'author', content: '静心启慧' },
+        { name: 'copyright', content: '静心启慧' },
+      ],
+      link: [{ rel: 'canonical', href: fullUrl }],
+    }),
+  )
 }
 
 /**
@@ -81,13 +83,15 @@ function extractTagNames(tags) {
     return '博客,文章'
   }
   try {
-    const names = tags.map(t => {
-      if (typeof t === 'string') return t
-      if (t && typeof t === 'object' && t.name) return String(t.name)
-      return ''
-    }).filter(Boolean)
+    const names = tags
+      .map(t => {
+        if (typeof t === 'string') return t
+        if (t && typeof t === 'object' && t.name) return String(t.name)
+        return ''
+      })
+      .filter(Boolean)
     return names.length > 0 ? names.join(',') : '博客,文章'
-  } catch (e) {
+  } catch {
     return '博客,文章'
   }
 }
@@ -102,7 +106,7 @@ function safeSubstring(str, maxLength) {
   if (!str || typeof str !== 'string') return ''
   try {
     return str.substring(0, maxLength)
-  } catch (e) {
+  } catch {
     return ''
   }
 }

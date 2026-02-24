@@ -1,0 +1,144 @@
+.home-page {
+  min-height: calc(100vh - 64px);
+  padding-top: 64px; /* Header高度 */
+}
+
+/* 高优先级覆盖：确保本页网格不被全局样式破坏 */
+.home-page .content-grid {
+  display: grid !important;
+  grid-auto-flow: row !important;
+  align-items: start !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.content-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px 64px;
+  display: grid;
+  /* 默认单列，移动端堆叠 */
+  grid-template-columns: 1fr;
+  grid-auto-flow: row;
+  align-items: start;
+  gap: 24px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.main-content {
+  min-width: 0;
+  width: 100%;
+  grid-column: 1 / -1; /* 默认主内容占满一行，避免侧栏错位 */
+}
+
+/* 工具类 */
+.mt-6 {
+  margin-top: 1.5rem;
+}
+
+.mt-8 {
+  margin-top: 2rem;
+}
+
+.space-y-6 > * + * {
+  margin-top: 1.5rem;
+}
+
+/* 响应式设计 - 使用 !important 确保优先级 */
+
+/* 平板端优化 (768px-1024px) */
+@media (min-width: 768px) {
+  .content-grid {
+    grid-template-columns: 2fr 1fr !important;
+    gap: 32px !important;
+    padding: 0 24px 64px !important;
+    display: grid !important;
+    align-items: start !important;
+  }
+
+  .sidebar {
+    display: block !important; /* 平板端显示侧边栏 */
+    position: sticky !important;
+    top: 88px !important;
+    height: fit-content !important;
+    max-height: calc(100vh - 112px) !important;
+  }
+
+  .sidebar-mobile {
+    display: none !important; /* 平板端隐藏移动端侧边栏 */
+  }
+
+  /* 平板布局：主内容和侧边栏明确列位置 */
+  .main-content {
+    grid-column: 1 / 2 !important;
+    width: 100% !important;
+  }
+
+  .sidebar {
+    grid-column: 2 / 3 !important;
+    width: auto !important;
+    max-width: 360px !important;
+    margin-left: 0 !important;
+    justify-self: end !important;
+  }
+}
+
+/* 桌面端优化 (1024px+) */
+@media (min-width: 1024px) {
+  .content-grid {
+    grid-template-columns: 3fr 1fr !important;
+    gap: 40px !important;
+    padding: 0 32px 64px !important;
+    max-width: 1280px !important;
+    display: grid !important;
+  }
+
+  /* 桌面布局：确保列占位正确 */
+  .main-content {
+    grid-column: 1 / 2 !important;
+    width: 100% !important;
+  }
+
+  .sidebar {
+    grid-column: 2 / 3 !important;
+    width: auto !important;
+    max-width: 380px !important;
+    justify-self: end !important;
+  }
+}
+
+/* 超宽屏优化 (1536px+) */
+@media (min-width: 1536px) {
+  .content-grid {
+    max-width: 1400px !important;
+    gap: 48px !important;
+  }
+}
+
+/* 移动端优化 */
+@media (max-width: 767px) {
+  .content-grid {
+    padding: 0 16px 48px !important;
+  }
+
+  .section {
+    padding: 20px !important;
+  }
+
+  .section-title {
+    font-size: 1.25rem !important;
+  }
+
+  .sidebar {
+    display: none !important; /* 移动端隐藏右侧边栏 */
+  }
+
+  .sidebar-mobile {
+    display: block !important; /* 移动端显示底部侧边栏 */
+  }
+
+  .sidebar-section {
+    padding: 20px !important;
+  }
+}

@@ -1,9 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import FormatPreviewDialog from '../FormatPreviewDialog.vue'
-import { ElDialog, ElButton, ElSelect, ElCheckbox, ElTag } from 'element-plus'
+import { ElMessage } from 'element-plus'
 
-// Mock dependencies
+vi.mock('element-plus', () => ({
+  ElMessage: {
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+  },
+}))
+
 vi.mock('marked', () => ({
   marked: {
     parse: vi.fn(content => `<p>${content}</p>`),
@@ -16,112 +25,160 @@ vi.mock('dompurify', () => ({
   },
 }))
 
+const formatSpy = vi.fn(content => `# formatted\n\n${content}`)
+const detectContentLossSpy = vi.fn(() => ({ hasLoss: false, lossPercentage: 0 }))
+const getFormatStatsSpy = vi.fn(() => ({
+  originalLength: 10,
+  formattedLength: 20,
+  originalLines: 2,
+  formattedLines: 4,
+}))
+
 vi.mock('@/utils/vditor-formatter', () => ({
-  AutoFormatEngine: vi.fn().mockImplementation(() => ({
-    format: vi.fn(content => `# Formatted\n\n${content}`),
-    detectContentLoss: vi.fn(() => ({ hasLoss: false, lossPercentage: 0 })),
-    getFormatStats: vi.fn(() => ({
-      originalLength: 100,
-      formattedLength: 120,
-      originalLines: 10,
-      formattedLines: 12,
-    })),
-  })),
+  AutoFormatEngine: vi.fn(function AutoFormatEngineMock() {
+    this.format = formatSpy
+    this.detectContentLoss = detectContentLossSpy
+    this.getFormatStats = getFormatStatsSpy
+  }),
 }))
 
 vi.mock('@/config/format-templates', () => ({
   getAllTemplates: vi.fn(() => [
-    { name: '简约', icon: '📖', description: '极简风格' },
-    { name: '商务', icon: '💼', description: '专业严谨' },
-    { name: '文艺', icon: '✨', description: '优雅舒适' },
+    { name: '简约', icon: 'A', config: {} },
+    { name: '商务', icon: 'B', config: {} },
+    { name: '文艺', icon: 'C', config: {} },
   ]),
 }))
+
+const ElDialogStub = {
+  name: 'ElDialog',
+  props: ['modelValue'],
+  emits: ['update:modelValue', 'close', 'opened'],
+  template: '<div class="format-preview-dialog"><slot /><slot name="footer" /></div>',
+}
+
+const ElButtonStub = {
+  name: 'ElButton',
+  emits: ['click'],
+  template: '<button class="el-button-stub" @click="$emit(\'click\')"><slot /></button>',
+}
+
+const ElCheckboxStub = {
+  name: 'ElCheckbox',
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template:
+    '<label class="el-checkbox-stub"><input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" /><slot /></label>',
+}
+
+const ElSelectStub = {
+  name: 'ElSelect',
+  props: ['modelValue'],
+  emits: ['update:modelValue', 'change'],
+  template:
+    '<select class="el-select-stub" @change="$emit(\'change\', $event.target.value)"><slot /></select>',
+}
+
+const ElOptionStub = {
+  name: 'ElOption',
+  template: '<option class="el-option-stub"><slot /></option>',
+}
+
+const ElTagStub = {
+  name: 'ElTag',
+  template: '<span class="el-tag-stub"><slot /></span>',
+}
+
+const ElTooltipStub = {
+  name: 'ElTooltip',
+  template: '<div class="el-tooltip-stub"><slot /></div>',
+}
+
+function unwrapComputed(maybeRef) {
+  return maybeRef && typeof maybeRef === 'object' && 'value' in maybeRef ? maybeRef.value : maybeRef
+}
 
 describe('FormatPreviewDialog', () => {
   let wrapper
 
-  const defaultProps = {
-    modelValue: true,
-    originalContent: '# Test Content\n\nThis is a test.',
-    defaultTemplate: '简约',
-  }
+  beforeEach(async () => {
+    vi.clearAllMocks()
 
-  beforeEach(() => {
     wrapper = mount(FormatPreviewDialog, {
-      props: defaultProps,
+      props: {
+        modelValue: false,
+        originalContent: '# Test Content\n\nThis is a test.',
+        defaultTemplate: '简约',
+      },
       global: {
-        components: {
-          ElDialog,
-          ElButton,
-          ElSelect,
-          ElCheckbox,
-          ElTag,
-        },
         stubs: {
-          ElDialog: {
-            template: '<div><slot /></div>',
-          },
+          'el-dialog': ElDialogStub,
+          'el-button': ElButtonStub,
+          'el-checkbox': ElCheckboxStub,
+          'el-select': ElSelectStub,
+          'el-option': ElOptionStub,
+          'el-tag': ElTagStub,
+          'el-tooltip': ElTooltipStub,
         },
       },
     })
+
+    await wrapper.setProps({ modelValue: true })
+    await nextTick()
   })
 
-  it('renders dialog when modelValue is true', () => {
+  it('renders dialog with preview panes', () => {
     expect(wrapper.find('.format-preview-dialog').exists()).toBe(true)
-  })
-
-  it('displays template selector', () => {
-    expect(wrapper.findComponent(ElSelect).exists()).toBe(true)
-  })
-
-  it('shows original and formatted content panes', () => {
     expect(wrapper.find('.original-pane').exists()).toBe(true)
     expect(wrapper.find('.formatted-pane').exists()).toBe(true)
   })
 
-  it('displays content statistics', () => {
-    const tags = wrapper.findAllComponents(ElTag)
-    expect(tags.length).toBeGreaterThan(0)
+  it('initializes preview formatting after opening', () => {
+    expect(formatSpy).toHaveBeenCalledTimes(1)
+    expect(formatSpy).toHaveBeenCalledWith('# Test Content\n\nThis is a test.')
   })
 
-  it('has apply and cancel buttons', () => {
-    const buttons = wrapper.findAllComponents(ElButton)
-    expect(buttons.length).toBeGreaterThan(0)
+  it('renders template selector and stats tags', () => {
+    expect(wrapper.find('.el-select-stub').exists()).toBe(true)
+    expect(wrapper.findAll('.el-tag-stub').length).toBeGreaterThan(0)
   })
 
-  it('emits apply event when apply button is clicked', async () => {
-    const applyButton = wrapper.findAll('button').find(btn => btn.text().includes('应用排版'))
+  it('computes original/formatted stats', () => {
+    const state = wrapper.vm.$.setupState
+    const originalStats = unwrapComputed(state.originalStats)
+    const formattedStats = unwrapComputed(state.formattedStats)
 
-    if (applyButton) {
-      await applyButton.trigger('click')
-      expect(wrapper.emitted('apply')).toBeTruthy()
-    }
+    expect(originalStats.length).toBeGreaterThan(0)
+    expect(originalStats.lines).toBeGreaterThan(0)
+    expect(formattedStats.length).toBeGreaterThan(0)
+    expect(formattedStats.lines).toBeGreaterThan(0)
   })
 
-  it('emits cancel event when cancel button is clicked', async () => {
-    const cancelButton = wrapper.findAll('button').find(btn => btn.text().includes('取消'))
+  it('emits apply when handleApply is called', async () => {
+    await wrapper.vm.$.setupState.handleApply()
+    await nextTick()
 
-    if (cancelButton) {
-      await cancelButton.trigger('click')
-      expect(wrapper.emitted('cancel')).toBeTruthy()
-    }
+    const events = wrapper.emitted('apply')
+    expect(events).toBeTruthy()
+    expect(events[0][0].formatted).toContain('# formatted')
   })
 
-  it('has sync scroll checkbox', () => {
-    expect(wrapper.findComponent(ElCheckbox).exists()).toBe(true)
+  it('emits cancel when handleCancel is called', async () => {
+    wrapper.vm.$.setupState.handleCancel()
+    await nextTick()
+
+    expect(wrapper.emitted('cancel')).toBeTruthy()
   })
 
-  it('calculates original content stats correctly', () => {
-    const stats = wrapper.vm.originalStats
-    expect(stats).toHaveProperty('length')
-    expect(stats).toHaveProperty('lines')
-    expect(stats).toHaveProperty('words')
+  it('supports sync scroll toggle control', () => {
+    expect(wrapper.find('.el-checkbox-stub').exists()).toBe(true)
   })
 
-  it('calculates formatted content stats correctly', () => {
-    const stats = wrapper.vm.formattedStats
-    expect(stats).toHaveProperty('length')
-    expect(stats).toHaveProperty('lines')
-    expect(stats).toHaveProperty('words')
+  it('shows info message if apply has no changes', async () => {
+    const state = wrapper.vm.$.setupState
+    state.hasChanges = false
+    await state.handleApply()
+
+    expect(ElMessage.info).toHaveBeenCalled()
   })
 })
