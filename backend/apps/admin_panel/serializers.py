@@ -617,6 +617,7 @@ class AdminReportListSerializer(serializers.ModelSerializer):
     reporter = UserPublicSerializer(read_only=True)
     content_author = UserPublicSerializer(read_only=True)
     content_title = serializers.SerializerMethodField()
+    content_type_display = serializers.CharField(source='get_content_type_display', read_only=True)
     reason_display = serializers.CharField(source='get_reason_display', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     
@@ -624,12 +625,16 @@ class AdminReportListSerializer(serializers.ModelSerializer):
         model = Report
         fields = [
             'id', 'reporter', 'content_type', 'content_id', 'content_title',
-            'content_author', 'reason', 'reason_display', 'description',
+            'content_type_display', 'content_author', 'reason', 'reason_display', 'description',
             'status', 'status_display', 'created_at'
         ]
     
     def get_content_title(self, obj):
-        """获取内容标题"""
+        """优先使用视图层批量预取的标题映射，避免 N+1 查询"""
+        content_title_map = self.context.get('content_title_map') or {}
+        key = (obj.content_type, obj.content_id)
+        if key in content_title_map:
+            return content_title_map[key]
         return obj.get_content_title()
 
 
@@ -640,6 +645,7 @@ class AdminReportDetailSerializer(serializers.ModelSerializer):
     content_author = UserPublicSerializer(read_only=True)
     handler = UserPublicSerializer(read_only=True)
     content_title = serializers.SerializerMethodField()
+    content_type_display = serializers.CharField(source='get_content_type_display', read_only=True)
     reason_display = serializers.CharField(source='get_reason_display', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     handle_result_display = serializers.CharField(source='get_handle_result_display', read_only=True)
@@ -648,7 +654,7 @@ class AdminReportDetailSerializer(serializers.ModelSerializer):
         model = Report
         fields = [
             'id', 'reporter', 'reporter_ip', 'content_type', 'content_id',
-            'content_title', 'content_author', 'reason', 'reason_display',
+            'content_title', 'content_type_display', 'content_author', 'reason', 'reason_display',
             'description', 'status', 'status_display', 'handler', 'handled_at',
             'handle_result', 'handle_result_display', 'handle_note',
             'created_at', 'updated_at'
@@ -662,14 +668,26 @@ class AdminReportDetailSerializer(serializers.ModelSerializer):
 class ReportHandleSerializer(serializers.Serializer):
     """处理举报序列化器"""
     
-    handle_result = serializers.ChoiceField(
-        choices=Report.RESULT_CHOICES,
-        required=True
-    )
+    handle_result = serializers.CharField(required=True)
     handle_note = serializers.CharField(
         required=False,
         allow_blank=True
     )
+
+    def validate_handle_result(self, value):
+        # 兼容历史客户端传入的旧枚举值
+        alias_map = {
+            'approved': 'delete',
+            'deleted': 'delete',
+            'rejected': 'reject',
+            'ignored': 'reject',
+            'ignore': 'reject',
+        }
+        normalized = alias_map.get(str(value).strip(), str(value).strip())
+        valid_values = {choice for choice, _ in Report.RESULT_CHOICES}
+        if normalized not in valid_values:
+            raise serializers.ValidationError('无效的处理结果')
+        return normalized
 
 
 class SensitiveWordCategorySerializer(serializers.ModelSerializer):

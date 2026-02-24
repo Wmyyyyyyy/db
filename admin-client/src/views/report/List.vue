@@ -82,6 +82,8 @@
           <el-option label="博客" value="blog" />
           <el-option label="评论" value="comment" />
           <el-option label="用户" value="user" />
+          <el-option label="专栏" value="column" />
+          <el-option label="动态" value="dynamic" />
         </el-select>
       </el-form-item>
     </SearchFilter>
@@ -111,7 +113,9 @@
       <el-table-column label="被举报内容" min-width="200">
         <template #default="{ row }">
           <div>
-            <el-tag size="small" class="mb-1">{{ row.content_type }}</el-tag>
+            <el-tag size="small" class="mb-1">
+              {{ row.content_type_display || row.content_type }}
+            </el-tag>
             <div class="text-sm text-gray-600">{{ row.content_title }}</div>
           </div>
         </template>
@@ -187,12 +191,13 @@ const reports = ref([]);
 const stats = ref({
   total: 0,
   pending: 0,
+  reviewing: 0,
   resolved: 0,
   rejected: 0,
 });
 
 // 筛选条件
-let filters = ref({
+const filters = ref({
   status: "",
   content_type: "",
 });
@@ -205,6 +210,18 @@ const total = ref(0);
 // 详情对话框
 const detailDialogVisible = ref(false);
 const selectedReportId = ref(null);
+let latestReportRequestId = 0;
+
+const normalizeStatsPayload = (payload) => {
+  const byStatus = payload?.by_status || {};
+  return {
+    total: Number(payload?.total || 0),
+    pending: Number(payload?.pending ?? byStatus.pending ?? 0),
+    reviewing: Number(payload?.reviewing ?? byStatus.reviewing ?? 0),
+    resolved: Number(payload?.resolved ?? byStatus.resolved ?? byStatus.processed ?? 0),
+    rejected: Number(payload?.rejected ?? byStatus.rejected ?? 0),
+  };
+};
 
 /**
  * 加载统计数据
@@ -212,7 +229,7 @@ const selectedReportId = ref(null);
 const loadStats = async () => {
   try {
     const response = await reportApi.getReportStats();
-    stats.value = response;
+    stats.value = normalizeStatsPayload(response);
   } catch (error) {
     console.error("加载统计数据失败:", error);
   }
@@ -222,6 +239,7 @@ const loadStats = async () => {
  * 加载举报列表
  */
 const loadReports = async () => {
+  const requestId = ++latestReportRequestId;
   loading.value = true;
   try {
     const response = await reportApi.getReports({
@@ -231,6 +249,7 @@ const loadReports = async () => {
       page_size: pageSize.value,
     });
 
+    if (requestId !== latestReportRequestId) return;
     const data = getPaginatedData(response);
     reports.value = data.items;
     total.value = data.total;
@@ -238,7 +257,9 @@ const loadReports = async () => {
     console.error("加载举报列表失败:", error);
     ElMessage.error("加载举报列表失败");
   } finally {
-    loading.value = false;
+    if (requestId === latestReportRequestId) {
+      loading.value = false;
+    }
   }
 };
 
@@ -286,7 +307,9 @@ const getStatusType = (status) => {
     pending: "warning",
     reviewing: "info",
     resolved: "success",
+    processed: "success",
     rejected: "danger",
+    ignored: "danger",
   };
   return typeMap[status] || "info";
 };

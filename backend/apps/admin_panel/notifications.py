@@ -22,18 +22,23 @@ def notify_reporter_about_result(report):
         # 构建通知内容
         subject = '您的举报已被处理'
         
-        # 根据处理状态构建消息
-        if report.status == 'processed':
+        # 根据处理状态构建消息（兼容历史状态值）
+        if report.status in ('resolved', 'processed'):
             status_text = '已处理'
-        elif report.status == 'ignored':
-            status_text = '已忽略'
+        elif report.status in ('rejected', 'ignored'):
+            status_text = '已驳回'
+        elif report.status == 'reviewing':
+            status_text = '处理中'
         else:
-            status_text = '未知状态'
+            status_text = report.status
         
         # 构建内容类型描述
         content_type_map = {
             'blog': '博客文章',
-            'comment': '评论'
+            'comment': '评论',
+            'user': '用户',
+            'column': '专栏',
+            'dynamic': '动态',
         }
         content_type_text = content_type_map.get(report.content_type, '内容')
         
@@ -48,7 +53,7 @@ def notify_reporter_about_result(report):
 举报原因：{report.reason}
 
 处理状态：{status_text}
-处理结果：{report.handle_result or '无'}
+处理结果：{report.get_handle_result_display() if report.handle_result else '无'}
 处理时间：{report.handled_at.strftime('%Y-%m-%d %H:%M:%S') if report.handled_at else '未知'}
 
 感谢您对社区的贡献！

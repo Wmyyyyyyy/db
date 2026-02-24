@@ -25,7 +25,7 @@
             {{ report.reporter_ip || "-" }}
           </el-descriptions-item>
           <el-descriptions-item label="内容类型">
-            {{ report.content_type }}
+            {{ report.content_type_display || report.content_type }}
           </el-descriptions-item>
           <el-descriptions-item label="内容ID">
             {{ report.content_id }}
@@ -148,6 +148,15 @@ watch(
   },
 );
 
+watch(
+  () => props.reportId,
+  (val, oldVal) => {
+    if (visible.value && val && val !== oldVal) {
+      loadReportDetail();
+    }
+  },
+);
+
 watch(visible, (val) => {
   emit("update:visible", val);
 });
@@ -185,7 +194,7 @@ const handleSubmit = async () => {
 
   submitting.value = true;
   try {
-    const response = await reportApi.handleReport(props.reportId, {
+    await reportApi.handleReport(props.reportId, {
       handle_result: handleForm.value.handle_result,
       handle_note: handleForm.value.handle_note,
     });
@@ -195,7 +204,7 @@ const handleSubmit = async () => {
     handleClose();
   } catch (error) {
     console.error("处理举报失败:", error);
-    ElMessage.error("处理失败");
+    ElMessage.error(error?.message || "处理失败");
   } finally {
     submitting.value = false;
   }
@@ -217,7 +226,9 @@ const getStatusType = (status) => {
     pending: "warning",
     reviewing: "info",
     resolved: "success",
+    processed: "success",
     rejected: "danger",
+    ignored: "danger",
   };
   return typeMap[status] || "info";
 };

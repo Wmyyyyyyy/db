@@ -6,10 +6,11 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
 from django.contrib.auth import authenticate
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.db import transaction, DatabaseError
+from collections import defaultdict
 import secrets
 import string
 import logging
@@ -22,6 +23,7 @@ from apps.users.models import User
 from apps.blogs.models import BlogPost
 from apps.comments.models import Comment
 from apps.columns.models import Column
+from apps.dynamics.models import Dynamic
 from apps.common.models import Tag, BlogPostTag
 from apps.users.password_utils import PasswordUtils
 from apps.users.jwt_utils import JWTUtils
@@ -4019,30 +4021,81 @@ def submit_report(request):
 
 @api_view(['GET'])
 @permission_classes([IsAdminUser])
+def _normalize_report_status(status_value):
+    """兼容历史状态值，统一为当前状态枚举。"""
+    alias_map = {
+        'processed': 'resolved',
+        'ignored': 'rejected',
+    }
+    return alias_map.get(status_value, status_value)
+
+
+def _build_report_content_title_map(report_list):
+    """
+    批量查询举报关联内容标题，避免序列化时逐条查询导致 N+1。
+    返回格式: {(content_type, content_id): title}
+    """
+    report_items = list(report_list)
+    grouped_ids = defaultdict(set)
+    for report in report_items:
+        grouped_ids[report.content_type].add(report.content_id)
+
+    content_title_map = {}
+
+    blog_ids = grouped_ids.get('blog', set())
+    if blog_ids:
+        for blog_id, title in BlogPost.objects.filter(id__in=blog_ids).values_list('id', 'title'):
+            content_title_map[('blog', blog_id)] = title
+
+    comment_ids = grouped_ids.get('comment', set())
+    if comment_ids:
+        for comment_id, content in Comment.objects.filter(id__in=comment_ids).values_list('id', 'content'):
+            snippet = (content or '').strip()
+            content_title_map[('comment', comment_id)] = f"评论：{snippet[:30]}{'...' if len(snippet) > 30 else ''}" if snippet else f"评论 #{comment_id}"
+
+    user_ids = grouped_ids.get('user', set())
+    if user_ids:
+        for user_id, username in User.objects.filter(id__in=user_ids).values_list('id', 'username'):
+            content_title_map[('user', user_id)] = f'用户 {username}'
+
+    column_ids = grouped_ids.get('column', set())
+    if column_ids:
+        for column_id, name in Column.objects.filter(id__in=column_ids).values_list('id', 'name'):
+            content_title_map[('column', column_id)] = name
+
+    dynamic_ids = grouped_ids.get('dynamic', set())
+    if dynamic_ids:
+        for dynamic_id, content in Dynamic.objects.filter(id__in=dynamic_ids).values_list('id', 'content'):
+            snippet = (content or '').strip()
+            content_title_map[('dynamic', dynamic_id)] = f"动态：{snippet[:30]}{'...' if len(snippet) > 30 else ''}" if snippet else f"动态 #{dynamic_id}"
+
+    return content_title_map
+
+
 def admin_report_list(request):
     """
     获取举报列表接口（管理）
     
-    GET /api/v1/admin/reports - 获取举报列表
+    GET /api/v1/admin/reports/ - 获取举报列表
     
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
-    - status: 状态筛选（pending/processed/ignored）
-    - content_type: 内容类型筛选（blog/comment）
+    - status: 状态筛选（pending/reviewing/resolved/rejected）
+    - content_type: 内容类型筛选（blog/comment/user/column/dynamic）
     
     返回：
     - 举报列表（分页）
     """
     try:
         # 获取查询参数
-        page = int(request.GET.get('page', 1))
-        page_size = int(request.GET.get('page_size', 20))
-        status_filter = request.GET.get('status', '')
+        page = max(int(request.GET.get('page', 1)), 1)
+        page_size = min(max(int(request.GET.get('page_size', 20)), 1), 100)
+        status_filter = _normalize_report_status(request.GET.get('status', ''))
         content_type_filter = request.GET.get('content_type', '')
         
         # 构建查询
-        reports = Report.objects.select_related('reporter', 'handler').all()
+        reports = Report.objects.select_related('reporter', 'handler', 'content_author').all()
         
         # 状态筛选
         if status_filter:
@@ -4057,7 +4110,13 @@ def admin_report_list(request):
         page_obj = paginator.get_page(page)
         
         # 序列化
-        serializer = AdminReportListSerializer(page_obj.object_list, many=True)
+        report_items = list(page_obj.object_list)
+        content_title_map = _build_report_content_title_map(report_items)
+        serializer = AdminReportListSerializer(
+            report_items,
+            many=True,
+            context={'content_title_map': content_title_map}
+        )
         
         return Response({
             'code': 200,
@@ -4092,7 +4151,7 @@ def admin_report_detail(request, report_id):
     """
     try:
         # 获取举报记录
-        report = Report.objects.select_related('reporter', 'handler').get(id=report_id)
+        report = Report.objects.select_related('reporter', 'handler', 'content_author').get(id=report_id)
     except Report.DoesNotExist:
         return Response({
             'code': 404,
@@ -4118,43 +4177,91 @@ def admin_report_detail(request, report_id):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def _apply_report_action(report, handle_result):
+    """根据处理结果执行内容状态变更，返回默认处理说明。"""
+    if handle_result == 'warn':
+        return '已警告内容作者'
+    if handle_result == 'reject':
+        return '举报不成立，已驳回'
+
+    is_delete_action = handle_result == 'delete'
+
+    if report.content_type == 'blog':
+        try:
+            blog = BlogPost.objects.get(id=report.content_id)
+        except BlogPost.DoesNotExist:
+            return '被举报的博客已不存在'
+
+        blog.status = 'deleted' if is_delete_action else 'pending_review'
+        blog.save(update_fields=['status'])
+        return f"已{'删除' if is_delete_action else '下线'}博客：{blog.title}"
+
+    if report.content_type == 'comment':
+        try:
+            comment = Comment.objects.get(id=report.content_id)
+        except Comment.DoesNotExist:
+            return '被举报的评论已不存在'
+
+        comment.status = 'deleted' if is_delete_action else 'pending_review'
+        comment.save(update_fields=['status'])
+        return f"已{'删除' if is_delete_action else '下线'}评论"
+
+    if report.content_type == 'dynamic':
+        try:
+            dynamic = Dynamic.objects.get(id=report.content_id)
+        except Dynamic.DoesNotExist:
+            return '被举报的动态已不存在'
+
+        dynamic.status = 'deleted' if is_delete_action else 'pending_review'
+        dynamic.save(update_fields=['status'])
+        return f"已{'删除' if is_delete_action else '下线'}动态"
+
+    if report.content_type == 'column':
+        try:
+            column = Column.objects.get(id=report.content_id)
+        except Column.DoesNotExist:
+            return '被举报的专栏已不存在'
+
+        if is_delete_action:
+            column.status = 'deleted'
+            column.save(update_fields=['status'])
+            return f'已删除专栏：{column.name}'
+        return '专栏不支持隐藏状态，已记录并标记举报为已处理'
+
+    if report.content_type == 'user':
+        try:
+            target_user = User.objects.get(id=report.content_id)
+        except User.DoesNotExist:
+            return '被举报的用户已不存在'
+
+        if target_user.role == 'admin':
+            return '目标用户为管理员，已记录处理结果但未自动变更账号状态'
+
+        target_user.status = 'deleted' if is_delete_action else 'disabled'
+        target_user.save(update_fields=['status'])
+        return f"已将用户账号设为{'已删除' if is_delete_action else '禁用'}"
+
+    return '已完成举报处理'
+
 @api_view(['POST'])
 @permission_classes([IsAdminUser])
 def admin_handle_report(request, report_id):
     """
     处理举报接口（管理）
     
-    POST /api/v1/admin/reports/{report_id}/handle - 处理举报
+    POST /api/v1/admin/reports/{report_id}/handle/ - 处理举报
     
     请求体：
     {
-        "handle_result": "approved",  # approved/rejected/deleted
+        "handle_result": "delete",  # delete/hide/warn/reject
         "handle_note": "处理说明"
     }
     
     返回：
     - 处理结果
     """
-    try:
-        # 获取举报记录
-        report = Report.objects.select_related('reporter', 'content_author').get(id=report_id)
-    except Report.DoesNotExist:
-        return Response({
-            'code': 404,
-            'message': '举报记录不存在',
-            'data': None
-        }, status=status.HTTP_404_NOT_FOUND)
-    
-    # 检查举报状态
-    if report.status != 'pending':
-        return Response({
-            'code': 400,
-            'message': '该举报已经被处理',
-            'data': None
-        }, status=status.HTTP_400_BAD_REQUEST)
-    
     serializer = ReportHandleSerializer(data=request.data)
-    
+
     if not serializer.is_valid():
         return Response({
             'code': 400,
@@ -4164,47 +4271,40 @@ def admin_handle_report(request, report_id):
     
     try:
         handle_result = serializer.validated_data['handle_result']
-        handle_note = serializer.validated_data.get('handle_note', '')
-        
-        # 根据处理结果执行相应操作
-        if handle_result == 'approved':
-            # 举报成立，删除被举报的内容
-            if report.content_type == 'blog':
-                try:
-                    blog = BlogPost.objects.get(id=report.content_id)
-                    blog.status = 'deleted'
-                    blog.save()
-                    handle_note = handle_note or f'举报成立，已删除博客: {blog.title}'
-                except BlogPost.DoesNotExist:
-                    handle_note = '被举报的博客已不存在'
-            
-            elif report.content_type == 'comment':
-                try:
-                    comment = Comment.objects.get(id=report.content_id)
-                    comment.status = 'deleted'
-                    comment.save()
-                    handle_note = handle_note or '举报成立，已删除评论'
-                except Comment.DoesNotExist:
-                    handle_note = '被举报的评论已不存在'
-            
-            report.status = 'processed'
-        
-        elif handle_result == 'rejected':
-            # 举报不成立
-            handle_note = handle_note or '举报不成立，内容未违规'
-            report.status = 'rejected'
-        
-        elif handle_result == 'deleted':
-            # 内容已被删除
-            handle_note = handle_note or '内容已被删除'
-            report.status = 'processed'
-        
-        # 更新举报记录
-        report.handler = request.user
-        report.handle_result = handle_result
-        report.handle_note = handle_note
-        report.handled_at = timezone.now()
-        report.save()
+        handle_note = serializer.validated_data.get('handle_note', '').strip()
+
+        with transaction.atomic():
+            try:
+                report = (
+                    Report.objects
+                    .select_for_update()
+                    .select_related('reporter', 'content_author')
+                    .get(id=report_id)
+                )
+            except Report.DoesNotExist:
+                return Response({
+                    'code': 404,
+                    'message': '举报记录不存在',
+                    'data': None
+                }, status=status.HTTP_404_NOT_FOUND)
+
+            if _normalize_report_status(report.status) != 'pending':
+                return Response({
+                    'code': 409,
+                    'message': '该举报已经被处理',
+                    'data': None
+                }, status=status.HTTP_409_CONFLICT)
+
+            default_note = _apply_report_action(report, handle_result)
+            if not handle_note:
+                handle_note = default_note
+
+            report.status = 'rejected' if handle_result == 'reject' else 'resolved'
+            report.handler = request.user
+            report.handle_result = handle_result
+            report.handle_note = handle_note
+            report.handled_at = timezone.now()
+            report.save(update_fields=['status', 'handler', 'handle_result', 'handle_note', 'handled_at'])
         
         # 记录操作日志
         log_admin_operation(
@@ -4346,39 +4446,62 @@ def admin_report_stats(request):
     - 举报统计数据
     """
     try:
-        # 统计各状态的举报数量
         total = Report.objects.count()
-        pending = Report.objects.filter(status='pending').count()
-        processed = Report.objects.filter(status='processed').count()
-        rejected = Report.objects.filter(status='rejected').count()
-        
-        # 统计各类型的举报数量
-        blog_reports = Report.objects.filter(content_type='blog').count()
-        comment_reports = Report.objects.filter(content_type='comment').count()
-        
-        # 统计各原因的举报数量
-        reason_stats = {}
-        for reason_code, reason_name in Report.REASON_CHOICES:
-            count = Report.objects.filter(reason=reason_code).count()
-            reason_stats[reason_code] = {
+
+        status_counts = Report.objects.aggregate(
+            pending=Count('id', filter=Q(status='pending')),
+            reviewing=Count('id', filter=Q(status='reviewing')),
+            resolved=Count('id', filter=Q(status='resolved')),
+            rejected=Count('id', filter=Q(status='rejected')),
+            legacy_processed=Count('id', filter=Q(status='processed')),
+            legacy_ignored=Count('id', filter=Q(status='ignored')),
+        )
+        pending = status_counts.get('pending', 0)
+        reviewing = status_counts.get('reviewing', 0)
+        resolved = status_counts.get('resolved', 0) + status_counts.get('legacy_processed', 0)
+        rejected = status_counts.get('rejected', 0) + status_counts.get('legacy_ignored', 0)
+
+        # 统计各类型数量
+        type_count_map = {
+            item['content_type']: item['count']
+            for item in Report.objects.values('content_type').annotate(count=Count('id'))
+        }
+        by_type = {
+            content_type: type_count_map.get(content_type, 0)
+            for content_type, _ in Report.CONTENT_TYPE_CHOICES
+        }
+
+        # 统计各原因数量
+        reason_count_map = {
+            item['reason']: item['count']
+            for item in Report.objects.values('reason').annotate(count=Count('id'))
+        }
+        reason_stats = {
+            reason_code: {
                 'name': reason_name,
-                'count': count
+                'count': reason_count_map.get(reason_code, 0),
             }
+            for reason_code, reason_name in Report.REASON_CHOICES
+        }
         
         return Response({
             'code': 200,
             'message': 'success',
             'data': {
                 'total': total,
+                'pending': pending,
+                'reviewing': reviewing,
+                'resolved': resolved,
+                'rejected': rejected,
                 'by_status': {
                     'pending': pending,
-                    'processed': processed,
-                    'rejected': rejected
+                    'reviewing': reviewing,
+                    'resolved': resolved,
+                    'rejected': rejected,
+                    # 保留历史字段，兼容旧客户端
+                    'processed': resolved,
                 },
-                'by_type': {
-                    'blog': blog_reports,
-                    'comment': comment_reports
-                },
+                'by_type': by_type,
                 'by_reason': reason_stats
             }
         })

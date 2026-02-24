@@ -174,6 +174,8 @@ admin-client/docs/
 !diagnose-paths.sh
 !fix-build-config.sh
 !fix-rollup.sh
+!fix-column-email.sh
+!test-existing-email.sh
 !backend/docker-entrypoint.sh
 
 # 测试文件
