@@ -21,6 +21,8 @@ import App from './App.vue'
 import { setAuthProvider } from './utils/request'
 import { useAuthStore } from './stores/auth'
 
+const AUTH_ROUTE_PATHS = new Set(['/login', '/register', '/forgot-password'])
+
 async function bootstrap() {
   const app = createApp(App)
   const pinia = createPinia()
@@ -69,10 +71,16 @@ async function bootstrap() {
       value => {
         if (!value) return
 
+        const currentPath = router.currentRoute.value.path
+        if (AUTH_ROUTE_PATHS.has(currentPath)) return
+
         ElMessage.error('登录状态失效，请重新登录')
-        const redirect = `${window.location.pathname}${window.location.search}${window.location.hash}`
+        const redirect = router.currentRoute.value.fullPath
         try {
-          router.replace({ name: 'Login', query: { redirect } })
+          router.replace({
+            name: 'Login',
+            query: redirect ? { redirect } : undefined,
+          })
         } catch {
           window.location.href = '/login'
         }

@@ -322,6 +322,7 @@ export function useNotificationBell() {
   const cleanup = () => {
     stopPolling()
     cleanupWebsocket()
+    actions.dispose()
 
     if (searchDebounceTimer) {
       clearTimeout(searchDebounceTimer)

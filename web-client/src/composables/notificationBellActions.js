@@ -35,6 +35,25 @@ export function createNotificationBellActions({
   isAllSelected,
 }) {
   const undoQueue = ref([])
+  const undoTimers = new Map()
+  let undoIdSeed = 0
+
+  const createUndoId = () => {
+    undoIdSeed += 1
+    return `${Date.now()}-${undoIdSeed}`
+  }
+
+  const clearUndoTimer = undoId => {
+    const timer = undoTimers.get(undoId)
+    if (!timer) return
+    clearTimeout(timer)
+    undoTimers.delete(undoId)
+  }
+
+  const clearUndoTimers = () => {
+    undoTimers.forEach(timer => clearTimeout(timer))
+    undoTimers.clear()
+  }
 
   const handleSelectAll = val => {
     selectedIds.value = val ? notifications.value.map(item => item.id) : []
@@ -120,16 +139,20 @@ export function createNotificationBellActions({
 
   const pushUndoTask = (undoItem, commitDelete) => {
     undoQueue.value.push(undoItem)
-    setTimeout(async () => {
+    const timer = setTimeout(async () => {
+      undoTimers.delete(undoItem.id)
       const idx = undoQueue.value.findIndex(item => item.id === undoItem.id)
       if (idx === -1) return
 
       undoQueue.value.splice(idx, 1)
       await commitDelete()
     }, UNDO_TIMEOUT)
+    undoTimers.set(undoItem.id, timer)
   }
 
   const handleUndo = undoId => {
+    clearUndoTimer(undoId)
+
     const idx = undoQueue.value.findIndex(item => item.id === undoId)
     if (idx === -1) return
 
@@ -165,7 +188,7 @@ export function createNotificationBellActions({
     selectedIds.value = selectedIds.value.filter(id => id !== notificationId)
 
     const undoItem = {
-      id: Date.now(),
+      id: createUndoId(),
       type: 'delete',
       notificationId,
       notification,
@@ -194,7 +217,7 @@ export function createNotificationBellActions({
     selectedIds.value = []
 
     const undoItem = {
-      id: Date.now(),
+      id: createUndoId(),
       type: 'batch_delete',
       notificationIds: deletedIds,
       notifications: deletedNotifications,
@@ -218,6 +241,8 @@ export function createNotificationBellActions({
       const response = await clearAllNotifications()
       if (!isSuccess(response)) return
 
+      clearUndoTimers()
+      undoQueue.value = []
       notifications.value = []
       total.value = 0
       unreadCount.value = 0
@@ -275,6 +300,11 @@ export function createNotificationBellActions({
     router.push('/notifications')
   }
 
+  const dispose = () => {
+    clearUndoTimers()
+    undoQueue.value = []
+  }
+
   return {
     handleSelectAll,
     isSelected,
@@ -288,5 +318,6 @@ export function createNotificationBellActions({
     handleClearAll,
     handleKeydown,
     goToNotificationCenter,
+    dispose,
   }
 }

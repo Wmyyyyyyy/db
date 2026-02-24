@@ -78,6 +78,7 @@ update_backend() {
     export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.production}"
 
     pip install -r requirements/production.txt
+    python manage.py makemigrations --noinput
     python manage.py migrate --noinput
     python manage.py collectstatic --noinput
 

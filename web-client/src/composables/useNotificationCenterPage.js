@@ -50,6 +50,8 @@ export function useNotificationCenterPage() {
   const loadMoreRef = ref(null)
 
   const undoQueue = ref([])
+  const undoTimers = new Map()
+  let undoIdSeed = 0
   let scrollObserver = null
 
   const hasMore = computed(() => notifications.value.length < total.value)
@@ -67,6 +69,40 @@ export function useNotificationCenterPage() {
   const isIndeterminate = computed(() => {
     return selectedIds.value.length > 0 && selectedIds.value.length < notifications.value.length
   })
+
+  const createUndoId = () => {
+    undoIdSeed += 1
+    return `${Date.now()}-${undoIdSeed}`
+  }
+
+  const clearUndoTimer = undoId => {
+    const timer = undoTimers.get(undoId)
+    if (!timer) return
+    clearTimeout(timer)
+    undoTimers.delete(undoId)
+  }
+
+  const clearUndoTimers = () => {
+    undoTimers.forEach(timer => clearTimeout(timer))
+    undoTimers.clear()
+  }
+
+  const scheduleUndoCommit = (undoId, commitFn) => {
+    const timer = setTimeout(async () => {
+      undoTimers.delete(undoId)
+      const index = undoQueue.value.findIndex(item => item.id === undoId)
+      if (index === -1) return
+
+      undoQueue.value.splice(index, 1)
+      try {
+        await commitFn()
+      } catch (error) {
+        console.error('批量删除失败:', error)
+      }
+    }, UNDO_TIMEOUT)
+
+    undoTimers.set(undoId, timer)
+  }
 
   const loadNotifications = async () => {
     loading.value = true
@@ -244,6 +280,8 @@ export function useNotificationCenterPage() {
   }
 
   const handleUndo = undoId => {
+    clearUndoTimer(undoId)
+
     const index = undoQueue.value.findIndex(item => item.id === undoId)
     if (index === -1) return
 
@@ -275,7 +313,7 @@ export function useNotificationCenterPage() {
     selectedIds.value = []
 
     const undoItem = {
-      id: Date.now(),
+      id: createUndoId(),
       type: 'batch_delete',
       notificationIds: deletedIds,
       notifications: deletedNotifications,
@@ -295,17 +333,7 @@ export function useNotificationCenterPage() {
       },
     })
 
-    setTimeout(async () => {
-      const index = undoQueue.value.findIndex(item => item.id === undoItem.id)
-      if (index === -1) return
-
-      undoQueue.value.splice(index, 1)
-      try {
-        await batchDeleteNotifications(deletedIds)
-      } catch (error) {
-        console.error('批量删除失败:', error)
-      }
-    }, UNDO_TIMEOUT)
+    scheduleUndoCommit(undoItem.id, () => batchDeleteNotifications(deletedIds))
   }
 
   const handleClearAll = async () => {
@@ -318,6 +346,8 @@ export function useNotificationCenterPage() {
 
       const response = await clearAllNotifications()
       if (isSuccess(response)) {
+        clearUndoTimers()
+        undoQueue.value = []
         notifications.value = []
         total.value = 0
         unreadCount.value = 0
@@ -428,6 +458,8 @@ export function useNotificationCenterPage() {
     if (scrollObserver) {
       scrollObserver.disconnect()
     }
+    clearUndoTimers()
+    undoQueue.value = []
   })
 
   return {
