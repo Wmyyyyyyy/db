@@ -1,11 +1,7 @@
 <template>
   <div class="blog-list-page min-h-screen bg-background pt-16">
     <div class="container-responsive py-8 md:py-10">
-      <!-- 页面标题 -->
-      <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">博客文章</h1>
-        <p class="text-lg text-muted-foreground">刀刀文殊剑，先向自身砍</p>
-      </div>
+      <PageHeading title="博客文章" subtitle="刀刀文殊剑，先向自身砍" />
 
       <!-- 主要内容 -->
       <div class="flex gap-8">
@@ -130,6 +126,7 @@ import BlogCard from '@/components/blog/BlogCard.vue'
 import SkeletonCard from '@/components/common/SkeletonCard.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 import Loading from '@/components/common/Loading.vue'
+import PageHeading from '@/components/common/PageHeading.vue'
 import { blogApi } from '@/api/blog'
 import { tagApi } from '@/api/tag'
 import { getPaginatedData, isSuccess, getData } from '@/utils/response'

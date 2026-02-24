@@ -1,8 +1,8 @@
 <template>
-  <div class="my-blogs-page max-w-5xl mx-auto px-4 py-8">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+  <div class="my-blogs-page min-h-screen bg-background pt-16">
+    <div class="container-responsive py-6 md:py-8">
       <!-- 页面标题和操作 -->
-      <div class="flex items-center justify-between mb-8">
+      <div class="flex items-center justify-between mb-6">
         <h1 class="text-3xl font-semibold font-serif text-slate-800">我的博客</h1>
         <el-button type="primary" @click="goToCreate">
           <el-icon class="mr-1"><Plus /></el-icon>

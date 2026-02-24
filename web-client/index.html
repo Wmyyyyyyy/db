@@ -97,39 +97,8 @@
           }
         }
 
-        // 防止对只读对象的意外修改
-        if (typeof Object.defineProperty === 'function') {
-          try {
-            // 创建一个安全的 Object.defineProperty 包装器
-            const originalDefineProperty = Object.defineProperty;
-            Object.defineProperty = function(obj, prop, descriptor) {
-              try {
-                // 检查是否尝试修改只读属性
-                if (obj && typeof obj === 'object' && prop === Symbol.toStringTag) {
-                  // 检查目标对象是否是内置类型实例
-                  const isBuiltInInstance = obj.constructor && obj.constructor.name && [
-                    'DataView', 'ArrayBuffer', 'TypedArray'
-                  ].some(builtIn => obj.constructor.name.includes(builtIn));
-                  
-                  if (isBuiltInInstance) {
-                    // 如果是内置类型实例且已有 Symbol.toStringTag，拒绝修改
-                    const existingDescriptor = Object.getOwnPropertyDescriptor(obj, Symbol.toStringTag);
-                    if (existingDescriptor && !existingDescriptor.writable) {
-                      return obj;
-                    }
-                  }
-                }
-                
-                return originalDefineProperty.call(this, obj, prop, descriptor);
-              } catch (e) {
-                // 如果原生方法失败，记录错误但不抛出
-                return obj;
-              }
-            };
-          } catch (e) {
-            console.warn('Could not wrap Object.defineProperty', e);
-          }
-        }
+        // 注意：不要重写 Object.defineProperty。
+        // lodash-es 等库会检测其是否为原生函数，重写后会触发运行时异常。
       })();
     </script>
     <link rel="stylesheet" href="/src/assets/styles/index.css">

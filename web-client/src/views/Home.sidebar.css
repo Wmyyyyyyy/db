@@ -1,20 +1,16 @@
 .sidebar {
-  display: none !important; /* 默认隐藏 - 移动端 */
-  position: sticky;
-  top: 88px; /* Header高度 + 间距 */
-  height: fit-content;
-  max-height: calc(100vh - 112px);
-  overflow-y: auto;
   width: 100%;
   box-sizing: border-box;
-  /* 明确网格列位置，平板及以上会覆盖为右侧 */
-  grid-column: 2 / 3;
 }
 
-.sidebar-mobile {
-  display: block !important; /* 默认显示 - 移动端 */
-  width: 100%;
-  box-sizing: border-box;
+@media (min-width: 768px) {
+  .sidebar {
+    position: sticky;
+    top: 88px; /* Header高度 + 间距 */
+    height: fit-content;
+    max-height: calc(100vh - 112px);
+    overflow-y: auto;
+  }
 }
 
 /* 自定义侧边栏滚动条 */

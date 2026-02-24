@@ -193,6 +193,14 @@ export default defineConfig(({ mode }) => {
 
       // 7. 生产环境压缩（使用 esbuild 代替 terser 以避免函数名压缩问题）
       minify: 'esbuild',
+          
+      // 添加esbuild配置来避免_defineProperty问题
+      esbuild: {
+        // 保留函数名，避免压缩导致的问题
+        keepNames: true,
+        // 禁用某些可能导致问题的转换
+        target: 'es2020',
+      },
 
       // 8. 启用 brotli 压缩（比 gzip 更好）
       brotliSize: true,

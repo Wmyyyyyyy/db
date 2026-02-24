@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { blogApi } from '@/api/blog'
 import { columnApi } from '@/api/column'
@@ -25,8 +25,6 @@ export function useHomePage() {
 
   const cacheSnapshot = ref({})
   const isPageActive = ref(true)
-  const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
-  const isWideLayout = computed(() => windowWidth.value >= 768)
 
   const requestVersion = {
     hotBlogs: 0,
@@ -294,26 +292,12 @@ export function useHomePage() {
     }
   }
 
-  let resizeRafId = 0
-
-  const updateWidth = () => {
-    if (typeof window === 'undefined' || resizeRafId) return
-    resizeRafId = window.requestAnimationFrame(() => {
-      windowWidth.value = window.innerWidth
-      resizeRafId = 0
-    })
-  }
-
   onMounted(() => {
     hydrateCacheSnapshot()
     loadHotBlogs()
     loadRecommendedColumns()
     loadHotTags()
     loadActiveUsers()
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('resize', updateWidth)
-    }
   })
 
   onBeforeRouteLeave(() => {
@@ -323,31 +307,6 @@ export function useHomePage() {
   onUnmounted(() => {
     isPageActive.value = false
     abortAllRequests()
-
-    if (typeof window !== 'undefined' && resizeRafId) {
-      window.cancelAnimationFrame(resizeRafId)
-      resizeRafId = 0
-    }
-
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('resize', updateWidth)
-    }
-  })
-
-  const contentGridStyle = computed(() => {
-    const w = windowWidth.value
-    let cols = '1fr'
-    if (w >= 1024) cols = '3fr 1fr'
-    else if (w >= 768) cols = '2fr 1fr'
-
-    return {
-      display: 'grid',
-      gridTemplateColumns: cols,
-      gap: w >= 1024 ? '40px' : w >= 768 ? '32px' : '24px',
-      alignItems: 'start',
-      width: '100%',
-      boxSizing: 'border-box',
-    }
   })
 
   return {
@@ -359,8 +318,6 @@ export function useHomePage() {
     loadingColumns,
     loadingTags,
     loadingActiveUsers,
-    contentGridStyle,
-    isWideLayout,
     goToBlogDetail,
     goToColumnDetail,
     goToTagSearch,

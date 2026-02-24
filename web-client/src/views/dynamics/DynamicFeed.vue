@@ -1,11 +1,7 @@
 ﻿<template>
   <div class="dynamic-feed-page min-h-screen bg-background pt-16">
     <div class="container-responsive py-8 md:py-10">
-      <!-- 页面标题 -->
-      <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">动态广场</h1>
-        <p class="text-lg text-muted-foreground">观心自在，随缘自适</p>
-      </div>
+      <PageHeading title="动态广场" subtitle="观心自在，随缘自适" />
 
       <div class="flex gap-8">
         <!-- 左侧内容区 -->
@@ -146,15 +142,15 @@ border-color="primary/20" />
             >
               <el-empty description="暂无动态">
                 <template v-if="filterType === 'following' && !authStore.isAuthenticated">
-                  <p class="text-slate-500 mb-4">登录后可以查看关注用户的动态</p>
+                  <p class="text-muted-foreground mb-4">登录后可以查看关注用户的动态</p>
                   <el-button type="primary" @click="goToLogin">立即登录</el-button>
                 </template>
                 <template v-else-if="filterType === 'following' && authStore.isAuthenticated">
-                  <p class="text-slate-500 mb-4">关注一些用户，查看他们的动态吧</p>
+                  <p class="text-muted-foreground mb-4">关注一些用户，查看他们的动态吧</p>
                   <el-button type="primary" @click="goToDiscoverUsers">发现用户</el-button>
                 </template>
                 <template v-else>
-                  <p class="text-slate-500 mb-4">还没有人发布动态</p>
+                  <p class="text-muted-foreground mb-4">还没有人发布动态</p>
                   <el-button
                     v-if="authStore.isAuthenticated"
                     type="primary"
@@ -177,8 +173,8 @@ border-color="primary/20" />
             <h3 class="text-lg font-semibold text-foreground mb-4">动态统计</h3>
             <div class="space-y-4">
               <div class="text-center">
-                <div class="text-3xl font-bold text-blue-500">{{ totalDynamics }}</div>
-                <div class="text-sm text-slate-500 mt-1">动态总数</div>
+                <div class="text-3xl font-bold text-primary">{{ totalDynamics }}</div>
+                <div class="text-sm text-muted-foreground mt-1">动态总数</div>
               </div>
             </div>
           </div>
@@ -195,6 +191,7 @@ import { ElMessage } from 'element-plus'
 import { View, Promotion } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import UserAvatar from '@/components/common/UserAvatar.vue'
+import PageHeading from '@/components/common/PageHeading.vue'
 import DynamicCard from '@/components/dynamic/DynamicCard.vue'
 import ImageUpload from '@/components/upload/ImageUpload.vue'
 import { getDynamicFeed, createStatus } from '@/api/dynamic'

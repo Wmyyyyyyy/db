@@ -1,27 +1,129 @@
 
   .register-container {
+    position: relative;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, var(--background) 0%, var(--muted) 100%);
-    padding: 1rem;
+    background: linear-gradient(135deg, #fdfcf9 0%, #f5f3ef 50%, #e8f1ed 100%);
+    padding: 2rem 1rem;
+    overflow: hidden;
+  }
+
+  /* 背景装饰元素 */
+  .background-decoration {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .decoration-circle {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(90, 125, 110, 0.08) 0%, transparent 70%);
+    animation: float 20s ease-in-out infinite;
+  }
+
+  .circle-1 {
+    width: 400px;
+    height: 400px;
+    top: -200px;
+    left: -200px;
+    animation-delay: 0s;
+  }
+
+  .circle-2 {
+    width: 300px;
+    height: 300px;
+    bottom: -150px;
+    right: -150px;
+    animation-delay: 7s;
+  }
+
+  .circle-3 {
+    width: 250px;
+    height: 250px;
+    top: 50%;
+    right: 10%;
+    animation-delay: 14s;
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+    33% {
+      transform: translate(30px, -30px) scale(1.1);
+    }
+    66% {
+      transform: translate(-20px, 20px) scale(0.9);
+    }
   }
 
   .register-card {
+    position: relative;
     width: 100%;
-    max-width: 420px;
-    background: var(--card);
-    border-radius: var(--radius-xl);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--border);
+    max-width: 460px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.08),
+      0 8px 24px rgba(0, 0, 0, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(90, 125, 110, 0.1);
     padding: 3rem 2.5rem;
-    transition: all 0.3s ease-in-out;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: slideUp 0.6s ease-out;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .register-card:hover {
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-    transform: translateY(-2px);
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.12),
+      0 12px 32px rgba(0, 0, 0, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    transform: translateY(-4px);
+  }
+
+  /* 抖动动画 */
+  .register-card.shake {
+    animation: shake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+
+  @keyframes shake {
+    10%,
+    90% {
+      transform: translateX(-2px);
+    }
+    20%,
+    80% {
+      transform: translateX(4px);
+    }
+    30%,
+    50%,
+    70% {
+      transform: translateX(-6px);
+    }
+    40%,
+    60% {
+      transform: translateX(6px);
+    }
   }
 
   .register-header {
@@ -29,8 +131,122 @@
     margin-bottom: 2.5rem;
   }
 
+  .logo-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .logo-icon {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #5a7d6e 0%, #7a9d8e 100%);
+    border-radius: 16px;
+    color: white;
+    box-shadow: 0 8px 24px rgba(90, 125, 110, 0.25);
+    transition: all 0.3s ease-in-out;
+    animation: logoFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes logoFloat {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+
+  .logo-icon:hover {
+    transform: scale(1.05) rotate(5deg);
+    box-shadow: 0 12px 32px rgba(90, 125, 110, 0.35);
+  }
+
+  .logo-icon svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .title {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #2c2c2c;
+    margin: 0 0 0.5rem 0;
+    letter-spacing: 0.5px;
+  }
+
+  .subtitle {
+    font-size: 0.95rem;
+    color: #6a6a5a;
+    margin: 0;
+    font-weight: 400;
+  }
+
   .register-form {
     margin-bottom: 1.5rem;
+  }
+
+  .form-item-enhanced {
+    margin-bottom: 1.5rem;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #4a4a3a;
+    margin-bottom: 0.5rem;
+    transition: color 0.3s ease;
+  }
+
+  .form-item-enhanced :deep(.el-input) {
+    transition: all 0.3s ease;
+  }
+
+  .form-item-enhanced :deep(.el-input__wrapper) {
+    background: #fdfcf9;
+    border: 2px solid rgba(90, 125, 110, 0.15);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  }
+
+  .form-item-enhanced :deep(.el-input__wrapper:hover) {
+    border-color: rgba(90, 125, 110, 0.3);
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+  }
+
+  .form-item-enhanced :deep(.el-input__wrapper.is-focus) {
+    border-color: #5a7d6e;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(90, 125, 110, 0.1);
+    outline: none;
+  }
+
+  .form-item-enhanced :deep(.el-input__inner) {
+    color: #2c2c2c;
+    font-size: 0.95rem;
+    outline: none;
+  }
+
+  .form-item-enhanced :deep(.el-input__inner:focus) {
+    outline: none;
+  }
+
+  .form-item-enhanced :deep(.el-input__inner::placeholder) {
+    color: #9a9a8a;
+  }
+
+  .input-icon {
+    color: #5a7d6e;
+    font-size: 1.25rem;
   }
 
   .register-button {
@@ -109,12 +325,345 @@
     color: #409eff;
   }
 
+  /* ===== 分隔线 ===== */
+  .divider {
+    position: relative;
+    text-align: center;
+    margin: 2rem 0;
+  }
+
+  .divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(90, 125, 110, 0.2), transparent);
+  }
+
+  .divider-text {
+    position: relative;
+    display: inline-block;
+    padding: 0 1rem;
+    background: rgba(255, 255, 255, 0.95);
+    color: #9a9a8a;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  /* ===== 登录链接区域 ===== */
+  .login-section {
+    text-align: center;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .login-text {
+    color: #6a6a5a;
+    margin: 0;
+  }
+
+  .login-link-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #5a7d6e;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  .login-link-text:hover {
+    color: #3a5d4e;
+    background: rgba(90, 125, 110, 0.05);
+  }
+
+  .login-link-text .el-icon {
+    font-size: 0.9rem;
+    transition: transform 0.3s ease;
+  }
+
+  .login-link-text:hover .el-icon {
+    transform: translateX(3px);
+  }
+
+  /* ===== 提交按钮 ===== */
+  .form-submit {
+    margin-bottom: 0;
+  }
+
+  .register-button {
+    width: 100%;
+    height: 52px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #5a7d6e 0%, #7a9d8e 100%);
+    border: none;
+    box-shadow: 0 4px 16px rgba(90, 125, 110, 0.3);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .register-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+  }
+
+  .register-button:hover::before {
+    left: 100%;
+  }
+
+  .register-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(90, 125, 110, 0.4);
+  }
+
+  .register-button:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(90, 125, 110, 0.3);
+  }
+
+  .register-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .button-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .button-icon {
+    font-size: 1.125rem;
+    transition: transform 0.3s ease;
+  }
+
+  .register-button:hover:not(:disabled) .button-icon {
+    transform: translateX(4px);
+  }
+
+  .loading-icon {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ===== 密码强度指示器 ===== */
+  .password-strength-info {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .strength-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .strength-labels {
+    display: flex;
+    gap: 4px;
+    font-size: 11px;
+    color: #9ca3af;
+  }
+
+  .strength-labels .active {
+    color: #10b981;
+    font-weight: 500;
+  }
+
+  .strength-description {
+    font-size: 12px;
+    color: #6b7280;
+    margin: 0;
+  }
+
   @media (max-width: 767px) {
-    .register-card {
-      padding: 2rem 1.5rem;
+    .register-container {
+      padding: 1rem;
     }
 
-    .register-header h1 {
-      font-size: 2rem;
+    .register-card {
+      padding: 2rem 1.5rem;
+      border-radius: 20px;
+      margin: 1rem;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+    }
+
+    .logo-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .title {
+      font-size: 1.75rem;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+    }
+
+    .form-item {
+      margin-bottom: 1.25rem;
+    }
+
+    .register-button {
+      height: 48px;
+      font-size: 1.1rem;
+      min-width: 44px; /* 确保触摸目标足够大 */
+    }
+
+    .button-icon {
+      width: 1.2rem;
+      height: 1.2rem;
+    }
+
+    .divider {
+      margin: 1.5rem 0;
+    }
+
+    .divider-text {
+      font-size: 0.85rem;
+    }
+
+    .login-section {
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .login-text {
+      font-size: 0.9rem;
+    }
+
+    .login-link-text {
+      font-size: 0.95rem;
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .footer-links {
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .footer-link {
+      font-size: 0.7rem;
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .separator {
+      display: none;
+    }
+    
+    /* 移动端键盘优化 */
+    .el-input__wrapper {
+      font-size: 16px; /* 防止iOS自动缩放 */
+    }
+    
+    /* 移动端触摸优化 */
+    .el-button {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    
+    .el-checkbox__input {
+      min-width: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .form-options {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .register-card {
+      padding: 1.5rem 1.25rem;
+    }
+
+    .title {
+      font-size: 1.5rem;
+    }
+  }
+
+  /* ===== 无障碍支持 ===== */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    
+    .shake {
+      animation: none !important;
+    }
+    
+    .register-card {
+      transition: none !important;
+    }
+    
+    .logoFloat,
+    .float {
+      animation: none !important;
+    }
+  }
+
+  /* 高对比度模式 */
+  @media (prefers-contrast: high) {
+    .register-card {
+      border: 2px solid #2c2c2c;
+    }
+
+    .form-item-enhanced :deep(.el-input__wrapper) {
+      border-width: 2px;
+    }
+
+    .register-button {
+      border: 2px solid #2c2c2c;
     }
   }

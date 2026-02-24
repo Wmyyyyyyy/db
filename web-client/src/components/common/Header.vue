@@ -11,7 +11,7 @@
         </div>
 
         <!-- Desktop Navigation -->
-        <nav class="hidden md:flex items-center space-x-6">
+        <nav class="hidden lg:flex items-center space-x-6">
           <router-link
             to="/"
             class="text-base text-card-foreground hover:text-primary transition-colors duration-300"
@@ -43,12 +43,12 @@
         </nav>
 
         <!-- Search Bar -->
-        <div class="hidden md:flex items-center flex-1 max-w-md mx-8">
+        <div class="hidden lg:flex items-center flex-1 max-w-md mx-8">
           <SearchBox />
         </div>
 
         <!-- User Menu -->
-        <div class="hidden md:flex items-center space-x-4">
+        <div class="hidden lg:flex items-center space-x-4">
           <template v-if="isAuthenticated">
             <!-- Notification Bell -->
             <NotificationBell ref="notificationBell" />
@@ -234,7 +234,7 @@ viewBox="0 0 24 24">
 
         <!-- Mobile Menu Button -->
         <button
-          class="md:hidden p-3 rounded-lg hover:bg-muted transition-colors duration-150 active:bg-accent active:scale-95 cursor-pointer select-none"
+          class="lg:hidden p-3 rounded-lg hover:bg-muted transition-colors duration-150 active:bg-accent active:scale-95 cursor-pointer select-none"
           @click="toggleMobileMenu"
           aria-label="打开菜单"
         >
@@ -266,18 +266,18 @@ viewBox="0 0 24 24">
     <!-- Mobile Menu Backdrop -->
     <div 
       v-if="mobileMenuOpen" 
-      class="md:hidden fixed inset-0 z-[998] bg-black/50 backdrop-blur-sm touch-none"
+      class="lg:hidden fixed inset-0 z-[998] bg-black/50 backdrop-blur-sm touch-none"
       @click="mobileMenuOpen = false"
     ></div>
     
     <!-- Mobile Menu Slide Panel -->
     <div 
       v-if="mobileMenuOpen" 
-      class="fixed left-0 top-16 bottom-0 z-[9999] w-72 max-w-[85vw] bg-white dark:bg-gray-900 border-r border-border shadow-2xl"
+      class="lg:hidden fixed left-0 top-16 bottom-0 z-[9999] w-72 max-w-[85vw] bg-card border-r border-border shadow-2xl"
       role="dialog"
       aria-label="移动菜单"
     >
-        <div class="flex flex-col min-h-screen bg-card">
+        <div class="flex h-full flex-col bg-card">
           <!-- Mobile Menu Header -->
           <div class="px-4 py-3 border-b border-border flex items-center justify-between">
             <h2 class="text-lg font-semibold text-foreground">菜单</h2>

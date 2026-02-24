@@ -5,35 +5,7 @@
  * 注意：CSS断点值需与BREAKPOINTS配置保持一致
  */
 
-/* 容器宽度 */
-.container-responsive {
-  width: 100%;
-  margin: 0 auto;
-  padding: 0 1rem;
-}
-
-/* md断点: 768px - 移动端转平板端 */
-@media (min-width: 768px) {
-  .container-responsive {
-    max-width: 768px;
-    padding: 0 1.5rem;
-  }
-}
-
-/* lg断点: 1024px - 平板端转桌面端 */
-@media (min-width: 1024px) {
-  .container-responsive {
-    max-width: 1024px;
-    padding: 0 2rem;
-  }
-}
-
-/* xl断点: 1280px - 桌面端大屏 */
-@media (min-width: 1280px) {
-  .container-responsive {
-    max-width: 1280px;
-  }
-}
+/* 容器宽度由 tailwind.css 的 .container-responsive 统一维护 */
 
 /* 响应式间距 */
 .spacing-responsive {

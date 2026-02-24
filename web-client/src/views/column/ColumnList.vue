@@ -1,11 +1,7 @@
 ﻿<template>
   <div class="min-h-screen bg-background pt-16">
     <div class="container-responsive py-8 md:py-10">
-      <!-- 页面标题 -->
-      <div class="mb-8">
-        <h1 class="text-4xl font-bold font-serif text-foreground mb-2">专栏广场</h1>
-        <p class="text-lg text-muted-foreground">高高山顶立，深深海底行</p>
-      </div>
+      <PageHeading title="专栏广场" subtitle="高高山顶立，深深海底行" />
 
       <!-- 筛选和排序 -->
       <div class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6">
@@ -35,7 +31,7 @@
 
       <!-- 加载状态 -->
       <div v-if="loading" class="flex justify-center py-20">
-        <el-icon class="is-loading text-4xl text-blue-500">
+        <el-icon class="is-loading text-4xl text-primary">
           <Loading />
         </el-icon>
       </div>
@@ -56,7 +52,7 @@
       <!-- 空状态 -->
       <div v-else class="bg-card rounded-xl shadow-sm border border-border p-16 text-center">
         <svg
-          class="w-20 h-20 mx-auto text-slate-300 mb-4"
+          class="w-20 h-20 mx-auto text-muted-foreground/50 mb-4"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -68,14 +64,14 @@
             d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
           />
         </svg>
-        <p class="text-slate-600 text-lg font-medium mb-2">暂无专栏</p>
-        <p class="text-slate-500 text-sm">
+        <p class="text-muted-foreground text-lg font-medium mb-2">暂无专栏</p>
+        <p class="text-muted-foreground text-sm">
           {{ isAuthenticated ? '成为第一个创建专栏的人吧' : '登录后可以创建专栏' }}
         </p>
         <button
           v-if="isAuthenticated"
           @click="handleCreateColumn"
-          class="mt-6 px-6 py-2.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors duration-200 font-medium"
+          class="mt-6 px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors duration-200 font-medium"
         >
           创建专栏
         </button>
@@ -159,6 +155,7 @@ import { Plus, Loading } from '@element-plus/icons-vue'
 import { columnApi } from '@/api/column'
 import { useAuthStore } from '@/stores/auth'
 import ColumnCard from '@/components/column/ColumnCard.vue'
+import PageHeading from '@/components/common/PageHeading.vue'
 import { getPaginatedData, isSuccess } from '@/utils/response'
 
 const router = useRouter()

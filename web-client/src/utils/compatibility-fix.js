@@ -64,41 +64,8 @@
     }
   }
 
-  // 防止对只读对象的意外修改
-  if (typeof Object.defineProperty === 'function') {
-    try {
-      // 创建一个安全的 Object.defineProperty 包装器
-      const originalDefineProperty = Object.defineProperty;
-      Object.defineProperty = function(obj, prop, descriptor) {
-        try {
-          // 检查是否尝试修改只读属性
-          if (obj && typeof obj === 'object' && prop === Symbol.toStringTag) {
-            // 检查目标对象是否是内置类型实例
-            const isBuiltInInstance = obj.constructor && obj.constructor.name && [
-              'DataView', 'ArrayBuffer', 'TypedArray'
-            ].some(builtIn => obj.constructor.name.includes(builtIn));
-            
-            if (isBuiltInInstance) {
-              // 如果是内置类型实例且已有 Symbol.toStringTag，拒绝修改
-              const existingDescriptor = Object.getOwnPropertyDescriptor(obj, Symbol.toStringTag);
-              if (existingDescriptor && !existingDescriptor.writable) {
-                console.warn('Blocked attempt to modify read-only Symbol.toStringTag property');
-                return obj;
-              }
-            }
-          }
-          
-          return originalDefineProperty.call(this, obj, prop, descriptor);
-        } catch (e) {
-          // 如果原生方法失败，记录错误但不抛出
-          console.warn('Object.defineProperty failed', e);
-          return obj;
-        }
-      };
-    } catch (e) {
-      console.warn('Could not wrap Object.defineProperty', e);
-    }
-  }
+  // 注意：不要重写 Object.defineProperty。
+  // 部分依赖（如 lodash-es）会校验其是否原生实现，重写会导致运行时错误。
 
   // 针对 DataView 的额外保护
   if (typeof DataView !== 'undefined') {
