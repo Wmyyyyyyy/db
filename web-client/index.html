@@ -34,72 +34,7 @@
     <title>静心启慧 - 心有所静，慧有所启</title>
 
     <script>
-      /**
-       * 浏览器兼容性修复脚本 - 立即执行
-       * 解决 Symbol.toStringTag 和 DataView 相关问题
-       */
-      (function() {
-        'use strict';
-
-        if (typeof Symbol !== 'undefined' && Symbol.toStringTag) {
-          try {
-            // 保护 DataView 的 Symbol.toStringTag 属性
-            if (typeof DataView !== 'undefined' && DataView.prototype) {
-              // 检查是否已经存在 getter
-              const descriptor = Object.getOwnPropertyDescriptor(DataView.prototype, Symbol.toStringTag);
-              if (!descriptor || !descriptor.get) {
-                // 如果不存在 getter，安全地定义它
-                Object.defineProperty(DataView.prototype, Symbol.toStringTag, {
-                  value: 'DataView',
-                  writable: false,
-                  enumerable: false,
-                  configurable: true
-                });
-              }
-            }
-
-            // 对其他可能受影响的类型也做类似处理
-            const typesToFix = [
-              'ArrayBuffer',
-              'Int8Array',
-              'Uint8Array',
-              'Uint8ClampedArray',
-              'Int16Array',
-              'Uint16Array',
-              'Int32Array',
-              'Uint32Array',
-              'Float32Array',
-              'Float64Array',
-              'BigInt64Array',
-              'BigUint64Array'
-            ];
-
-            typesToFix.forEach(typeName => {
-              try {
-                const TypeConstructor = window[typeName];
-                if (TypeConstructor && TypeConstructor.prototype) {
-                  const descriptor = Object.getOwnPropertyDescriptor(TypeConstructor.prototype, Symbol.toStringTag);
-                  if (!descriptor || !descriptor.get) {
-                    Object.defineProperty(TypeConstructor.prototype, Symbol.toStringTag, {
-                      value: typeName,
-                      writable: false,
-                      enumerable: false,
-                      configurable: true
-                    });
-                  }
-                }
-              } catch (e) {
-                // 忽略无法修复的类型
-              }
-            });
-          } catch (e) {
-            console.warn('Could not apply Symbol.toStringTag compatibility fixes', e);
-          }
-        }
-
-        // 注意：不要重写 Object.defineProperty。
-        // lodash-es 等库会检测其是否为原生函数，重写后会触发运行时异常。
-      })();
+      // 保持启动脚本无副作用，避免篡改内置对象导致第三方库异常。
     </script>
     <link rel="stylesheet" href="/src/assets/styles/index.css">
   </head>
