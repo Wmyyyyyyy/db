@@ -1,24 +1,30 @@
 /**
- * 用户信息同步管理器
- * 用于三端数据同步
+ * User info sync manager
+ * Keeps profile data aligned across clients.
  */
 
+import { useAuthStore } from '@/stores/auth'
 import request from './request'
 
 let authStore = null
 
 function getAuthStore() {
-  if (!authStore) {
-    try {
-      const pinia = window.__PINIA__
-      if (pinia && pinia.state && pinia.state.value && pinia.state.value.auth) {
-        authStore = pinia.state.value.auth
-      }
-    } catch (error) {
-      console.warn('[UserSync] 获取 authStore 失败:', error)
-    }
+  if (authStore) {
+    return authStore
   }
-  return authStore
+
+  try {
+    const pinia = window.__PINIA__
+    if (!pinia) {
+      return null
+    }
+
+    authStore = useAuthStore(pinia)
+    return authStore
+  } catch (error) {
+    console.warn('[UserSync] Failed to get auth store:', error)
+    return null
+  }
 }
 
 function resetAuthStore() {
@@ -45,8 +51,6 @@ class UserSyncManager {
       return
     }
 
-    console.log('[UserSync] 启动自动同步')
-
     this.checkAndSync()
 
     this.syncInterval = setInterval(() => {
@@ -62,7 +66,6 @@ class UserSyncManager {
 
   stopAutoSync() {
     if (this.syncInterval) {
-      console.log('[UserSync] 停止自动同步')
       clearInterval(this.syncInterval)
       this.syncInterval = null
     }
@@ -81,7 +84,6 @@ class UserSyncManager {
     this.isSyncing = true
 
     try {
-      console.log('[UserSync] 开始同步用户信息，版本:', this.localVersion)
       const response = await request.post('/users/sync/', {
         version: this.localVersion,
       })
@@ -90,22 +92,22 @@ class UserSyncManager {
         const { message, data } = response
 
         if (message === 'sync_required') {
-          console.log('[UserSync] 检测到用户信息更新，开始同步')
           this.updateLocalUser(data.user)
           this.localVersion = data.version
-        } else {
-          console.log('[UserSync] 用户信息已是最新')
         }
       }
     } catch (error) {
-      if (error.name === 'CanceledError' || error.code === 'ERR_CANCELED' || error.message?.includes('ERR_ABORTED')) {
+      if (
+        error.name === 'CanceledError'
+        || error.code === 'ERR_CANCELED'
+        || error.message?.includes('ERR_ABORTED')
+      ) {
         return
       }
-      
-      console.error('[UserSync] 同步失败:', error)
+
+      console.error('[UserSync] Sync failed:', error)
 
       if (error.response?.status === 401) {
-        console.log('[UserSync] Token失效，停止同步')
         this.stopAutoSync()
       }
     } finally {
@@ -118,7 +120,11 @@ class UserSyncManager {
 
     const currentAuthStore = getAuthStore()
     if (currentAuthStore) {
-      currentAuthStore.user = userData
+      if (typeof currentAuthStore.setUser === 'function') {
+        currentAuthStore.setUser(userData)
+      } else {
+        currentAuthStore.user = userData
+      }
     }
 
     window.dispatchEvent(
@@ -126,12 +132,9 @@ class UserSyncManager {
         detail: userData,
       }),
     )
-
-    console.log('[UserSync] 用户信息已更新')
   }
 
   async manualSync() {
-    console.log('[UserSync] 手动触发同步')
     await this.checkAndSync()
   }
 
@@ -143,7 +146,7 @@ class UserSyncManager {
       }
       return []
     } catch (error) {
-      console.error('[UserSync] 获取会话列表失败:', error)
+      console.error('[UserSync] Failed to fetch sessions:', error)
       return []
     }
   }
@@ -153,7 +156,7 @@ class UserSyncManager {
       const response = await request.post(`/users/sessions/${sessionId}/revoke/`)
       return response.code === 200
     } catch (error) {
-      console.error('[UserSync] 撤销会话失败:', error)
+      console.error('[UserSync] Failed to revoke session:', error)
       return false
     }
   }
@@ -163,7 +166,7 @@ class UserSyncManager {
       const response = await request.post('/users/sessions/revoke-all/')
       return response.code === 200
     } catch (error) {
-      console.error('[UserSync] 撤销所有会话失败:', error)
+      console.error('[UserSync] Failed to revoke all sessions:', error)
       return false
     }
   }

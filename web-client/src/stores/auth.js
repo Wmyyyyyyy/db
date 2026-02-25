@@ -10,11 +10,8 @@ const TOKEN_EXPIRY_KEY = 'token_expiry'
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem(TOKEN_KEY) || '')
   const tokenExpiry = ref(localStorage.getItem(TOKEN_EXPIRY_KEY) || null)
-
-  // 当刷新多次失败时，前端应提示用户重新登录
   const needsRelogin = ref(false)
 
-  // 防止并发刷新，多次请求共享同一个刷新 Promise
   let refreshPromise = null
 
   let userData = null
@@ -22,9 +19,10 @@ export const useAuthStore = defineStore('auth', () => {
     const userDataStr = localStorage.getItem(USER_KEY)
     userData = userDataStr ? JSON.parse(userDataStr) : null
   } catch (error) {
-    console.error('解析用户数据失败:', error)
+    console.error('Failed to parse user data:', error)
     localStorage.removeItem(USER_KEY)
   }
+
   const user = ref(userData)
 
   const isAuthenticated = computed(() => {
@@ -34,7 +32,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     if (tokenExpiry.value) {
       const now = Date.now()
-      const expiry = parseInt(tokenExpiry.value)
+      const expiry = parseInt(tokenExpiry.value, 10)
       if (now >= expiry) {
         return false
       }
@@ -42,6 +40,16 @@ export const useAuthStore = defineStore('auth', () => {
 
     return true
   })
+
+  function clearLocalAuthState() {
+    token.value = ''
+    user.value = null
+    tokenExpiry.value = null
+
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+    localStorage.removeItem(TOKEN_EXPIRY_KEY)
+  }
 
   function setToken(newToken, expiresIn = 24 * 60 * 60 * 1000) {
     token.value = newToken
@@ -52,28 +60,29 @@ export const useAuthStore = defineStore('auth', () => {
       const expiry = Date.now() + expiresIn
       tokenExpiry.value = expiry.toString()
       localStorage.setItem(TOKEN_EXPIRY_KEY, expiry.toString())
-
-      console.log('Token 已设置，过期时间:', new Date(expiry).toLocaleString())
-    } else {
-      localStorage.removeItem(TOKEN_KEY)
-      localStorage.removeItem(TOKEN_EXPIRY_KEY)
-      tokenExpiry.value = null
+      needsRelogin.value = false
+      return
     }
+
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(TOKEN_EXPIRY_KEY)
+    tokenExpiry.value = null
   }
 
-  function setUser(userData) {
-    user.value = userData
+  function setUser(nextUserData) {
+    user.value = nextUserData
 
-    if (userData) {
+    if (nextUserData) {
       try {
-        localStorage.setItem(USER_KEY, JSON.stringify(userData))
+        localStorage.setItem(USER_KEY, JSON.stringify(nextUserData))
       } catch (error) {
-        console.error('保存用户信息失败:', error)
+        console.error('Failed to persist user data:', error)
         localStorage.removeItem(USER_KEY)
       }
-    } else {
-      localStorage.removeItem(USER_KEY)
+      return
     }
+
+    localStorage.removeItem(USER_KEY)
   }
 
   function checkTokenExpiry() {
@@ -83,18 +92,10 @@ export const useAuthStore = defineStore('auth', () => {
 
     if (tokenExpiry.value) {
       const now = Date.now()
-      const expiry = parseInt(tokenExpiry.value)
+      const expiry = parseInt(tokenExpiry.value, 10)
 
       if (now >= expiry) {
-        console.warn('Token 已过期')
         return false
-      }
-
-      const remainingTime = expiry - now
-      if (remainingTime < 60 * 60 * 1000) {
-        console.warn('Token 即将过期，剩余时间:', Math.floor(remainingTime / 60000), '分钟')
-        // 重要：不要在同步检测中直接触发异步刷新以避免在请求拦截器中产生递归调用。
-        // 若需要刷新，应由发起请求的拦截器或专门逻辑触发 refreshToken()
       }
     }
 
@@ -109,7 +110,9 @@ export const useAuthStore = defineStore('auth', () => {
       return false
     }
 
-    if (refreshPromise) return refreshPromise
+    if (refreshPromise) {
+      return refreshPromise
+    }
 
     refreshPromise = (async () => {
       let attempt = 0
@@ -117,42 +120,38 @@ export const useAuthStore = defineStore('auth', () => {
 
       while (attempt <= maxRetries) {
         try {
-          console.log('正在刷新token... 尝试次数', attempt + 1)
           const response = await authApi.refreshToken()
 
-          if (response && response.code === 200 && response.data) {
+          if (response && response.code === 200 && response.data?.token) {
             const newToken = response.data.token
-            const expiresIn = response.data.expires_in ? response.data.expires_in * 1000 : 24 * 60 * 60 * 1000
+            const expiresIn = response.data.expires_in
+              ? response.data.expires_in * 1000
+              : 24 * 60 * 60 * 1000
 
             setToken(newToken, expiresIn)
-            console.log('Token刷新成功')
             needsRelogin.value = false
             return true
           }
 
-          lastError = new Error('刷新返回非预期结果')
-          // 若不是网络异常，跳出重试
+          lastError = new Error('Unexpected refresh token response')
           break
         } catch (error) {
-          console.error('刷新token失败:', error)
           lastError = error
           attempt += 1
-          if (attempt > maxRetries) break
-          // 指数退避
+          if (attempt > maxRetries) {
+            break
+          }
           const delay = retryDelay * Math.pow(2, attempt - 1)
-          await new Promise(r => setTimeout(r, delay))
+          await new Promise(resolve => setTimeout(resolve, delay))
         }
       }
 
-      // 重试结束仍失败，标记需要重新登录并登出本地状态
       needsRelogin.value = true
-      try {
-        logout()
-      } catch (e) {
-        console.warn('logout 过程中出错:', e)
-      }
+      await logout({ remote: false })
 
-      if (lastError) throw lastError
+      if (lastError) {
+        throw lastError
+      }
       return false
     })()
 
@@ -173,8 +172,11 @@ export const useAuthStore = defineStore('auth', () => {
       setUser(response.data)
       return response.data
     } catch (error) {
-      console.error('获取当前用户信息失败:', error)
-      logout()
+      const status = error?.response?.status
+      if (status === 401 || status === 403) {
+        await logout({ remote: false })
+      }
+      console.error('Failed to fetch current user:', error)
       return null
     }
   }
@@ -189,24 +191,29 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  function logout() {
-    token.value = ''
-    user.value = null
-    tokenExpiry.value = null
+  async function logout(options = {}) {
+    const { remote = true } = options
+    const currentToken = token.value
 
-    localStorage.removeItem(TOKEN_KEY)
-    localStorage.removeItem(USER_KEY)
-    localStorage.removeItem(TOKEN_EXPIRY_KEY)
+    if (remote && currentToken) {
+      try {
+        await authApi.logout()
+      } catch (error) {
+        console.warn('Remote logout failed:', error)
+      }
+    }
+
+    clearLocalAuthState()
 
     try {
       if (window.__USER_SYNC_MANAGER__) {
         window.__USER_SYNC_MANAGER__.stopAutoSync()
       }
     } catch (error) {
-      console.warn('停止用户同步失败:', error)
+      console.warn('Failed to stop user sync manager:', error)
     }
 
-    console.log('用户已登出')
+    return true
   }
 
   return {

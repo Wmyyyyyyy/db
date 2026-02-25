@@ -153,7 +153,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Upload, Loading, Monitor, ArrowRight } from '@element-plus/icons-vue'
@@ -189,9 +189,9 @@ const originalData = reactive({})
 
 // 上传配置
 const uploadUrl = ref(import.meta.env.VITE_API_BASE_URL + '/upload/image/')
-const uploadHeaders = ref({
-  Authorization: `Bearer ${authStore.token}`,
-})
+const uploadHeaders = computed(() => ({
+  Authorization: authStore.token ? `Bearer ${authStore.token}` : '',
+}))
 
 // 表单验证规则
 const rules = {
@@ -358,8 +358,11 @@ const handleSubmit = async () => {
 
     // 更新authStore中的用户信息
     if (authStore.user) {
-      authStore.user.real_name = formData.real_name
-      authStore.user.nickname = formData.nickname
+      authStore.setUser({
+        ...authStore.user,
+        real_name: formData.real_name,
+        nickname: formData.nickname,
+      })
     }
 
     ElMessage.success('保存成功')

@@ -106,8 +106,8 @@ async function bootstrap() {
           return false
         }
       },
-      refreshToken: () => authStore.refreshToken(),
-      logout: () => authStore.logout(),
+      refreshToken: options => authStore.refreshToken(options),
+      logout: options => authStore.logout(options),
     })
   } catch (error) {
     console.warn('Failed to configure auth provider:', error)
@@ -169,3 +169,4 @@ async function bootstrap() {
 bootstrap().catch(error => {
   console.error('Application bootstrap failed:', error)
 })
+

@@ -17,17 +17,41 @@ MIDDLEWARE = [
 # Allowed hosts
 ALLOWED_HOSTS = [
     host.strip() for host in os.environ.get('ALLOWED_HOSTS', 'benevolence.com.cn,www.benevolence.com.cn,localhost,127.0.0.1').split(',') 
-    if host.strip()  # 过滤掉空字符串
+    if host.strip()  # filter empty host entries
 ]
+
+def _parse_csv_env(env_name, default=''):
+    return [item.strip() for item in os.environ.get(env_name, default).split(',') if item.strip()]
 
 # CORS settings for production
-CORS_ALLOWED_ORIGINS = [
-    origin.strip() for origin in os.environ.get('CORS_ALLOWED_ORIGINS', 'https://benevolence.com.cn,https://www.benevolence.com.cn,http://benevolence.com.cn,http://www.benevolence.com.cn').split(',') 
-    if origin.strip()  # 过滤掉空字符串
-]
+CORS_ALLOWED_ORIGINS = _parse_csv_env(
+    'CORS_ALLOWED_ORIGINS',
+    'https://benevolence.com.cn,https://www.benevolence.com.cn,http://benevolence.com.cn,http://www.benevolence.com.cn',
+)
+# Optional: allow local preview/dev origins when needed (disabled by default).
+# Enable with: ENABLE_PREVIEW_CORS=True
+if os.environ.get('ENABLE_PREVIEW_CORS', 'False') == 'True':
+    preview_origins = [
+        'http://localhost:4173',
+        'http://localhost:4174',
+        'http://localhost:4175',
+        'http://localhost:5173',
+        'http://localhost:5174',
+        'http://127.0.0.1:4173',
+        'http://127.0.0.1:4174',
+        'http://127.0.0.1:4175',
+        'http://127.0.0.1:5173',
+        'http://127.0.0.1:5174',
+    ]
+    CORS_ALLOWED_ORIGINS = list(dict.fromkeys([*CORS_ALLOWED_ORIGINS, *preview_origins]))
+# Optional extra origins for temporary troubleshooting
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys([
+    *CORS_ALLOWED_ORIGINS,
+    *_parse_csv_env('CORS_EXTRA_ALLOWED_ORIGINS', ''),
+]))
 CORS_ALLOW_CREDENTIALS = True
 
-# Security settings - 从环境变量读取，支持灵活配置
+# Security settings - configurable via environment variables
 SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True') == 'True'
 SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'True') == 'True'
 CSRF_COOKIE_SECURE = os.environ.get('CSRF_COOKIE_SECURE', 'True') == 'True'

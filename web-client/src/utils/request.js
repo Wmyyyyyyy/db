@@ -44,8 +44,17 @@ function addRequestMetadata(config) {
 function isAuthBypassUrl(config) {
   const url = String(config?.url || '')
   return (
-    url.includes('/auth/refresh') || url.includes('/auth/login') || url.includes('/auth/logout')
+    url.includes('/auth/login')
+    || url.includes('/auth/register')
+    || url.includes('/auth/send-verification-code')
+    || url.includes('/auth/reset-password')
+    || url.includes('/password-policy/')
   )
+}
+
+function needsDirectAuthHeader(config) {
+  const url = String(config?.url || '')
+  return url.includes('/auth/refresh') || url.includes('/auth/logout')
 }
 
 function getProviderToken(provider) {
@@ -86,53 +95,23 @@ function attachAuthorization(config, token) {
 async function prepareAuthorizedRequest(config) {
   if (!authProvider) return
 
-  // 添加调试日志
-  console.log('Request config:', config.url, 'Base URL:', config.baseURL)
-  
-  // 在 preview 模式下，完全跳过 token 认证
-  // 生产环境保护：只有在明确的 preview 模式下才跳过认证
-  const isPreviewMode = import.meta.env.MODE === 'preview' || 
-                       window.location.port === '4173' || 
-                       window.location.port === '4174' || 
-                       window.location.port === '5174'
-  
-  // 生产环境安全检查
-  const isProduction = import.meta.env.MODE === 'production' || 
-                      window.location.hostname !== 'localhost' && 
-                      window.location.hostname !== '127.0.0.1'
-  
-  const isPublicEndpoint = config.url && (
-    config.url.includes('/columns/') || 
-    config.url.includes('/blogs/') ||
-    config.url.includes('/tags/') ||
-    config.url.includes('/users/') ||  // 添加用户接口
-    config.url.includes('/search/') ||
-    config.url.includes('/announcements/') ||
-    config.url.includes('/statistics/')
-  )
-
-  console.log('Preview mode:', isPreviewMode, 'Production mode:', isProduction, 'Public endpoint:', isPublicEndpoint, 'URL:', config.url)
-  console.log('Full URL:', config.baseURL + config.url)
-
-  // 如果是 preview 模式且不是生产环境，跳过所有 token 验证
-  if (isPreviewMode && !isProduction) {
-    console.log('Skipping token verification in preview mode')
+  if (import.meta.env.VITE_AUTH_BYPASS === 'true') {
     return
   }
 
-  // 生产环境或非 preview 模式下，正常执行 token 验证
-  try {
-    const token = await resolveProviderToken(authProvider)
-    if (!isTokenValid(authProvider, token)) {
-      throw new Error('Token expired')
-    }
-    attachAuthorization(config, token)
-  } catch (error) {
-    if (typeof authProvider?.logout === 'function') {
-      authProvider.logout()
-    }
-    throw error || new Error('Token refresh failed')
+  const token = needsDirectAuthHeader(config)
+    ? getProviderToken(authProvider)
+    : await resolveProviderToken(authProvider)
+
+  if (!token) {
+    return
   }
+
+  if (!needsDirectAuthHeader(config) && !isTokenValid(authProvider, token)) {
+    throw new Error('Token expired')
+  }
+
+  attachAuthorization(config, token)
 }
 
 service.interceptors.request.use(
@@ -150,7 +129,7 @@ service.interceptors.request.use(
     return addRequestMetadata(config)
   },
   error => {
-    console.error('请求配置错误:', error)
+    console.error('Request config error:', error)
     return Promise.reject(error)
   },
 )
@@ -160,7 +139,7 @@ service.interceptors.response.use(
     if (response.config.metadata) {
       const duration = Date.now() - response.config.metadata.startTime
       if (duration > 3000) {
-        console.warn(`慢请求警告: ${response.config.url} 耗时 ${duration}ms`)
+        console.warn(`Slow request: ${response.config.url} took ${duration}ms`)
       }
     }
     return response.data
@@ -240,7 +219,7 @@ function redirectToLogin(router) {
 
 function handleRequestError(error) {
   if (axios.isCancel(error)) {
-    console.log('请求已取消:', error.message)
+    console.log('Request canceled:', error.message)
     return
   }
 
@@ -258,19 +237,17 @@ function handleNetworkError(error) {
   } else if (error.message === 'Network Error') {
     ElMessage.error('网络错误，请检查网络连接')
   } else if (error.message === 'Token expired') {
-    // 在 preview 模式下，token 过期是正常现象，不需要提示用户
-    const isPreviewMode = import.meta.env.MODE === 'preview' || window.location.port === '4173' || window.location.port === '4174'
-    if (!isPreviewMode) {
+    if (import.meta.env.VITE_AUTH_BYPASS !== 'true') {
       ElMessage.error('登录已过期，请重新登录')
     }
     return
   } else if (error.message?.includes('ERR_ABORTED')) {
-    console.log('请求被中止:', error.message)
+    console.log('Request aborted:', error.message)
     return
   } else {
     ElMessage.error('请求失败，请稍后重试')
   }
-  console.error('网络错误:', error)
+  console.error('Network error:', error)
 }
 
 function handleHTTPError(error, provider) {
@@ -283,7 +260,7 @@ function handleHTTPError(error, provider) {
     handleClientError(status, message, error, provider)
   }
 
-  console.error('API 错误:', {
+  console.error('API error:', {
     url: error.config?.url,
     method: error.config?.method,
     status,
@@ -322,22 +299,29 @@ function handleClientError(status, message, error, provider) {
 
 function handleBadRequestError(message) {
   if (typeof message === 'object' && message !== null) {
-    console.log('表单验证错误，由页面处理:', message)
+    console.log('Form validation error:', message)
     return
   }
   ElMessage.error(message || '请求参数错误')
 }
 
 function handleUnauthorizedError(message, error, provider) {
-  if (error.config?.url?.includes('/auth/login/')) {
+  const url = String(error.config?.url || '')
+
+  if (url.includes('/auth/login')) {
     ElMessage.error(message || '用户名或密码错误')
     return
   }
 
+  if (url.includes('/auth/logout')) {
+    return
+  }
+
   ElMessage.error('登录已过期，请重新登录')
+
   if (provider && typeof provider.logout === 'function') {
     try {
-      provider.logout()
+      provider.logout({ remote: false })
     } catch (logoutError) {
       console.warn('provider.logout error:', logoutError)
     }
@@ -356,7 +340,7 @@ export async function retryRequest(requestFn, options = {}) {
     try {
       const result = await requestFn()
       if (attempt > 0) {
-        console.log(`请求重试成功 (第${attempt}次重试)`)
+        console.log(`Request retry succeeded (attempt ${attempt})`)
       }
       return result
     } catch (error) {
@@ -367,12 +351,12 @@ export async function retryRequest(requestFn, options = {}) {
 
       if (!shouldRetryRequest || attempt === maxRetries) {
         if (attempt > 0) {
-          console.error(`请求重试失败 (已重试${attempt}次)`)
+          console.error(`Request retry failed after ${attempt} retries`)
         }
         throw error
       }
 
-      console.log(`请求失败，${retryDelay}ms 后进行第 ${attempt + 1} 次重试...`)
+      console.log(`Request failed, retrying in ${retryDelay}ms (attempt ${attempt + 1})...`)
       await new Promise(resolve => setTimeout(resolve, retryDelay))
     }
   }
