@@ -130,10 +130,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { Monitor, CircleCheck } from "@element-plus/icons-vue";
 import websocket from "@/utils/websocket";
 import { useAdminStore } from "@/stores/admin";
+import monitoringAPI from "@/api/admin/monitoring";
 
 const adminStore = useAdminStore();
 
@@ -230,7 +231,6 @@ const handleSystemStatusUpdate = (data) => {
     celery: data.celery || "unknown",
   };
   lastUpdateTime.value = formatTime(Date.now());
-  console.log("🖥️ 系统状态已更新:", systemStatus.value);
 };
 
 const handlePerformanceMetricsUpdate = (data) => {
@@ -242,7 +242,6 @@ const handlePerformanceMetricsUpdate = (data) => {
     networkOut: data.network_out ?? data.networkOut ?? 0,
   };
   lastUpdateTime.value = formatTime(Date.now());
-  console.log("📊 性能指标已更新:", metrics.value);
 };
 
 const handleConnectionStatsUpdate = (data) => {
@@ -253,7 +252,28 @@ const handleConnectionStatsUpdate = (data) => {
     activeRequests: data.active_requests ?? data.activeRequests ?? 0,
   };
   lastUpdateTime.value = formatTime(Date.now());
-  console.log("🔗 连接统计已更新:", connectionStats.value);
+};
+
+const requestSnapshot = () => {
+  websocket.send(
+    {
+      type: "admin.refresh_monitoring",
+      data: {},
+    },
+    WS_ENDPOINT,
+  );
+};
+
+const loadSnapshotFallback = async () => {
+  try {
+    const snapshot = await monitoringAPI.getSnapshot();
+    if (!snapshot) return;
+    handleSystemStatusUpdate(snapshot.system_status || {});
+    handlePerformanceMetricsUpdate(snapshot.performance_metrics || {});
+    handleConnectionStatsUpdate(snapshot.connection_stats || {});
+  } catch {
+    // Keep default values when fallback request fails.
+  }
 };
 
 // 设置 WebSocket 监听
@@ -294,12 +314,17 @@ const cleanupWebSocket = () => {
 
 // 初始化
 onMounted(() => {
+  loadSnapshotFallback();
   setupWebSocket();
 });
 
 // 清理
 onUnmounted(() => {
   cleanupWebSocket();
+});
+
+defineExpose({
+  refresh: requestSnapshot,
 });
 </script>
 

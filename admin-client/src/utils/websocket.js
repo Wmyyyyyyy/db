@@ -35,12 +35,11 @@ class WebSocketClient {
   buildWsUrl(token, endpoint) {
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const host = import.meta.env.VITE_WS_HOST || window.location.host;
-    return `${protocol}//${host}/ws/${endpoint}/?token=${encodeURIComponent(token)}`;
+    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : "";
+    return `${protocol}//${host}/ws/${endpoint}/${tokenQuery}`;
   }
 
   connect(token, endpoint = this.defaultEndpoint) {
-    if (!token) return false;
-
     const channel = this.getChannel(endpoint);
     if (
       channel.isConnecting ||
@@ -53,7 +52,7 @@ class WebSocketClient {
 
     channel.isConnecting = true;
     channel.isManualClose = false;
-    channel.token = token;
+    channel.token = token || null;
 
     try {
       channel.ws = new WebSocket(this.buildWsUrl(token, endpoint));
@@ -122,7 +121,7 @@ class WebSocketClient {
 
     channel.reconnectTimer = setTimeout(() => {
       channel.reconnectTimer = null;
-      if (channel.token && !channel.isManualClose) {
+      if (!channel.isManualClose) {
         this.connect(channel.token, endpoint);
       }
     }, delay);

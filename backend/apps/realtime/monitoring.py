@@ -160,6 +160,24 @@ class RedisMonitor:
             }
 
     @classmethod
+    def _count_pattern_keys(cls, redis_client, pattern: str) -> int:
+        """Count keys by pattern with SCAN to avoid KEYS blocking."""
+        count = 0
+        cursor = 0
+
+        while True:
+            cursor, keys = redis_client.scan(
+                cursor=cursor,
+                match=pattern,
+                count=500,
+            )
+            count += len(keys)
+            if cursor == 0:
+                break
+
+        return count
+
+    @classmethod
     def get_cache_keys_count(cls) -> Dict[str, int]:
         """
         获取各类缓存键的数量
@@ -180,8 +198,7 @@ class RedisMonitor:
             
             counts = {}
             for name, pattern in patterns.items():
-                keys = redis_client.keys(pattern)
-                counts[name] = len(keys)
+                counts[name] = cls._count_pattern_keys(redis_client, pattern)
             
             # 总键数
             info = redis_client.info('keyspace')

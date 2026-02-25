@@ -183,11 +183,18 @@ def notification_summary(request):
 @permission_classes([IsAuthenticated])
 def notification_aggregated(request):
     """获取聚合通知列表（按类型和时间聚合）"""
-    from django.db.models import Count
+    from django.db.models import Count, Q
     from datetime import timedelta
     
     # 获取时间范围
-    days = int(request.GET.get('days', 7))
+    try:
+        days = int(request.GET.get('days', 7))
+    except (TypeError, ValueError):
+        return APIResponse.error('days 参数必须是整数')
+
+    if days < 1 or days > 365:
+        return APIResponse.error('days 参数范围为 1-365')
+
     start_date = timezone.now() - timedelta(days=days)
     
     # 按类型和日期聚合

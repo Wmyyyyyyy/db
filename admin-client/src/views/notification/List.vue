@@ -154,7 +154,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
@@ -169,12 +169,15 @@ import {
 } from "@element-plus/icons-vue";
 import {
   getNotifications,
-  getNotificationSummary,
+  getUnreadCount,
   markAsRead,
   markAllAsRead,
+  batchMarkAsRead,
   deleteNotification,
+  batchDeleteNotifications,
   clearReadNotifications,
 } from "@/api/notification";
+import { resolveAdminNotificationTarget } from "@/utils/notification-routing";
 import PageContainer from "@/components/common/PageContainer.vue";
 
 const router = useRouter();
@@ -193,6 +196,16 @@ const unreadCount = ref(0);
 const selectedIds = ref([]);
 const focusedIndex = ref(-1);
 const notificationListRef = ref(null);
+let latestListRequestSeq = 0;
+
+function chunkArray(items, chunkSize = 100) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const chunks = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    chunks.push(items.slice(i, i + chunkSize));
+  }
+  return chunks;
+}
 
 const hasMore = computed(() => notifications.value.length < total.value);
 
@@ -234,6 +247,7 @@ const notificationColors = {
 };
 
 async function loadNotifications() {
+  const requestSeq = ++latestListRequestSeq;
   loading.value = true;
   currentPage.value = 1;
 
@@ -252,6 +266,7 @@ async function loadNotifications() {
     }
 
     const response = await getNotifications(params);
+    if (requestSeq !== latestListRequestSeq) return;
     notifications.value = response.items || [];
     total.value = response.total || 0;
     unreadCount.value = response.unread_count || 0;
@@ -268,6 +283,7 @@ async function loadMore() {
 
   loadingMore.value = true;
   currentPage.value++;
+  const requestSeq = latestListRequestSeq;
 
   try {
     const params = {
@@ -284,6 +300,7 @@ async function loadMore() {
     }
 
     const response = await getNotifications(params);
+    if (requestSeq !== latestListRequestSeq) return;
     notifications.value = [...notifications.value, ...(response.items || [])];
   } catch (error) {
     console.error("加载更多失败:", error);
@@ -295,8 +312,8 @@ async function loadMore() {
 
 async function loadUnreadCount() {
   try {
-    const response = await getNotificationSummary();
-    unreadCount.value = response.total_unread || 0;
+    const response = await getUnreadCount();
+    unreadCount.value = response.count || 0;
   } catch (error) {
     console.error("加载未读数失败:", error);
   }
@@ -317,13 +334,14 @@ async function handleNotificationClick(notification) {
     await handleMarkAsRead(notification.id);
   }
 
-  if (notification.notification_type === "audit") {
-    router.push("/content/blogs");
-  } else if (notification.notification_type === "system") {
-    router.push("/monitoring");
-  } else if (notification.link) {
-    router.push(notification.link);
+  const target = resolveAdminNotificationTarget(notification);
+  if (!target) return;
+
+  if (/^https?:\/\//i.test(target)) {
+    window.open(target, "_blank", "noopener");
+    return;
   }
+  router.push(target);
 }
 
 async function handleMarkAsRead(notificationId) {
@@ -333,7 +351,14 @@ async function handleMarkAsRead(notificationId) {
       (n) => n.id === notificationId,
     );
     if (notification) {
-      notification.status = "read";
+      if (activeTab.value === "unread") {
+        notifications.value = notifications.value.filter(
+          (n) => n.id !== notificationId,
+        );
+        total.value = Math.max(0, total.value - 1);
+      } else {
+        notification.status = "read";
+      }
       unreadCount.value = Math.max(0, unreadCount.value - 1);
     }
     ElMessage.success("已标记为已读");
@@ -358,12 +383,19 @@ async function handleMarkAllAsRead() {
     );
 
     markingAll.value = true;
-    await markAllAsRead();
-    notifications.value.forEach((n) => {
-      n.status = "read";
-    });
+    const response = await markAllAsRead();
+    const updatedCount = Number(response?.updated_count || 0);
+    if (activeTab.value === "unread") {
+      notifications.value = [];
+      total.value = 0;
+    } else {
+      notifications.value.forEach((n) => {
+        n.status = "read";
+      });
+    }
+    selectedIds.value = [];
     unreadCount.value = 0;
-    ElMessage.success("已全部标记为已读");
+    ElMessage.success(`已标记 ${updatedCount} 条通知为已读`);
   } catch (error) {
     if (error !== "cancel") {
       console.error("全部标记已读失败:", error);
@@ -378,21 +410,33 @@ async function handleBatchMarkRead() {
   if (selectedIds.value.length === 0) return;
 
   try {
-    const promises = selectedIds.value.map((id) => markAsRead(id));
-    await Promise.all(promises);
+    const idsToMark = [...selectedIds.value];
+    let updatedCount = 0;
+    const chunks = chunkArray(idsToMark, 100);
+    for (const chunk of chunks) {
+      const response = await batchMarkAsRead(chunk);
+      updatedCount += Number(response?.updated_count || 0);
+    }
 
-    notifications.value.forEach((n) => {
-      if (selectedIds.value.includes(n.id)) {
-        n.status = "read";
-      }
-    });
+    if (activeTab.value === "unread") {
+      notifications.value = notifications.value.filter(
+        (n) => !idsToMark.includes(n.id),
+      );
+      total.value = Math.max(0, total.value - updatedCount);
+    } else {
+      notifications.value.forEach((n) => {
+        if (idsToMark.includes(n.id)) {
+          n.status = "read";
+        }
+      });
+    }
 
     unreadCount.value = Math.max(
       0,
-      unreadCount.value - selectedIds.value.length,
+      unreadCount.value - updatedCount,
     );
     selectedIds.value = [];
-    ElMessage.success("批量标记成功");
+    ElMessage.success(`批量标记成功（${updatedCount} 条）`);
   } catch (error) {
     console.error("批量标记失败:", error);
     ElMessage.error("批量标记失败");
@@ -442,23 +486,29 @@ async function handleBatchDelete() {
       },
     );
 
-    const promises = selectedIds.value.map((id) => deleteNotification(id));
-    await Promise.all(promises);
+    const idsToDelete = [...selectedIds.value];
+    let deletedCount = 0;
+    const chunks = chunkArray(idsToDelete, 100);
+    for (const chunk of chunks) {
+      const response = await batchDeleteNotifications(chunk);
+      deletedCount += Number(response?.deleted_count || 0);
+    }
 
     const deletedUnread = notifications.value.filter(
-      (n) => selectedIds.value.includes(n.id) && n.status === "unread",
+      (n) => idsToDelete.includes(n.id) && n.status === "unread",
     ).length;
 
     notifications.value = notifications.value.filter(
-      (n) => !selectedIds.value.includes(n.id),
+      (n) => !idsToDelete.includes(n.id),
     );
-    total.value = Math.max(0, total.value - selectedIds.value.length);
+    total.value = Math.max(0, total.value - deletedCount);
     unreadCount.value = Math.max(0, unreadCount.value - deletedUnread);
     selectedIds.value = [];
-    ElMessage.success("批量删除成功");
+    ElMessage.success(`批量删除成功（${deletedCount} 条）`);
   } catch (error) {
     if (error !== "cancel") {
       console.error("批量删除失败:", error);
+      ElMessage.error(error.message || "批量删除失败");
     }
   }
 }
@@ -477,9 +527,18 @@ async function handleClearRead() {
 
     clearing.value = true;
     await clearReadNotifications();
+    const beforeCount = notifications.value.length;
     notifications.value = notifications.value.filter(
       (n) => n.status === "unread",
     );
+    const removedCount = beforeCount - notifications.value.length;
+    total.value = Math.max(0, total.value - removedCount);
+    selectedIds.value = selectedIds.value.filter((id) =>
+      notifications.value.some((n) => n.id === id),
+    );
+    if (activeTab.value === "read") {
+      total.value = 0;
+    }
     ElMessage.success("已清空已读通知");
   } catch (error) {
     if (error !== "cancel") {

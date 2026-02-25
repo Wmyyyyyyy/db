@@ -170,6 +170,7 @@ import {
 import { ElMessage } from "element-plus";
 import websocket from "@/utils/websocket";
 import { useAdminStore } from "@/stores/admin";
+import monitoringAPI from "@/api/admin/monitoring";
 
 const adminStore = useAdminStore();
 
@@ -242,10 +243,9 @@ const formatTTL = (ttl) => {
 // 刷新缓存数据
 const refreshCache = () => {
   ElMessage.info("正在刷新缓存数据...");
-  // 发送刷新请求到后端
   websocket.send(
     {
-      type: "admin.refresh_cache_stats",
+      type: "admin.refresh_monitoring",
       data: {},
     },
     WS_ENDPOINT,
@@ -260,7 +260,6 @@ const handleRedisStatus = (data) => {
     usedMemory: data.used_memory ?? data.usedMemory ?? 0,
     peakMemory: data.peak_memory ?? data.peakMemory ?? 0,
   };
-  console.log("🔴 Redis 状态已更新:", redisStatus.value);
 };
 
 const handleCacheStats = (data) => {
@@ -272,7 +271,6 @@ const handleCacheStats = (data) => {
       100,
     expiredKeys: data.expired_keys ?? data.expiredKeys ?? 0,
   };
-  console.log("📊 缓存统计已更新:", cacheStats.value);
 };
 
 const handleCacheDistribution = (data) => {
@@ -314,12 +312,23 @@ const handleCacheDistribution = (data) => {
       color: "#909399",
     },
   ];
-  console.log("📈 缓存分布已更新:", cacheDistribution.value);
 };
 
 const handleHotKeys = (data) => {
   hotKeys.value = data.keys || data.hot_keys || [];
-  console.log("🔥 热门缓存键已更新:", hotKeys.value);
+};
+
+const loadSnapshotFallback = async () => {
+  try {
+    const snapshot = await monitoringAPI.getSnapshot();
+    if (!snapshot) return;
+    handleRedisStatus(snapshot.redis_status || {});
+    handleCacheStats(snapshot.cache_stats || {});
+    handleCacheDistribution(snapshot.cache_distribution || {});
+    handleHotKeys(snapshot.hot_keys || { keys: [] });
+  } catch {
+    // Keep default values when fallback request fails.
+  }
 };
 
 // 设置 WebSocket 监听
@@ -354,12 +363,18 @@ const cleanupWebSocket = () => {
 
 // 初始化
 onMounted(() => {
+  loadSnapshotFallback();
   setupWebSocket();
 });
 
 // 清理
 onUnmounted(() => {
   cleanupWebSocket();
+});
+
+defineExpose({
+  refresh: refreshCache,
+  refreshCache,
 });
 </script>
 

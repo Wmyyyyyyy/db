@@ -326,7 +326,7 @@ import websocket from "@/utils/websocket";
 import { useAdminStore } from "@/stores/admin";
 import {
   getNotifications,
-  getNotificationSummary,
+  getUnreadCount,
   markAsRead,
   markAllAsRead,
   batchMarkAsRead,
@@ -336,6 +336,7 @@ import {
 } from "@/api/notification";
 import { isSuccess, getData, getErrorMessage } from "@/utils/response";
 import VirtualScroll from "@/components/common/VirtualScroll.vue";
+import { resolveAdminNotificationTarget } from "@/utils/notification-routing";
 
 const router = useRouter();
 const adminStore = useAdminStore();
@@ -497,11 +498,15 @@ function handleModerationAlert(data) {
 function handleNewNotification(data) {
   console.log("📬 管理后台收到新通知:", data);
 
-  if (drawerVisible.value) {
+  const alreadyExists = notifications.value.some((n) => n.id === data.id);
+  if (drawerVisible.value && !alreadyExists) {
     notifications.value.unshift(data);
+    total.value += 1;
   }
 
-  unreadCount.value++;
+  if (data.status !== "read") {
+    unreadCount.value += 1;
+  }
 
   if (data.type === "moderation") {
     showModerationNotification(data);
@@ -566,10 +571,10 @@ async function loadUnreadCount() {
   if (!abortController?.signal) return;
 
   try {
-    const response = await getNotificationSummary(abortController.signal);
+    const response = await getUnreadCount(abortController.signal);
     if (isSuccess(response)) {
       const data = getData(response);
-      unreadCount.value = data.total_unread || 0;
+      unreadCount.value = data.count || 0;
     }
   } catch (error) {
     if (
@@ -720,21 +725,14 @@ async function handleNotificationClick(notification) {
 
   drawerVisible.value = false;
 
-  if (notification.type === "moderation") {
-    if (notification.content_type === "blog") {
-      router.push("/content/blogs");
-    } else if (notification.content_type === "comment") {
-      router.push("/content/comments");
-    } else {
-      router.push("/sensitive-words");
-    }
-  } else if (notification.notification_type === "audit") {
-    router.push("/content/blogs");
-  } else if (notification.notification_type === "system") {
-    router.push("/monitoring");
-  } else if (notification.link) {
-    router.push(notification.link);
+  const target = resolveAdminNotificationTarget(notification);
+  if (!target) return;
+
+  if (/^https?:\/\//i.test(target)) {
+    window.open(target, "_blank", "noopener");
+    return;
   }
+  router.push(target);
 }
 
 async function handleMarkRead(notification) {

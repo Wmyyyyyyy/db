@@ -76,6 +76,7 @@ import { ref, onMounted, onUnmounted } from "vue";
 import { User } from "@element-plus/icons-vue";
 import websocket from "@/utils/websocket";
 import { useAdminStore } from "@/stores/admin";
+import monitoringAPI from "@/api/admin/monitoring";
 
 const adminStore = useAdminStore();
 
@@ -132,7 +133,10 @@ const formatTime = (timestamp) => {
 
 const handleConnectionSuccess = () => {
   isConnected.value = true;
-  console.log("✅ 用户活动监控已连接");
+};
+
+const handleConnectionError = () => {
+  isConnected.value = false;
 };
 
 const handleUserStats = (data) => {
@@ -142,7 +146,6 @@ const handleUserStats = (data) => {
     newUsersToday: data.new_users_today ?? data.new_today ?? 0,
     totalUsers: data.total_users ?? data.total ?? 0,
   };
-  console.log("📊 用户统计已更新:", stats.value);
 };
 
 const handleUserActivity = (data) => {
@@ -162,8 +165,26 @@ const handleUserActivity = (data) => {
   if (recentActivities.value.length > 50) {
     recentActivities.value = recentActivities.value.slice(0, 50);
   }
+};
 
-  console.log("👤 用户活动:", data);
+const refresh = () => {
+  websocket.send(
+    {
+      type: "admin.refresh_monitoring",
+      data: {},
+    },
+    WS_ENDPOINT,
+  );
+};
+
+const loadSnapshotFallback = async () => {
+  try {
+    const snapshot = await monitoringAPI.getSnapshot();
+    if (!snapshot) return;
+    handleUserStats(snapshot.user_stats || {});
+  } catch {
+    // Keep default values when fallback request fails.
+  }
 };
 
 // 设置 WebSocket 监听
@@ -175,6 +196,7 @@ const setupWebSocket = () => {
   if (!connected) return;
 
   websocket.on("connection.success", handleConnectionSuccess, WS_ENDPOINT);
+  websocket.on("error", handleConnectionError, WS_ENDPOINT);
   websocket.on("admin.user_stats", handleUserStats, WS_ENDPOINT);
   websocket.on("admin.user_activity", handleUserActivity, WS_ENDPOINT);
 };
@@ -182,6 +204,7 @@ const setupWebSocket = () => {
 // 清理 WebSocket
 const cleanupWebSocket = () => {
   websocket.off("connection.success", handleConnectionSuccess, WS_ENDPOINT);
+  websocket.off("error", handleConnectionError, WS_ENDPOINT);
   websocket.off("admin.user_stats", handleUserStats, WS_ENDPOINT);
   websocket.off("admin.user_activity", handleUserActivity, WS_ENDPOINT);
   isConnected.value = false;
@@ -189,12 +212,17 @@ const cleanupWebSocket = () => {
 
 // 初始化
 onMounted(() => {
+  loadSnapshotFallback();
   setupWebSocket();
 });
 
 // 清理
 onUnmounted(() => {
   cleanupWebSocket();
+});
+
+defineExpose({
+  refresh,
 });
 </script>
 

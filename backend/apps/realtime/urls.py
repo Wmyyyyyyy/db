@@ -10,6 +10,7 @@ app_name = 'realtime'
 urlpatterns = [
     # 监控概览
     path('monitoring/overview/', views.monitoring_overview, name='monitoring-overview'),
+    path('monitoring/snapshot/', views.monitoring_snapshot, name='monitoring-snapshot'),
     
     # Redis 监控接口
     path('redis/health/', views.redis_health_check, name='redis-health'),

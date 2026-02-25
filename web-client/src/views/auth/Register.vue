@@ -132,7 +132,6 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Message } from '@element-plus/icons-vue'
 import { authApi } from '@/api/auth'
@@ -221,7 +220,7 @@ const loadPasswordPolicy = async () => {
   const version = ++requestVersion.policy
 
   try {
-    const response = await axios.get('/api/v1/admin/password-policy/')
+    const response = await authApi.getPasswordPolicy()
     if (!isRequestActive('policy', version)) return
 
     const raw = response?.data

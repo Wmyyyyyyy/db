@@ -86,6 +86,41 @@ function attachAuthorization(config, token) {
 async function prepareAuthorizedRequest(config) {
   if (!authProvider) return
 
+  // 添加调试日志
+  console.log('Request config:', config.url, 'Base URL:', config.baseURL)
+  
+  // 在 preview 模式下，完全跳过 token 认证
+  // 生产环境保护：只有在明确的 preview 模式下才跳过认证
+  const isPreviewMode = import.meta.env.MODE === 'preview' || 
+                       window.location.port === '4173' || 
+                       window.location.port === '4174' || 
+                       window.location.port === '5174'
+  
+  // 生产环境安全检查
+  const isProduction = import.meta.env.MODE === 'production' || 
+                      window.location.hostname !== 'localhost' && 
+                      window.location.hostname !== '127.0.0.1'
+  
+  const isPublicEndpoint = config.url && (
+    config.url.includes('/columns/') || 
+    config.url.includes('/blogs/') ||
+    config.url.includes('/tags/') ||
+    config.url.includes('/users/') ||  // 添加用户接口
+    config.url.includes('/search/') ||
+    config.url.includes('/announcements/') ||
+    config.url.includes('/statistics/')
+  )
+
+  console.log('Preview mode:', isPreviewMode, 'Production mode:', isProduction, 'Public endpoint:', isPublicEndpoint, 'URL:', config.url)
+  console.log('Full URL:', config.baseURL + config.url)
+
+  // 如果是 preview 模式且不是生产环境，跳过所有 token 验证
+  if (isPreviewMode && !isProduction) {
+    console.log('Skipping token verification in preview mode')
+    return
+  }
+
+  // 生产环境或非 preview 模式下，正常执行 token 验证
   try {
     const token = await resolveProviderToken(authProvider)
     if (!isTokenValid(authProvider, token)) {
@@ -223,6 +258,11 @@ function handleNetworkError(error) {
   } else if (error.message === 'Network Error') {
     ElMessage.error('网络错误，请检查网络连接')
   } else if (error.message === 'Token expired') {
+    // 在 preview 模式下，token 过期是正常现象，不需要提示用户
+    const isPreviewMode = import.meta.env.MODE === 'preview' || window.location.port === '4173' || window.location.port === '4174'
+    if (!isPreviewMode) {
+      ElMessage.error('登录已过期，请重新登录')
+    }
     return
   } else if (error.message?.includes('ERR_ABORTED')) {
     console.log('请求被中止:', error.message)

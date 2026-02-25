@@ -15,3 +15,4 @@ export { default as announcementAPI } from "./announcement";
 export { default as reportAPI } from "./report";
 export { default as feedbackAPI } from "./feedback";
 export { default as statisticsAPI } from "./statistics";
+export { default as monitoringAPI } from "./monitoring";
