@@ -11,6 +11,7 @@ import sys
 import subprocess
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 # 项目根目录
 BASE_DIR = Path(__file__).resolve().parent
@@ -21,6 +22,33 @@ sys.path.insert(0, str(BASE_DIR))
 # 环境变量配置
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
 os.environ.setdefault('PYTHONUNBUFFERED', '1')
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / '.env')
+    load_dotenv(BASE_DIR / '.env.local', override=True)
+except ImportError:
+    pass
+
+
+def get_redis_runtime_config():
+    """Parse REDIS_URL into runtime options used by run.py."""
+    redis_url = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+    parsed = urlparse(redis_url)
+    return {
+        'url': redis_url,
+        'host': parsed.hostname or 'localhost',
+        'port': str(parsed.port or 6379),
+        'password': parsed.password or '',
+    }
+
+
+def build_redis_cli_ping_cmd(password=''):
+    cmd = ['redis-cli']
+    if password:
+        cmd.extend(['-a', password])
+    cmd.append('ping')
+    return cmd
 
 # 检查依赖
 
@@ -53,16 +81,17 @@ def check_dependencies():
 def start_redis():
     """启动 Redis 服务"""
     try:
-        import subprocess
         import platform
-        import os
+        redis_cfg = get_redis_runtime_config()
+        redis_password = redis_cfg['password']
+        redis_port = redis_cfg['port']
         
         print("🔍 检查 Redis 服务状态...")
         
         # 检查 Redis 是否已经在运行
         try:
             result = subprocess.run(
-                ['redis-cli', '-a', 'qwe112233', 'ping'],
+                build_redis_cli_ping_cmd(redis_password),
                 capture_output=True,
                 text=True,
                 timeout=2
@@ -76,20 +105,12 @@ def start_redis():
         # Redis 未运行，尝试启动
         print("🚀 启动 Redis 服务...")
         
-        # 创建 Redis 配置文件路径
-        redis_config_path = BASE_DIR / 'redis.conf'
-        
         # 检查操作系统类型
         system = platform.system()
-        
-        if system == 'Windows':
-            # Windows 环境
-            redis_cmd = 'redis-server'
-            redis_args = ['--requirepass', 'qwe112233', '--port', '6379']
-        else:
-            # Linux/Mac 环境
-            redis_cmd = 'redis-server'
-            redis_args = ['--requirepass', 'qwe112233', '--port', '6379']
+        redis_cmd = 'redis-server'
+        redis_args = ['--port', redis_port]
+        if redis_password:
+            redis_args = ['--requirepass', redis_password, *redis_args]
         
         # 启动 Redis（在后台运行）
         if system == 'Windows':
@@ -115,28 +136,38 @@ def start_redis():
         # 验证 Redis 是否启动成功
         try:
             result = subprocess.run(
-                ['redis-cli', '-a', 'qwe112233', 'ping'],
+                build_redis_cli_ping_cmd(redis_password),
                 capture_output=True,
                 text=True,
                 timeout=2
             )
             if 'PONG' in result.stdout:
                 print("✅ Redis 启动成功")
-                print("   - 密码: qwe112233")
-                print("   - 端口: 6379")
+                print(f"   - 端口: {redis_port}")
+                if redis_password:
+                    print("   - 密码: 读取自 REDIS_URL")
+                else:
+                    print("   - 密码: 未设置")
                 return True
         except (subprocess.TimeoutExpired, FileNotFoundError):
             pass
         
         print("❌ Redis 启动失败")
         print("💡 请手动启动 Redis:")
-        print("   redis-server --requirepass qwe112233")
+        if redis_password:
+            print(f"   redis-server --requirepass <password> --port {redis_port}")
+        else:
+            print(f"   redis-server --port {redis_port}")
         return False
         
     except Exception as e:
         print(f"❌ Redis 启动失败: {e}")
         print("💡 请手动启动 Redis:")
-        print("   redis-server --requirepass qwe112233")
+        redis_cfg = get_redis_runtime_config()
+        if redis_cfg['password']:
+            print(f"   redis-server --requirepass <password> --port {redis_cfg['port']}")
+        else:
+            print(f"   redis-server --port {redis_cfg['port']}")
         return False
 
 
@@ -159,8 +190,13 @@ def check_redis():
             return False
     except Exception as e:
         print(f"❌ Redis 检查失败: {e}")
-        print("请确保 Redis 服务正在运行，密码为: qwe112233")
-        print("启动命令示例: redis-server --requirepass qwe112233")
+        redis_cfg = get_redis_runtime_config()
+        if redis_cfg['password']:
+            print("请确保 Redis 服务正在运行，且密码与 REDIS_URL 一致")
+            print(f"启动命令示例: redis-server --requirepass <password> --port {redis_cfg['port']}")
+        else:
+            print("请确保 Redis 服务正在运行")
+            print(f"启动命令示例: redis-server --port {redis_cfg['port']}")
         return False
 
 # 启动 Daphne 服务器

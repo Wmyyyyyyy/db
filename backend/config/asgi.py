@@ -8,6 +8,7 @@ https://docs.djangoproject.com/en/3.2/howto/deployment/asgi/
 """
 
 import os
+from pathlib import Path
 from django.core.asgi import get_asgi_application
 from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
@@ -15,7 +16,9 @@ from channels.auth import AuthMiddlewareStack
 # 加载 .env 文件（如果存在）
 try:
     from dotenv import load_dotenv
-    load_dotenv()
+    base_dir = Path(__file__).resolve().parent.parent
+    load_dotenv(base_dir / '.env')
+    load_dotenv(base_dir / '.env.local', override=True)
 except ImportError:
     pass
 

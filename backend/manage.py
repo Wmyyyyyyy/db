@@ -2,6 +2,7 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
+from pathlib import Path
 
 
 def main():
@@ -9,7 +10,9 @@ def main():
     # 加载 .env 文件（如果存在）
     try:
         from dotenv import load_dotenv
-        load_dotenv()
+        base_dir = Path(__file__).resolve().parent
+        load_dotenv(base_dir / '.env')
+        load_dotenv(base_dir / '.env.local', override=True)
     except ImportError:
         pass
     

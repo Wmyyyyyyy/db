@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:preview": "vite build --mode preview",
     "preview": "vite preview",
     "preview:safe": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
+    "preview:rebuild": "npm run build:preview && npm run preview:safe",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
