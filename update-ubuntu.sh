@@ -51,7 +51,10 @@ pull_latest_code() {
     local branch
     branch="${APP_BRANCH:-$(git rev-parse --abbrev-ref HEAD)}"
     [ "$branch" = "HEAD" ] && branch=""
-
+    # 自动放弃 package-lock.json 的本地修改（避免合并冲突）
+    echo "[INFO] Clean package-lock.json changes..."
+    git checkout -- admin-client/package-lock.json 2>/dev/null
+    git checkout -- web-client/package-lock.json 2>/dev/null
     git fetch --all --prune
 
     if [ -n "$branch" ] && git show-ref --verify --quiet "refs/remotes/origin/${branch}"; then
