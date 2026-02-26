@@ -45,6 +45,34 @@ ensure_paths() {
     }
 }
 
+ensure_python_version() {
+    log_info "检查 Python 版本..."
+    
+    if ! command -v python3.11 &> /dev/null; then
+        log_info "安装 Python 3.11..."
+        apt-get update
+        apt-get install -y software-properties-common
+        add-apt-repository -y ppa:deadsnakes/ppa
+        apt-get update
+        apt-get install -y python3.11 python3.11-venv python3.11-dev python3.11-distutils
+    fi
+    
+    local venv_python="$BACKEND_DIR/.venv/bin/python"
+    if [ -f "$venv_python" ]; then
+        local venv_version
+        venv_version=$("$venv_python" --version 2>&1 | grep -oP '\d+\.\d+' | head -1)
+        if [ "$venv_version" != "3.11" ]; then
+            log_warn "当前虚拟环境 Python 版本为 $venv_version，需要重建为 Python 3.11"
+            rm -rf "$BACKEND_DIR/.venv"
+            python3.11 -m venv "$BACKEND_DIR/.venv"
+            log_success "已使用 Python 3.11 重建虚拟环境"
+        fi
+    else
+        log_info "创建 Python 3.11 虚拟环境..."
+        python3.11 -m venv "$BACKEND_DIR/.venv"
+    fi
+}
+
 pull_latest_code() {
     cd "$DEPLOY_DIR"
 
@@ -200,6 +228,7 @@ main() {
     ensure_command curl
     ensure_command systemctl
     ensure_paths
+    ensure_python_version
 
     log_info "Start rolling update in ${DEPLOY_DIR}"
     pull_latest_code

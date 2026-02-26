@@ -117,13 +117,18 @@ install_dependencies() {
     log_info "安装系统依赖..."
     apt-get install -y \
         curl wget git vim htop \
-        python3 python3-pip python3-venv \
+        software-properties-common \
         postgresql postgresql-contrib \
         redis-server \
         nginx \
         certbot python3-certbot-nginx \
         ufw \
         supervisor
+    
+    log_info "安装 Python 3.11..."
+    add-apt-repository -y ppa:deadsnakes/ppa
+    apt-get update
+    apt-get install -y python3.11 python3.11-pip python3.11-venv python3.11-dev python3.11-distutils
     
     log_success "系统依赖安装完成"
 }
@@ -205,11 +210,11 @@ clone_code() {
 # 步骤7: 配置Python环境
 # ========================================
 configure_python() {
-    log_info "配置Python环境..."
+    log_info "配置Python环境 (Python 3.11)..."
     
     cd "$DEPLOY_DIR/backend"
     
-    python3 -m venv .venv
+    python3.11 -m venv .venv
     source .venv/bin/activate
     
     pip install --upgrade pip
