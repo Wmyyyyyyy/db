@@ -181,6 +181,7 @@ admin-client/docs/
 !push-update.sh
 !update-server.sh
 !server-check.sh
+!restart-backend.sh
 
 # 测试文件
 test-*.py
