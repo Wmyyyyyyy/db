@@ -178,6 +178,7 @@ admin-client/docs/
 !fix-column-email.sh
 !test-existing-email.sh
 !backend/docker-entrypoint.sh
+!push-update.sh
 
 # 测试文件
 test-*.py
