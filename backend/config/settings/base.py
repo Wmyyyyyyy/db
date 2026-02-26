@@ -182,6 +182,7 @@ IMAGE_SIZE_PRESETS = {
 
 # Redis settings
 REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+REDIS_IGNORE_EXCEPTIONS = os.environ.get('REDIS_IGNORE_EXCEPTIONS', 'False') == 'True'
 
 # Cache settings
 # Django 3.2 uses django-redis for Redis caching
@@ -191,6 +192,8 @@ CACHES = {
         'LOCATION': REDIS_URL,
         'OPTIONS': {
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'IGNORE_EXCEPTIONS': REDIS_IGNORE_EXCEPTIONS,
+            'LOG_IGNORED_EXCEPTIONS': REDIS_IGNORE_EXCEPTIONS,
         }
     }
 }

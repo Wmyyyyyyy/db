@@ -7,6 +7,7 @@ import { userApi } from '@/api/user'
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
 import { useHomeDataCache } from '@/composables/useHomeDataCache'
+import { toBlogDetailLocation, toColumnDetailLocation } from '@/utils/semantic-url'
 
 export function useHomePage() {
   const router = useRouter()
@@ -262,12 +263,16 @@ export function useHomePage() {
     }
   }
 
-  const goToBlogDetail = blogId => {
-    safePush(`/blog/${blogId}`)
+  const goToBlogDetail = blog => {
+    const target = toBlogDetailLocation(blog)
+    if (!target) return
+    safePush(target)
   }
 
-  const goToColumnDetail = columnId => {
-    safePush(`/columns/${columnId}`)
+  const goToColumnDetail = column => {
+    const target = toColumnDetailLocation(column)
+    if (!target) return
+    safePush(target)
   }
 
   const goToTagSearch = tagName => {

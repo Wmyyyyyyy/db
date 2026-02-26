@@ -7,6 +7,7 @@ import { interactionApi } from '@/api/interaction'
 import { sanitizeHtmlWithLinks } from '@/utils/sanitize'
 import { getCachedBlogDetail, setCachedBlogDetail } from '@/utils/blogDetailCache'
 import websocket from '@/utils/websocket'
+import { toColumnDetailLocation } from '@/utils/semantic-url'
 
 const WS_EVENT_TYPES = [
   'interaction.like',
@@ -315,7 +316,9 @@ export function useBlogDetailPage(options = {}) {
 
   const goToColumn = columnId => {
     if (!columnId) return
-    safePush(`/columns/${columnId}`)
+    const target = toColumnDetailLocation(blog.value?.column || columnId)
+    if (!target) return
+    safePush(target)
   }
 
   const goBack = () => {

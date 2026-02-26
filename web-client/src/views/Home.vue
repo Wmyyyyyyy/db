@@ -18,7 +18,7 @@
               v-for="blog in hotBlogs"
               :key="blog.id"
               :blog="blog"
-              @click="goToBlogDetail(blog.id)"
+              @click="goToBlogDetail(blog)"
             />
             <el-empty v-if="!loadingBlogs && hotBlogs.length === 0" description="暂无热门文章" />
           </div>
@@ -35,7 +35,7 @@
               v-for="column in recommendedColumns"
               :key="column.id"
               class="column-item"
-              @click="goToColumnDetail(column.id)"
+              @click="goToColumnDetail(column)"
             >
               <div class="column-cover">
                 <img

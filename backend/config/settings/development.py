@@ -25,6 +25,7 @@ else:
 
 # 开发环境使用 Redis
 REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+REDIS_IGNORE_EXCEPTIONS = os.environ.get('REDIS_IGNORE_EXCEPTIONS', 'True') == 'True'
 
 CACHES = {
     'default': {
@@ -32,6 +33,8 @@ CACHES = {
         'LOCATION': REDIS_URL,
         'OPTIONS': {
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'IGNORE_EXCEPTIONS': REDIS_IGNORE_EXCEPTIONS,
+            'LOG_IGNORED_EXCEPTIONS': REDIS_IGNORE_EXCEPTIONS,
         }
     }
 }

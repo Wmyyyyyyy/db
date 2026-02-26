@@ -5,6 +5,7 @@ import { columnApi } from '@/api/column'
 import { useAuthStore } from '@/stores/auth'
 import { isSuccess, getData, getPaginatedData } from '@/utils/response'
 import { getUserAvatarUrl, getImageUrl, getDefaultAvatar } from '@/utils/image'
+import { toBlogDetailLocation } from '@/utils/semantic-url'
 
 export function useColumnDetailPage() {
   const route = useRoute()
@@ -228,7 +229,9 @@ export function useColumnDetailPage() {
   }
 
   const handleBlogClick = blogItem => {
-    safePush(`/blog/${blogItem.id}`)
+    const target = toBlogDetailLocation(blogItem)
+    if (!target) return
+    safePush(target)
   }
 
   const goBack = () => {

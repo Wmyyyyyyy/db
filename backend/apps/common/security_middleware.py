@@ -7,7 +7,27 @@ from django.core.cache import cache
 from django.http import JsonResponse
 from django.utils.deprecation import MiddlewareMixin
 import time
-import hashlib
+import logging
+
+
+logger = logging.getLogger('security')
+
+
+def safe_cache_get(key, default=None):
+    """Read cache defensively to avoid hard-failing requests when Redis is unavailable/misconfigured."""
+    try:
+        return cache.get(key, default)
+    except Exception as error:
+        logger.warning("Cache get failed for key=%s, degraded to default. error=%s", key, error)
+        return default
+
+
+def safe_cache_set(key, value, timeout=None):
+    """Write cache defensively to avoid hard-failing requests when Redis is unavailable/misconfigured."""
+    try:
+        cache.set(key, value, timeout)
+    except Exception as error:
+        logger.warning("Cache set failed for key=%s, skip write. error=%s", key, error)
 
 
 class RateLimitMiddleware(MiddlewareMixin):
@@ -25,7 +45,7 @@ class RateLimitMiddleware(MiddlewareMixin):
             cache_key = f'rate_limit:{ip}:{request.path}'
             
             # 获取访问记录
-            access_times = cache.get(cache_key, [])
+            access_times = safe_cache_get(cache_key, [])
             current_time = time.time()
             
             # 清理1分钟前的记录
@@ -41,7 +61,7 @@ class RateLimitMiddleware(MiddlewareMixin):
             
             # 记录本次访问
             access_times.append(current_time)
-            cache.set(cache_key, access_times, 60)
+            safe_cache_set(cache_key, access_times, 60)
         
         return None
     
@@ -116,7 +136,7 @@ class SuspiciousAccessMiddleware(MiddlewareMixin):
         
         # 获取该IP最近访问的ID列表
         cache_key = f'access_ids:{ip}'
-        recent_ids = cache.get(cache_key, [])
+        recent_ids = safe_cache_get(cache_key, [])
         
         # 检查是否是连续的ID访问
         if len(recent_ids) >= 5:
@@ -128,7 +148,7 @@ class SuspiciousAccessMiddleware(MiddlewareMixin):
         recent_ids.append(current_id)
         # 只保留最近10个
         recent_ids = recent_ids[-10:]
-        cache.set(cache_key, recent_ids, 300)  # 5分钟过期
+        safe_cache_set(cache_key, recent_ids, 300)  # 5分钟过期
         
         return False
     
@@ -145,8 +165,6 @@ class SuspiciousAccessMiddleware(MiddlewareMixin):
     
     def log_suspicious_activity(self, ip, path):
         """记录可疑活动"""
-        import logging
-        logger = logging.getLogger('security')
         message = f'Suspicious sequential access detected: IP={ip}, Path={path}'
         logger.warning(message)
         # 同时打印到控制台以便调试

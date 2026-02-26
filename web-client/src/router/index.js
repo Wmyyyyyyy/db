@@ -121,15 +121,15 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: '/blog/:id',
-    name: 'BlogDetail',
-    component: () => import('@/views/blog/BlogDetail.vue'),
-  },
-  {
     path: '/blog/:id/edit',
     name: 'BlogEdit',
     component: () => import('@/views/blog/BlogEdit.vue'),
     meta: { requiresAuth: true },
+  },
+  {
+    path: '/blog/:id/:slug?',
+    name: 'BlogDetail',
+    component: () => import('@/views/blog/BlogDetail.vue'),
   },
   {
     path: '/columns',
@@ -143,15 +143,15 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: '/columns/:id',
-    name: 'ColumnDetail',
-    component: () => import('@/views/column/ColumnDetail.vue'),
-  },
-  {
     path: '/columns/:id/edit',
     name: 'ColumnEdit',
     component: () => import('@/views/column/ColumnEdit.vue'),
     meta: { requiresAuth: true },
+  },
+  {
+    path: '/columns/:id/:slug?',
+    name: 'ColumnDetail',
+    component: () => import('@/views/column/ColumnDetail.vue'),
   },
   {
     path: '/search',
@@ -165,7 +165,7 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: '/dynamics/:id',
+    path: '/dynamics/:id/:slug?',
     name: 'DynamicDetail',
     component: () => import('@/views/dynamics/DynamicDetail.vue'),
   },

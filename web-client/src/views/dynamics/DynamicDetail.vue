@@ -99,7 +99,12 @@
           </div>
 
           <!-- 分享按钮 -->
-          <ShareButton v-if="dynamic" :content-type="'dynamic'" :content-id="dynamic.id" />
+          <ShareButton
+            v-if="dynamic"
+            :content-type="'dynamic'"
+            :content-id="dynamic.id"
+            :slug-text="dynamic.content"
+          />
         </div>
       </div>
 

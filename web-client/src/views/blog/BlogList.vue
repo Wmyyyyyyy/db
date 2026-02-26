@@ -130,6 +130,7 @@ import PageHeading from '@/components/common/PageHeading.vue'
 import { blogApi } from '@/api/blog'
 import { tagApi } from '@/api/tag'
 import { getPaginatedData, isSuccess, getData } from '@/utils/response'
+import { toBlogDetailLocation } from '@/utils/semantic-url'
 
 const router = useRouter()
 const route = useRoute()
@@ -229,7 +230,9 @@ const clearTag = () => {
 // 跳转到博客详情
 const goToBlogDetail = async (blog) => {
   try {
-    await router.push(`/blog/${blog.id}`)
+    const target = toBlogDetailLocation(blog)
+    if (!target) return
+    await router.push(target)
   } catch (error) {
     console.error('导航到博客详情失败:', error)
   }

@@ -173,6 +173,7 @@ import { columnApi } from '@/api/column'
 import { tagApi } from '@/api/tag'
 import { uploadApi } from '@/api/upload'
 import { isSuccess, getData, getPaginatedData, getErrorMessage } from '@/utils/response'
+import { toBlogDetailLocation } from '@/utils/semantic-url'
 
 const router = useRouter()
 const route = useRoute()
@@ -324,7 +325,10 @@ const handleSave = async () => {
 
     if (isSuccess(response)) {
       ElMessage.success('保存成功')
-      router.push(`/blog/${blog.value.id}`)
+      const target = toBlogDetailLocation(blog.value?.id, form.value.title || blog.value?.title)
+      if (target) {
+        router.push(target)
+      }
     } else {
       const errorMsg = getErrorMessage(response)
       ElMessage.error(errorMsg || '保存失败')
@@ -364,7 +368,10 @@ const handlePublish = async () => {
     await blogApi.publishBlog(blog.value.id)
 
     ElMessage.success('文章发布成功')
-    router.push(`/blog/${blog.value.id}`)
+    const target = toBlogDetailLocation(blog.value?.id, form.value.title || blog.value?.title)
+    if (target) {
+      router.push(target)
+    }
   } catch (error) {
     if (error !== 'cancel') {
       console.error('发布文章失败:', error)

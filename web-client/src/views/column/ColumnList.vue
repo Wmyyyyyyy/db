@@ -157,6 +157,7 @@ import { useAuthStore } from '@/stores/auth'
 import ColumnCard from '@/components/column/ColumnCard.vue'
 import PageHeading from '@/components/common/PageHeading.vue'
 import { getPaginatedData, isSuccess } from '@/utils/response'
+import { toColumnDetailLocation } from '@/utils/semantic-url'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -266,7 +267,9 @@ const handlePageChange = page => {
 }
 
 const handleColumnClick = column => {
-  safePush(`/columns/${column.id}`)
+  const target = toColumnDetailLocation(column)
+  if (!target) return
+  safePush(target)
 }
 
 const handleCreateColumn = () => {

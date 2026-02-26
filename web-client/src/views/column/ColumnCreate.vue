@@ -93,6 +93,7 @@ import { useAuthStore } from '@/stores/auth'
 import { columnApi } from '@/api/column'
 import { uploadApi } from '@/api/upload'
 import { isSuccess, getData, getCreatedId } from '@/utils/response'
+import { toColumnDetailLocation } from '@/utils/semantic-url'
 
 const router = useRouter()
 const route = useRoute()
@@ -229,7 +230,10 @@ const handleSubmit = async () => {
     const columnId = getCreatedId(response)
     if (columnId) {
       ElMessage.success('专栏创建成功')
-      await safePush(`/columns/${columnId}`)
+      const target = toColumnDetailLocation(columnId, formData.name)
+      if (target) {
+        await safePush(target)
+      }
     } else {
       ElMessage.error('创建专栏失败')
     }

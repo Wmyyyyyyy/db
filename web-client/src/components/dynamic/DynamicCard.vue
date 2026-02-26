@@ -65,7 +65,7 @@
       <!-- 博客动态 -->
       <template v-else-if="dynamic.type === 'blog' && dynamic.content_object_data">
         <div class="action-text">发布了博客</div>
-        <div class="content-card" @click="goToBlog(dynamic.content_object_data.id)">
+        <div class="content-card" @click="goToBlog(dynamic.content_object_data)">
           <div class="card-title">{{ dynamic.content_object_data.title }}</div>
           <div class="card-summary">{{ dynamic.content_object_data.summary }}</div>
           <OptimizedImage
@@ -180,6 +180,7 @@ import { getImageUrl } from '@/utils/image'
 import ReportDialog from '@/components/common/ReportDialog.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
+import { toBlogDetailLocation, toDynamicDetailLocation } from '@/utils/semantic-url'
 
 const props = defineProps({
   dynamic: {
@@ -249,17 +250,21 @@ const goToUserProfile = async userId => {
   }
 }
 
-const goToBlog = async blogId => {
+const goToBlog = async blog => {
   try {
-    await router.push(`/blog/${blogId}`)
+    const target = toBlogDetailLocation(blog)
+    if (!target) return
+    await router.push(target)
   } catch (error) {
     console.error('导航到博客详情失败:', error)
   }
 }
 
 const goToDetail = async () => {
+  const target = toDynamicDetailLocation(props.dynamic)
+  if (!target) return
   try {
-    await router.push(`/dynamics/${props.dynamic.id}`)
+    await router.push(target)
   } catch (error) {
     console.error('导航到动态详情失败:', error)
   }

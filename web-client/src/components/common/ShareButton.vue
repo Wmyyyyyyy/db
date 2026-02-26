@@ -11,6 +11,7 @@
 import { Link } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useClipboard } from '@vueuse/core'
+import { toBlogPath, toColumnPath, toDynamicPath } from '@/utils/semantic-url'
 
 const props = defineProps({
   contentType: {
@@ -21,6 +22,10 @@ const props = defineProps({
   contentId: {
     type: [Number, String],
     required: true,
+  },
+  slugText: {
+    type: String,
+    default: '',
   },
   text: {
     type: Boolean,
@@ -41,16 +46,16 @@ const generateShareUrl = () => {
 
   switch (props.contentType) {
   case 'blog':
-    path = `/blog/${props.contentId}`
+    path = toBlogPath(props.contentId, props.slugText)
     break
   case 'column':
-    path = `/column/${props.contentId}`
+    path = toColumnPath(props.contentId, props.slugText)
     break
   case 'user':
     path = `/user/${props.contentId}`
     break
   case 'dynamic':
-    path = `/dynamics/${props.contentId}`
+    path = toDynamicPath(props.contentId, props.slugText)
     break
   default:
     path = '/'

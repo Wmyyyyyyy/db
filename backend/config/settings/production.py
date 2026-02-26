@@ -77,12 +77,15 @@ DATABASES = {
 }
 
 # Cache - use Redis
+REDIS_IGNORE_EXCEPTIONS = os.environ.get('REDIS_IGNORE_EXCEPTIONS', 'False') == 'True'
 CACHES = {
     'default': {
         'BACKEND': 'django_redis.cache.RedisCache',
         'LOCATION': os.environ.get('REDIS_URL', 'redis://redis:6379/0'),
         'OPTIONS': {
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'IGNORE_EXCEPTIONS': REDIS_IGNORE_EXCEPTIONS,
+            'LOG_IGNORED_EXCEPTIONS': REDIS_IGNORE_EXCEPTIONS,
             'CONNECTION_POOL_KWARGS': {
                 'max_connections': 50,
                 'retry_on_timeout': True,

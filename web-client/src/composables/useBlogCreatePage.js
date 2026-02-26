@@ -8,6 +8,7 @@ import { blogApi } from '@/api/blog'
 import { columnApi } from '@/api/column'
 import { tagApi } from '@/api/tag'
 import { isSuccess, getData, getPaginatedData, getCreatedId, getErrorMessage } from '@/utils/response'
+import { toBlogDetailLocation } from '@/utils/semantic-url'
 
 const AUTOSAVE_KEY = 'blog_autosave'
 const AUTOSAVE_INTERVAL = 30000
@@ -258,14 +259,20 @@ export function useBlogCreatePage() {
       if (responseData.status === 'pending_review' || forcePublish) {
         clearAutosave()
         ElMessage.success('文章已提交，等待审核')
-        router.push(`/blog/${blogId}`)
+        const target = toBlogDetailLocation(blogId, form.value.title)
+        if (target) {
+          router.push(target)
+        }
         return
       }
 
       await blogApi.publishBlog(blogId, forcePublish)
       clearAutosave()
       ElMessage.success('文章发布成功')
-      router.push(`/blog/${blogId}`)
+      const target = toBlogDetailLocation(blogId, form.value.title)
+      if (target) {
+        router.push(target)
+      }
     } catch (error) {
       if (error === 'cancel') return
 

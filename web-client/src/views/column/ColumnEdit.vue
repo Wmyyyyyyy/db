@@ -121,6 +121,7 @@ import { columnApi } from '@/api/column'
 import { uploadApi } from '@/api/upload'
 import { isSuccess, getData } from '@/utils/response'
 import { useAuthStore } from '@/stores/auth'
+import { toColumnDetailLocation } from '@/utils/semantic-url'
 
 const route = useRoute()
 const router = useRouter()
@@ -282,7 +283,10 @@ const handleSave = async () => {
 
     if (isSuccess(response)) {
       ElMessage.success('专栏更新成功')
-      await safePush(`/columns/${columnId.value}`)
+      const target = toColumnDetailLocation(columnId.value, form.value.name)
+      if (target) {
+        await safePush(target)
+      }
     } else {
       ElMessage.error('专栏更新失败')
     }
@@ -305,7 +309,10 @@ const handleCancel = async () => {
       type: 'warning',
     })
 
-    await safePush(`/columns/${columnId.value}`)
+    const target = toColumnDetailLocation(columnId.value, form.value.name || column.value?.name)
+    if (target) {
+      await safePush(target)
+    }
   } catch {
     // user continues editing
   }
