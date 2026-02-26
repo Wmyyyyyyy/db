@@ -667,3 +667,22 @@
       border: 2px solid #2c2c2c;
     }
   }
+
+  /* 优化消息提示框位置 */
+  :deep(.el-message) {
+    top: 20px !important;
+    right: 20px !important;
+    z-index: 9999 !important;
+  }
+
+  /* 优化移动设备上的消息提示 */
+  @media (max-width: 767px) {
+    :deep(.el-message) {
+      top: 10px !important;
+      right: 10px !important;
+      left: 10px !important;
+      margin: 0 !important;
+      width: auto !important;
+      max-width: calc(100% - 20px) !important;
+    }
+  }

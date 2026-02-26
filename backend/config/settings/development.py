@@ -63,6 +63,8 @@ CORS_ALLOWED_ORIGINS = [
     'http://127.0.0.1:4173',
     'http://127.0.0.1:4174',
     'http://127.0.0.1:4175',
+    'http://localhost:8000',  # 后端本地开发
+    'http://127.0.0.1:8000',  # 后端本地开发
 ]
 
 CORS_ALLOW_CREDENTIALS = True
