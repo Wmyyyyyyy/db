@@ -179,6 +179,7 @@ admin-client/docs/
 !test-existing-email.sh
 !backend/docker-entrypoint.sh
 !push-update.sh
+!update-server.sh
 
 # 测试文件
 test-*.py
