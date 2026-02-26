@@ -102,7 +102,7 @@ RATE_LIMITS = {
     'auth_login': '100/m',    # 登录：每分钟10次（负载测试友好）
     'auth_register': '100/h', # 注册：每小时10次（负载测试友好）
     'auth_refresh': '100/m',  # 刷新令牌：每分钟100次
-    'send_email_code': '1/m', # 发送验证码：每分钟5次
+    'send_email_code': '5/m', # 发送验证码：每分钟5次
     'reset_password': '5/h',  # 重置密码：每小时5次
     'change_password': '10/h', # 修改密码：每小时10次
     
