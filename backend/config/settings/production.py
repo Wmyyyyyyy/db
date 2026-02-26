@@ -52,13 +52,17 @@ CORS_ALLOWED_ORIGINS = list(dict.fromkeys([
 CORS_ALLOW_CREDENTIALS = True
 
 # Security settings - configurable via environment variables
-SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'True') == 'True'
+# 由于Nginx已经处理了HTTPS重定向，Django不需要再重定向，避免循环重定向
+SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'False') == 'True'
 SESSION_COOKIE_SECURE = os.environ.get('SESSION_COOKIE_SECURE', 'True') == 'True'
 CSRF_COOKIE_SECURE = os.environ.get('CSRF_COOKIE_SECURE', 'True') == 'True'
 SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '31536000'))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = os.environ.get('SECURE_HSTS_INCLUDE_SUBDOMAINS', 'True') == 'True'
 SECURE_HSTS_PRELOAD = os.environ.get('SECURE_HSTS_PRELOAD', 'True') == 'True'
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+
+# 确保Django能够正确识别通过Nginx代理的HTTPS请求
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Database - use environment variables
 DATABASES = {
