@@ -71,7 +71,7 @@ class RateLimitMiddleware(MiddlewareMixin):
         if x_forwarded_for:
             ip = x_forwarded_for.split(',')[0]
         else:
-            ip = request.META.get('REMOTE_ADDR')
+            ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
         return ip
     
     def should_rate_limit(self, path):
@@ -120,7 +120,7 @@ class SuspiciousAccessMiddleware(MiddlewareMixin):
         if x_forwarded_for:
             ip = x_forwarded_for.split(',')[0]
         else:
-            ip = request.META.get('REMOTE_ADDR')
+            ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
         return ip
     
     def is_sequential_access(self, path, ip):

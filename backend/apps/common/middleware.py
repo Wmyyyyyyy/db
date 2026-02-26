@@ -186,7 +186,7 @@ class AdminOperationLogMiddleware:
         if x_forwarded_for:
             ip = x_forwarded_for.split(',')[0].strip()
         else:
-            ip = request.META.get('REMOTE_ADDR', '')
+            ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
         return ip
     
     def _log_admin_operation(self, request, response):

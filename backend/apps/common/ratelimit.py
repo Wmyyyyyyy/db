@@ -63,7 +63,8 @@ def get_client_ip(request):
         # X-Forwarded-For可能包含多个IP，取第一个
         ip = x_forwarded_for.split(',')[0].strip()
     else:
-        ip = request.META.get('REMOTE_ADDR')
+        # 安全处理REMOTE_ADDR可能不存在的情况
+        ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
     return ip
 
 
