@@ -9,7 +9,7 @@ from rest_framework import status
 from django.utils.decorators import method_decorator
 from apps.common.email_utils import send_verification_code_email
 from apps.common.utils import validate_email
-from apps.common.ratelimit import api_ratelimit, get_rate_limit
+from apps.common.ratelimit import api_ratelimit, get_rate_limit, ratelimit_key_ip
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -20,7 +20,7 @@ class SendEmailVerificationCodeView(APIView):
     """
     permission_classes = [AllowAny]
 
-    @method_decorator(api_ratelimit(key='ip', rate=get_rate_limit('send_email_code'), method='POST'))
+    @method_decorator(api_ratelimit(key=ratelimit_key_ip, rate=get_rate_limit('send_email_code'), method='POST'))
     def post(self, request):
         """发送邮箱验证码"""
         email = request.data.get('email', '').strip()

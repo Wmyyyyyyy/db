@@ -27,7 +27,7 @@ from .password_utils import PasswordUtils
 from .login_log_utils import log_login_success, log_login_failed
 from apps.common.utils import validate_image, process_image, generate_unique_filename
 from apps.common.pagination import StandardPagination
-from apps.common.ratelimit import api_ratelimit, get_rate_limit
+from apps.common.ratelimit import api_ratelimit, get_rate_limit, ratelimit_key_ip
 from apps.blogs.models import BlogPost
 from apps.blogs.serializers import BlogPostListSerializer
 from apps.dynamics.models import Dynamic
@@ -41,7 +41,7 @@ class RegisterView(APIView):
     """
     permission_classes = [AllowAny]
     
-    @method_decorator(api_ratelimit(key='ip', rate=get_rate_limit('auth_register'), method='POST'))
+    @method_decorator(api_ratelimit(key=ratelimit_key_ip, rate=get_rate_limit('auth_register'), method='POST'))
     def post(self, request):
         """处理用户注册请求"""
         serializer = UserRegisterSerializer(data=request.data)
@@ -101,7 +101,7 @@ class LoginView(APIView):
     """
     permission_classes = [AllowAny]
     
-    @method_decorator(api_ratelimit(key='ip', rate=get_rate_limit('auth_login'), method='POST'))
+    @method_decorator(api_ratelimit(key=ratelimit_key_ip, rate=get_rate_limit('auth_login'), method='POST'))
     def post(self, request):
         """处理用户登录请求"""
         serializer = UserLoginSerializer(data=request.data)

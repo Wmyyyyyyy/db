@@ -9,21 +9,38 @@ from rest_framework.response import Response
 from rest_framework import status
 
 
+def get_client_ip_safe(request):
+    """
+    安全获取客户端IP，处理REMOTE_ADDR不存在的情况
+    """
+    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded_for:
+        return x_forwarded_for.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '127.0.0.1')
+
+
+def ratelimit_key_ip(request):
+    """
+    自定义ratelimit key函数，使用安全的IP获取方式
+    """
+    return get_client_ip_safe(request)
+
+
 def api_ratelimit(key='ip', rate='100/h', method='ALL', block=True):
     """
     API速率限制装饰器
-    
+
     Args:
-        key: 限制键（'ip', 'user', 'header:x-real-ip'等）
+        key: 限制键（'ip', 'user', 'header:x-real-ip', 或自定义函数）
         rate: 速率限制（如'5/m'表示每分钟5次，'100/h'表示每小时100次）
         method: HTTP方法（'GET', 'POST', 'ALL'等）
         block: 是否阻止超过限制的请求
-        
+
     Examples:
         @api_ratelimit(key='ip', rate='5/m', method='POST')
         def login(request):
             pass
-            
+
         @api_ratelimit(key='user', rate='100/h')
         def api_endpoint(request):
             pass
@@ -38,11 +55,11 @@ def api_ratelimit(key='ip', rate='100/h', method='ALL', block=True):
                     'code': 429,
                     'message': '请求过于频繁，请稍后再试'
                 }, status=status.HTTP_429_TOO_MANY_REQUESTS)
-            
+
             return view_func(request, *args, **kwargs)
-        
+
         return wrapped_view
-    
+
     return decorator
 
 
