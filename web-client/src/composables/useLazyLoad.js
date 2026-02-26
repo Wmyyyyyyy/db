@@ -15,7 +15,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
  * @returns {Object} - 返回懒加载相关的方法和状态
  */
 export function useLazyLoad(options = {}) {
-  const { rootMargin = '50px', threshold = 0.01 } = options
+  const { rootMargin = '100px', threshold = 0.1 } = options
 
   const observer = ref(null)
   const loadedImages = ref(new Set())
@@ -195,8 +195,8 @@ export const lazyLoadDirective = {
         })
       },
       {
-        rootMargin: '50px',
-        threshold: 0.01,
+        rootMargin: '100px',
+        threshold: 0.1,
       },
     )
 

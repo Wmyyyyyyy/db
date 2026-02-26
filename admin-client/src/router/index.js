@@ -7,19 +7,19 @@ const routes = [
   {
     path: "/login",
     name: "Login",
-    component: () => import("@/views/Login.vue"),
+    component: () => import(/* webpackChunkName: "auth" */ "@/views/Login.vue"),
     meta: { title: "管理员登录" },
   },
   {
     path: "/",
-    component: () => import("@/components/layout/AdminLayout.vue"),
+    component: () => import(/* webpackChunkName: "layout" */ "@/components/layout/AdminLayout.vue"),
     meta: { requiresAuth: true, requiresAdmin: true },
     redirect: "/dashboard",
     children: [
       {
         path: "dashboard",
         name: "Dashboard",
-        component: () => import("@/views/Dashboard.vue"),
+        component: () => import(/* webpackChunkName: "dashboard" */ "@/views/Dashboard.vue"),
         meta: { title: "仪表盘", icon: "House" },
       },
       // User management routes (will be added in task 46.3)
@@ -32,19 +32,19 @@ const routes = [
           {
             path: "list",
             name: "UserList",
-            component: () => import("@/views/users/List.vue"),
+            component: () => import(/* webpackChunkName: "users" */ "@/views/users/List.vue"),
             meta: { title: "用户列表" },
           },
           {
             path: "detail/:id",
             name: "UserDetail",
-            component: () => import("@/views/users/Detail.vue"),
+            component: () => import(/* webpackChunkName: "users" */ "@/views/users/Detail.vue"),
             meta: { title: "用户详情", hidden: true, activeMenu: "/users/list" },
           },
           {
             path: "sessions",
             name: "SessionManagement",
-            component: () => import("@/views/users/SessionManagement.vue"),
+            component: () => import(/* webpackChunkName: "users" */ "@/views/users/SessionManagement.vue"),
             meta: { title: "会话管理", hidden: true, activeMenu: "/users/list" },
           },
         ],
@@ -59,13 +59,13 @@ const routes = [
           {
             path: "blogs",
             name: "BlogManagement",
-            component: () => import("@/views/content/BlogList.vue"),
+            component: () => import(/* webpackChunkName: "content" */ "@/views/content/BlogList.vue"),
             meta: { title: "博客管理" },
           },
           {
             path: "comments",
             name: "CommentManagement",
-            component: () => import("@/views/content/CommentList.vue"),
+            component: () => import(/* webpackChunkName: "content" */ "@/views/content/CommentList.vue"),
             meta: { title: "评论管理" },
           },
         ],
@@ -74,21 +74,21 @@ const routes = [
       {
         path: "columns",
         name: "ColumnManagement",
-        component: () => import("@/views/columns/List.vue"),
+        component: () => import(/* webpackChunkName: "columns" */ "@/views/columns/List.vue"),
         meta: { title: "专栏管理", icon: "Collection" },
       },
       // Tag management routes (will be added in task 46.6)
       {
         path: "tags",
         name: "TagManagement",
-        component: () => import("@/views/tags/List.vue"),
+        component: () => import(/* webpackChunkName: "tags" */ "@/views/tags/List.vue"),
         meta: { title: "标签管理", icon: "PriceTag" },
       },
       // System config routes (will be added in task 46.7)
       {
         path: "config",
         name: "SystemConfig",
-        component: () => import("@/views/config/SystemConfig.vue"),
+        component: () => import(/* webpackChunkName: "config" */ "@/views/config/SystemConfig.vue"),
         meta: { title: "系统配置", icon: "Setting" },
       },
       // Operation logs routes (will be added in task 46.8)
@@ -101,13 +101,13 @@ const routes = [
           {
             path: "operation",
             name: "OperationLogs",
-            component: () => import("@/views/logs/OperationLog.vue"),
+            component: () => import(/* webpackChunkName: "logs" */ "@/views/logs/OperationLog.vue"),
             meta: { title: "操作日志" },
           },
           {
             path: "login",
             name: "LoginLogs",
-            component: () => import("@/views/logs/LoginLog.vue"),
+            component: () => import(/* webpackChunkName: "logs" */ "@/views/logs/LoginLog.vue"),
             meta: { title: "登录日志" },
           },
         ],
@@ -116,47 +116,47 @@ const routes = [
       {
         path: "announcements",
         name: "AnnouncementManagement",
-        component: () => import("@/views/announcements/List.vue"),
+        component: () => import(/* webpackChunkName: "announcements" */ "@/views/announcements/List.vue"),
         meta: { title: "公告管理", icon: "Bell" },
       },
       // Report management routes
       {
         path: "reports",
         name: "ReportManagement",
-        component: () => import("@/views/report/List.vue"),
+        component: () => import(/* webpackChunkName: "reports" */ "@/views/report/List.vue"),
         meta: { title: "举报处理", icon: "Warning" },
       },
       // Sensitive word management routes
       {
         path: "sensitive-words",
         name: "SensitiveWordManagement",
-        component: () => import("@/views/sensitive-word/List.vue"),
+        component: () => import(/* webpackChunkName: "sensitive-words" */ "@/views/sensitive-word/List.vue"),
         meta: { title: "敏感词管理", icon: "WarningFilled" },
       },
       // Feedback management routes
       {
         path: "feedbacks",
         name: "FeedbackManagement",
-        component: () => import("@/views/feedback/List.vue"),
+        component: () => import(/* webpackChunkName: "feedbacks" */ "@/views/feedback/List.vue"),
         meta: { title: "反馈建议", icon: "ChatLineRound" },
       },
       // Notification center
       {
         path: "notifications",
         name: "NotificationCenter",
-        component: () => import("@/views/notification/List.vue"),
+        component: () => import(/* webpackChunkName: "notifications" */ "@/views/notification/List.vue"),
         meta: { title: "通知中心", icon: "Bell" },
       },
       {
         path: "profile",
         name: "Profile",
-        component: () => import("@/views/users/Profile.vue"),
+        component: () => import(/* webpackChunkName: "users" */ "@/views/users/Profile.vue"),
         meta: { title: "个人中心", hidden: true, activeMenu: "/users/list" },
       },
       {
         path: "monitoring",
         name: "SystemMonitoring",
-        component: () => import("@/views/monitoring/SystemStatus.vue"),
+        component: () => import(/* webpackChunkName: "monitoring" */ "@/views/monitoring/SystemStatus.vue"),
         meta: { title: "系统监控", icon: "Monitor" },
       },
     ],

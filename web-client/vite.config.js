@@ -4,6 +4,8 @@ import vue from '@vitejs/plugin-vue'
 import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import { createHtmlPlugin } from 'vite-plugin-html'
+import { visualizer } from 'rollup-plugin-visualizer'
 import { resolve } from 'path'
 
 // https://vitejs.dev/config/
@@ -31,7 +33,20 @@ export default defineConfig(({ mode }) => {
               dts: false,
             }),
           ]),
-
+      createHtmlPlugin({
+        minify: true,
+        inject: {
+          data: {
+            title: '静心启慧 - 社区博客平台',
+            description: '分享知识，连接思想'
+          }
+        }
+      }),
+      visualizer({
+        open: true,
+        filename: 'bundle-analysis.html',
+        gzipSize: true
+      })
     ],
 
     // 路径别名配置（生产/开发环境共用）
