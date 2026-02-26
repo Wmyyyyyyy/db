@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="register-container">
     <div class="register-card">
       <!-- Logo and Title -->
@@ -60,11 +60,14 @@
               size="large"
               :disabled="countdown > 0 || !registerForm.email"
               :loading="sendingCode"
-              style="width: 140px; flex-shrink: 0;"
+              style="width: 160px; flex-shrink: 0;"
               @click="sendVerificationCode"
             >
               {{ countdown > 0 ? `${countdown}秒后重试` : '发送验证码' }}
             </el-button>
+          </div>
+          <div v-if="codeExpiryMinutes > 0" class="code-expiry-hint">
+            验证码有效期：{{ codeExpiryMinutes }} 分钟
           </div>
         </el-form-item>
 
@@ -157,6 +160,7 @@ const registerForm = reactive({
 
 const countdown = ref(0)
 const sendingCode = ref(false)
+const codeExpiryMinutes = ref(0)
 
 const requestVersion = {
   policy: 0,
@@ -362,13 +366,22 @@ const sendVerificationCode = async () => {
 
     if (!isRequestActive('sendCode', version)) return
 
-    ElMessage.success('验证码已发送，请注意查收')
+    ElMessage.success('验证码已发送，有效期10分钟，请注意查收')
     startCountdown(60)
+    codeExpiryMinutes.value = 10
   } catch (error) {
     if (!isRequestActive('sendCode', version)) return
     console.error('Send verification code error:', error)
+    
+    const status = error?.response?.status
     const message = error?.response?.data?.message || '发送验证码失败，请稍后重试'
-    ElMessage.error(message)
+    
+    if (status === 429) {
+      ElMessage.warning('请求过于频繁，请稍后再试')
+      startCountdown(60)
+    } else {
+      ElMessage.error(message)
+    }
   } finally {
     if (isRequestActive('sendCode', version)) {
       sendingCode.value = false
