@@ -1,4 +1,3 @@
-
 /* 自定义缓动函数 */
 .ease-out-expo {
   transition-timing-function: cubic-bezier(0.19, 1, 0.22, 1);
@@ -23,20 +22,20 @@
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
-  
+
   .overflow-y-auto::-webkit-scrollbar {
     width: 6px;
   }
-  
+
   .overflow-y-auto::-webkit-scrollbar-track {
     background: transparent;
   }
-  
+
   .overflow-y-auto::-webkit-scrollbar-thumb {
     background: rgba(0, 0, 0, 0.2);
     border-radius: 3px;
   }
-  
+
   .dark .overflow-y-auto::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.2);
   }
@@ -46,5 +45,53 @@
 @media (max-width: 767px) {
   .touch-none {
     touch-action: none;
+  }
+}
+
+/* 安全区域内边距（适配刘海屏） */
+.safe-area-inset {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 平滑滚动类 */
+.smooth-scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* 触摸反馈效果 */
+.touch-feedback {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0.05);
+  tap-highlight-color: rgba(0, 0, 0, 0.05);
+}
+
+.touch-feedback:active {
+  transform: scale(0.95);
+  transition: transform 0.1s ease;
+}
+
+/* 移动端头部优化 */
+@media (max-width: 767px) {
+  /* 减小 Logo 文字大小 */
+  header h1:first-child {
+    font-size: 1.25rem;
+  }
+
+  header h1:last-child {
+    font-size: 0.625rem;
+  }
+}
+
+/* 小屏移动端 (< 375px) */
+@media (max-width: 374px) {
+  /* 进一步减小 Logo */
+  header h1:first-child {
+    font-size: 1.125rem;
+  }
+
+  header h1:last-child {
+    font-size: 0.5625rem;
   }
 }

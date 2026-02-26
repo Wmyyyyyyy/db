@@ -1,6 +1,6 @@
 <template>
   <div
-    class="blog-card bg-card rounded-xl shadow-sm border border-border hover:shadow-lg transition-all duration-300 ease-in-out overflow-hidden cursor-pointer tap-highlight-transparent"
+    class="blog-card"
     @click="handleClick"
   >
     <!-- 响应式封面图 -->
@@ -12,19 +12,19 @@
         loading="lazy"
       />
     </div>
-    
+
     <!-- 响应式内容区域 -->
     <div class="content-wrapper">
       <!-- 响应式标题 -->
       <h3 class="blog-title">
         {{ blog.title }}
       </h3>
-      
+
       <!-- 响应式摘要 -->
       <p v-if="blog.summary" class="blog-summary">
         {{ blog.summary }}
       </p>
-      
+
       <!-- 响应式标签 -->
       <div v-if="displayTags.length > 0" class="tags-wrapper">
         <router-link
@@ -37,7 +37,7 @@
           {{ tag.name }}
         </router-link>
       </div>
-      
+
       <!-- 响应式底部信息 -->
       <div class="blog-meta">
         <!-- 作者信息 -->
@@ -52,24 +52,24 @@
             custom-class="min-w-0"
           />
         </div>
-        
+
         <!-- 统计信息和发布时间 -->
-        <div class="stats-wrapper">
+'        <div class="stats-wrapper">
           <div class="stats-container">
             <span class="stat-item touch-target">
               <el-icon><View /></el-icon>
-              <span class="stat-text">{{ formatCount(blog.view_count || 0) }}</span>
+              <span class="stat-text">{{ formatCount(blog.view_count || || 0) }}</span>
             </span>
             <span class="stat-item touch-target">
               <el-icon><ChatDotRound /></el-icon>
-              <span class="stat-text">{{ formatCount(blog.comment_count || 0) }}</span>
+              <span class="stat-text">{{ formatCount(blog.comment_count || || 0) }}</span>
             </span>
             <span class="stat-item touch-target">
               <el-icon><Star /></el-icon>
-              <span class="stat-text">{{ formatCount(blog.collection_count || 0) }}</span>
+              <span class="stat-text">{{ formatCount(blog.collection_count || || 0) }}</span>
             </span>
           </div>
-          
+
           <div class="publish-time">
             {{ formatDate(blog.published_at || blog.created_at) }}
           </div>
@@ -146,7 +146,19 @@ const handleClick = (event) => {
 
 <style scoped>
   .blog-card {
+    background: hsl(var(--card));
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    border: 1px solid hsl(var(--border));
     transition: all 0.3s ease-in-out;
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.05);
+    tap-highlight-color: rgba(0, 0, 0, 0.05);
+  }
+
+  .blog-card:active {
+    transform: scale(0.98);
   }
 
   /* 响应式封面图容器 */
@@ -214,6 +226,7 @@ const handleClick = (event) => {
   .tag-item {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     padding: 0.25rem 0.75rem;
     background: hsl(var(--secondary));
     color: hsl(var(--primary));
@@ -221,6 +234,15 @@ const handleClick = (event) => {
     font-size: 0.75rem;
     font-weight: 500;
     transition: all 0.3s ease-in-out;
+    min-height: 2rem; /* 32px */
+    min-width: 2rem;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.05);
+    tap-highlight-color: rgba(0, 0, 0, 0.05);
+  }
+
+  .tag-item:active {
+    background: hsl(var(--accent));
+    transform: scale(0.95);
   }
 
   .tag-item:hover {
@@ -257,8 +279,10 @@ const handleClick = (event) => {
   .stat-item {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.25rem;
-    min-height: 2.5rem;
+    min-height: 2.5rem; /* 40px */
+    min-width: 2.5rem;
     padding: 0.25rem;
     border-radius: 0.25rem;
     transition: all 0.2s ease;
@@ -266,6 +290,11 @@ const handleClick = (event) => {
 
   .stat-item:hover {
     background: hsl(var(--muted));
+  }
+
+  .stat-item:active {
+    background: hsl(var(--muted) / 0.8);
+    transform: scale(0.95);
   }
 
   .stat-text {
@@ -315,6 +344,10 @@ const handleClick = (event) => {
       transform: translateY(-4px);
       box-shadow: 0 10px 25px rgba(90, 125, 110, 0.15);
     }
+
+    .blog-card:active {
+      transform: translateY(-2px) scale(0.98);
+    }
   }
 
   /* 桌面端优化 (1024px+) */
@@ -340,27 +373,47 @@ const handleClick = (event) => {
     .tag-item {
       padding: 0.5rem 1rem;
       font-size: 0.875rem;
+      min-height: 2.25rem;
     }
 
-    .stats-wrapper {
+    .stats {
       font-size: 1rem;
     }
 
     .stat-item {
       gap: 0.5rem;
     }
+
+    .blog-card:active {
+      transform: translateY(-2px) scale(0.99);
+    }
   }
 
-  /* 移动端点击效果 */
+  /* 移动端点击效果优化 */
   @media (max-width: 767px) {
+    .blog-card {
+      border-radius: 0.75rem;
+    }
+
     .blog-card:active {
       transform: scale(0.98);
+      box-shadow: 0 4px 12px rgba(90, 125, 110, 0.1);
+    }
+
+    .blog-card:hover {
+      transform: none; /* 移动端禁用 hover 效果 */
+      box: none;
+    }
+
+    .tag-item:active {
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-foreground));
     }
   }
 
   /* 触摸目标最小尺寸 */
   .touch-target {
-    min-width: 2.75rem;
+    min-width: 2.75rem; /* 44px */
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
