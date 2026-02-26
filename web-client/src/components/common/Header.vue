@@ -599,9 +599,9 @@ const handleLogout = async () => {
 
 .mobile-menu-btn {
   display: flex;
-  align width: 100%;
   align-items: center;
   justify-content: center;
+  width: 100%;
   padding: 0.875rem 1rem;
   font-size: 1rem;
   font-weight: 500;
