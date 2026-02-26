@@ -180,6 +180,7 @@ admin-client/docs/
 !backend/docker-entrypoint.sh
 !push-update.sh
 !update-server.sh
+!server-check.sh
 
 # 测试文件
 test-*.py
