@@ -19,9 +19,10 @@ def get_client_ip_safe(request):
     return request.META.get('REMOTE_ADDR', '127.0.0.1')
 
 
-def ratelimit_key_ip(request):
+def ratelimit_key_ip(request, **kwargs):
     """
     自定义ratelimit key函数，使用安全的IP获取方式
+    django-ratelimit会传递request和其他可选参数
     """
     return get_client_ip_safe(request)
 
