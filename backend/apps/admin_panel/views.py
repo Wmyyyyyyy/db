@@ -1,6 +1,32 @@
 ﻿"""
 后台管理视图
 """
+from apps.common.sensitive_word_service import sensitive_word_service
+from .models import (
+    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog
+)
+from .serializers import (
+    AdminLoginSerializer, AdminUserListSerializer, AdminUserDetailSerializer,
+    AdminBlogListSerializer, AdminCommentListSerializer,
+    AdminColumnListSerializer, AdminTagListSerializer, AdminTagDetailSerializer,
+    AdminTagCreateSerializer, AdminTagUpdateSerializer, AdminTagMergeSerializer,
+    AdminSystemConfigSerializer, AdminSystemConfigUpdateSerializer,
+    AdminAnnouncementListSerializer, AdminAnnouncementDetailSerializer,
+    AdminAnnouncementCreateSerializer, AdminAnnouncementUpdateSerializer,
+    PublicAnnouncementSerializer, ReportCreateSerializer, AdminReportListSerializer,
+    AdminReportDetailSerializer, ReportHandleSerializer,
+    FeedbackCreateSerializer, AdminFeedbackListSerializer, AdminFeedbackDetailSerializer
+)
+from .notifications import notify_reporter_about_result, notify_admin_about_feedback
+from .models import OperationLog, SystemConfig, Announcement, Report, Feedback
+from apps.users.jwt_utils import JWTUtils
+from apps.users.password_utils import PasswordUtils
+from apps.common.models import Tag, BlogPostTag
+from apps.dynamics.models import Dynamic
+from apps.columns.models import Column
+from apps.comments.models import Comment
+from apps.blogs.models import BlogPost
+from apps.users.models import User
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, BasePermission
@@ -19,37 +45,14 @@ import time
 # 配置日志记录器
 logger = logging.getLogger(__name__)
 
-from apps.users.models import User
-from apps.blogs.models import BlogPost
-from apps.comments.models import Comment
-from apps.columns.models import Column
-from apps.dynamics.models import Dynamic
-from apps.common.models import Tag, BlogPostTag
-from apps.users.password_utils import PasswordUtils
-from apps.users.jwt_utils import JWTUtils
-from .models import OperationLog, SystemConfig, Announcement, Report, Feedback
-from .notifications import notify_reporter_about_result, notify_admin_about_feedback
-from .serializers import (
-    AdminLoginSerializer, AdminUserListSerializer, AdminUserDetailSerializer,
-    AdminBlogListSerializer, AdminCommentListSerializer,
-    AdminColumnListSerializer, AdminTagListSerializer, AdminTagDetailSerializer,
-    AdminTagCreateSerializer, AdminTagUpdateSerializer, AdminTagMergeSerializer,
-    AdminSystemConfigSerializer, AdminSystemConfigUpdateSerializer,
-    AdminAnnouncementListSerializer, AdminAnnouncementDetailSerializer,
-    AdminAnnouncementCreateSerializer, AdminAnnouncementUpdateSerializer,
-    PublicAnnouncementSerializer, ReportCreateSerializer, AdminReportListSerializer,
-    AdminReportDetailSerializer, ReportHandleSerializer,
-    FeedbackCreateSerializer, AdminFeedbackListSerializer, AdminFeedbackDetailSerializer
-)
-
 
 def generate_random_password(length=12):
     """
     生成随机密码
-    
+
     Args:
         length: 密码长度，默认12位
-        
+
     Returns:
         str: 随机密码
     """
@@ -62,7 +65,7 @@ def generate_random_password(length=12):
 def log_admin_operation(operator, action_type, target_type=None, target_id=None, description=None, ip_address=None):
     """
     记录管理员操作日志
-    
+
     Args:
         operator: 操作者用户对象
         action_type: 操作类型
@@ -88,10 +91,10 @@ def log_admin_operation(operator, action_type, target_type=None, target_id=None,
 def get_client_ip(request):
     """
     获取客户端IP地址
-    
+
     Args:
         request: HTTP请求对象
-        
+
     Returns:
         str: IP地址
     """
@@ -108,34 +111,34 @@ class IsAdminUser(BasePermission):
     管理员权限类
     只有角色为admin的用户才能访问
     """
-    
+
     def has_permission(self, request, view):
         """
         检查用户是否有管理员权限
-        
+
         Args:
             request: HTTP请求对象
             view: 视图对象
-            
+
         Returns:
             bool: 是否有权限
         """
         # 检查用户是否已认证
         if not request.user or not request.user.is_authenticated:
             return False
-        
+
         # 检查用户角色是否为admin
         return request.user.role == 'admin'
-    
+
     def has_object_permission(self, request, view, obj):
         """
         检查对象级权限
-        
+
         Args:
             request: HTTP请求对象
             view: 视图对象
             obj: 对象实例
-            
+
         Returns:
             bool: 是否有权限
         """
@@ -147,13 +150,13 @@ class IsAdminUser(BasePermission):
 def admin_login(request):
     """
     管理员登录接口
-    
+
     POST /api/v1/admin/auth/login
-    
+
     参数：
     - username: 用户名
     - password: 密码
-    
+
     返回：
     - 管理员用户信息和JWT令牌
     """
@@ -164,14 +167,14 @@ def admin_login(request):
             'message': serializer.errors,
             'errors': serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
-    
+
     username = serializer.validated_data['username']
     password = serializer.validated_data['password']
-    
+
     try:
         # 查找用户
         user = User.objects.get(username=username, status='active')
-        
+
         # 验证密码
         if not PasswordUtils.verify_password(password, user.password_hash):
             return Response({
@@ -179,7 +182,7 @@ def admin_login(request):
                 'message': '用户名或密码错误',
                 'data': None
             }, status=status.HTTP_401_UNAUTHORIZED)
-        
+
         # 验证用户角色是否为管理员
         if user.role != 'admin':
             return Response({
@@ -187,10 +190,10 @@ def admin_login(request):
                 'message': '无管理员权限',
                 'data': None
             }, status=status.HTTP_403_FORBIDDEN)
-        
+
         # 生成JWT令牌
         token = JWTUtils.generate_token(user.id, user.username, user.role)
-        
+
         return Response({
             'code': 200,
             'message': '登录成功',
@@ -207,7 +210,7 @@ def admin_login(request):
                 'token': token
             }
         })
-        
+
     except User.DoesNotExist:
         return Response({
             'code': 401,
@@ -228,9 +231,9 @@ def admin_login(request):
 def admin_dashboard(request):
     """
     管理员仪表盘接口（示例）
-    
+
     GET /api/v1/admin/dashboard
-    
+
     需要管理员权限
     """
     return Response({
@@ -249,16 +252,16 @@ def admin_dashboard(request):
 def admin_user_list(request):
     """
     获取用户列表接口（管理）
-    
+
     GET /api/v1/admin/users
-    
+
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
     - search: 搜索关键词（用户名或邮箱）
     - status: 状态过滤（active/disabled/deleted）
     - role: 角色过滤（user/admin）
-    
+
     需要管理员权限
     """
     try:
@@ -268,44 +271,44 @@ def admin_user_list(request):
         search = request.GET.get('search', '').strip()
         status_filter = request.GET.get('status', '').strip()
         role_filter = request.GET.get('role', '').strip()
-        
+
         # 限制每页数量
         if page_size > 100:
             page_size = 100
         if page_size < 1:
             page_size = 20
-        
+
         # 构建查询条件
         queryset = User.objects.all()
-        
+
         # 搜索过滤
         if search:
             queryset = queryset.filter(
                 Q(username__icontains=search) | Q(email__icontains=search)
             )
-        
+
         # 状态过滤
         if status_filter and status_filter in ['active', 'disabled', 'deleted']:
             queryset = queryset.filter(status=status_filter)
-        
+
         # 角色过滤
         if role_filter and role_filter in ['user', 'admin']:
             queryset = queryset.filter(role=role_filter)
-        
+
         # 排序
         queryset = queryset.order_by('-created_at')
-        
+
         # 分页
         paginator = Paginator(queryset, page_size)
-        
+
         if page > paginator.num_pages:
             page = paginator.num_pages if paginator.num_pages > 0 else 1
-        
+
         page_obj = paginator.get_page(page)
-        
+
         # 序列化数据
         serializer = AdminUserListSerializer(page_obj.object_list, many=True)
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -313,7 +316,7 @@ def admin_user_list(request):
             description=f'查看用户列表，页码：{page}，搜索：{search}，状态：{status_filter}，角色：{role_filter}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取用户列表成功',
@@ -325,7 +328,7 @@ def admin_user_list(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -345,20 +348,20 @@ def admin_user_list(request):
 def admin_user_detail(request, user_id):
     """
     获取用户详情接口（管理）
-    
+
     GET /api/v1/admin/users/{user_id}
-    
+
     返回用户的完整信息和活动统计
-    
+
     需要管理员权限
     """
     try:
         # 查找用户
         user = User.objects.get(id=user_id)
-        
+
         # 序列化数据
         serializer = AdminUserDetailSerializer(user)
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -368,13 +371,13 @@ def admin_user_detail(request, user_id):
             description=f'查看用户详情：{user.username}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取用户详情成功',
             'data': serializer.data
         })
-        
+
     except User.DoesNotExist:
         return Response({
             'code': 404,
@@ -394,17 +397,17 @@ def admin_user_detail(request, user_id):
 def admin_disable_user(request, user_id):
     """
     禁用用户接口
-    
+
     POST /api/v1/admin/users/{user_id}/disable
-    
+
     将用户状态设置为禁用，禁用后用户无法登录
-    
+
     需要管理员权限
     """
     try:
         # 查找用户
         user = User.objects.get(id=user_id)
-        
+
         # 检查是否是管理员自己
         if user.id == request.user.id:
             return Response({
@@ -412,7 +415,7 @@ def admin_disable_user(request, user_id):
                 'message': '不能禁用自己的账户',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 检查用户当前状态
         if user.status == 'disabled':
             return Response({
@@ -420,20 +423,20 @@ def admin_disable_user(request, user_id):
                 'message': '用户已经被禁用',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         if user.status == 'deleted':
             return Response({
                 'code': 400,
                 'message': '无法禁用已删除的用户',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新用户状态
         old_status = user.status
         user.status = 'disabled'
         user.updated_at = timezone.now()
         user.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -443,7 +446,7 @@ def admin_disable_user(request, user_id):
             description=f'禁用用户：{user.username}，原状态：{old_status}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '用户禁用成功',
@@ -453,7 +456,7 @@ def admin_disable_user(request, user_id):
                 'status': user.status
             }
         })
-        
+
     except User.DoesNotExist:
         return Response({
             'code': 404,
@@ -473,17 +476,17 @@ def admin_disable_user(request, user_id):
 def admin_enable_user(request, user_id):
     """
     启用用户接口
-    
+
     POST /api/v1/admin/users/{user_id}/enable
-    
+
     将用户状态设置为正常，启用后用户可以正常登录
-    
+
     需要管理员权限
     """
     try:
         # 查找用户
         user = User.objects.get(id=user_id)
-        
+
         # 检查用户当前状态
         if user.status == 'active':
             return Response({
@@ -491,13 +494,13 @@ def admin_enable_user(request, user_id):
                 'message': '用户已经是正常状态',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新用户状态
         old_status = user.status
         user.status = 'active'
         user.updated_at = timezone.now()
         user.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -507,7 +510,7 @@ def admin_enable_user(request, user_id):
             description=f'启用用户：{user.username}，原状态：{old_status}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '用户启用成功',
@@ -517,7 +520,7 @@ def admin_enable_user(request, user_id):
                 'status': user.status
             }
         })
-        
+
     except User.DoesNotExist:
         return Response({
             'code': 404,
@@ -537,11 +540,11 @@ def admin_enable_user(request, user_id):
 def admin_delete_user(request, user_id):
     """
     删除用户接口
-    
+
     DELETE /api/v1/admin/users/{user_id}/delete
-    
+
     将用户标记为已删除，并隐藏用户的所有内容
-    
+
     需要管理员权限
     """
     start_time = time.time()
@@ -551,11 +554,12 @@ def admin_delete_user(request, user_id):
         'admin_username': request.user.username,
         'ip_address': get_client_ip(request)
     }
-    
+
     try:
         # 记录开始删除操作
-        logger.info(f"开始删除用户操作: user_id={user_id}, admin={request.user.username}")
-        
+        logger.info(
+            f"开始删除用户操作: user_id={user_id}, admin={request.user.username}")
+
         # 使用事务确保操作原子性
         with transaction.atomic():
             # 设置事务超时（仅PostgreSQL支持）
@@ -566,7 +570,7 @@ def admin_delete_user(request, user_id):
                         cursor.execute("SET LOCAL statement_timeout = '30000'")
                 except Exception as e:
                     logger.warning(f"设置事务超时失败: {str(e)}")
-            
+
             # 查找用户（使用select_for_update防止并发问题）
             try:
                 user = User.objects.select_for_update().get(id=user_id)
@@ -579,7 +583,7 @@ def admin_delete_user(request, user_id):
                     'message': '用户不存在',
                     'data': None
                 }, status=status.HTTP_404_NOT_FOUND)
-            
+
             # 检查是否是管理员自己
             if user.id == request.user.id:
                 logger.warning(f"删除用户失败：尝试删除自己的账户 user_id={user_id}")
@@ -588,7 +592,7 @@ def admin_delete_user(request, user_id):
                     'message': '不能删除自己的账户',
                     'data': None
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             # 检查用户当前状态
             if user.status == 'deleted':
                 logger.warning(f"删除用户失败：用户已经被删除 user_id={user_id}")
@@ -597,43 +601,48 @@ def admin_delete_user(request, user_id):
                     'message': '用户已经被删除',
                     'data': None
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             # 更新用户状态
             old_status = user.status
             user.status = 'deleted'
             user.updated_at = timezone.now()
             user.save()
-            logger.info(f"用户状态已更新: user_id={user_id}, old_status={old_status} -> deleted")
-            
+            logger.info(
+                f"用户状态已更新: user_id={user_id}, old_status={old_status} -> deleted")
+
             # 隐藏用户的所有内容
             from apps.blogs.models import BlogPost
             from apps.comments.models import Comment
-            
+
             content_stats = {
                 'blogs': 0,
                 'comments': 0
             }
-            
+
             # 隐藏博客文章
             try:
-                blogs_updated = BlogPost.objects.filter(author=user).update(status='deleted')
+                blogs_updated = BlogPost.objects.filter(
+                    author=user).update(status='deleted')
                 content_stats['blogs'] = blogs_updated
-                logger.info(f"已隐藏用户博客文章: user_id={user_id}, count={blogs_updated}")
+                logger.info(
+                    f"已隐藏用户博客文章: user_id={user_id}, count={blogs_updated}")
             except Exception as e:
                 logger.error(f"隐藏博客文章失败: user_id={user_id}, error={str(e)}")
                 content_stats['blogs_error'] = str(e)
-            
+
             # 隐藏评论
             try:
-                comments_updated = Comment.objects.filter(author=user).update(status='deleted')
+                comments_updated = Comment.objects.filter(
+                    author=user).update(status='deleted')
                 content_stats['comments'] = comments_updated
-                logger.info(f"已隐藏用户评论: user_id={user_id}, count={comments_updated}")
+                logger.info(
+                    f"已隐藏用户评论: user_id={user_id}, count={comments_updated}")
             except Exception as e:
                 logger.error(f"隐藏评论失败: user_id={user_id}, error={str(e)}")
                 content_stats['comments_error'] = str(e)
-            
+
             operation_details['content_stats'] = content_stats
-            
+
             # 记录操作日志
             try:
                 log_admin_operation(
@@ -648,11 +657,12 @@ def admin_delete_user(request, user_id):
             except Exception as e:
                 logger.error(f"记录操作日志失败: user_id={user_id}, error={str(e)}")
                 # 记录日志失败不应该影响主要操作
-        
+
         # 计算执行时间
         execution_time = time.time() - start_time
-        logger.info(f"用户删除成功: user_id={user_id}, execution_time={execution_time:.2f}s")
-        
+        logger.info(
+            f"用户删除成功: user_id={user_id}, execution_time={execution_time:.2f}s")
+
         return Response({
             'code': 200,
             'message': '用户删除成功',
@@ -664,10 +674,11 @@ def admin_delete_user(request, user_id):
                 'content_stats': content_stats
             }
         })
-        
+
     except DatabaseError as e:
         execution_time = time.time() - start_time
-        logger.error(f"数据库错误删除用户: user_id={user_id}, error={str(e)}, time={execution_time:.2f}s")
+        logger.error(
+            f"数据库错误删除用户: user_id={user_id}, error={str(e)}, time={execution_time:.2f}s")
         return Response({
             'code': 500,
             'message': f'删除用户失败（数据库错误）: {str(e)}',
@@ -675,7 +686,8 @@ def admin_delete_user(request, user_id):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     except Exception as e:
         execution_time = time.time() - start_time
-        logger.error(f"删除用户失败: user_id={user_id}, error={str(e)}, time={execution_time:.2f}s", exc_info=True)
+        logger.error(
+            f"删除用户失败: user_id={user_id}, error={str(e)}, time={execution_time:.2f}s", exc_info=True)
         return Response({
             'code': 500,
             'message': f'删除用户失败: {str(e)}',
@@ -688,18 +700,18 @@ def admin_delete_user(request, user_id):
 def admin_reset_password(request, user_id):
     """
     重置用户密码接口
-    
+
     POST /api/v1/admin/users/{user_id}/reset-password
-    
+
     生成新的随机密码并更新用户密码
     注意：在实际生产环境中，应该通过邮件发送新密码给用户
-    
+
     需要管理员权限
     """
     try:
         # 查找用户
         user = User.objects.get(id=user_id)
-        
+
         # 检查是否是管理员自己
         if user.id == request.user.id:
             return Response({
@@ -707,7 +719,7 @@ def admin_reset_password(request, user_id):
                 'message': '不能重置自己的密码',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 检查用户状态
         if user.status == 'deleted':
             return Response({
@@ -715,15 +727,15 @@ def admin_reset_password(request, user_id):
                 'message': '无法重置已删除用户的密码',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 生成新密码
         new_password = generate_random_password(12)
-        
+
         # 更新用户密码
         user.password_hash = PasswordUtils.hash_password(new_password)
         user.updated_at = timezone.now()
         user.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -733,7 +745,7 @@ def admin_reset_password(request, user_id):
             description=f'重置用户密码：{user.username}',
             ip_address=get_client_ip(request)
         )
-        
+
         # 在实际生产环境中，这里应该发送邮件给用户
         # 现在为了演示，直接返回新密码（生产环境中不应该这样做）
         return Response({
@@ -746,7 +758,7 @@ def admin_reset_password(request, user_id):
                 'notice': '新密码已生成，在生产环境中应通过邮件发送给用户'
             }
         })
-        
+
     except User.DoesNotExist:
         return Response({
             'code': 404,
@@ -766,21 +778,21 @@ def admin_reset_password(request, user_id):
 def admin_update_user(request, user_id):
     """
     更新用户信息接口（管理）
-    
+
     PUT/PATCH /api/v1/admin/users/<int:user_id>/
-    
+
     请求体：
     - email: 邮箱（可选）
     - real_name: 真实姓名（可选）
     - nickname: 昵称（可选）
     - bio: 个人简介（可选）
-    
+
     需要管理员权限
     """
     try:
         # 查找用户
         user = User.objects.get(id=user_id)
-        
+
         # 检查用户是否已被删除
         if user.status == 'deleted':
             return Response({
@@ -788,11 +800,11 @@ def admin_update_user(request, user_id):
                 'message': '无法更新已删除用户的信息',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 获取请求数据
         data = request.data
         updated_fields = []
-        
+
         # 更新邮箱
         if 'email' in data:
             new_email = data['email'].strip()
@@ -806,33 +818,33 @@ def admin_update_user(request, user_id):
                     }, status=status.HTTP_400_BAD_REQUEST)
                 user.email = new_email
                 updated_fields.append('邮箱')
-        
+
         # 更新真实姓名
         if 'real_name' in data:
             new_real_name = data['real_name'].strip()
             if new_real_name != (user.real_name or ''):
                 user.real_name = new_real_name
                 updated_fields.append('真实姓名')
-        
+
         # 更新昵称
         if 'nickname' in data:
             new_nickname = data['nickname'].strip()
             if new_nickname != (user.nickname or ''):
                 user.nickname = new_nickname
                 updated_fields.append('昵称')
-        
+
         # 更新个人简介
         if 'bio' in data:
             new_bio = data['bio'].strip()
             if new_bio != (user.bio or ''):
                 user.bio = new_bio
                 updated_fields.append('个人简介')
-        
+
         # 如果有字段被更新，保存用户
         if updated_fields:
             user.updated_at = timezone.now()
             user.save()
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -842,7 +854,7 @@ def admin_update_user(request, user_id):
                 description=f'更新用户信息：{user.username}，修改字段：{", ".join(updated_fields)}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '用户信息更新成功',
@@ -869,7 +881,7 @@ def admin_update_user(request, user_id):
                     'bio': user.bio
                 }
             })
-        
+
     except User.DoesNotExist:
         return Response({
             'code': 404,
@@ -891,16 +903,16 @@ def admin_update_user(request, user_id):
 def admin_blog_list(request):
     """
     获取博客列表接口（管理）
-    
+
     GET /api/v1/admin/blogs
-    
+
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
     - search: 搜索关键词（标题或作者）
     - status: 状态过滤（draft/published/deleted）
     - author_id: 作者ID过滤
-    
+
     需要管理员权限
     """
     try:
@@ -910,44 +922,45 @@ def admin_blog_list(request):
         search = request.GET.get('search', '').strip()
         status_filter = request.GET.get('status', '').strip()
         author_id = request.GET.get('author_id', '').strip()
-        
+
         # 限制每页数量
         if page_size > 100:
             page_size = 100
         if page_size < 1:
             page_size = 20
-        
+
         # 构建查询条件
         queryset = BlogPost.objects.select_related('author', 'column').all()
-        
+
         # 搜索过滤
         if search:
             queryset = queryset.filter(
-                Q(title__icontains=search) | Q(author__username__icontains=search)
+                Q(title__icontains=search) | Q(
+                    author__username__icontains=search)
             )
-        
+
         # 状态过滤
         if status_filter and status_filter in ['draft', 'published', 'deleted']:
             queryset = queryset.filter(status=status_filter)
-        
+
         # 作者过滤
         if author_id and author_id.isdigit():
             queryset = queryset.filter(author_id=int(author_id))
-        
+
         # 排序
         queryset = queryset.order_by('-created_at')
-        
+
         # 分页
         paginator = Paginator(queryset, page_size)
-        
+
         if page > paginator.num_pages:
             page = paginator.num_pages if paginator.num_pages > 0 else 1
-        
+
         page_obj = paginator.get_page(page)
-        
+
         # 序列化数据
         serializer = AdminBlogListSerializer(page_obj.object_list, many=True)
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -955,7 +968,7 @@ def admin_blog_list(request):
             description=f'查看博客列表，页码：{page}，搜索：{search}，状态：{status_filter}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取博客列表成功',
@@ -967,7 +980,7 @@ def admin_blog_list(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -987,17 +1000,17 @@ def admin_blog_list(request):
 def admin_delete_blog(request, blog_id):
     """
     删除博客接口（管理）
-    
+
     DELETE /api/v1/admin/blogs/{blog_id}
-    
+
     将博客标记为已删除并从公开列表中移除
-    
+
     需要管理员权限
     """
     try:
         # 查找博客
         blog = BlogPost.objects.get(id=blog_id)
-        
+
         # 检查博客当前状态
         if blog.status == 'deleted':
             return Response({
@@ -1005,13 +1018,13 @@ def admin_delete_blog(request, blog_id):
                 'message': '博客已经被删除',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新博客状态
         old_status = blog.status
         blog.status = 'deleted'
         blog.updated_at = timezone.now()
         blog.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1021,7 +1034,7 @@ def admin_delete_blog(request, blog_id):
             description=f'删除博客：{blog.title}，作者：{blog.author.username}，原状态：{old_status}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '博客删除成功',
@@ -1031,7 +1044,7 @@ def admin_delete_blog(request, blog_id):
                 'status': blog.status
             }
         })
-        
+
     except BlogPost.DoesNotExist:
         return Response({
             'code': 404,
@@ -1051,17 +1064,17 @@ def admin_delete_blog(request, blog_id):
 def admin_restore_blog(request, blog_id):
     """
     恢复博客接口（管理）
-    
+
     POST /api/v1/admin/blogs/{blog_id}/restore
-    
+
     将已删除的博客恢复为已发布状态
-    
+
     需要管理员权限
     """
     try:
         # 查找博客
         blog = BlogPost.objects.get(id=blog_id)
-        
+
         # 检查博客当前状态
         if blog.status != 'deleted':
             return Response({
@@ -1069,7 +1082,7 @@ def admin_restore_blog(request, blog_id):
                 'message': '只能恢复已删除的博客',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新博客状态
         old_status = blog.status
         blog.status = 'published'
@@ -1078,7 +1091,7 @@ def admin_restore_blog(request, blog_id):
         if not blog.published_at:
             blog.published_at = timezone.now()
         blog.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1088,7 +1101,7 @@ def admin_restore_blog(request, blog_id):
             description=f'恢复博客：{blog.title}，作者：{blog.author.username}，原状态：{old_status}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '博客恢复成功',
@@ -1098,7 +1111,7 @@ def admin_restore_blog(request, blog_id):
                 'status': blog.status
             }
         })
-        
+
     except BlogPost.DoesNotExist:
         return Response({
             'code': 404,
@@ -1113,16 +1126,14 @@ def admin_restore_blog(request, blog_id):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
-
 @api_view(['GET'])
 @permission_classes([IsAdminUser])
 def admin_comment_list(request):
     """
     获取评论列表接口（管理）
-    
+
     GET /api/v1/admin/comments
-    
+
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
@@ -1130,7 +1141,7 @@ def admin_comment_list(request):
     - status: 状态过滤（active/deleted）
     - content_type: 内容类型过滤（blog）
     - author_id: 作者ID过滤
-    
+
     需要管理员权限
     """
     try:
@@ -1141,48 +1152,50 @@ def admin_comment_list(request):
         status_filter = request.GET.get('status', '').strip()
         content_type_filter = request.GET.get('content_type', '').strip()
         author_id = request.GET.get('author_id', '').strip()
-        
+
         # 限制每页数量
         if page_size > 100:
             page_size = 100
         if page_size < 1:
             page_size = 20
-        
+
         # 构建查询条件
         queryset = Comment.objects.select_related('author').all()
-        
+
         # 搜索过滤
         if search:
             queryset = queryset.filter(
-                Q(content__icontains=search) | Q(author__username__icontains=search)
+                Q(content__icontains=search) | Q(
+                    author__username__icontains=search)
             )
-        
+
         # 状态过滤
         if status_filter and status_filter in ['active', 'deleted']:
             queryset = queryset.filter(status=status_filter)
-        
+
         # 内容类型过滤（只支持blog）
         if content_type_filter and content_type_filter == 'blog':
             queryset = queryset.filter(content_type=content_type_filter)
-        
+
         # 作者过滤
         if author_id and author_id.isdigit():
             queryset = queryset.filter(author_id=int(author_id))
-        
+
         # 排序
         queryset = queryset.order_by('-created_at')
-        
+
         # 分页
         paginator = Paginator(queryset, page_size)
-        
+
         if page > paginator.num_pages:
             page = paginator.num_pages if paginator.num_pages > 0 else 1
-        
+
         page_obj = paginator.get_page(page)
-        
+
         # 序列化数据
-        serializer = AdminCommentListSerializer(page_obj.object_list, many=True)
-        
+        serializer = AdminCommentListSerializer(
+            page_obj.object_list, many=True)
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1190,7 +1203,7 @@ def admin_comment_list(request):
             description=f'查看评论列表，页码：{page}，搜索：{search}，状态：{status_filter}，类型：{content_type_filter}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取评论列表成功',
@@ -1202,7 +1215,7 @@ def admin_comment_list(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -1222,17 +1235,17 @@ def admin_comment_list(request):
 def admin_delete_comment(request, comment_id):
     """
     删除评论接口（管理）
-    
+
     DELETE /api/v1/admin/comments/{comment_id}
-    
+
     将评论标记为已删除并从显示中移除
-    
+
     需要管理员权限
     """
     try:
         # 查找评论
         comment = Comment.objects.get(id=comment_id)
-        
+
         # 检查评论当前状态
         if comment.status == 'deleted':
             return Response({
@@ -1240,13 +1253,13 @@ def admin_delete_comment(request, comment_id):
                 'message': '评论已经被删除',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新评论状态
         old_status = comment.status
         comment.status = 'deleted'
         comment.updated_at = timezone.now()
         comment.save()
-        
+
         # 更新目标内容的评论计数
         try:
             if comment.content_type == 'blog':
@@ -1257,7 +1270,7 @@ def admin_delete_comment(request, comment_id):
         except BlogPost.DoesNotExist:
             # 如果目标内容不存在，忽略计数更新
             pass
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1267,7 +1280,7 @@ def admin_delete_comment(request, comment_id):
             description=f'删除评论：作者{comment.author.username}，类型{comment.content_type}，原状态：{old_status}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '评论删除成功',
@@ -1278,7 +1291,7 @@ def admin_delete_comment(request, comment_id):
                 'status': comment.status
             }
         })
-        
+
     except Comment.DoesNotExist:
         return Response({
             'code': 404,
@@ -1298,9 +1311,9 @@ def admin_delete_comment(request, comment_id):
 def admin_column_list(request):
     """
     获取专栏列表接口（管理）
-    
+
     GET /api/v1/admin/columns
-    
+
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
@@ -1308,7 +1321,7 @@ def admin_column_list(request):
     - status: 状态过滤（active/deleted）
     - is_recommended: 是否推荐过滤（true/false）
     - author_id: 作者ID过滤
-    
+
     需要管理员权限
     """
     try:
@@ -1319,48 +1332,50 @@ def admin_column_list(request):
         status_filter = request.GET.get('status', '').strip()
         is_recommended = request.GET.get('is_recommended', '').strip()
         author_id = request.GET.get('author_id', '').strip()
-        
+
         # 限制每页数量
         if page_size > 100:
             page_size = 100
         if page_size < 1:
             page_size = 20
-        
+
         # 构建查询条件
         queryset = Column.objects.select_related('author').all()
-        
+
         # 搜索过滤
         if search:
             queryset = queryset.filter(
-                Q(name__icontains=search) | Q(author__username__icontains=search)
+                Q(name__icontains=search) | Q(
+                    author__username__icontains=search)
             )
-        
+
         # 状态过滤
         if status_filter and status_filter in ['active', 'deleted']:
             queryset = queryset.filter(status=status_filter)
-        
+
         # 推荐状态过滤
         if is_recommended and is_recommended.lower() in ['true', 'false']:
-            queryset = queryset.filter(is_recommended=(is_recommended.lower() == 'true'))
-        
+            queryset = queryset.filter(is_recommended=(
+                is_recommended.lower() == 'true'))
+
         # 作者过滤
         if author_id and author_id.isdigit():
             queryset = queryset.filter(author_id=int(author_id))
-        
+
         # 排序
         queryset = queryset.order_by('-subscriber_count', '-created_at')
-        
+
         # 分页
         paginator = Paginator(queryset, page_size)
-        
+
         if page > paginator.num_pages:
             page = paginator.num_pages if paginator.num_pages > 0 else 1
-        
+
         page_obj = paginator.get_page(page)
-        
+
         # 序列化数据
         serializer = AdminColumnListSerializer(page_obj.object_list, many=True)
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1368,7 +1383,7 @@ def admin_column_list(request):
             description=f'查看专栏列表，页码：{page}，搜索：{search}，状态：{status_filter}，推荐：{is_recommended}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取专栏列表成功',
@@ -1380,7 +1395,7 @@ def admin_column_list(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -1400,17 +1415,17 @@ def admin_column_list(request):
 def admin_recommend_column(request, column_id):
     """
     推荐专栏接口（管理）
-    
+
     POST /api/v1/admin/columns/{column_id}/recommend
-    
+
     将专栏设置为推荐并在首页展示
-    
+
     需要管理员权限
     """
     try:
         # 查找专栏
         column = Column.objects.get(id=column_id)
-        
+
         # 检查专栏状态
         if column.status == 'deleted':
             return Response({
@@ -1418,7 +1433,7 @@ def admin_recommend_column(request, column_id):
                 'message': '无法推荐已删除的专栏',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 检查是否已经推荐
         if column.is_recommended:
             return Response({
@@ -1426,12 +1441,12 @@ def admin_recommend_column(request, column_id):
                 'message': '专栏已经是推荐状态',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新推荐状态
         column.is_recommended = True
         column.updated_at = timezone.now()
         column.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1441,7 +1456,7 @@ def admin_recommend_column(request, column_id):
             description=f'推荐专栏：{column.name}，作者：{column.author.username}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '专栏推荐成功',
@@ -1451,7 +1466,7 @@ def admin_recommend_column(request, column_id):
                 'is_recommended': column.is_recommended
             }
         })
-        
+
     except Column.DoesNotExist:
         return Response({
             'code': 404,
@@ -1471,17 +1486,17 @@ def admin_recommend_column(request, column_id):
 def admin_unrecommend_column(request, column_id):
     """
     取消推荐专栏接口（管理）
-    
+
     POST /api/v1/admin/columns/{column_id}/unrecommend
-    
+
     移除专栏的推荐标记
-    
+
     需要管理员权限
     """
     try:
         # 查找专栏
         column = Column.objects.get(id=column_id)
-        
+
         # 检查是否已经不是推荐状态
         if not column.is_recommended:
             return Response({
@@ -1489,12 +1504,12 @@ def admin_unrecommend_column(request, column_id):
                 'message': '专栏已经不是推荐状态',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新推荐状态
         column.is_recommended = False
         column.updated_at = timezone.now()
         column.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1504,7 +1519,7 @@ def admin_unrecommend_column(request, column_id):
             description=f'取消推荐专栏：{column.name}，作者：{column.author.username}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '取消推荐成功',
@@ -1514,7 +1529,7 @@ def admin_unrecommend_column(request, column_id):
                 'is_recommended': column.is_recommended
             }
         })
-        
+
     except Column.DoesNotExist:
         return Response({
             'code': 404,
@@ -1536,46 +1551,50 @@ def admin_unrecommend_column(request, column_id):
 def admin_statistics_overview(request):
     """
     系统概览统计接口
-    
+
     GET /api/v1/admin/statistics/overview
-    
+
     返回系统的基本统计数据：
     - 总用户数、今日新增用户数
     - 总文章数、今日新增文章数
     - 总问题数、今日新增问题数
     - 总专栏数、推荐专栏数
-    
+
     需要管理员权限
     """
     try:
         from datetime import datetime, timedelta
-        
+
         # 获取今天的开始时间
         today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        
+
         # 用户统计
         total_users = User.objects.count()
-        today_new_users = User.objects.filter(created_at__gte=today_start).count()
+        today_new_users = User.objects.filter(
+            created_at__gte=today_start).count()
         active_users = User.objects.filter(status='active').count()
         admin_users = User.objects.filter(role='admin').count()
-        
+
         # 博客文章统计
         total_blogs = BlogPost.objects.count()
-        today_new_blogs = BlogPost.objects.filter(created_at__gte=today_start).count()
+        today_new_blogs = BlogPost.objects.filter(
+            created_at__gte=today_start).count()
         published_blogs = BlogPost.objects.filter(status='published').count()
         draft_blogs = BlogPost.objects.filter(status='draft').count()
-        
+
         # 专栏统计
         total_columns = Column.objects.count()
         active_columns = Column.objects.filter(status='active').count()
-        recommended_columns = Column.objects.filter(is_recommended=True, status='active').count()
-        
+        recommended_columns = Column.objects.filter(
+            is_recommended=True, status='active').count()
+
         # 评论统计
         from apps.comments.models import Comment
         total_comments = Comment.objects.count()
-        today_new_comments = Comment.objects.filter(created_at__gte=today_start).count()
+        today_new_comments = Comment.objects.filter(
+            created_at__gte=today_start).count()
         active_comments = Comment.objects.filter(status='active').count()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1583,7 +1602,7 @@ def admin_statistics_overview(request):
             description='查看系统概览统计',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取系统概览成功',
@@ -1613,7 +1632,7 @@ def admin_statistics_overview(request):
                 'generated_at': timezone.now().isoformat()
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -1627,21 +1646,21 @@ def admin_statistics_overview(request):
 def admin_statistics_user_growth(request):
     """
     用户增长趋势统计接口
-    
+
     GET /api/v1/admin/statistics/user-growth
-    
+
     返回最近30天的用户增长数据
-    
+
     需要管理员权限
     """
     try:
         from datetime import datetime, timedelta
         from django.db.models import Count
         from django.db.models.functions import TruncDate
-        
+
         # 获取30天前的日期
         thirty_days_ago = timezone.now() - timedelta(days=30)
-        
+
         # 按日期分组统计用户注册数
         user_growth_data = User.objects.filter(
             created_at__gte=thirty_days_ago
@@ -1650,12 +1669,12 @@ def admin_statistics_user_growth(request):
         ).values('date').annotate(
             count=Count('id')
         ).order_by('date')
-        
+
         # 生成完整的30天数据（包括没有注册用户的日期）
         growth_data = []
         current_date = thirty_days_ago.date()
         end_date = timezone.now().date()
-        
+
         # 将查询结果转换为字典，便于查找
         # 注意：不同数据库返回的 date 类型可能不同，统一转换为字符串
         data_dict = {}
@@ -1664,7 +1683,7 @@ def admin_statistics_user_growth(request):
             if hasattr(date_key, 'strftime'):
                 date_key = date_key.strftime('%Y-%m-%d')
             data_dict[str(date_key)] = item['count']
-        
+
         while current_date <= end_date:
             date_str = current_date.strftime('%Y-%m-%d')
             count = data_dict.get(date_str, 0)
@@ -1673,11 +1692,11 @@ def admin_statistics_user_growth(request):
                 'count': count
             })
             current_date += timedelta(days=1)
-        
+
         # 计算总增长数和平均日增长
         total_growth = sum(item['count'] for item in growth_data)
         avg_daily_growth = total_growth / 30 if total_growth > 0 else 0
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1685,7 +1704,7 @@ def admin_statistics_user_growth(request):
             description='查看用户增长趋势统计',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取用户增长趋势成功',
@@ -1699,7 +1718,7 @@ def admin_statistics_user_growth(request):
                 'generated_at': timezone.now().isoformat()
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -1713,21 +1732,21 @@ def admin_statistics_user_growth(request):
 def admin_statistics_content_growth(request):
     """
     内容增长趋势统计接口
-    
+
     GET /api/v1/admin/statistics/content-growth
-    
+
     返回最近30天的内容（博客文章和问题）增长数据
-    
+
     需要管理员权限
     """
     try:
         from datetime import datetime, timedelta
         from django.db.models import Count
         from django.db.models.functions import TruncDate
-        
+
         # 获取30天前的日期
         thirty_days_ago = timezone.now() - timedelta(days=30)
-        
+
         # 按日期分组统计博客文章创建数
         blog_growth_data = BlogPost.objects.filter(
             created_at__gte=thirty_days_ago
@@ -1736,12 +1755,12 @@ def admin_statistics_content_growth(request):
         ).values('date').annotate(
             count=Count('id')
         ).order_by('date')
-        
+
         # 生成完整的30天数据
         blog_data = []
         current_date = thirty_days_ago.date()
         end_date = timezone.now().date()
-        
+
         # 将查询结果转换为字典
         blog_dict = {}
         for item in blog_growth_data:
@@ -1749,22 +1768,22 @@ def admin_statistics_content_growth(request):
             if hasattr(date_key, 'strftime'):
                 date_key = date_key.strftime('%Y-%m-%d')
             blog_dict[str(date_key)] = item['count']
-        
+
         while current_date <= end_date:
             date_str = current_date.strftime('%Y-%m-%d')
             blog_count = blog_dict.get(date_str, 0)
-            
+
             blog_data.append({
                 'date': date_str,
                 'count': blog_count
             })
-            
+
             current_date += timedelta(days=1)
-        
+
         # 计算统计数据
         total_blog_growth = sum(item['count'] for item in blog_data)
         avg_daily_blog_growth = total_blog_growth / 30 if total_blog_growth > 0 else 0
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1772,7 +1791,7 @@ def admin_statistics_content_growth(request):
             description='查看内容增长趋势统计',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取内容增长趋势成功',
@@ -1787,7 +1806,7 @@ def admin_statistics_content_growth(request):
                 'generated_at': timezone.now().isoformat()
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -1801,15 +1820,15 @@ def admin_statistics_content_growth(request):
 def admin_statistics_active_users(request):
     """
     活跃用户排行榜统计接口
-    
+
     GET /api/v1/admin/statistics/active-users
-    
+
     查询参数：
     - limit: 返回数量限制（默认20，最大100）
     - sort_by: 排序方式（post_count/follower_count，默认post_count）
-    
+
     返回按发帖数或粉丝数排序的用户列表
-    
+
     需要管理员权限
     """
     try:
@@ -1820,17 +1839,17 @@ def admin_statistics_active_users(request):
         # 获取查询参数
         limit = int(request.GET.get('limit', 20))
         sort_by = request.GET.get('sort_by', 'post_count').strip()
-        
+
         # 限制返回数量
         if limit > 100:
             limit = 100
         if limit < 1:
             limit = 20
-        
+
         # 验证排序方式
         if sort_by not in ['post_count', 'follower_count']:
             sort_by = 'post_count'
-        
+
         blog_stats_subquery = BlogPost.objects.filter(
             author_id=OuterRef('pk'),
             status='published'
@@ -1866,7 +1885,8 @@ def admin_statistics_active_users(request):
         )
 
         if sort_by == 'post_count':
-            users_queryset = users_queryset.order_by('-total_post_count', '-id')
+            users_queryset = users_queryset.order_by(
+                '-total_post_count', '-id')
         else:
             users_queryset = users_queryset.order_by('-follower_count', '-id')
 
@@ -1886,7 +1906,7 @@ def admin_statistics_active_users(request):
             }
             for user in users
         ]
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -1894,7 +1914,7 @@ def admin_statistics_active_users(request):
             description=f'查看活跃用户排行榜，排序：{sort_by}，数量：{limit}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取活跃用户排行榜成功',
@@ -1906,7 +1926,7 @@ def admin_statistics_active_users(request):
                 'generated_at': timezone.now().isoformat()
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -1926,65 +1946,65 @@ def admin_statistics_active_users(request):
 def admin_statistics_hot_content(request):
     """
     热门内容排行榜统计接口
-    
+
     GET /api/v1/admin/statistics/hot-content
-    
+
     查询参数：
     - limit: 返回数量限制（默认20，最大100）
     - content_type: 内容类型（blog，默认blog）
     - sort_by: 排序方式（hot_score/view_count/collection_count/comment_count，默认hot_score）
     - days: 时间范围（7/30/90，默认30天内的内容）
-    
+
     热度算法说明：
     hot_score = view_count * 1 + comment_count * 5 + collection_count * 10
     然后应用时间衰减因子：score * (days_since_publish + 1) ^ -0.5
-    
+
     返回按热度评分排序的内容列表
-    
+
     需要管理员权限
     """
     try:
         from datetime import timedelta
         import math
-        
+
         # 获取查询参数
         limit = int(request.GET.get('limit', 20))
         content_type = request.GET.get('content_type', 'blog').strip()
         sort_by = request.GET.get('sort_by', 'hot_score').strip()
         days = int(request.GET.get('days', 30))
-        
+
         # 参数验证
         if limit > 100:
             limit = 100
         if limit < 1:
             limit = 20
-        
+
         # 只支持blog类型
         if content_type != 'blog':
             content_type = 'blog'
-        
+
         if sort_by not in ['hot_score', 'view_count', 'collection_count', 'comment_count']:
             sort_by = 'hot_score'
-        
+
         if days not in [7, 30, 90]:
             days = 30
-        
+
         # 计算时间范围
         time_threshold = timezone.now() - timedelta(days=days)
-        
+
         # 构建查询
         queryset = BlogPost.objects.filter(
             status='published',
             published_at__gte=time_threshold
         ).select_related('author', 'column')
-        
+
         # 获取所有符合条件的内容
         content_list = list(queryset)
-        
+
         # 计算热度评分
         now = timezone.now()
         content_with_score = []
-        
+
         for item in content_list:
             # 基础热度评分
             # 浏览量权重: 1, 评论权重: 5, 收藏权重: 10
@@ -1993,36 +2013,39 @@ def admin_statistics_hot_content(request):
                 item.comment_count * 5 +
                 item.collection_count * 10
             )
-            
+
             # 时间衰减因子
             # 使用幂律衰减: score * (days + 1) ^ -0.5
             if item.published_at:
                 days_since_publish = (now - item.published_at).days
             else:
                 days_since_publish = (now - item.created_at).days
-            
+
             time_decay = math.pow(days_since_publish + 1, -0.5)
             hot_score = base_score * time_decay
-            
+
             content_with_score.append({
                 'item': item,
                 'hot_score': round(hot_score, 2),
                 'base_score': base_score,
             })
-        
+
         # 排序
         if sort_by == 'hot_score':
             content_with_score.sort(key=lambda x: x['hot_score'], reverse=True)
         elif sort_by == 'view_count':
-            content_with_score.sort(key=lambda x: x['item'].view_count, reverse=True)
+            content_with_score.sort(
+                key=lambda x: x['item'].view_count, reverse=True)
         elif sort_by == 'comment_count':
-            content_with_score.sort(key=lambda x: x['item'].comment_count, reverse=True)
+            content_with_score.sort(
+                key=lambda x: x['item'].comment_count, reverse=True)
         else:
-            content_with_score.sort(key=lambda x: x['item'].collection_count, reverse=True)
-        
+            content_with_score.sort(
+                key=lambda x: x['item'].collection_count, reverse=True)
+
         # 限制数量
         content_with_score = content_with_score[:limit]
-        
+
         # 构建返回数据
         content_data = []
         for entry in content_with_score:
@@ -2048,7 +2071,7 @@ def admin_statistics_hot_content(request):
                 'published_at': item.published_at.isoformat() if item.published_at else None,
                 'created_at': item.created_at.isoformat()
             })
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -2056,7 +2079,7 @@ def admin_statistics_hot_content(request):
             description=f'查看热门内容排行榜，类型：{content_type}，排序：{sort_by}，天数：{days}，数量：{limit}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取热门内容排行榜成功',
@@ -2079,7 +2102,7 @@ def admin_statistics_hot_content(request):
                 'generated_at': timezone.now().isoformat()
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -2099,9 +2122,9 @@ def admin_statistics_hot_content(request):
 def admin_operation_logs(request):
     """
     操作日志列表接口
-    
+
     GET /api/v1/admin/logs/
-    
+
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
@@ -2110,7 +2133,7 @@ def admin_operation_logs(request):
     - operator_id: 操作者ID过滤
     - date_from: 开始日期（YYYY-MM-DD）
     - date_to: 结束日期（YYYY-MM-DD）
-    
+
     需要管理员权限
     """
     try:
@@ -2122,32 +2145,32 @@ def admin_operation_logs(request):
         operator_id = request.GET.get('operator_id', '').strip()
         date_from = request.GET.get('date_from', '').strip()
         date_to = request.GET.get('date_to', '').strip()
-        
+
         # 限制每页数量
         if page_size > 100:
             page_size = 100
         if page_size < 1:
             page_size = 20
-        
+
         # 构建查询条件
         queryset = OperationLog.objects.select_related('operator').all()
-        
+
         # 搜索过滤
         if search:
             queryset = queryset.filter(
-                Q(operator__username__icontains=search) | 
+                Q(operator__username__icontains=search) |
                 Q(action_type__icontains=search) |
                 Q(description__icontains=search)
             )
-        
+
         # 操作类型过滤
         if action_type:
             queryset = queryset.filter(action_type=action_type)
-        
+
         # 操作者过滤
         if operator_id and operator_id.isdigit():
             queryset = queryset.filter(operator_id=int(operator_id))
-        
+
         # 日期范围过滤
         if date_from:
             try:
@@ -2156,7 +2179,7 @@ def admin_operation_logs(request):
                 queryset = queryset.filter(created_at__gte=date_from_obj)
             except ValueError:
                 pass
-        
+
         if date_to:
             try:
                 from datetime import datetime, timedelta
@@ -2166,18 +2189,18 @@ def admin_operation_logs(request):
                 queryset = queryset.filter(created_at__lt=date_to_obj)
             except ValueError:
                 pass
-        
+
         # 排序
         queryset = queryset.order_by('-created_at')
-        
+
         # 分页
         paginator = Paginator(queryset, page_size)
-        
+
         if page > paginator.num_pages:
             page = paginator.num_pages if paginator.num_pages > 0 else 1
-        
+
         page_obj = paginator.get_page(page)
-        
+
         # 序列化数据
         data = []
         for log in page_obj.object_list:
@@ -2195,7 +2218,7 @@ def admin_operation_logs(request):
                 'ip_address': log.ip_address,
                 'created_at': log.created_at.strftime('%Y-%m-%d %H:%M:%S')
             })
-        
+
         return Response({
             'code': 200,
             'message': '获取操作日志列表成功',
@@ -2207,7 +2230,7 @@ def admin_operation_logs(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -2227,33 +2250,33 @@ def admin_operation_logs(request):
 def admin_operation_log_statistics(request):
     """
     操作日志统计接口
-    
+
     GET /api/v1/admin/logs/statistics/
-    
+
     返回操作日志的统计数据：
     - 按操作类型统计
     - 按操作者统计
     - 最近7天的操作趋势
-    
+
     需要管理员权限
     """
     try:
         from datetime import datetime, timedelta
         from django.db.models import Count
         from django.db.models.functions import TruncDate
-        
+
         # 获取统计数据
-        
+
         # 1. 按操作类型统计
         action_type_stats = OperationLog.objects.values('action_type').annotate(
             count=Count('id')
         ).order_by('-count')
-        
+
         # 2. 按操作者统计
         operator_stats = OperationLog.objects.values('operator_id', 'operator__username').annotate(
             count=Count('id')
         ).order_by('-count')
-        
+
         # 3. 最近7天的操作趋势
         seven_days_ago = timezone.now() - timedelta(days=7)
         daily_stats = OperationLog.objects.filter(
@@ -2263,12 +2286,12 @@ def admin_operation_log_statistics(request):
         ).values('date').annotate(
             count=Count('id')
         ).order_by('date')
-        
+
         # 生成完整的7天数据
         daily_data = []
         current_date = seven_days_ago.date()
         end_date = timezone.now().date()
-        
+
         # 将查询结果转换为字典
         stats_dict = {}
         for item in daily_stats:
@@ -2276,7 +2299,7 @@ def admin_operation_log_statistics(request):
             if hasattr(date_key, 'strftime'):
                 date_key = date_key.strftime('%Y-%m-%d')
             stats_dict[str(date_key)] = item['count']
-        
+
         while current_date <= end_date:
             date_str = current_date.strftime('%Y-%m-%d')
             count = stats_dict.get(date_str, 0)
@@ -2285,7 +2308,7 @@ def admin_operation_log_statistics(request):
                 'count': count
             })
             current_date += timedelta(days=1)
-        
+
         # 构建返回数据
         action_type_data = []
         for item in action_type_stats[:20]:  # 限制前20个
@@ -2293,7 +2316,7 @@ def admin_operation_log_statistics(request):
                 'action_type': item['action_type'],
                 'count': item['count']
             })
-        
+
         operator_data = []
         for item in operator_stats[:20]:  # 限制前20个
             operator_data.append({
@@ -2301,7 +2324,7 @@ def admin_operation_log_statistics(request):
                 'operator_username': item['operator__username'],
                 'count': item['count']
             })
-        
+
         return Response({
             'code': 200,
             'message': '获取操作日志统计数据成功',
@@ -2318,7 +2341,7 @@ def admin_operation_log_statistics(request):
                 'generated_at': timezone.now().isoformat()
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -2334,10 +2357,10 @@ def admin_operation_log_statistics(request):
 def admin_tag_list_create(request):
     """
     标签列表和创建接口（管理）
-    
+
     GET /api/v1/admin/tags/ - 获取标签列表
     POST /api/v1/admin/tags/ - 创建新标签
-    
+
     需要管理员权限
     """
     if request.method == 'GET':
@@ -2349,43 +2372,44 @@ def admin_tag_list_create(request):
             search = request.GET.get('search', '').strip()
             sort = request.GET.get('sort', 'usage_count').strip()
             order = request.GET.get('order', 'desc').strip()
-            
+
             # 限制每页数量
             if page_size > 100:
                 page_size = 100
             if page_size < 1:
                 page_size = 20
-            
+
             # 验证排序参数
             if sort not in ['usage_count', 'name', 'created_at']:
                 sort = 'usage_count'
-            
+
             if order not in ['asc', 'desc']:
                 order = 'desc'
-            
+
             # 构建查询条件
             queryset = Tag.objects.all()
-            
+
             # 搜索过滤
             if search:
                 queryset = queryset.filter(name__icontains=search)
-            
+
             # 排序
             order_prefix = '-' if order == 'desc' else ''
             queryset = queryset.order_by(f'{order_prefix}{sort}')
-            
+
             # 分页
             from django.core.paginator import Paginator
             paginator = Paginator(queryset, page_size)
-            
+
             if page > paginator.num_pages:
                 page = paginator.num_pages if paginator.num_pages > 0 else 1
-            
+
             page_obj = paginator.get_page(page)
-            
+
             # 序列化数据
-            serializer = AdminTagListSerializer(page_obj.object_list, many=True)
-            
+            serializer = AdminTagListSerializer(
+                page_obj.object_list, many=True)
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -2393,7 +2417,7 @@ def admin_tag_list_create(request):
                 description=f'查看标签列表，页码：{page}，搜索：{search}，排序：{sort}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '获取标签列表成功',
@@ -2405,7 +2429,7 @@ def admin_tag_list_create(request):
                     'total_pages': paginator.num_pages
                 }
             })
-            
+
         except ValueError as e:
             return Response({
                 'code': 400,
@@ -2418,7 +2442,7 @@ def admin_tag_list_create(request):
                 'message': f'获取标签列表失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'POST':
         # 创建标签逻辑
         try:
@@ -2430,10 +2454,10 @@ def admin_tag_list_create(request):
                     'message': serializer.errors,
                     'errors': serializer.errors
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             # 创建标签
             tag = serializer.save()
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -2443,16 +2467,16 @@ def admin_tag_list_create(request):
                 description=f'创建标签：{tag.name}',
                 ip_address=get_client_ip(request)
             )
-            
+
             # 返回创建的标签信息
             response_serializer = AdminTagDetailSerializer(tag)
-            
+
             return Response({
                 'code': 201,
                 'message': '标签创建成功',
                 'data': response_serializer.data
             }, status=status.HTTP_201_CREATED)
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
@@ -2466,11 +2490,11 @@ def admin_tag_list_create(request):
 def admin_tag_detail_update_delete(request, tag_id):
     """
     标签详情、更新和删除接口（管理）
-    
+
     GET /api/v1/admin/tags/{tag_id}/ - 获取标签详情
     PUT /api/v1/admin/tags/{tag_id}/ - 更新标签
     DELETE /api/v1/admin/tags/{tag_id}/ - 删除标签
-    
+
     需要管理员权限
     """
     if request.method == 'GET':
@@ -2478,10 +2502,10 @@ def admin_tag_detail_update_delete(request, tag_id):
         try:
             # 查找标签
             tag = Tag.objects.get(id=tag_id)
-            
+
             # 序列化数据
             serializer = AdminTagDetailSerializer(tag)
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -2491,13 +2515,13 @@ def admin_tag_detail_update_delete(request, tag_id):
                 description=f'查看标签详情：{tag.name}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '获取标签详情成功',
                 'data': serializer.data
             })
-            
+
         except Tag.DoesNotExist:
             return Response({
                 'code': 404,
@@ -2510,16 +2534,16 @@ def admin_tag_detail_update_delete(request, tag_id):
                 'message': f'获取标签详情失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'PUT':
         # 更新标签逻辑
         try:
             # 查找标签
             tag = Tag.objects.get(id=tag_id)
-            
+
             # 保存原始名称
             old_name = tag.name
-            
+
             # 验证请求数据
             serializer = AdminTagUpdateSerializer(tag, data=request.data)
             if not serializer.is_valid():
@@ -2528,10 +2552,10 @@ def admin_tag_detail_update_delete(request, tag_id):
                     'message': serializer.errors,
                     'errors': serializer.errors
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             # 更新标签
             updated_tag = serializer.save()
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -2541,16 +2565,16 @@ def admin_tag_detail_update_delete(request, tag_id):
                 description=f'更新标签：{old_name} -> {updated_tag.name}',
                 ip_address=get_client_ip(request)
             )
-            
+
             # 返回更新后的标签信息
             response_serializer = AdminTagDetailSerializer(updated_tag)
-            
+
             return Response({
                 'code': 200,
                 'message': '标签更新成功',
                 'data': response_serializer.data
             })
-            
+
         except Tag.DoesNotExist:
             return Response({
                 'code': 404,
@@ -2563,23 +2587,23 @@ def admin_tag_detail_update_delete(request, tag_id):
                 'message': f'更新标签失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'DELETE':
         # 删除标签逻辑
         try:
             # 查找标签
             tag = Tag.objects.get(id=tag_id)
-            
+
             # 保存标签信息用于日志
             tag_name = tag.name
             blog_count = BlogPostTag.objects.filter(tag=tag).count()
-            
+
             # 删除所有关联关系
             BlogPostTag.objects.filter(tag=tag).delete()
-            
+
             # 删除标签
             tag.delete()
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -2589,7 +2613,7 @@ def admin_tag_detail_update_delete(request, tag_id):
                 description=f'删除标签：{tag_name}，移除了{blog_count}个博客的关联',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '标签删除成功',
@@ -2599,7 +2623,7 @@ def admin_tag_detail_update_delete(request, tag_id):
                     'removed_blog_associations': blog_count
                 }
             })
-            
+
         except Tag.DoesNotExist:
             return Response({
                 'code': 404,
@@ -2619,16 +2643,16 @@ def admin_tag_detail_update_delete(request, tag_id):
 def admin_tag_list(request):
     """
     获取标签列表接口（管理）
-    
+
     GET /api/v1/admin/tags
-    
+
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
     - search: 搜索关键词（标签名称）
     - sort: 排序方式（usage_count/name/created_at，默认usage_count）
     - order: 排序顺序（asc/desc，默认desc）
-    
+
     需要管理员权限
     """
     try:
@@ -2638,42 +2662,42 @@ def admin_tag_list(request):
         search = request.GET.get('search', '').strip()
         sort = request.GET.get('sort', 'usage_count').strip()
         order = request.GET.get('order', 'desc').strip()
-        
+
         # 限制每页数量
         if page_size > 100:
             page_size = 100
         if page_size < 1:
             page_size = 20
-        
+
         # 验证排序参数
         if sort not in ['usage_count', 'name', 'created_at']:
             sort = 'usage_count'
-        
+
         if order not in ['asc', 'desc']:
             order = 'desc'
-        
+
         # 构建查询条件
         queryset = Tag.objects.all()
-        
+
         # 搜索过滤
         if search:
             queryset = queryset.filter(name__icontains=search)
-        
+
         # 排序
         order_prefix = '-' if order == 'desc' else ''
         queryset = queryset.order_by(f'{order_prefix}{sort}')
-        
+
         # 分页
         paginator = Paginator(queryset, page_size)
-        
+
         if page > paginator.num_pages:
             page = paginator.num_pages if paginator.num_pages > 0 else 1
-        
+
         page_obj = paginator.get_page(page)
-        
+
         # 序列化数据
         serializer = AdminTagListSerializer(page_obj.object_list, many=True)
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -2681,7 +2705,7 @@ def admin_tag_list(request):
             description=f'查看标签列表，页码：{page}，搜索：{search}，排序：{sort}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取标签列表成功',
@@ -2693,7 +2717,7 @@ def admin_tag_list(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -2713,20 +2737,20 @@ def admin_tag_list(request):
 def admin_tag_detail(request, tag_id):
     """
     获取标签详情接口（管理）
-    
+
     GET /api/v1/admin/tags/{tag_id}
-    
+
     返回标签的详细信息和使用情况
-    
+
     需要管理员权限
     """
     try:
         # 查找标签
         tag = Tag.objects.get(id=tag_id)
-        
+
         # 序列化数据
         serializer = AdminTagDetailSerializer(tag)
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -2736,13 +2760,13 @@ def admin_tag_detail(request, tag_id):
             description=f'查看标签详情：{tag.name}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取标签详情成功',
             'data': serializer.data
         })
-        
+
     except Tag.DoesNotExist:
         return Response({
             'code': 404,
@@ -2762,12 +2786,12 @@ def admin_tag_detail(request, tag_id):
 def admin_create_tag(request):
     """
     创建标签接口（管理）
-    
+
     POST /api/v1/admin/tags
-    
+
     请求体：
     - name: 标签名称
-    
+
     需要管理员权限
     """
     try:
@@ -2779,10 +2803,10 @@ def admin_create_tag(request):
                 'message': '请求参数错误',
                 'errors': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 创建标签
         tag = serializer.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -2792,16 +2816,16 @@ def admin_create_tag(request):
             description=f'创建标签：{tag.name}',
             ip_address=get_client_ip(request)
         )
-        
+
         # 返回创建的标签信息
         response_serializer = AdminTagDetailSerializer(tag)
-        
+
         return Response({
             'code': 201,
             'message': '标签创建成功',
             'data': response_serializer.data
         }, status=status.HTTP_201_CREATED)
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -2815,21 +2839,21 @@ def admin_create_tag(request):
 def admin_update_tag(request, tag_id):
     """
     更新标签接口（管理）
-    
+
     PUT /api/v1/admin/tags/{tag_id}
-    
+
     请求体：
     - name: 标签名称
-    
+
     需要管理员权限
     """
     try:
         # 查找标签
         tag = Tag.objects.get(id=tag_id)
-        
+
         # 保存原始名称
         old_name = tag.name
-        
+
         # 验证请求数据
         serializer = AdminTagUpdateSerializer(tag, data=request.data)
         if not serializer.is_valid():
@@ -2838,10 +2862,10 @@ def admin_update_tag(request, tag_id):
                 'message': '请求参数错误',
                 'errors': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 更新标签
         updated_tag = serializer.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -2851,16 +2875,16 @@ def admin_update_tag(request, tag_id):
             description=f'更新标签：{old_name} -> {updated_tag.name}',
             ip_address=get_client_ip(request)
         )
-        
+
         # 返回更新后的标签信息
         response_serializer = AdminTagDetailSerializer(updated_tag)
-        
+
         return Response({
             'code': 200,
             'message': '标签更新成功',
             'data': response_serializer.data
         })
-        
+
     except Tag.DoesNotExist:
         return Response({
             'code': 404,
@@ -2880,27 +2904,27 @@ def admin_update_tag(request, tag_id):
 def admin_delete_tag(request, tag_id):
     """
     删除标签接口（管理）
-    
+
     DELETE /api/v1/admin/tags/{tag_id}
-    
+
     删除标签并移除所有关联内容的该标签
-    
+
     需要管理员权限
     """
     try:
         # 查找标签
         tag = Tag.objects.get(id=tag_id)
-        
+
         # 保存标签信息用于日志
         tag_name = tag.name
         blog_count = BlogPostTag.objects.filter(tag=tag).count()
-        
+
         # 删除所有关联关系
         BlogPostTag.objects.filter(tag=tag).delete()
-        
+
         # 删除标签
         tag.delete()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -2910,7 +2934,7 @@ def admin_delete_tag(request, tag_id):
             description=f'删除标签：{tag_name}，移除了{blog_count}个博客的关联',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '标签删除成功',
@@ -2920,7 +2944,7 @@ def admin_delete_tag(request, tag_id):
                 'removed_blog_associations': blog_count
             }
         })
-        
+
     except Tag.DoesNotExist:
         return Response({
             'code': 404,
@@ -2940,20 +2964,20 @@ def admin_delete_tag(request, tag_id):
 def admin_merge_tag(request, source_tag_id):
     """
     合并标签接口（管理）
-    
+
     POST /api/v1/admin/tags/{source_tag_id}/merge/
-    
+
     请求体：
     - target_tag_id: 目标标签ID
-    
+
     将源标签的所有关联内容转移到目标标签，然后删除源标签
-    
+
     需要管理员权限
     """
     try:
         # 查找源标签
         source_tag = Tag.objects.get(id=source_tag_id)
-        
+
         # 验证请求数据
         serializer = AdminTagMergeSerializer(
             data=request.data,
@@ -2965,24 +2989,24 @@ def admin_merge_tag(request, source_tag_id):
                 'message': '请求参数错误',
                 'errors': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         target_tag_id = serializer.validated_data['target_tag_id']
-        
+
         # 查找目标标签
         target_tag = Tag.objects.get(id=target_tag_id)
-        
+
         # 保存信息用于日志和响应
         source_tag_name = source_tag.name
         target_tag_name = target_tag.name
-        
+
         # 统计要转移的关联数量
         blog_associations = BlogPostTag.objects.filter(tag=source_tag)
-        
+
         blog_count = blog_associations.count()
-        
+
         # 使用数据库事务确保数据一致性
         from django.db import transaction
-        
+
         with transaction.atomic():
             # 转移博客标签关联
             for blog_tag in blog_associations:
@@ -2997,14 +3021,15 @@ def admin_merge_tag(request, source_tag_id):
                 else:
                     # 如果已经存在关联，直接删除源关联
                     blog_tag.delete()
-            
+
             # 更新目标标签的使用计数
-            target_tag.usage_count = BlogPostTag.objects.filter(tag=target_tag).count()
+            target_tag.usage_count = BlogPostTag.objects.filter(
+                tag=target_tag).count()
             target_tag.save()
-            
+
             # 删除源标签
             source_tag.delete()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -3014,10 +3039,10 @@ def admin_merge_tag(request, source_tag_id):
             description=f'合并标签：{source_tag_name} -> {target_tag_name}，转移了{blog_count}个博客的关联',
             ip_address=get_client_ip(request)
         )
-        
+
         # 返回合并后的目标标签信息
         response_serializer = AdminTagDetailSerializer(target_tag)
-        
+
         return Response({
             'code': 200,
             'message': '标签合并成功',
@@ -3030,7 +3055,7 @@ def admin_merge_tag(request, source_tag_id):
                 }
             }
         })
-        
+
     except Tag.DoesNotExist:
         return Response({
             'code': 404,
@@ -3050,10 +3075,10 @@ def admin_merge_tag(request, source_tag_id):
 def admin_system_configs(request):
     """
     系统配置管理接口（管理）
-    
+
     GET /api/v1/admin/configs - 获取所有系统配置
     PUT /api/v1/admin/configs - 更新系统配置
-    
+
     支持配置：
     - site_name: 网站名称
     - site_description: 网站描述
@@ -3062,40 +3087,52 @@ def admin_system_configs(request):
     - content_review_mode: 内容审核模式 (auto/manual)
     - max_upload_size: 最大上传文件大小（字节）
     - allowed_file_types: 允许的文件类型（逗号分隔）
-    
+
     需要管理员权限
     """
     if request.method == 'GET':
         try:
             # 获取所有系统配置
             configs = SystemConfig.objects.all()
-            
+
             # 如果没有配置，创建默认配置
             if not configs.exists():
                 default_configs = [
                     {'key': 'site_name', 'value': '社区博客系统', 'description': '网站名称'},
-                    {'key': 'site_description', 'value': '一个基于Django和Vue3的社区博客系统', 'description': '网站描述'},
-                    {'key': 'contact_email', 'value': 'admin@example.com', 'description': '联系邮箱'},
-                    {'key': 'allow_registration', 'value': 'true', 'description': '是否允许用户注册'},
-                    {'key': 'content_review_mode', 'value': 'auto', 'description': '内容审核模式'},
-                    {'key': 'max_upload_size', 'value': '5242880', 'description': '最大上传文件大小（字节）'},
-                    {'key': 'allowed_file_types', 'value': 'jpg,jpeg,png,gif,webp', 'description': '允许的文件类型（逗号分隔）'},
-                    {'key': 'password_min_length', 'value': '6', 'description': '密码最小长度'},
-                    {'key': 'password_max_length', 'value': '50', 'description': '密码最大长度'},
-                    {'key': 'password_require_letter', 'value': 'true', 'description': '密码是否需要字母'},
-                    {'key': 'password_require_number', 'value': 'true', 'description': '密码是否需要数字'},
-                    {'key': 'password_require_symbol', 'value': 'false', 'description': '密码是否需要符号'},
-                    {'key': 'password_min_types', 'value': '2', 'description': '密码最少需要包含的字符类型数量（字母、数字、符号）'},
+                    {'key': 'site_description',
+                        'value': '一个基于Django和Vue3的社区博客系统', 'description': '网站描述'},
+                    {'key': 'contact_email', 'value': 'admin@example.com',
+                        'description': '联系邮箱'},
+                    {'key': 'allow_registration', 'value': 'true',
+                        'description': '是否允许用户注册'},
+                    {'key': 'content_review_mode',
+                        'value': 'auto', 'description': '内容审核模式'},
+                    {'key': 'max_upload_size', 'value': '5242880',
+                        'description': '最大上传文件大小（字节）'},
+                    {'key': 'allowed_file_types', 'value': 'jpg,jpeg,png,gif,webp',
+                        'description': '允许的文件类型（逗号分隔）'},
+                    {'key': 'password_min_length',
+                        'value': '6', 'description': '密码最小长度'},
+                    {'key': 'password_max_length',
+                        'value': '50', 'description': '密码最大长度'},
+                    {'key': 'password_require_letter',
+                        'value': 'true', 'description': '密码是否需要字母'},
+                    {'key': 'password_require_number',
+                        'value': 'true', 'description': '密码是否需要数字'},
+                    {'key': 'password_require_symbol',
+                        'value': 'false', 'description': '密码是否需要符号'},
+                    {'key': 'password_min_types', 'value': '2',
+                        'description': '密码最少需要包含的字符类型数量（字母、数字、符号）'},
                 ]
-                
+
                 for config_data in default_configs:
                     SystemConfig.objects.create(**config_data)
-                
+
                 configs = SystemConfig.objects.all()
-            
+
             # 序列化配置数据
             serializer = AdminSystemConfigSerializer(configs, many=True)
-            
+
             # 转换为字典格式便于前端使用
             config_dict = {}
             for config in serializer.data:
@@ -3104,7 +3141,7 @@ def admin_system_configs(request):
                     'description': config['description'],
                     'updated_at': config['updated_at']
                 }
-            
+
             return Response({
                 'code': 200,
                 'message': '获取系统配置成功',
@@ -3113,14 +3150,14 @@ def admin_system_configs(request):
                     'total': len(config_dict)
                 }
             })
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
                 'message': f'获取系统配置失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'PUT':
         try:
             # 验证请求数据
@@ -3131,14 +3168,14 @@ def admin_system_configs(request):
                     'message': '请求参数错误',
                     'errors': serializer.errors
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             validated_configs = serializer.validated_data['configs']
-            
+
             # 使用数据库事务确保数据一致性
             from django.db import transaction
-            
+
             updated_configs = []
-            
+
             with transaction.atomic():
                 for key, value in validated_configs.items():
                     # 获取配置描述
@@ -3157,7 +3194,7 @@ def admin_system_configs(request):
                         'password_require_symbol': '密码是否需要符号',
                         'password_min_types': '密码最少需要包含的字符类型数量',
                     }
-                    
+
                     # 更新或创建配置
                     config, created = SystemConfig.objects.update_or_create(
                         key=key,
@@ -3166,7 +3203,7 @@ def admin_system_configs(request):
                             'description': config_descriptions.get(key, '')
                         }
                     )
-                    
+
                     updated_configs.append({
                         'key': config.key,
                         'value': config.value,
@@ -3174,7 +3211,7 @@ def admin_system_configs(request):
                         'updated_at': config.updated_at.isoformat(),
                         'action': 'created' if created else 'updated'
                     })
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -3184,7 +3221,7 @@ def admin_system_configs(request):
                 description=f'更新了{len(updated_configs)}个系统配置项: {", ".join(validated_configs.keys())}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '更新系统配置成功',
@@ -3193,7 +3230,7 @@ def admin_system_configs(request):
                     'total_updated': len(updated_configs)
                 }
             })
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
@@ -3207,10 +3244,10 @@ def admin_system_configs(request):
 def admin_moderation_config(request):
     """
     审核配置管理接口
-    
+
     GET /api/v1/admin/moderation-config - 获取审核配置
     PUT /api/v1/admin/moderation-config - 更新审核配置
-    
+
     支持配置：
     - admin_emails: 管理员邮箱列表（逗号分隔）
     - auto_block_levels: 自动拦截的风险等级（逗号分隔）
@@ -3227,10 +3264,10 @@ def admin_moderation_config(request):
                 'moderation_enable_email_notification',
                 'moderation_enable_websocket_notification',
             ]
-            
+
             configs = SystemConfig.objects.filter(key__in=config_keys)
             config_dict = {config.key: config.value for config in configs}
-            
+
             default_descriptions = {
                 'moderation_admin_emails': '审核通知邮箱列表（多个邮箱用逗号分隔）',
                 'moderation_auto_block_levels': '自动拦截的风险等级（HIGH,CRITICAL）',
@@ -3238,24 +3275,26 @@ def admin_moderation_config(request):
                 'moderation_enable_email_notification': '是否启用邮件通知',
                 'moderation_enable_websocket_notification': '是否启用 WebSocket 实时通知',
             }
-            
+
             if not config_dict.get('moderation_admin_emails'):
                 from django.conf import settings
-                default_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
-                config_dict['moderation_admin_emails'] = ','.join(default_emails) if default_emails else ''
-            
+                default_emails = getattr(
+                    settings, 'MODERATION_ADMIN_EMAILS', [])
+                config_dict['moderation_admin_emails'] = ','.join(
+                    default_emails) if default_emails else ''
+
             if not config_dict.get('moderation_auto_block_levels'):
                 config_dict['moderation_auto_block_levels'] = 'HIGH,CRITICAL'
-            
+
             if not config_dict.get('moderation_warn_levels'):
                 config_dict['moderation_warn_levels'] = 'LOW,MEDIUM'
-            
+
             if not config_dict.get('moderation_enable_email_notification'):
                 config_dict['moderation_enable_email_notification'] = 'true'
-            
+
             if not config_dict.get('moderation_enable_websocket_notification'):
                 config_dict['moderation_enable_websocket_notification'] = 'true'
-            
+
             return Response({
                 'code': 200,
                 'message': '获取审核配置成功',
@@ -3268,19 +3307,19 @@ def admin_moderation_config(request):
                     'descriptions': default_descriptions
                 }
             })
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
                 'message': f'获取审核配置失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'PUT':
         try:
             data = request.data
             updated_configs = []
-            
+
             config_mapping = {
                 'admin_emails': ('moderation_admin_emails', '审核通知邮箱列表（多个邮箱用逗号分隔）'),
                 'auto_block_levels': ('moderation_auto_block_levels', '自动拦截的风险等级'),
@@ -3288,7 +3327,7 @@ def admin_moderation_config(request):
                 'enable_email_notification': ('moderation_enable_email_notification', '是否启用邮件通知'),
                 'enable_websocket_notification': ('moderation_enable_websocket_notification', '是否启用 WebSocket 实时通知'),
             }
-            
+
             with transaction.atomic():
                 for field, (key, description) in config_mapping.items():
                     if field in data:
@@ -3297,7 +3336,7 @@ def admin_moderation_config(request):
                             value = 'true' if value else 'false'
                         elif isinstance(value, list):
                             value = ','.join(value)
-                        
+
                         config, created = SystemConfig.objects.update_or_create(
                             key=key,
                             defaults={
@@ -3305,13 +3344,13 @@ def admin_moderation_config(request):
                                 'description': description
                             }
                         )
-                        
+
                         updated_configs.append({
                             'key': key,
                             'value': str(value),
                             'created': created
                         })
-            
+
             log_admin_operation(
                 operator=request.user,
                 action_type='update_moderation_config',
@@ -3319,7 +3358,7 @@ def admin_moderation_config(request):
                 description=f'更新了审核配置: {", ".join([c["key"] for c in updated_configs])}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '更新审核配置成功',
@@ -3328,7 +3367,7 @@ def admin_moderation_config(request):
                     'total_updated': len(updated_configs)
                 }
             })
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
@@ -3342,9 +3381,9 @@ def admin_moderation_config(request):
 def get_password_policy(request):
     """
     获取密码策略配置（公开接口）
-    
+
     GET /api/v1/admin/password-policy/
-    
+
     返回密码策略配置，供前端注册页面使用
     """
     try:
@@ -3356,9 +3395,9 @@ def get_password_policy(request):
             'password_require_symbol',
             'password_min_types',
         ]
-        
+
         configs = SystemConfig.objects.filter(key__in=password_keys)
-        
+
         policy = {
             'min_length': 6,
             'max_length': 50,
@@ -3367,7 +3406,7 @@ def get_password_policy(request):
             'require_symbol': False,
             'min_types': 2,
         }
-        
+
         for config in configs:
             if config.key == 'password_min_length':
                 policy['min_length'] = int(config.value)
@@ -3381,13 +3420,13 @@ def get_password_policy(request):
                 policy['require_symbol'] = config.value.lower() == 'true'
             elif config.key == 'password_min_types':
                 policy['min_types'] = int(config.value)
-        
+
         return Response({
             'code': 200,
             'message': '获取密码策略成功',
             'data': policy
         })
-        
+
     except Exception as e:
         return Response({
             'code': 200,
@@ -3408,7 +3447,7 @@ def get_password_policy(request):
 def admin_operation_logs(request):
     """
     获取操作日志列表接口（管理）
-    
+
     查询参数:
     - page: 页码（默认1）
     - page_size: 每页数量（默认20，最大100）
@@ -3418,7 +3457,7 @@ def admin_operation_logs(request):
     - date_from: 开始日期过滤（YYYY-MM-DD格式）
     - date_to: 结束日期过滤（YYYY-MM-DD格式）
     - search: 搜索关键词（搜索操作者用户名和描述）
-    
+
     需要管理员权限
     """
     try:
@@ -3431,22 +3470,22 @@ def admin_operation_logs(request):
         date_from = request.GET.get('date_from')
         date_to = request.GET.get('date_to')
         search = request.GET.get('search', '').strip()
-        
+
         # 构建查询
         queryset = OperationLog.objects.select_related('operator').all()
-        
+
         # 操作者过滤
         if operator_id:
             queryset = queryset.filter(operator_id=operator_id)
-        
+
         # 操作类型过滤
         if action_type:
             queryset = queryset.filter(action_type=action_type)
-        
+
         # 目标类型过滤
         if target_type:
             queryset = queryset.filter(target_type=target_type)
-        
+
         # 日期范围过滤
         if date_from:
             try:
@@ -3455,7 +3494,7 @@ def admin_operation_logs(request):
                 queryset = queryset.filter(created_at__date__gte=date_from_obj)
             except ValueError:
                 pass
-        
+
         if date_to:
             try:
                 from datetime import datetime
@@ -3463,7 +3502,7 @@ def admin_operation_logs(request):
                 queryset = queryset.filter(created_at__date__lte=date_to_obj)
             except ValueError:
                 pass
-        
+
         # 搜索过滤
         if search:
             from django.db.models import Q
@@ -3471,19 +3510,19 @@ def admin_operation_logs(request):
                 Q(operator__username__icontains=search) |
                 Q(description__icontains=search)
             )
-        
+
         # 排序
         queryset = queryset.order_by('-created_at')
-        
+
         # 分页
         from django.core.paginator import Paginator
         paginator = Paginator(queryset, page_size)
-        
+
         if page > paginator.num_pages:
             page = paginator.num_pages if paginator.num_pages > 0 else 1
-        
+
         page_obj = paginator.get_page(page)
-        
+
         # 序列化数据
         logs_data = []
         for log in page_obj:
@@ -3502,7 +3541,7 @@ def admin_operation_logs(request):
                 'created_at': log.created_at.strftime('%Y-%m-%d %H:%M:%S')
             }
             logs_data.append(log_data)
-        
+
         return Response({
             'code': 200,
             'message': '获取操作日志成功',
@@ -3514,7 +3553,7 @@ def admin_operation_logs(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except ValueError as e:
         return Response({
             'code': 400,
@@ -3534,27 +3573,28 @@ def admin_operation_logs(request):
 def admin_operation_log_statistics(request):
     """
     获取操作日志统计信息接口（管理）
-    
+
     返回操作类型统计、操作者统计等信息
-    
+
     需要管理员权限
     """
     try:
         from django.db.models import Count
         from datetime import timedelta
         from django.db.models.functions import TruncDate
-        
+
         # 获取最近30天的日志
         thirty_days_ago = timezone.now() - timedelta(days=30)
-        recent_logs = OperationLog.objects.filter(created_at__gte=thirty_days_ago)
-        
+        recent_logs = OperationLog.objects.filter(
+            created_at__gte=thirty_days_ago)
+
         # 操作类型统计
         action_type_stats = list(
             recent_logs.values('action_type')
             .annotate(count=Count('id'))
             .order_by('-count')[:10]
         )
-        
+
         # 操作者统计
         operator_stats = list(
             recent_logs.select_related('operator')
@@ -3562,7 +3602,7 @@ def admin_operation_log_statistics(request):
             .annotate(count=Count('id'))
             .order_by('-count')[:10]
         )
-        
+
         # 格式化操作者统计数据
         formatted_operator_stats = []
         for stat in operator_stats:
@@ -3572,7 +3612,7 @@ def admin_operation_log_statistics(request):
                 'nickname': stat['operator__nickname'] or stat['operator__username'],
                 'count': stat['count']
             })
-        
+
         # 每日操作统计（最近7天）
         end_date = timezone.now().date()
         start_date = end_date - timedelta(days=6)
@@ -3599,7 +3639,7 @@ def admin_operation_log_statistics(request):
                 'date': date_str,
                 'count': daily_map.get(date_str, 0)
             })
-        
+
         return Response({
             'code': 200,
             'message': '获取操作日志统计成功',
@@ -3610,7 +3650,7 @@ def admin_operation_log_statistics(request):
                 'total_logs_30_days': recent_logs.count()
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -3626,24 +3666,24 @@ def admin_operation_log_statistics(request):
 def admin_announcements(request):
     """
     公告管理接口（管理）
-    
+
     GET /api/v1/admin/announcements - 获取公告列表
     POST /api/v1/admin/announcements - 创建公告
-    
+
     GET 查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
     - status: 状态过滤（draft/published/deleted）
     - type: 类型过滤（notice/warning/important）
     - search: 搜索关键词（标题）
-    
+
     POST 参数：
     - title: 标题
     - content: 内容
     - type: 类型（notice/warning/important）
     - start_time: 开始时间（可选）
     - end_time: 结束时间（可选）
-    
+
     返回：
     - 公告列表或创建的公告信息
     """
@@ -3655,38 +3695,39 @@ def admin_announcements(request):
             status_filter = request.GET.get('status', '')
             type_filter = request.GET.get('type', '')
             search = request.GET.get('search', '').strip()
-            
+
             # 验证参数
             if page < 1:
                 page = 1
             if page_size < 1 or page_size > 100:
                 page_size = 20
-            
+
             # 构建查询
             queryset = Announcement.objects.select_related('creator').all()
-            
+
             # 状态过滤
             if status_filter and status_filter in ['draft', 'published', 'deleted']:
                 queryset = queryset.filter(status=status_filter)
-            
+
             # 类型过滤
             if type_filter and type_filter in ['notice', 'warning', 'important']:
                 queryset = queryset.filter(type=type_filter)
-            
+
             # 搜索过滤
             if search:
                 queryset = queryset.filter(title__icontains=search)
-            
+
             # 排序
             queryset = queryset.order_by('-created_at')
-            
+
             # 分页
             paginator = Paginator(queryset, page_size)
             page_obj = paginator.get_page(page)
-            
+
             # 序列化数据
-            serializer = AdminAnnouncementListSerializer(page_obj.object_list, many=True)
-            
+            serializer = AdminAnnouncementListSerializer(
+                page_obj.object_list, many=True)
+
             return Response({
                 'code': 200,
                 'message': '获取公告列表成功',
@@ -3702,7 +3743,7 @@ def admin_announcements(request):
                     }
                 }
             })
-            
+
         except ValueError as e:
             return Response({
                 'code': 400,
@@ -3715,7 +3756,7 @@ def admin_announcements(request):
                 'message': f'获取公告列表失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'POST':
         try:
             # 验证数据
@@ -3726,10 +3767,10 @@ def admin_announcements(request):
                     'message': '请求参数错误',
                     'errors': serializer.errors
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             # 创建公告
             announcement = serializer.save(creator=request.user)
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -3739,16 +3780,17 @@ def admin_announcements(request):
                 description=f'创建公告: {announcement.title}',
                 ip_address=get_client_ip(request)
             )
-            
+
             # 返回创建的公告信息
-            response_serializer = AdminAnnouncementDetailSerializer(announcement)
-            
+            response_serializer = AdminAnnouncementDetailSerializer(
+                announcement)
+
             return Response({
                 'code': 201,
                 'message': '创建公告成功',
                 'data': response_serializer.data
             }, status=status.HTTP_201_CREATED)
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
@@ -3762,31 +3804,32 @@ def admin_announcements(request):
 def admin_announcement_detail(request, announcement_id):
     """
     公告详情管理接口（管理）
-    
+
     GET /api/v1/admin/announcements/{announcement_id} - 获取公告详情
     PUT /api/v1/admin/announcements/{announcement_id} - 更新公告
     DELETE /api/v1/admin/announcements/{announcement_id} - 删除公告
-    
+
     PUT 参数：
     - title: 标题
     - content: 内容
     - type: 类型（notice/warning/important）
     - start_time: 开始时间（可选）
     - end_time: 结束时间（可选）
-    
+
     返回：
     - 公告详情信息
     """
     try:
         # 获取公告
-        announcement = Announcement.objects.select_related('creator').get(id=announcement_id)
+        announcement = Announcement.objects.select_related(
+            'creator').get(id=announcement_id)
     except Announcement.DoesNotExist:
         return Response({
             'code': 404,
             'message': '公告不存在',
             'data': None
         }, status=status.HTTP_404_NOT_FOUND)
-    
+
     if request.method == 'GET':
         try:
             serializer = AdminAnnouncementDetailSerializer(announcement)
@@ -3801,21 +3844,22 @@ def admin_announcement_detail(request, announcement_id):
                 'message': f'获取公告详情失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'PUT':
         try:
             # 验证数据
-            serializer = AdminAnnouncementUpdateSerializer(announcement, data=request.data)
+            serializer = AdminAnnouncementUpdateSerializer(
+                announcement, data=request.data)
             if not serializer.is_valid():
                 return Response({
                     'code': 400,
                     'message': '请求参数错误',
                     'errors': serializer.errors
                 }, status=status.HTTP_400_BAD_REQUEST)
-            
+
             # 更新公告
             updated_announcement = serializer.save()
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -3825,29 +3869,30 @@ def admin_announcement_detail(request, announcement_id):
                 description=f'更新公告: {updated_announcement.title}',
                 ip_address=get_client_ip(request)
             )
-            
+
             # 返回更新后的公告信息
-            response_serializer = AdminAnnouncementDetailSerializer(updated_announcement)
-            
+            response_serializer = AdminAnnouncementDetailSerializer(
+                updated_announcement)
+
             return Response({
                 'code': 200,
                 'message': '更新公告成功',
                 'data': response_serializer.data
             })
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
                 'message': f'更新公告失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'DELETE':
         try:
             # 软删除公告
             announcement.status = 'deleted'
             announcement.save()
-            
+
             # 记录操作日志
             log_admin_operation(
                 operator=request.user,
@@ -3857,13 +3902,13 @@ def admin_announcement_detail(request, announcement_id):
                 description=f'删除公告: {announcement.title}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '删除公告成功',
                 'data': None
             })
-            
+
         except Exception as e:
             return Response({
                 'code': 500,
@@ -3877,9 +3922,9 @@ def admin_announcement_detail(request, announcement_id):
 def admin_announcement_publish(request, announcement_id):
     """
     发布公告接口（管理）
-    
+
     POST /api/v1/admin/announcements/{announcement_id}/publish - 发布公告
-    
+
     返回：
     - 发布结果
     """
@@ -3892,7 +3937,7 @@ def admin_announcement_publish(request, announcement_id):
             'message': '公告不存在',
             'data': None
         }, status=status.HTTP_404_NOT_FOUND)
-    
+
     try:
         # 检查公告状态
         if announcement.status == 'deleted':
@@ -3901,18 +3946,18 @@ def admin_announcement_publish(request, announcement_id):
                 'message': '已删除的公告无法发布',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         if announcement.status == 'published':
             return Response({
                 'code': 400,
                 'message': '公告已经是发布状态',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 发布公告
         announcement.status = 'published'
         announcement.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -3922,13 +3967,13 @@ def admin_announcement_publish(request, announcement_id):
             description=f'发布公告: {announcement.title}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '发布公告成功',
             'data': None
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -3937,16 +3982,15 @@ def admin_announcement_publish(request, announcement_id):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
 # ==================== 举报管理接口 ====================
 
 @api_view(['POST'])
 def submit_report(request):
     """
     提交举报接口（用户）
-    
+
     POST /api/v1/reports/ - 提交举报
-    
+
     请求体：
     {
         "content_type": "blog",  # blog/comment/user
@@ -3954,7 +3998,7 @@ def submit_report(request):
         "reason": "spam",  # spam/inappropriate/plagiarism/harassment/false_info/other
         "description": "详细说明"  # 可选
     }
-    
+
     返回：
     - 举报记录信息
     """
@@ -3965,24 +4009,25 @@ def submit_report(request):
             'message': '请先登录',
             'data': None
         }, status=status.HTTP_401_UNAUTHORIZED)
-    
-    serializer = ReportCreateSerializer(data=request.data, context={'request': request})
-    
+
+    serializer = ReportCreateSerializer(
+        data=request.data, context={'request': request})
+
     if not serializer.is_valid():
         # 检查是否是重复举报错误
         errors = serializer.errors
         error_messages = []
-        
+
         # 提取所有错误信息
         for field, messages in errors.items():
             if isinstance(messages, list):
                 error_messages.extend(messages)
             else:
                 error_messages.append(str(messages))
-        
+
         # 检查是否包含"已经举报过"的错误
         is_duplicate = any('已经举报过' in str(msg) for msg in error_messages)
-        
+
         if is_duplicate:
             return Response({
                 'code': 409,  # 使用409 Conflict状态码表示重复
@@ -3990,18 +4035,18 @@ def submit_report(request):
                 'data': None,
                 'error_type': 'duplicate_report'
             }, status=status.HTTP_409_CONFLICT)
-        
+
         # 其他验证错误
         return Response({
             'code': 400,
             'message': '参数验证失败',
             'errors': serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
-    
+
     try:
         # 创建举报记录（序列化器中已处理重复检查）
         report = serializer.save()
-        
+
         return Response({
             'code': 201,
             'message': '举报提交成功，我们会尽快处理',
@@ -4010,7 +4055,7 @@ def submit_report(request):
                 'status': report.status
             }
         }, status=status.HTTP_201_CREATED)
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -4019,8 +4064,6 @@ def submit_report(request):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-@api_view(['GET'])
-@permission_classes([IsAdminUser])
 def _normalize_report_status(status_value):
     """兼容历史状态值，统一为当前状态枚举。"""
     alias_map = {
@@ -4051,7 +4094,8 @@ def _build_report_content_title_map(report_list):
     if comment_ids:
         for comment_id, content in Comment.objects.filter(id__in=comment_ids).values_list('id', 'content'):
             snippet = (content or '').strip()
-            content_title_map[('comment', comment_id)] = f"评论：{snippet[:30]}{'...' if len(snippet) > 30 else ''}" if snippet else f"评论 #{comment_id}"
+            content_title_map[(
+                'comment', comment_id)] = f"评论：{snippet[:30]}{'...' if len(snippet) > 30 else ''}" if snippet else f"评论 #{comment_id}"
 
     user_ids = grouped_ids.get('user', set())
     if user_ids:
@@ -4067,23 +4111,26 @@ def _build_report_content_title_map(report_list):
     if dynamic_ids:
         for dynamic_id, content in Dynamic.objects.filter(id__in=dynamic_ids).values_list('id', 'content'):
             snippet = (content or '').strip()
-            content_title_map[('dynamic', dynamic_id)] = f"动态：{snippet[:30]}{'...' if len(snippet) > 30 else ''}" if snippet else f"动态 #{dynamic_id}"
+            content_title_map[(
+                'dynamic', dynamic_id)] = f"动态：{snippet[:30]}{'...' if len(snippet) > 30 else ''}" if snippet else f"动态 #{dynamic_id}"
 
     return content_title_map
 
 
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
 def admin_report_list(request):
     """
     获取举报列表接口（管理）
-    
+
     GET /api/v1/admin/reports/ - 获取举报列表
-    
+
     查询参数：
     - page: 页码（默认1）
     - page_size: 每页数量（默认20）
     - status: 状态筛选（pending/reviewing/resolved/rejected）
     - content_type: 内容类型筛选（blog/comment/user/column/dynamic）
-    
+
     返回：
     - 举报列表（分页）
     """
@@ -4093,22 +4140,23 @@ def admin_report_list(request):
         page_size = min(max(int(request.GET.get('page_size', 20)), 1), 100)
         status_filter = _normalize_report_status(request.GET.get('status', ''))
         content_type_filter = request.GET.get('content_type', '')
-        
+
         # 构建查询
-        reports = Report.objects.select_related('reporter', 'handler', 'content_author').all()
-        
+        reports = Report.objects.select_related(
+            'reporter', 'handler', 'content_author').all()
+
         # 状态筛选
         if status_filter:
             reports = reports.filter(status=status_filter)
-        
+
         # 内容类型筛选
         if content_type_filter:
             reports = reports.filter(content_type=content_type_filter)
-        
+
         # 分页
         paginator = Paginator(reports, page_size)
         page_obj = paginator.get_page(page)
-        
+
         # 序列化
         report_items = list(page_obj.object_list)
         content_title_map = _build_report_content_title_map(report_items)
@@ -4117,7 +4165,7 @@ def admin_report_list(request):
             many=True,
             context={'content_title_map': content_title_map}
         )
-        
+
         return Response({
             'code': 200,
             'message': '获取举报列表成功',
@@ -4129,7 +4177,7 @@ def admin_report_list(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -4143,32 +4191,32 @@ def admin_report_list(request):
 def admin_report_detail(request, report_id):
     """
     获取举报详情接口（管理）
-    
+
     GET /api/v1/admin/reports/{report_id} - 获取举报详情
-    
+
     返回：
     - 举报详细信息
     """
     try:
         # 获取举报记录
-        report = Report.objects.select_related('reporter', 'handler', 'content_author').get(id=report_id)
+        report = Report.objects.select_related(
+            'reporter', 'handler', 'content_author').get(id=report_id)
+
+        # 序列化
+        serializer = AdminReportDetailSerializer(report)
+
+        return Response({
+            'code': 200,
+            'message': '获取举报详情成功',
+            'data': serializer.data
+        })
+
     except Report.DoesNotExist:
         return Response({
             'code': 404,
             'message': '举报记录不存在',
             'data': None
         }, status=status.HTTP_404_NOT_FOUND)
-    
-    try:
-        # 序列化
-        serializer = AdminReportDetailSerializer(report)
-        
-        return Response({
-            'code': 200,
-            'message': '获取举报详情成功',
-            'data': serializer.data
-        })
-        
     except Exception as e:
         return Response({
             'code': 500,
@@ -4243,20 +4291,21 @@ def _apply_report_action(report, handle_result):
 
     return '已完成举报处理'
 
+
 @api_view(['POST'])
 @permission_classes([IsAdminUser])
 def admin_handle_report(request, report_id):
     """
     处理举报接口（管理）
-    
+
     POST /api/v1/admin/reports/{report_id}/handle/ - 处理举报
-    
+
     请求体：
     {
         "handle_result": "delete",  # delete/hide/warn/reject
         "handle_note": "处理说明"
     }
-    
+
     返回：
     - 处理结果
     """
@@ -4268,7 +4317,7 @@ def admin_handle_report(request, report_id):
             'message': serializer.errors,
             'errors': serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
-    
+
     try:
         handle_result = serializer.validated_data['handle_result']
         handle_note = serializer.validated_data.get('handle_note', '').strip()
@@ -4304,8 +4353,9 @@ def admin_handle_report(request, report_id):
             report.handle_result = handle_result
             report.handle_note = handle_note
             report.handled_at = timezone.now()
-            report.save(update_fields=['status', 'handler', 'handle_result', 'handle_note', 'handled_at'])
-        
+            report.save(update_fields=[
+                        'status', 'handler', 'handle_result', 'handle_note', 'handled_at'])
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -4315,10 +4365,10 @@ def admin_handle_report(request, report_id):
             description=f'处理举报: {handle_result} - {handle_note}',
             ip_address=get_client_ip(request)
         )
-        
+
         # 通知举报者处理结果
         notify_reporter_about_result(report)
-        
+
         return Response({
             'code': 200,
             'message': '处理举报成功',
@@ -4330,7 +4380,7 @@ def admin_handle_report(request, report_id):
                 'handled_at': report.handled_at.isoformat()
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -4339,14 +4389,13 @@ def admin_handle_report(request, report_id):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-
 @api_view(['GET'])
 def my_reports(request):
     """
     获取我的举报记录接口（用户）
-    
+
     GET /api/v1/reports/my-reports/ - 获取我的举报记录
-    
+
     返回：
     - 我的举报列表
     """
@@ -4357,14 +4406,15 @@ def my_reports(request):
             'message': '请先登录',
             'data': None
         }, status=status.HTTP_401_UNAUTHORIZED)
-    
+
     try:
         # 获取用户的举报记录
-        reports = Report.objects.filter(reporter=request.user).order_by('-created_at')
-        
+        reports = Report.objects.filter(
+            reporter=request.user).order_by('-created_at')
+
         # 序列化
         serializer = AdminReportListSerializer(reports, many=True)
-        
+
         return Response({
             'code': 200,
             'message': 'success',
@@ -4373,7 +4423,7 @@ def my_reports(request):
                 'total': reports.count()
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -4386,9 +4436,9 @@ def my_reports(request):
 def check_report(request):
     """
     检查是否已举报接口（用户）
-    
+
     GET /api/v1/reports/check/?content_type=blog&content_id=1 - 检查是否已举报
-    
+
     返回：
     - 是否已举报
     """
@@ -4399,17 +4449,17 @@ def check_report(request):
             'message': '请先登录',
             'data': None
         }, status=status.HTTP_401_UNAUTHORIZED)
-    
+
     content_type = request.GET.get('content_type')
     content_id = request.GET.get('content_id')
-    
+
     if not content_type or not content_id:
         return Response({
             'code': 400,
             'message': '缺少必要参数',
             'data': None
         }, status=status.HTTP_400_BAD_REQUEST)
-    
+
     try:
         # 检查是否已举报
         exists = Report.objects.filter(
@@ -4417,7 +4467,7 @@ def check_report(request):
             content_type=content_type,
             content_id=content_id
         ).exists()
-        
+
         return Response({
             'code': 200,
             'message': 'success',
@@ -4425,7 +4475,7 @@ def check_report(request):
                 'reported': exists
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -4439,9 +4489,9 @@ def check_report(request):
 def admin_report_stats(request):
     """
     获取举报统计接口（管理）
-    
+
     GET /api/v1/admin/reports/stats/ - 获取举报统计
-    
+
     返回：
     - 举报统计数据
     """
@@ -4458,8 +4508,10 @@ def admin_report_stats(request):
         )
         pending = status_counts.get('pending', 0)
         reviewing = status_counts.get('reviewing', 0)
-        resolved = status_counts.get('resolved', 0) + status_counts.get('legacy_processed', 0)
-        rejected = status_counts.get('rejected', 0) + status_counts.get('legacy_ignored', 0)
+        resolved = status_counts.get(
+            'resolved', 0) + status_counts.get('legacy_processed', 0)
+        rejected = status_counts.get(
+            'rejected', 0) + status_counts.get('legacy_ignored', 0)
 
         # 统计各类型数量
         type_count_map = {
@@ -4483,7 +4535,7 @@ def admin_report_stats(request):
             }
             for reason_code, reason_name in Report.REASON_CHOICES
         }
-        
+
         return Response({
             'code': 200,
             'message': 'success',
@@ -4505,7 +4557,7 @@ def admin_report_stats(request):
                 'by_reason': reason_stats
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -4521,9 +4573,9 @@ def admin_report_stats(request):
 def submit_feedback(request):
     """
     提交反馈建议接口（用户）
-    
+
     POST /api/v1/feedback/
-    
+
     参数：
     - type: 反馈类型 (suggestion/bug/complaint/other)
     - content: 详细内容
@@ -4537,14 +4589,14 @@ def submit_feedback(request):
                 'message': '请求参数错误',
                 'errors': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         # 保存反馈，关联当前用户（如果已登录）
         user = request.user if request.user.is_authenticated else None
         feedback = serializer.save(user=user)
-        
+
         # 发送通知邮件给管理员
         notify_admin_about_feedback(feedback)
-        
+
         return Response({
             'code': 200,
             'message': '感谢您的反馈，我们会尽快处理！',
@@ -4553,7 +4605,7 @@ def submit_feedback(request):
                 'created_at': feedback.created_at
             }
         })
-        
+
     except Exception as e:
         logger.error(f"提交反馈失败: {str(e)}")
         return Response({
@@ -4568,7 +4620,7 @@ def submit_feedback(request):
 def admin_feedback_list(request):
     """
     获取反馈列表接口（管理）
-    
+
     GET /api/v1/admin/feedbacks/
     """
     try:
@@ -4577,25 +4629,26 @@ def admin_feedback_list(request):
         page_size = int(request.GET.get('page_size', 20))
         status_filter = request.GET.get('status', '')
         type_filter = request.GET.get('type', '')
-        
+
         # 构建查询
         queryset = Feedback.objects.select_related('user').all()
-        
+
         if status_filter:
             queryset = queryset.filter(status=status_filter)
         if type_filter:
             queryset = queryset.filter(type=type_filter)
-            
+
         # 排序
         queryset = queryset.order_by('-created_at')
-        
+
         # 分页
         paginator = Paginator(queryset, page_size)
         page_obj = paginator.get_page(page)
-        
+
         # 序列化
-        serializer = AdminFeedbackListSerializer(page_obj.object_list, many=True)
-        
+        serializer = AdminFeedbackListSerializer(
+            page_obj.object_list, many=True)
+
         return Response({
             'code': 200,
             'message': '获取反馈列表成功',
@@ -4607,7 +4660,7 @@ def admin_feedback_list(request):
                 'total_pages': paginator.num_pages
             }
         })
-        
+
     except Exception as e:
         return Response({
             'code': 500,
@@ -4643,33 +4696,33 @@ def admin_feedback_detail(request, feedback_id):
 def admin_handle_feedback(request, feedback_id):
     """
     处理反馈建议接口（管理）
-    
+
     POST /api/v1/admin/feedbacks/{feedback_id}/handle/
-    
+
     参数：
     - status: 新状态 (reviewing/resolved/ignored)
     - note: 处理说明
     """
     try:
         feedback = Feedback.objects.get(id=feedback_id)
-        
+
         new_status = request.data.get('status')
         note = request.data.get('note', '')
-        
+
         if new_status not in ['reviewing', 'resolved', 'ignored']:
             return Response({
                 'code': 400,
                 'message': '非法的处理状态',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-            
+
         # 更新反馈
         feedback.status = new_status
         feedback.handle_note = note
         feedback.handler = request.user
         feedback.handled_at = timezone.now()
         feedback.save()
-        
+
         # 记录操作日志
         log_admin_operation(
             operator=request.user,
@@ -4679,7 +4732,7 @@ def admin_handle_feedback(request, feedback_id):
             description=f'处理反馈建议，新状态：{feedback.get_status_display()}',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': '反馈处理成功',
@@ -4688,7 +4741,7 @@ def admin_handle_feedback(request, feedback_id):
                 'status': feedback.status
             }
         })
-        
+
     except Feedback.DoesNotExist:
         return Response({
             'code': 404,
@@ -4705,25 +4758,13 @@ def admin_handle_feedback(request, feedback_id):
 
 # ==================== 敏感词管理接口 ====================
 
-from .models import (
-    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog
-)
-from .serializers import (
-    SensitiveWordCategorySerializer, SensitiveWordCategoryCreateSerializer,
-    SensitiveWordSerializer, SensitiveWordCreateSerializer, SensitiveWordUpdateSerializer,
-    SensitiveWordBatchImportSerializer, SensitiveWordWhitelistSerializer,
-    SensitiveWordWhitelistCreateSerializer, SensitiveWordTestSerializer,
-    TextModerationLogSerializer
-)
-from apps.common.sensitive_word_service import sensitive_word_service
-
 
 @api_view(['GET'])
 @permission_classes([IsAdminUser])
 def admin_sensitive_word_stats(request):
     """
     获取敏感词统计信息
-    
+
     GET /api/v1/admin/sensitive-words/stats
     """
     try:
@@ -4746,7 +4787,7 @@ def admin_sensitive_word_stats(request):
 def admin_sensitive_word_category_list(request):
     """
     敏感词分类列表 / 创建分类
-    
+
     GET /api/v1/admin/sensitive-word-categories
     POST /api/v1/admin/sensitive-word-categories
     """
@@ -4765,17 +4806,17 @@ def admin_sensitive_word_category_list(request):
                 'message': f'获取分类列表失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'POST':
         serializer = SensitiveWordCategoryCreateSerializer(data=request.data)
-        
+
         if not serializer.is_valid():
             return Response({
                 'code': 400,
                 'message': '数据验证失败',
                 'data': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             category = serializer.save()
             log_admin_operation(
@@ -4804,7 +4845,7 @@ def admin_sensitive_word_category_list(request):
 def admin_sensitive_word_category_detail(request, category_id):
     """
     敏感词分类详情 / 更新 / 删除
-    
+
     GET /api/v1/admin/sensitive-word-categories/{id}
     PUT /api/v1/admin/sensitive-word-categories/{id}
     DELETE /api/v1/admin/sensitive-word-categories/{id}
@@ -4817,7 +4858,7 @@ def admin_sensitive_word_category_detail(request, category_id):
             'message': '分类不存在',
             'data': None
         }, status=status.HTTP_404_NOT_FOUND)
-    
+
     if request.method == 'GET':
         serializer = SensitiveWordCategorySerializer(category)
         return Response({
@@ -4825,19 +4866,19 @@ def admin_sensitive_word_category_detail(request, category_id):
             'message': '获取分类详情成功',
             'data': serializer.data
         })
-    
+
     elif request.method == 'PUT':
         serializer = SensitiveWordCategoryCreateSerializer(
             category, data=request.data, partial=True
         )
-        
+
         if not serializer.is_valid():
             return Response({
                 'code': 400,
                 'message': '数据验证失败',
                 'data': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             category = serializer.save()
             log_admin_operation(
@@ -4859,7 +4900,7 @@ def admin_sensitive_word_category_detail(request, category_id):
                 'message': f'更新分类失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'DELETE':
         try:
             category_name = category.name
@@ -4890,7 +4931,7 @@ def admin_sensitive_word_category_detail(request, category_id):
 def admin_sensitive_word_list(request):
     """
     敏感词列表 / 创建敏感词
-    
+
     GET /api/v1/admin/sensitive-words
     POST /api/v1/admin/sensitive-words
     """
@@ -4902,28 +4943,30 @@ def admin_sensitive_word_list(request):
             category_id = request.GET.get('category', '')
             level = request.GET.get('level', '')
             status_filter = request.GET.get('status', 'active')
-            
-            words = SensitiveWord.objects.select_related('category', 'created_by').all()
-            
+
+            words = SensitiveWord.objects.select_related(
+                'category', 'created_by').all()
+
             if keyword:
                 words = words.filter(word__icontains=keyword)
-            
+
             if category_id:
                 words = words.filter(category_id=category_id)
-            
+
             if level:
                 words = words.filter(level=level)
-            
+
             if status_filter:
                 words = words.filter(status=status_filter)
-            
+
             total_count = words.count()
-            
+
             paginator = Paginator(words, page_size)
             page_obj = paginator.get_page(page)
-            
-            serializer = SensitiveWordSerializer(page_obj.object_list, many=True)
-            
+
+            serializer = SensitiveWordSerializer(
+                page_obj.object_list, many=True)
+
             return Response({
                 'code': 200,
                 'message': '获取敏感词列表成功',
@@ -4941,30 +4984,30 @@ def admin_sensitive_word_list(request):
                 'message': f'获取敏感词列表失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'POST':
         serializer = SensitiveWordCreateSerializer(data=request.data)
-        
+
         if not serializer.is_valid():
             return Response({
                 'code': 400,
                 'message': '数据验证失败',
                 'data': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         word_text = serializer.validated_data['word']
-        
+
         if SensitiveWord.objects.filter(word=word_text).exists():
             return Response({
                 'code': 400,
                 'message': '该敏感词已存在',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             word = serializer.save(created_by=request.user)
             sensitive_word_service.reload(force=True)
-            
+
             log_admin_operation(
                 operator=request.user,
                 action_type='create_sensitive_word',
@@ -4973,7 +5016,7 @@ def admin_sensitive_word_list(request):
                 description=f'创建敏感词：{word.word}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '创建敏感词成功',
@@ -4992,20 +5035,21 @@ def admin_sensitive_word_list(request):
 def admin_sensitive_word_detail(request, word_id):
     """
     敏感词详情 / 更新 / 删除
-    
+
     GET /api/v1/admin/sensitive-words/{id}
     PUT /api/v1/admin/sensitive-words/{id}
     DELETE /api/v1/admin/sensitive-words/{id}
     """
     try:
-        word = SensitiveWord.objects.select_related('category', 'created_by').get(id=word_id)
+        word = SensitiveWord.objects.select_related(
+            'category', 'created_by').get(id=word_id)
     except SensitiveWord.DoesNotExist:
         return Response({
             'code': 404,
             'message': '敏感词不存在',
             'data': None
         }, status=status.HTTP_404_NOT_FOUND)
-    
+
     if request.method == 'GET':
         serializer = SensitiveWordSerializer(word)
         return Response({
@@ -5013,23 +5057,23 @@ def admin_sensitive_word_detail(request, word_id):
             'message': '获取敏感词详情成功',
             'data': serializer.data
         })
-    
+
     elif request.method == 'PUT':
         serializer = SensitiveWordUpdateSerializer(
             word, data=request.data, partial=True
         )
-        
+
         if not serializer.is_valid():
             return Response({
                 'code': 400,
                 'message': '数据验证失败',
                 'data': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             word = serializer.save()
             sensitive_word_service.reload(force=True)
-            
+
             log_admin_operation(
                 operator=request.user,
                 action_type='update_sensitive_word',
@@ -5038,7 +5082,7 @@ def admin_sensitive_word_detail(request, word_id):
                 description=f'更新敏感词：{word.word}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '更新敏感词成功',
@@ -5050,13 +5094,13 @@ def admin_sensitive_word_detail(request, word_id):
                 'message': f'更新敏感词失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'DELETE':
         try:
             word_text = word.word
             word.delete()
             sensitive_word_service.reload(force=True)
-            
+
             log_admin_operation(
                 operator=request.user,
                 action_type='delete_sensitive_word',
@@ -5065,7 +5109,7 @@ def admin_sensitive_word_detail(request, word_id):
                 description=f'删除敏感词：{word_text}',
                 ip_address=get_client_ip(request)
             )
-            
+
             return Response({
                 'code': 200,
                 'message': '删除敏感词成功',
@@ -5084,34 +5128,34 @@ def admin_sensitive_word_detail(request, word_id):
 def admin_sensitive_word_batch_import(request):
     """
     批量导入敏感词
-    
+
     POST /api/v1/admin/sensitive-words/batch-import
     """
     serializer = SensitiveWordBatchImportSerializer(data=request.data)
-    
+
     if not serializer.is_valid():
         return Response({
             'code': 400,
             'message': '数据验证失败',
             'data': serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
-    
+
     words = serializer.validated_data['words']
     category_id = serializer.validated_data.get('category_id')
     level = serializer.validated_data['level']
     action = serializer.validated_data['action']
     source = serializer.validated_data.get('source', '')
-    
+
     created_count = 0
     skipped_count = 0
     created_words = []
-    
+
     try:
         for word_text in words:
             if SensitiveWord.objects.filter(word=word_text).exists():
                 skipped_count += 1
                 continue
-            
+
             word = SensitiveWord.objects.create(
                 word=word_text,
                 category_id=category_id,
@@ -5122,10 +5166,10 @@ def admin_sensitive_word_batch_import(request):
             )
             created_words.append(word_text)
             created_count += 1
-        
+
         if created_count > 0:
             sensitive_word_service.reload(force=True)
-        
+
         log_admin_operation(
             operator=request.user,
             action_type='batch_import_sensitive_words',
@@ -5133,7 +5177,7 @@ def admin_sensitive_word_batch_import(request):
             description=f'批量导入敏感词：成功{created_count}个，跳过{skipped_count}个',
             ip_address=get_client_ip(request)
         )
-        
+
         return Response({
             'code': 200,
             'message': f'批量导入完成：成功{created_count}个，跳过{skipped_count}个',
@@ -5156,25 +5200,27 @@ def admin_sensitive_word_batch_import(request):
 def admin_sensitive_word_test(request):
     """
     测试敏感词检测
-    
+
     POST /api/v1/admin/sensitive-words/test
     """
     serializer = SensitiveWordTestSerializer(data=request.data)
-    
+
     if not serializer.is_valid():
         return Response({
             'code': 400,
             'message': '数据验证失败',
             'data': serializer.errors
         }, status=status.HTTP_400_BAD_REQUEST)
-    
+
     text = serializer.validated_data['text']
-    
+
     try:
-        detected_words = sensitive_word_service.find_all(text, include_position=True)
+        detected_words = sensitive_word_service.find_all(
+            text, include_position=True)
         replaced_text = sensitive_word_service.replace(text)
-        is_valid, error_msg, risk_level, _ = sensitive_word_service.validate(text)
-        
+        is_valid, error_msg, risk_level, _ = sensitive_word_service.validate(
+            text)
+
         return Response({
             'code': 200,
             'message': '检测完成',
@@ -5201,13 +5247,13 @@ def admin_sensitive_word_test(request):
 def admin_sensitive_word_reload(request):
     """
     重新加载敏感词库
-    
+
     POST /api/v1/admin/sensitive-words/reload
     """
     try:
         sensitive_word_service.reload(force=True)
         stats = sensitive_word_service.get_stats()
-        
+
         return Response({
             'code': 200,
             'message': '敏感词库重新加载成功',
@@ -5226,13 +5272,14 @@ def admin_sensitive_word_reload(request):
 def admin_sensitive_word_whitelist_list(request):
     """
     白名单列表 / 添加白名单
-    
+
     GET /api/v1/admin/sensitive-words/whitelist
     POST /api/v1/admin/sensitive-words/whitelist
     """
     if request.method == 'GET':
         try:
-            whitelist = SensitiveWordWhitelist.objects.select_related('created_by').all()
+            whitelist = SensitiveWordWhitelist.objects.select_related(
+                'created_by').all()
             serializer = SensitiveWordWhitelistSerializer(whitelist, many=True)
             return Response({
                 'code': 200,
@@ -5245,30 +5292,30 @@ def admin_sensitive_word_whitelist_list(request):
                 'message': f'获取白名单列表失败: {str(e)}',
                 'data': None
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
+
     elif request.method == 'POST':
         serializer = SensitiveWordWhitelistCreateSerializer(data=request.data)
-        
+
         if not serializer.is_valid():
             return Response({
                 'code': 400,
                 'message': '数据验证失败',
                 'data': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         word_text = serializer.validated_data['word']
-        
+
         if SensitiveWordWhitelist.objects.filter(word=word_text).exists():
             return Response({
                 'code': 400,
                 'message': '该词汇已在白名单中',
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
-        
+
         try:
             whitelist = serializer.save(created_by=request.user)
             sensitive_word_service.reload(force=True)
-            
+
             return Response({
                 'code': 200,
                 'message': '添加白名单成功',
@@ -5287,7 +5334,7 @@ def admin_sensitive_word_whitelist_list(request):
 def admin_sensitive_word_whitelist_delete(request, whitelist_id):
     """
     删除白名单
-    
+
     DELETE /api/v1/admin/sensitive-words/whitelist/{id}
     """
     try:
@@ -5295,7 +5342,7 @@ def admin_sensitive_word_whitelist_delete(request, whitelist_id):
         word_text = whitelist.word
         whitelist.delete()
         sensitive_word_service.reload(force=True)
-        
+
         return Response({
             'code': 200,
             'message': f'已从白名单移除：{word_text}',
@@ -5320,7 +5367,7 @@ def admin_sensitive_word_whitelist_delete(request, whitelist_id):
 def admin_moderation_log_list(request):
     """
     文本审查日志列表
-    
+
     GET /api/v1/admin/moderation-logs
     """
     try:
@@ -5329,25 +5376,26 @@ def admin_moderation_log_list(request):
         result_filter = request.GET.get('result', '')
         risk_level = request.GET.get('risk_level', '')
         content_type = request.GET.get('content_type', '')
-        
+
         logs = TextModerationLog.objects.select_related('user').all()
-        
+
         if result_filter:
             logs = logs.filter(result=result_filter)
-        
+
         if risk_level:
             logs = logs.filter(risk_level=risk_level)
-        
+
         if content_type:
             logs = logs.filter(content_type=content_type)
-        
+
         total_count = logs.count()
-        
+
         paginator = Paginator(logs, page_size)
         page_obj = paginator.get_page(page)
-        
-        serializer = TextModerationLogSerializer(page_obj.object_list, many=True)
-        
+
+        serializer = TextModerationLogSerializer(
+            page_obj.object_list, many=True)
+
         return Response({
             'code': 200,
             'message': '获取审查日志成功',
