@@ -13,15 +13,18 @@ export function getImageUrl(imageUrl, defaultImage = null) {
     return defaultImage || getDefaultAvatar()
   }
 
-  if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-    return imageUrl
+  // 清理 URL，去除周围的空格、反引号等多余字符
+  let cleanedUrl = String(imageUrl).trim().replace(/^[`'"\s]+|[`'"\s]+$/g, '')
+
+  if (cleanedUrl.startsWith('http://') || cleanedUrl.startsWith('https://')) {
+    return cleanedUrl
   }
 
-  if (imageUrl.startsWith('data:')) {
-    return imageUrl
+  if (cleanedUrl.startsWith('data:')) {
+    return cleanedUrl
   }
 
-  let path = imageUrl.startsWith('/') ? imageUrl : `/${imageUrl}`
+  let path = cleanedUrl.startsWith('/') ? cleanedUrl : `/${cleanedUrl}`
 
   if (import.meta.env.DEV) {
     return path

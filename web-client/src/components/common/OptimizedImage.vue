@@ -282,7 +282,8 @@ const getResponsiveSrcSet = srcSet => {
 
 // 获取优化后的图片源
 const getOptimizedSrc = () => {
-  return props.src
+  // 清理 URL，去除周围的空格、反引号等多余字符
+  return String(props.src).trim().replace(/^[`'"\s]+|[`'"\s]+$/g, '')
 }
 
 // 获取加载策略
