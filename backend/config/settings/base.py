@@ -1,4 +1,4 @@
-﻿"""
+"""
 Django settings for community blog system.
 Base settings shared across all environments.
 """
@@ -212,10 +212,10 @@ X_FRAME_OPTIONS = 'DENY'
 # Content Security Policy
 # 注意：这些设置需要django-csp包，或者通过中间件手动实现
 CSP_DEFAULT_SRC = ("'self'",)
-CSP_SCRIPT_SRC = ("'self'",)
-CSP_STYLE_SRC = ("'self'", "'unsafe-inline'")  # 允许内联样式（Element Plus需要）
+CSP_SCRIPT_SRC = ("'self'", "https://unpkg.com")
+CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "https://unpkg.com")
 CSP_IMG_SRC = ("'self'", "data:", "https:")
-CSP_FONT_SRC = ("'self'", "data:")
+CSP_FONT_SRC = ("'self'", "data:", "https://unpkg.com")
 CSP_CONNECT_SRC = ("'self'",)
 CSP_FRAME_ANCESTORS = ("'none'",)  # 等同于X-Frame-Options: DENY
 CSP_BASE_URI = ("'self'",)
