@@ -79,6 +79,19 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'happy-dom',
       setupFiles: ['./tests/setup.js'],
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'html', 'json', 'lcov'],
+        exclude: [
+          'node_modules/',
+          'tests/',
+          '**/*.test.js',
+          '**/*.spec.js',
+          '**/dist/',
+          'src/main.js',
+        ],
+        all: true,
+      },
     },
 
     // 开发环境专属配置（仅 npm run dev 生效，生产构建时自动忽略）
