@@ -14,10 +14,10 @@ export function setCSPHeaders() {
 
   const cspPolicy = `
     default-src 'self';
-    script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com;
-    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://unpkg.com;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com;
     img-src 'self' data: https: blob:;
-    font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com https://unpkg.com;
     connect-src 'self' ws: wss: http://localhost:8000 https://api.example.com;
     media-src 'self' blob:;
     object-src 'none';

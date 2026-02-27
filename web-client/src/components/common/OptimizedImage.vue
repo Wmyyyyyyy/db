@@ -113,7 +113,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { Picture, Refresh } from '@element-plus/icons-vue'
 import { useResponsive } from '@/composables/useResponsive'
 
@@ -282,7 +282,8 @@ const getResponsiveSrcSet = srcSet => {
 
 // 获取优化后的图片源
 const getOptimizedSrc = () => {
-  return props.src
+  // 清理 URL，去除周围的空格、反引号等多余字符
+  return String(props.src).trim().replace(/^[`'"\s]+|[`'"\s]+$/g, '')
 }
 
 // 获取加载策略
@@ -367,22 +368,21 @@ const handleClick = event => {
 watch(
   () => props.src,
   (newSrc, oldSrc) => {
-    if (newSrc !== oldSrc) {
-      isLoading.value = true
-      hasError.value = false
-      retryCount.value = 0
-    }
+    isLoading.value = true
+    hasError.value = false
+    retryCount.value = 0
+    // 延迟检查图片是否已缓存
+    nextTick(() => {
+      if (imageRef.value?.complete) {
+        handleLoad()
+      }
+    })
   },
   { immediate: true },
 )
 
 // 组件挂载
 onMounted(() => {
-  // 检查图片是否已缓存
-  if (imageRef.value?.complete) {
-    handleLoad()
-  }
-
   // 预加载关键图片
   if (props.fetchPriority === 'high' && !isMobile.value) {
     const preloadLink = document.createElement('link')
