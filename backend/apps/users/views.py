@@ -567,7 +567,6 @@ class UserBlogListView(APIView):
     
     def get(self, request, user_id):
         """获取用户的博客列表"""
-        # 查找用户
         try:
             user = User.objects.get(id=user_id, status='active')
         except User.DoesNotExist:
@@ -576,37 +575,35 @@ class UserBlogListView(APIView):
                 'message': '用户不存在'
             }, status=status.HTTP_404_NOT_FOUND)
         
-        # 获取状态过滤参数
         status_filter = request.GET.get('status', 'published')
+        is_owner = request.user.is_authenticated and request.user.id == user_id
         
-        # 如果查询草稿，需要验证是否是本人
-        if status_filter == 'draft':
-            if not request.user.is_authenticated or request.user.id != user_id:
-                return Response({
-                    'code': 403,
-                    'message': '无权查看草稿'
-                }, status=status.HTTP_403_FORBIDDEN)
+        private_statuses = ['draft', 'pending_review']
+        if status_filter in private_statuses and not is_owner:
+            return Response({
+                'code': 403,
+                'message': '无权查看该内容'
+            }, status=status.HTTP_403_FORBIDDEN)
         
-        # 查询用户的博客
+        valid_statuses = ['published', 'draft', 'pending_review']
+        if status_filter not in valid_statuses:
+            status_filter = 'published'
+        
         blogs = BlogPost.objects.filter(
             author_id=user_id,
             status=status_filter
         ).select_related('author')
         
-        # 根据状态排序
         if status_filter == 'published':
             blogs = blogs.order_by('-published_at')
         else:
             blogs = blogs.order_by('-created_at')
         
-        # 分页
         paginator = self.pagination_class()
         paginated_blogs = paginator.paginate_queryset(blogs, request)
         
-        # 序列化
         serializer = BlogPostListSerializer(paginated_blogs, many=True)
         
-        # 返回分页响应
         return paginator.get_paginated_response(serializer.data)
 
 
@@ -620,7 +617,6 @@ class UserDynamicListView(APIView):
     
     def get(self, request, user_id):
         """获取用户的动态列表"""
-        # 查找用户
         try:
             user = User.objects.get(id=user_id, status='active')
         except User.DoesNotExist:
@@ -629,20 +625,30 @@ class UserDynamicListView(APIView):
                 'message': '用户不存在'
             }, status=status.HTTP_404_NOT_FOUND)
         
-        # 查询用户的动态
+        status_filter = request.GET.get('status', 'active')
+        is_owner = request.user.is_authenticated and request.user.id == user_id
+        
+        private_statuses = ['pending_review']
+        if status_filter in private_statuses and not is_owner:
+            return Response({
+                'code': 403,
+                'message': '无权查看该内容'
+            }, status=status.HTTP_403_FORBIDDEN)
+        
+        valid_statuses = ['active', 'pending_review']
+        if status_filter not in valid_statuses:
+            status_filter = 'active'
+        
         dynamics = Dynamic.objects.filter(
             user_id=user_id,
-            visibility='public'  # 只返回公开动态
+            status=status_filter
         ).select_related('user').order_by('-created_at')
         
-        # 分页
         paginator = self.pagination_class()
         paginated_dynamics = paginator.paginate_queryset(dynamics, request)
         
-        # 序列化
         serializer = DynamicSerializer(paginated_dynamics, many=True, context={'request': request})
         
-        # 返回分页响应
         return paginator.get_paginated_response(serializer.data)
 
 
