@@ -94,7 +94,11 @@ urlpatterns = [
     
     # 文本审查日志
     path('moderation-logs/', views.admin_moderation_log_list, name='admin_moderation_log_list'),
-    
+
+    # 审核队列管理
+    path('moderation/pending/', views.admin_pending_review_list, name='admin_pending_review_list'),
+    path('moderation/action/', views.admin_moderation_action, name='admin_moderation_action'),
+
     # 审核配置管理
     path('moderation-config/', views.admin_moderation_config, name='admin_moderation_config'),
 ]

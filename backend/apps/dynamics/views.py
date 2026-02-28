@@ -12,7 +12,8 @@ from apps.common.response_utils import APIResponse
 from apps.common.pagination import StandardPagination
 from apps.common.sensitive_word_utils import (
     validate_with_warning,
-    handle_force_publish
+    handle_force_publish,
+    get_content_review_mode
 )
 from django.conf import settings
 
@@ -173,7 +174,12 @@ def create_status_dynamic(request):
     
     serializer = StatusDynamicSerializer(data=request.data)
     if serializer.is_valid():
+        # 获取内容审核模式配置
+        review_mode = get_content_review_mode()
+
+        # 确定动态状态
         if result.should_warn and force_publish:
+            # 敏感词强制发布，进入待审核
             dynamic = serializer.save(user=request.user, type='status', status='pending_review')
             admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
             handle_force_publish(
@@ -184,17 +190,25 @@ def create_status_dynamic(request):
                 request=request,
                 admin_emails=admin_emails
             )
-            
+
             return APIResponse.created(
                 data=DynamicSerializer(dynamic, context={'request': request}).data,
                 message='内容已提交，等待审核'
             )
-        
-        dynamic = serializer.save(user=request.user, type='status')
-        return APIResponse.created(
-            data=DynamicSerializer(dynamic, context={'request': request}).data,
-            message='发布成功'
-        )
+        elif review_mode == 'manual':
+            # 人工审核模式，进入待审核
+            dynamic = serializer.save(user=request.user, type='status', status='pending_review')
+            return APIResponse.created(
+                data=DynamicSerializer(dynamic, context={'request': request}).data,
+                message='内容已提交，等待审核'
+            )
+        else:
+            # 自动发布模式，直接激活
+            dynamic = serializer.save(user=request.user, type='status')
+            return APIResponse.created(
+                data=DynamicSerializer(dynamic, context={'request': request}).data,
+                message='发布成功'
+            )
     return APIResponse.error(message='数据验证失败', errors=serializer.errors)
 
 
@@ -280,22 +294,35 @@ def comment_dynamic(request, dynamic_id):
         )
     
     serializer = DynamicCommentSerializer(data=request.data)
-    
+
     if serializer.is_valid():
+        # 获取内容审核模式配置
+        review_mode = get_content_review_mode()
+
+        # 确定评论状态
         if result.should_warn and force_publish:
+            # 敏感词强制发布，进入待审核
+            comment = serializer.save(
+                dynamic=dynamic,
+                user=request.user,
+                status='pending_review'
+            )
+        elif review_mode == 'manual':
+            # 人工审核模式，进入待审核
             comment = serializer.save(
                 dynamic=dynamic,
                 user=request.user,
                 status='pending_review'
             )
         else:
+            # 自动发布模式，直接激活（使用默认状态）
             comment = serializer.save(
                 dynamic=dynamic,
                 user=request.user
             )
         dynamic.comment_count += 1
         dynamic.save()
-        
+
         if result.should_warn and force_publish:
             admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
             handle_force_publish(
@@ -306,12 +333,18 @@ def comment_dynamic(request, dynamic_id):
                 request=request,
                 admin_emails=admin_emails
             )
-            
+
             return APIResponse.created(
                 data=DynamicCommentSerializer(comment).data,
                 message='评论已提交，等待审核'
             )
-        
+        elif review_mode == 'manual':
+            # 人工审核模式下的消息
+            return APIResponse.created(
+                data=DynamicCommentSerializer(comment).data,
+                message='评论已提交，等待审核'
+            )
+
         return APIResponse.created(
             data=DynamicCommentSerializer(comment).data,
             message='评论成功'

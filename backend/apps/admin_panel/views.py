@@ -1,4 +1,4 @@
-﻿"""
+"""
 后台管理视图
 """
 from apps.common.sensitive_word_service import sensitive_word_service
@@ -15,7 +15,12 @@ from .serializers import (
     AdminAnnouncementCreateSerializer, AdminAnnouncementUpdateSerializer,
     PublicAnnouncementSerializer, ReportCreateSerializer, AdminReportListSerializer,
     AdminReportDetailSerializer, ReportHandleSerializer,
-    FeedbackCreateSerializer, AdminFeedbackListSerializer, AdminFeedbackDetailSerializer
+    FeedbackCreateSerializer, AdminFeedbackListSerializer, AdminFeedbackDetailSerializer,
+    SensitiveWordCategorySerializer, SensitiveWordCategoryCreateSerializer,
+    SensitiveWordSerializer, SensitiveWordCreateSerializer, SensitiveWordUpdateSerializer,
+    SensitiveWordBatchImportSerializer, SensitiveWordWhitelistSerializer,
+    SensitiveWordWhitelistCreateSerializer, SensitiveWordTestSerializer,
+    TextModerationLogSerializer
 )
 from .notifications import notify_reporter_about_result, notify_admin_about_feedback
 from .models import OperationLog, SystemConfig, Announcement, Report, Feedback
@@ -5411,5 +5416,271 @@ def admin_moderation_log_list(request):
         return Response({
             'code': 500,
             'message': f'获取审查日志失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_pending_review_list(request):
+    """
+    获取待审核内容列表
+
+    GET /api/v1/admin/moderation/pending
+
+    查询参数:
+    - content_type: 内容类型 (blog, comment, dynamic)
+    - page: 页码 (默认1)
+    - page_size: 每页数量 (默认20)
+    """
+    try:
+        content_type_filter = request.GET.get('content_type', '')
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+
+        # 初始化结果集
+        all_items = []
+        total_count = 0
+
+        # 获取博客待审核内容
+        if not content_type_filter or content_type_filter == 'blog':
+            from apps.blogs.models import BlogPost
+            blogs = BlogPost.objects.filter(status='pending_review').select_related('author')
+            for blog in blogs:
+                all_items.append({
+                    'id': blog.id,
+                    'content_type': 'blog',
+                    'title': blog.title,
+                    'content_preview': blog.summary or blog.content_markdown[:200] if blog.content_markdown else '',
+                    'author': {
+                        'id': blog.author.id,
+                        'username': blog.author.username,
+                        'avatar': blog.author.avatar
+                    } if blog.author else None,
+                    'created_at': blog.created_at,
+                    'updated_at': blog.updated_at
+                })
+
+        # 获取评论待审核内容
+        if not content_type_filter or content_type_filter == 'comment':
+            from apps.comments.models import Comment
+            comments = Comment.objects.filter(status='pending_review').select_related('author')
+            for comment in comments:
+                all_items.append({
+                    'id': comment.id,
+                    'content_type': 'comment',
+                    'title': f'评论: {comment.content[:100]}...',
+                    'content_preview': comment.content[:200],
+                    'author': {
+                        'id': comment.author.id,
+                        'username': comment.author.username,
+                        'avatar': comment.author.avatar
+                    } if comment.author else None,
+                    'created_at': comment.created_at,
+                    'updated_at': comment.updated_at
+                })
+
+        # 获取动态待审核内容
+        if not content_type_filter or content_type_filter == 'dynamic':
+            from apps.dynamics.models import Dynamic
+            dynamics = Dynamic.objects.filter(status='pending_review').select_related('user')
+            for dynamic in dynamics:
+                all_items.append({
+                    'id': dynamic.id,
+                    'content_type': 'dynamic',
+                    'title': f'动态: {dynamic.content[:100]}...',
+                    'content_preview': dynamic.content[:200],
+                    'author': {
+                        'id': dynamic.user.id,
+                        'username': dynamic.user.username,
+                        'avatar': dynamic.user.avatar
+                    } if dynamic.user else None,
+                    'created_at': dynamic.created_at,
+                    'updated_at': dynamic.updated_at
+                })
+
+        # 按创建时间倒序排序
+        all_items.sort(key=lambda x: x['created_at'], reverse=True)
+
+        total_count = len(all_items)
+
+        # 分页
+        start = (page - 1) * page_size
+        end = start + page_size
+        paginated_items = all_items[start:end]
+
+        return Response({
+            'code': 200,
+            'message': '获取待审核内容成功',
+            'data': {
+                'items': paginated_items,
+                'total': total_count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': (total_count + page_size - 1) // page_size
+            }
+        })
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取待审核内容失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_moderation_action(request):
+    """
+    执行审核操作（批准/拒绝）
+
+    POST /api/v1/admin/moderation/action
+
+    请求体:
+    - content_type: 内容类型 (blog, comment, dynamic)
+    - content_id: 内容ID
+    - action: 操作 (approve, reject)
+    - reason: 拒绝理由（可选）
+    """
+    try:
+        content_type = request.data.get('content_type')
+        content_id = request.data.get('content_id')
+        action = request.data.get('action')  # 'approve' or 'reject'
+        reason = request.data.get('reason', '')
+
+        if not content_type or not content_id or not action:
+            return Response({
+                'code': 400,
+                'message': '缺少必要参数: content_type, content_id, action',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if action not in ['approve', 'reject']:
+            return Response({
+                'code': 400,
+                'message': 'action参数必须是approve或reject',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # 根据内容类型获取内容对象
+        if content_type == 'blog':
+            from apps.blogs.models import BlogPost
+            try:
+                content = BlogPost.objects.get(id=content_id)
+            except BlogPost.DoesNotExist:
+                return Response({
+                    'code': 404,
+                    'message': '博客不存在',
+                    'data': None
+                }, status=status.HTTP_404_NOT_FOUND)
+
+            # 检查内容状态是否为待审核
+            if content.status != 'pending_review':
+                return Response({
+                    'code': 400,
+                    'message': '该博客当前不是待审核状态',
+                    'data': None
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            # 执行审核操作
+            if action == 'approve':
+                content.status = 'published'
+                if not content.published_at:
+                    from django.utils import timezone
+                    content.published_at = timezone.now()
+                message = '博客已批准发布'
+            else:  # reject
+                content.status = 'deleted'
+                message = f'博客已拒绝: {reason}' if reason else '博客已拒绝'
+
+            content.save()
+
+        elif content_type == 'comment':
+            from apps.comments.models import Comment
+            try:
+                content = Comment.objects.get(id=content_id)
+            except Comment.DoesNotExist:
+                return Response({
+                    'code': 404,
+                    'message': '评论不存在',
+                    'data': None
+                }, status=status.HTTP_404_NOT_FOUND)
+
+            if content.status != 'pending_review':
+                return Response({
+                    'code': 400,
+                    'message': '该评论当前不是待审核状态',
+                    'data': None
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            if action == 'approve':
+                content.status = 'active'
+                message = '评论已批准'
+            else:  # reject
+                content.status = 'deleted'
+                message = f'评论已拒绝: {reason}' if reason else '评论已拒绝'
+
+            content.save()
+
+        elif content_type == 'dynamic':
+            from apps.dynamics.models import Dynamic
+            try:
+                content = Dynamic.objects.get(id=content_id)
+            except Dynamic.DoesNotExist:
+                return Response({
+                    'code': 404,
+                    'message': '动态不存在',
+                    'data': None
+                }, status=status.HTTP_404_NOT_FOUND)
+
+            if content.status != 'pending_review':
+                return Response({
+                    'code': 400,
+                    'message': '该动态当前不是待审核状态',
+                    'data': None
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            if action == 'approve':
+                content.status = 'active'
+                message = '动态已批准'
+            else:  # reject
+                content.status = 'deleted'
+                message = f'动态已拒绝: {reason}' if reason else '动态已拒绝'
+
+            content.save()
+
+        else:
+            return Response({
+                'code': 400,
+                'message': f'不支持的内容类型: {content_type}',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # 记录操作日志
+        from .models import OperationLog
+        from django.utils import timezone
+        OperationLog.objects.create(
+            operator=request.user,
+            action_type=f'moderation_{action}',
+            target_type=content_type,
+            target_id=content_id,
+            description=f'审核{content_type}: {message}',
+            ip_address=request.META.get('REMOTE_ADDR')
+        )
+
+        return Response({
+            'code': 200,
+            'message': message,
+            'data': {
+                'content_type': content_type,
+                'content_id': content_id,
+                'action': action,
+                'new_status': content.status
+            }
+        })
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'审核操作失败: {str(e)}',
             'data': None
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

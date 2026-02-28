@@ -32,7 +32,8 @@ from apps.common.cache_utils import HotBlogsCache, BlogDetailCache
 from apps.common.sensitive_word_utils import (
     validate_with_warning,
     validate_sensitive_content,
-    handle_force_publish
+    handle_force_publish,
+    get_content_review_mode
 )
 
 
@@ -541,8 +542,12 @@ class BlogPublishView(APIView):
                 'can_force_publish': True
             }, status=status.HTTP_400_BAD_REQUEST)
 
+        # 获取内容审核模式配置
+        review_mode = get_content_review_mode()
+
         # 更新状态
         if result.should_warn and force_publish:
+            # 敏感词强制发布，进入待审核
             blog_post.status = 'pending_review'
             admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
             handle_force_publish(
@@ -553,7 +558,11 @@ class BlogPublishView(APIView):
                 request=request,
                 admin_emails=admin_emails
             )
+        elif review_mode == 'manual':
+            # 人工审核模式，进入待审核
+            blog_post.status = 'pending_review'
         else:
+            # 自动发布模式，直接发布
             blog_post.status = 'published'
             blog_post.published_at = timezone.now()
         

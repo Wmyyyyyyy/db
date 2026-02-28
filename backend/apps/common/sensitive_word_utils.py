@@ -76,6 +76,26 @@ def get_moderation_config() -> Dict:
         }
 
 
+def get_content_review_mode() -> str:
+    """
+    获取内容审核模式配置
+
+    Returns:
+        str: 'auto' 或 'manual'，默认返回 'auto'
+    """
+    try:
+        from apps.admin_panel.models import SystemConfig
+
+        try:
+            config = SystemConfig.objects.get(key='content_review_mode')
+            return config.value.lower()  # 确保返回小写
+        except SystemConfig.DoesNotExist:
+            return 'auto'  # 默认自动发布
+    except Exception as e:
+        logger.warning(f"Failed to get content_review_mode config: {str(e)}")
+        return 'auto'  # 出错时默认自动发布
+
+
 class ValidationResult:
     """敏感词验证结果"""
     

@@ -17,7 +17,8 @@ from apps.common.query_optimization import optimize_comment
 from apps.interactions.models import Like
 from apps.common.sensitive_word_utils import (
     validate_with_warning,
-    handle_force_publish
+    handle_force_publish,
+    get_content_review_mode
 )
 from django.conf import settings
 
@@ -75,7 +76,19 @@ class CommentCreateListView(APIView):
         
         try:
             with transaction.atomic():
-                comment_status = 'pending_review' if (result.should_warn and force_publish) else 'active'
+                # 获取内容审核模式配置
+                review_mode = get_content_review_mode()
+
+                # 确定评论状态
+                if result.should_warn and force_publish:
+                    # 敏感词强制发布，进入待审核
+                    comment_status = 'pending_review'
+                elif review_mode == 'manual':
+                    # 人工审核模式，进入待审核
+                    comment_status = 'pending_review'
+                else:
+                    # 自动发布模式，直接激活
+                    comment_status = 'active'
                 
                 comment = Comment.objects.create(
                     author=request.user,
