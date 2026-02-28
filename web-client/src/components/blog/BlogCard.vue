@@ -54,19 +54,19 @@
         </div>
 
         <!-- 统计信息和发布时间 -->
-'        <div class="stats-wrapper">
+        <div class="stats-wrapper">
           <div class="stats-container">
             <span class="stat-item touch-target">
               <el-icon><View /></el-icon>
-              <span class="stat-text">{{ formatCount(blog.view_count || || 0) }}</span>
+              <span class="stat-text">{{ formatCount(blog.view_count || 0) }}</span>
             </span>
             <span class="stat-item touch-target">
               <el-icon><ChatDotRound /></el-icon>
-              <span class="stat-text">{{ formatCount(blog.comment_count || || 0) }}</span>
+              <span class="stat-text">{{ formatCount(blog.comment_count || 0) }}</span>
             </span>
             <span class="stat-item touch-target">
               <el-icon><Star /></el-icon>
-              <span class="stat-text">{{ formatCount(blog.collection_count || || 0) }}</span>
+              <span class="stat-text">{{ formatCount(blog.collection_count || 0) }}</span>
             </span>
           </div>
 

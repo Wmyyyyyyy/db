@@ -61,7 +61,10 @@
           <!-- 空状态 -->
           <div v-else class="bg-card rounded-xl shadow-sm border border-border p-8 md:p-12">
             <el-empty description="暂无文章">
-              <el-button type="primary" size="large" class="!min-h-[44px]" @click="goToCreate">去写第一篇文章</el-button>
+              <el-button type="primary"
+size="large"
+class="!min-h-[44px]"
+@click="goToCreate">去写第一篇文章</el-button>
             </el-empty>
           </div>
 
