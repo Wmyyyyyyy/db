@@ -13,8 +13,6 @@ import {
 } from '@/constants/blogEditor'
 
 const VDITOR_CDN_LIST = [
-  'https://cdn.jsdelivr.net/npm/vditor@3.10.4',
-  'https://unpkg.com/vditor@3.10.4',
   '/vditor',
 ]
 const VDITOR_LOCAL_CDN = '/vditor'
@@ -359,23 +357,6 @@ export function useBlogEditor(props, emit) {
     emit('change', value)
   }, DEBOUNCE_DELAY)
 
-  const preloadCriticalResources = (cdn) => {
-    const resources = [
-      `${cdn}/dist/js/lute/lute.min.js`,
-      `${cdn}/dist/js/icons/ant.js`,
-    ]
-
-    resources.forEach(url => {
-      if (document.querySelector(`link[href="${url}"]`)) return
-      const link = document.createElement('link')
-      link.rel = 'preload'
-      link.href = url
-      link.as = 'script'
-      link.crossOrigin = 'anonymous'
-      document.head.appendChild(link)
-    })
-  }
-
   const initEditor = async () => {
     if (!editorRef.value) {
       console.error('[BlogEditor] Editor container not found')
@@ -385,7 +366,6 @@ export function useBlogEditor(props, emit) {
 
     try {
       const cdn = await getAvailableCdn()
-      preloadCriticalResources(cdn)
 
       const theme = props.theme || 'classic'
       const mode = props.mode || 'ir'
