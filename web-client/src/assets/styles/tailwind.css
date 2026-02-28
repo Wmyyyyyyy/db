@@ -4,6 +4,17 @@
 
 /* 自定义基础样式 - 合并自 theme.css */
 @layer base {
+  :root {
+    /* Z-index 层级系统 */
+    --z-dropdown: 1000;
+    --z-sticky: 1020;
+    --z-fixed: 1030;
+    --z-modal-backdrop: 1040;
+    --z-modal: 1050;
+    --z-popover: 1060;
+    --z-tooltip: 1070;
+  }
+
   * {
     @apply border-border;
   }
