@@ -1,7 +1,7 @@
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import Vditor from 'vditor'
 import 'vditor/dist/index.css'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { uploadApi } from '@/api/upload'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 import { getGlobalHistory } from '@/utils/format-history'
@@ -346,7 +346,21 @@ export function useBlogEditor(props, emit) {
       vditor.insertValue(`![${file.name}](${imageUrl})\n`)
       ElMessage.success('图片上传成功')
     } catch (error) {
-      ElMessage.error(`图片上传失败：${error?.message || '未知错误'}`)
+      const message = error?.message || '未知错误'
+      try {
+        await ElMessageBox.confirm(
+          `图片上传失败：${message}，是否重试？`,
+          '上传失败',
+          {
+            confirmButtonText: '重试',
+            cancelButtonText: '取消',
+            type: 'warning',
+          },
+        )
+        return await handleUploadImage(files)
+      } catch {
+        ElMessage.error(`图片上传失败：${message}`)
+      }
     }
 
     return null
@@ -355,7 +369,7 @@ export function useBlogEditor(props, emit) {
   const debouncedInput = debounce(value => {
     emit('update:modelValue', value)
     emit('change', value)
-  }, DEBOUNCE_DELAY)
+  }, Number.isFinite(props.debounceDelay) && props.debounceDelay >= 0 ? props.debounceDelay : DEBOUNCE_DELAY)
 
   const initEditor = async () => {
     if (!editorRef.value) {
@@ -441,6 +455,9 @@ export function useBlogEditor(props, emit) {
           updateUndoRedoState()
           setupToolbarAccessibility()
           emit('ready')
+          if (props.autoFocus) {
+            vditor.focus()
+          }
         },
         input: debouncedInput,
         focus: value => {

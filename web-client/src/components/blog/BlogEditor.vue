@@ -14,7 +14,11 @@
     <div 
       ref="editorRef" 
       class="vditor-container"
-      :class="{ 'editor-hidden': !isEditorReady }"
+      :class="{ 'editor-hidden': !isEditorReady, 'editor-disabled': !isEditorReady }"
+      :style="{ '--editor-height': props.height }"
+      :aria-label="props.ariaLabel"
+      aria-multiline="true"
+      role="textbox"
     ></div>
 
     <FormatPreviewDialog
@@ -53,6 +57,18 @@ const props = defineProps({
     type: String,
     default: 'ir',
     validator: value => ['ir', 'wysiwyg', 'sv'].includes(value),
+  },
+  debounceDelay: {
+    type: Number,
+    default: 150,
+  },
+  autoFocus: {
+    type: Boolean,
+    default: true,
+  },
+  ariaLabel: {
+    type: String,
+    default: '文章编辑器',
   },
 })
 
@@ -134,5 +150,10 @@ defineExpose({
   position: absolute;
   top: 0;
   left: 0;
+  pointer-events: none;
+}
+
+.editor-disabled {
+  pointer-events: none;
 }
 </style>

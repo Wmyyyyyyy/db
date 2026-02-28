@@ -232,295 +232,251 @@ viewBox="0 0 24 24">
           </template>
         </div>
 
-        <!-- Mobile Menu Button -->
+        <!-- Organic Mobile Menu Button -->
         <button
-          class="lg:hidden p-3 rounded-lg hover:bg-muted transition-colors duration-150 active:bg-accent active:scale-95 cursor-pointer select-none touch-target"
+          class="lg:hidden p-3 rounded-full hover:bg-muted/50 transition-all duration-300 ease-out cursor-pointer select-none touch-target group"
           @click="toggleMobileMenu"
           aria-label="打开菜单"
         >
-          <svg
-            class="w-6 h-6 text-foreground"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              v-if="!mobileMenuOpen"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-            <path
-              v-else
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
+          <div class="relative w-8 h-8 flex items-center justify-center">
+            <!-- Animated organic lines -->
+            <div class="absolute inset-0 rounded-full bg-gradient-to-br from-primary/10 to-primary/5 group-hover:from-primary/20 group-hover:to-primary/10 transition-all duration-300"></div>
+            <div class="relative">
+              <svg
+                class="w-6 h-6 text-foreground transition-all duration-500 ease-out"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                :class="{ 'rotate-180': mobileMenuOpen }"
+              >
+                <path
+                  v-if="!mobileMenuOpen"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 8h16M4 16h16"
+                  class="transition-all duration-500 origin-center"
+                  :class="{ 'translate-y-1 opacity-0': mobileMenuOpen }"
+                />
+                <path
+                  v-if="!mobileMenuOpen"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 12h16"
+                  class="transition-all duration-500"
+                  :class="{ 'scale-0 opacity-0': mobileMenuOpen }"
+                />
+                <path
+                  v-else
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                  class="transition-all duration-700 ease-out"
+                  :class="{ 'scale-100': mobileMenuOpen, 'scale-0': !mobileMenuOpen }"
+                />
+              </svg>
+            </div>
+            <!-- Pulsing ring effect -->
+            <div
+              v-if="mobileMenuOpen"
+              class="absolute inset-0 rounded-full border border-primary/30 animate-ping-slow"
+            ></div>
+          </div>
         </button>
       </div>
     </div>
 
-    <!-- Mobile Menu Backdrop -->
+    <!-- Organic Mobile Menu Backdrop -->
     <transition
-      enter-active-class="transition-opacity duration-200 ease-out"
+      enter-active-class="transition-all duration-500 ease-out"
       enter-from-class="opacity-0"
       enter-to-class="opacity-100"
-      leave-active-class="transition-opacity duration-150 ease-in"
+      leave-active-class="transition-all duration-400 ease-in"
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
       <div
         v-if="mobileMenuOpen"
-        class="lg:hidden fixed inset-0 z-[998] bg-black/50 backdrop-blur-sm touch-none"
+        class="lg:hidden fixed inset-0 z-[998] touch-none"
         @click="mobileMenuOpen = false"
         aria-hidden="true"
-      ></div>
+      >
+        <!-- Gradient organic overlay -->
+        <div class="absolute inset-0 bg-gradient-to-br from-background/95 via-background/90 to-primary/5 backdrop-blur-xl"></div>
+        <!-- Subtle organic pattern -->
+        <div class="absolute inset-0 opacity-[0.02] bg-[radial-gradient(circle_at_30%_20%,_var(--primary)_0%,_transparent_50%)]"></div>
+      </div>
     </transition>
 
-    <!-- Mobile Menu Slide Panel -->
+    <!-- Organic Mobile Menu Slide Panel -->
     <transition
-      enter-active-class="transition-transform duration-300 ease-out"
-      enter-from-class="-translate-x-full"
-      enter-to-class="translate-x-0"
-      leave-active-class="transition-transform duration-250 ease-in"
-      leave-from-class="translate-x-0"
-      leave-to-class="-translate-x-full"
+      enter-active-class="transition-all duration-700 ease-out"
+      enter-from-class="-translate-x-full opacity-0"
+      enter-to-class="translate-x-0 opacity-100"
+      leave-active-class="transition-all duration-500 ease-in"
+      leave-from-class="translate-x-0 opacity-100"
+      leave-to-class="-translate-x-full opacity-0"
     >
       <div
         v-if="mobileMenuOpen"
-        class="lg:hidden fixed left-0 top-16 bottom-0 z-[9999] w-80 max-w-[80vw] bg-card border-r border-border shadow-2xl safe-area-inset"
+        class="lg:hidden fixed left-0 top-0 bottom-0 z-[9999] w-80 max-w-[85vw] safe-area-inset"
         role="dialog"
         aria-label="移动菜单"
       >
-        <div class="flex h-full flex-col bg-card">
-          <!-- Mobile Menu Header -->
-          <div class="px-5 py-4 border-b border-border flex items-center justify-between">
-            <h2 class="text-lg font-semibold text-foreground">菜单</h2>
-            <button
-              @click="mobileMenuOpen = false"
-              class="p-2.5 rounded-lg hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring touch-target"
-              aria-label="关闭菜单"
-            >
-              <svg
-                class="w-5 h-5 text-foreground"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
-          </div>
+        <!-- Organic curved edge -->
+        <div class="absolute -right-4 top-0 bottom-0 w-4 overflow-hidden">
+          <div class="absolute inset-0 bg-gradient-to-l from-card to-transparent"></div>
+        </div>
 
-          <!-- Mobile Menu Content -->
-          <div class="flex-1 overflow-y-auto p-4 space-y-4 smooth-scroll">
-            <!-- Mobile Navigation -->
-            <nav class="space-y-1">
-              <router-link
-                to="/"
-                class="mobile-menu-link"
-                @click="mobileMenuOpen = false"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2l-7-7-7 7M18 10v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                </svg>
-                <span>首页</span>
-              </router-link>
-              <router-link
-                to="/blogs"
-                class="mobile-menu-link"
-                @click="mobileMenuOpen = false"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <span>博客</span>
-              </router-link>
-              <router-link
-                to="/columns"
-                class="mobile-menu-link"
-                @click="mobileMenuOpen = false"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                </svg>
-                <span>专栏</span>
-              </router-link>
-              <router-link
-                to="/dynamics"
-                class="mobile-menu-link"
-                @click="mobileMenuOpen = false"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                </svg>
-                <span>动态</span>
-              </router-link>
-            </nav>
+        <!-- Main panel with organic gradient -->
+        <div class="relative h-full w-full">
+          <!-- Organic background with texture -->
+          <div class="absolute inset-0 bg-card/95 backdrop-blur-2xl rounded-r-3xl border-r border-border/50 shadow-2xl">
+            <!-- Subtle organic texture -->
+            <div class="absolute inset-0 rounded-r-3xl opacity-5 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiMwMDAwMDAiIGZpbGwtb3BhY2l0eT0iMC4xIj48cGF0aCBkPSJNMzYgMzRjMCAxLjEtLjkgMi0yIDJzLTItLjktMi0yIC45LTIgMi0yIDIgLjkgMiAyem0wLTI0YzAgMS4xLS45IDItMiAycy0yLS45LTItMiAuOS0yIDItMiAyIC45IDIgMnYyNHoiLz48L2c+PC9nPjwvc3ZnPg==')]"></div>
 
-            <!-- Auth Links -->
-            <div v-if="!isAuthenticated" class="mobile-menu-section">
-              <router-link
-                to="/login"
-                class="mobile-menu-btn mobile-menu-btn-primary"
-                @click="mobileMenuOpen = false"
-              >
-                登录
-              </router-link>
-              <router-link
-                to="/register"
-                class="mobile-menu-btn mobile-menu-btn-secondary"
-                @click="mobileMenuOpen = false"
-              >
-                注册
-              </router-link>
-            </div>
-
-            <div v-else class="mobile-menu-section">
-              <button
-                @click="[mobileMenuOpen = false, router.push(`/user/${user?.id}`)]"
-                class="mobile-menu-link"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                </svg>
-                <span>个人主页</span>
-              </button>
-              <button
-                @click="[mobileMenuOpen = false, router.push('/my-blogs')]"
-                class="mobile-menu-link"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <span>我的博客</span>
-              </button>
-              <button
-                @click="[mobileMenuOpen = false, router.push('/notifications')]"
-                class="mobile-menu-link"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                </svg>
-                <span>通知中心</span>
-              </button>
-              <button
-                @click="[mobileMenuOpen = false, router.push('/my-collections')]"
-                class="mobile-menu-link"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
-                </svg>
-                <span>我的收藏</span>
-              </button>
-              <button
-                @click="[mobileMenuOpen = false, router.push('/my-following')]"
-                class="mobile-menu-link"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                </svg>
-                <span>我的关注</span>
-              </button>
-              <button
-                @click="[mobileMenuOpen = false, router.push('/settings')]"
-                class="mobile-menu-link"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-                <span>设置</span>
-              </button>
-              <button
-                @click="handleLogout"
-                class="mobile-menu-link mobile-menu-link-danger"
-              >
-                <svg class="w-5 h-5"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                </svg>
-                <span>退出登录</span>
-              </button>
-            </div>
+            <!-- Gradient overlay -->
+            <div class="absolute inset-0 rounded-r-3xl bg-gradient-to-br from-primary/5 via-transparent to-accent/5"></div>
           </div>
         </div>
+          <!-- Organic Menu Content -->
+          <div class="relative h-full flex flex-col pt-8 pb-6">
+            <!-- Organic menu header -->
+            <div class="px-6 pb-6 flex items-center justify-between">
+              <div class="flex flex-col">
+                <h2 class="text-xl font-serif font-semibold text-foreground tracking-wide">静心启慧</h2>
+                <p class="text-sm text-muted-foreground/70 mt-1">心有所静，慧有所启</p>
+              </div>
+              <button
+                @click="mobileMenuOpen = false"
+                class="p-3 rounded-full hover:bg-accent/30 transition-all duration-300 ease-out focus:outline-none focus:ring-2 focus:ring-ring/50 touch-target group"
+                aria-label="关闭菜单"
+              >
+                <div class="relative w-5 h-5">
+                  <svg
+                    class="w-5 h-5 text-foreground transition-all duration-500 ease-out"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M6 18L18 6M6 6l12 12"
+                      class="transition-all duration-500 origin-center"
+                      :class="{ 'rotate-90 scale-110': mobileMenuOpen }"
+                    />
+                  </svg>
+                  <!-- Subtle glow effect -->
+                  <div class="absolute inset-0 rounded-full bg-primary/10 scale-0 group-hover:scale-100 transition-all duration-300"></div>
+                </div>
+              </button>
+            </div>
+
+            <!-- Organic navigation -->
+            <div class="flex-1 overflow-y-auto px-4 py-2 smooth-scroll">
+              <!-- Main navigation -->
+              <nav class="space-y-2 mb-6">
+                <router-link
+                  v-for="(item, index) in [
+                    { to: '/', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2l-7-7-7 7M18 10v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', label: '首页' },
+                    { to: '/blogs', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', label: '博客' },
+                    { to: '/columns', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10', label: '专栏' },
+                    { to: '/dynamics', icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z', label: '动态' }
+                  ]"
+                  :key="item.to"
+                  :to="item.to"
+                  class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-accent/30 transition-all duration-300 group"
+                  @click="mobileMenuOpen = false"
+                >
+                  <div class="p-2 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors duration-300">
+                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                    </svg>
+                  </div>
+                  <span class="font-medium text-foreground">{{ item.label }}</span>
+                </router-link>
+              </nav>
+
+              <!-- Organic divider -->
+              <div class="my-6 px-4">
+                <div class="h-px bg-gradient-to-r from-transparent via-border/50 to-transparent"></div>
+              </div>
+
+              <!-- Auth section -->
+              <div v-if="!isAuthenticated" class="space-y-3 px-4">
+                <router-link
+                  to="/login"
+                  class="flex items-center justify-center gap-2 w-full px-4 py-3 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-all duration-300 font-medium"
+                  @click="mobileMenuOpen = false"
+                >
+                  <span>登录</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                  </svg>
+                </router-link>
+                <router-link
+                  to="/register"
+                  class="flex items-center justify-center gap-2 w-full px-4 py-3 border border-border rounded-xl hover:bg-accent transition-all duration-300 font-medium"
+                  @click="mobileMenuOpen = false"
+                >
+                  <span>注册</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                  </svg>
+                </router-link>
+              </div>
+
+              <div v-else class="space-y-4 px-4">
+                <!-- User section -->
+                <div class="space-y-2">
+                  <button
+                    v-for="(item, index) in [
+                      { action: () => { mobileMenuOpen = false; router.push(`/user/${user?.id}`) }, icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', label: '个人主页' },
+                      { action: () => { mobileMenuOpen = false; router.push('/my-blogs') }, icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', label: '我的博客' },
+                      { action: () => { mobileMenuOpen = false; router.push('/notifications') }, icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', label: '通知中心' },
+                      { action: () => { mobileMenuOpen = false; router.push('/my-collections') }, icon: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z', label: '我的收藏' },
+                      { action: () => { mobileMenuOpen = false; router.push('/my-following') }, icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z', label: '我的关注' },
+                      { action: () => { mobileMenuOpen = false; router.push('/settings') }, icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', label: '设置' }
+                    ]"
+                    :key="item.label"
+                    @click="item.action"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-accent/30 transition-all duration-300 w-full text-left"
+                  >
+                    <div class="p-2 rounded-lg bg-primary/10">
+                      <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
+                      </svg>
+                    </div>
+                    <span class="font-medium text-foreground">{{ item.label }}</span>
+                  </button>
+                </div>
+
+                <!-- Logout button -->
+                <div class="pt-4 mt-4 border-t border-border/30">
+                  <button
+                    @click="handleLogout"
+                    class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-destructive/10 text-destructive transition-all duration-300 w-full"
+                  >
+                    <div class="p-2 rounded-lg bg-destructive/10">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                      </svg>
+                    </div>
+                    <span class="font-medium">退出登录</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer note -->
+            <div class="px-6 pt-4 mt-4 border-t border-border/30">
+              <p class="text-xs text-muted-foreground/60 text-center">刀刀文殊剑，先向自身砍</p>
+            </div>
+          </div>
       </div>
     </transition>
   </header>
