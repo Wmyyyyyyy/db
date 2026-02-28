@@ -26,6 +26,21 @@
           />
         </el-tab-pane>
 
+        <el-tab-pane label="待审核" name="pending_review">
+          <BlogList
+            :blogs="pendingBlogs"
+            :loading="loading"
+            :total="pendingTotal"
+            :current-page="pendingPage"
+            :page-size="pageSize"
+            @page-change="handlePendingPageChange"
+            @edit="handleEdit"
+            @delete="handleDelete"
+            show-actions
+            is-pending
+          />
+        </el-tab-pane>
+
         <el-tab-pane label="草稿" name="draft">
           <BlogList
             :blogs="draftBlogs"
@@ -75,6 +90,11 @@ const draftBlogs = ref([])
 const draftPage = ref(1)
 const draftTotal = ref(0)
 
+// 待审核文章
+const pendingBlogs = ref([])
+const pendingPage = ref(1)
+const pendingTotal = ref(0)
+
 // 加载已发布文章
 const loadPublishedBlogs = async () => {
   try {
@@ -113,10 +133,31 @@ const loadDraftBlogs = async () => {
   }
 }
 
+// 加载待审核文章
+const loadPendingBlogs = async () => {
+  try {
+    loading.value = true
+    const response = await userApi.getUserBlogs(authStore.user.id, {
+      page: pendingPage.value,
+      page_size: pageSize.value,
+      status: 'pending_review',
+    })
+    pendingBlogs.value = response.data.items
+    pendingTotal.value = response.data.total
+  } catch (error) {
+    console.error('加载待审核文章失败:', error)
+    ElMessage.error('加载待审核文章失败')
+  } finally {
+    loading.value = false
+  }
+}
+
 // 标签页切换
 const handleTabChange = tab => {
   if (tab === 'published' && publishedBlogs.value.length === 0) {
     loadPublishedBlogs()
+  } else if (tab === 'pending_review' && pendingBlogs.value.length === 0) {
+    loadPendingBlogs()
   } else if (tab === 'draft' && draftBlogs.value.length === 0) {
     loadDraftBlogs()
   }
@@ -126,6 +167,13 @@ const handleTabChange = tab => {
 const handlePublishedPageChange = page => {
   publishedPage.value = page
   loadPublishedBlogs()
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 待审核文章分页
+const handlePendingPageChange = page => {
+  pendingPage.value = page
+  loadPendingBlogs()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 

@@ -26,6 +26,9 @@
               <span v-if="isDraft" class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">
                 草稿
               </span>
+              <span v-else-if="isPending" class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">
+                待审核
+              </span>
               <span v-else>
                 <el-icon class="mr-1"><View /></el-icon>
                 {{ blog.view_count || 0 }}
@@ -75,7 +78,7 @@ type="primary"
     </div>
 
     <!-- 空状态 -->
-    <el-empty v-else :description="isDraft ? '暂无草稿' : '暂无文章'" />
+    <el-empty v-else :description="isDraft ? '暂无草稿' : isPending ? '暂无待审核文章' : '暂无文章'" />
   </div>
 </template>
 
@@ -109,6 +112,10 @@ defineProps({
     default: false,
   },
   isDraft: {
+    type: Boolean,
+    default: false,
+  },
+  isPending: {
     type: Boolean,
     default: false,
   },
