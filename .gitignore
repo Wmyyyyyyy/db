@@ -214,6 +214,7 @@ backend/.venv/
 web-client/lint-*.txt
 web-client/*.txt
 web-client/tests/
+web-client/public/vditor/
 
 # 负载测试和性能测试文件
 backend/generate_load_test_data.py

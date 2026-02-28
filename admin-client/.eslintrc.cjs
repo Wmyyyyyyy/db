@@ -8,7 +8,8 @@ module.exports = {
 		defineProps: "readonly",
 		defineEmits: "readonly",
 		defineExpose: "readonly",
-		defineModel: "readonly"
+		defineModel: "readonly",
+		defineOptions: "readonly"
 	},
 	extends: ["eslint:recommended", "plugin:vue/vue3-recommended", "plugin:prettier/recommended"],
 	parserOptions: {

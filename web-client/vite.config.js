@@ -113,11 +113,16 @@ export default defineConfig(({ mode }) => {
         },
         // WebSocket 代理配置
         '/ws': {
-          target: 'ws://localhost:8000', // WebSocket 后端地址
+          target: 'http://localhost:8000', // WebSocket 后端地址
           ws: true, // 启用 WebSocket 代理
           changeOrigin: true,
         },
       },
+    },
+    
+    // 开发环境 sourcemap 配置 - 为解决源代码映射错误暂时禁用
+    esbuild: {
+      sourcemap: false,
     },
 
     // 预览服务器配置（npm run preview）
