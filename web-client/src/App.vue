@@ -3,12 +3,13 @@
     <ErrorHandler @error="handleGlobalError">
       <Header />
       <main id="main-content"
-class="outline-none"
+class="outline-none pb-20 lg:pb-0"
 tabindex="-1"
 role="main">
         <router-view />
       </main>
       <Footer />
+      <BottomNav />
     </ErrorHandler>
   </div>
 </template>
@@ -16,9 +17,9 @@ role="main">
 <script setup>
 import Header from '@/components/common/Header.vue'
 import Footer from '@/components/common/Footer.vue'
+import BottomNav from '@/components/common/BottomNav.vue'
 import ErrorHandler from '@/components/common/ErrorHandler.vue'
 
-// 全局错误处理
 let isHandlingGlobalError = false
 function handleGlobalError({ error }) {
   if (isHandlingGlobalError) return
