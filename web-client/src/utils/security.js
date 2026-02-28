@@ -8,23 +8,25 @@
 export function setCSPHeaders() {
   const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
   
-  if (import.meta.env.MODE === 'development' || (import.meta.env.MODE === 'production' && isLocalhost)) {
+  if (import.meta.env.MODE === 'production' && isLocalhost) {
     return
   }
 
+  const isDevelopment = import.meta.env.MODE === 'development'
+  
   const cspPolicy = `
     default-src 'self';
-    script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://unpkg.com;
-    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com;
-    img-src 'self' data: https: blob:;
-    font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com https://unpkg.com;
-    connect-src 'self' ws: wss: http://localhost:8000 https://api.example.com;
+    script-src 'self' ${isDevelopment ? '\'unsafe-eval\'' : ''} https://www.googletagmanager.com https://www.google-analytics.com https://unpkg.com https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net;
+    img-src 'self' data: https: blob: ${isDevelopment ? 'http://localhost:8000' : ''};
+    font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net;
+    connect-src 'self' ${isDevelopment ? 'ws: http://localhost:8000' : ''} wss: https://api.example.com;
     media-src 'self' blob:;
     object-src 'none';
     child-src 'self';
     form-action 'self';
     base-uri 'self';
-    upgrade-insecure-requests;
+    ${isDevelopment ? '' : 'upgrade-insecure-requests;'}
   `
     .replace(/\s+/g, ' ')
     .trim()

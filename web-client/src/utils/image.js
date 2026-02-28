@@ -2,6 +2,8 @@
  * 图片URL处理工具
  */
 
+import { getBackendBaseURL, getMediaBaseURL, isDevelopment } from './envConfig'
+
 /**
  * 获取完整的图片URL
  * @param {string} imageUrl - 图片URL（可能是相对路径或完整URL）
@@ -13,7 +15,6 @@ export function getImageUrl(imageUrl, defaultImage = null) {
     return defaultImage || getDefaultAvatar()
   }
 
-  // 清理 URL，去除周围的空格、反引号等多余字符
   let cleanedUrl = String(imageUrl).trim().replace(/^[`'"\s]+|[`'"\s]+$/g, '')
 
   if (cleanedUrl.startsWith('http://') || cleanedUrl.startsWith('https://')) {
@@ -26,31 +27,19 @@ export function getImageUrl(imageUrl, defaultImage = null) {
 
   let path = cleanedUrl.startsWith('/') ? cleanedUrl : `/${cleanedUrl}`
 
-  if (import.meta.env.DEV) {
+  if (isDevelopment()) {
     return path
   }
 
-  const mediaBaseURL = import.meta.env.VITE_MEDIA_BASE_URL
+  const mediaBaseURL = getMediaBaseURL()
 
-  if (mediaBaseURL) {
-    const baseURL = mediaBaseURL.replace(/\/$/, '')
-    if (path.startsWith('/media/')) {
-      const cleanPath = path.substring(7)
-      return `${baseURL}/${cleanPath}`
-    }
-    return `${baseURL}${path}`
+  if (mediaBaseURL && path.startsWith('/media/')) {
+    const cleanPath = path.substring(7)
+    return `${mediaBaseURL.replace(/\/$/, '')}/${cleanPath}`
   }
 
-  const apiBaseURL = import.meta.env.VITE_API_BASE_URL
-
-  if (!apiBaseURL) {
-    console.error('VITE_API_BASE_URL is not configured. Please check your environment variables.')
-    return defaultImage || getDefaultAvatar()
-  }
-
-  const serverURL = apiBaseURL.replace(/\/api\/v1\/?$/, '').replace(/\/api\/?$/, '')
-
-  return `${serverURL}${path}`
+  const backendBaseURL = getBackendBaseURL()
+  return `${backendBaseURL}${path}`
 }
 
 /**

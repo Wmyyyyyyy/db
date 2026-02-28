@@ -7,4 +7,4 @@
 
 (function noopCompatibilityFix() {
   // Intentionally left blank.
-})();
+})()
