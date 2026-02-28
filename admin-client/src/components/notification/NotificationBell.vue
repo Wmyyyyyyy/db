@@ -441,7 +441,11 @@ function initNotificationSystem() {
       websocket.on("connection.success", handleWsConnected, WS_ENDPOINT);
       websocket.on("notification.new", handleNewNotification, WS_ENDPOINT);
       websocket.on("notification.count", handleCountUpdate, WS_ENDPOINT);
-      websocket.on("admin.moderation_alert", handleModerationAlert, WS_ENDPOINT);
+      websocket.on(
+        "admin.moderation_alert",
+        handleModerationAlert,
+        WS_ENDPOINT,
+      );
       websocket.on("error", handleWsError, WS_ENDPOINT);
     } catch (error) {
       console.warn("WebSocket 连接失败，启用轮询模式", error);

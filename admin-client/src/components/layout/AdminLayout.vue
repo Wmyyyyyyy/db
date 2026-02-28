@@ -85,7 +85,9 @@
           <el-dropdown @command="handleCommand">
             <span class="user-info">
               <el-avatar :size="32" :icon="UserFilled" />
-              <span class="username">{{ adminUser?.username || "管理员" }}</span>
+              <span class="username">{{
+                adminUser?.username || "管理员"
+              }}</span>
               <el-icon><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
@@ -153,7 +155,8 @@ const isMobile = ref(
 const toAbsolutePath = (parentPath, routePath) => {
   if (!routePath) return parentPath || "/";
   if (routePath.startsWith("/")) return routePath;
-  const normalizedParent = parentPath === "/" ? "" : parentPath.replace(/\/$/, "");
+  const normalizedParent =
+    parentPath === "/" ? "" : parentPath.replace(/\/$/, "");
   return `${normalizedParent}/${routePath}`.replace(/\/+/g, "/");
 };
 

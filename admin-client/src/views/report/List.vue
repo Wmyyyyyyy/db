@@ -218,7 +218,9 @@ const normalizeStatsPayload = (payload) => {
     total: Number(payload?.total || 0),
     pending: Number(payload?.pending ?? byStatus.pending ?? 0),
     reviewing: Number(payload?.reviewing ?? byStatus.reviewing ?? 0),
-    resolved: Number(payload?.resolved ?? byStatus.resolved ?? byStatus.processed ?? 0),
+    resolved: Number(
+      payload?.resolved ?? byStatus.resolved ?? byStatus.processed ?? 0,
+    ),
     rejected: Number(payload?.rejected ?? byStatus.rejected ?? 0),
   };
 };

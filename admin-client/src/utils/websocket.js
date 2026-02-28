@@ -1,9 +1,10 @@
-﻿/**
+/**
  * WebSocket client with endpoint-isolated channels.
  * Each endpoint keeps its own socket, handlers and reconnect state.
  */
 
 import { ElMessage } from "element-plus";
+import { getWebSocketURL } from "./envConfig";
 
 class WebSocketClient {
   constructor() {
@@ -33,10 +34,10 @@ class WebSocketClient {
   }
 
   buildWsUrl(token, endpoint) {
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const host = import.meta.env.VITE_WS_HOST || window.location.host;
+    const wsBaseUrl = getWebSocketURL();
+    const baseUrl = wsBaseUrl.replace(/\/ws\/$/, "");
     const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : "";
-    return `${protocol}//${host}/ws/${endpoint}/${tokenQuery}`;
+    return `${baseUrl}/ws/${endpoint}/${tokenQuery}`;
   }
 
   connect(token, endpoint = this.defaultEndpoint) {
@@ -64,7 +65,7 @@ class WebSocketClient {
         this.trigger("connection.success", {}, endpoint);
       };
 
-      channel.ws.onmessage = event => {
+      channel.ws.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data);
           this.handleMessage(message, endpoint);
@@ -73,7 +74,7 @@ class WebSocketClient {
         }
       };
 
-      channel.ws.onerror = error => {
+      channel.ws.onerror = (error) => {
         channel.isConnecting = false;
         this.trigger("error", error, endpoint);
       };
@@ -166,7 +167,7 @@ class WebSocketClient {
     const handlers = channel.handlers.get(type);
     if (!handlers || handlers.size === 0) return;
 
-    handlers.forEach(handler => {
+    handlers.forEach((handler) => {
       try {
         handler(data);
       } catch (error) {
@@ -256,14 +257,18 @@ class WebSocketClient {
       return;
     }
 
-    Array.from(this.channels.keys()).forEach(channelKey => {
+    Array.from(this.channels.keys()).forEach((channelKey) => {
       this.cleanupChannel(channelKey, { clearHandlers: true });
     });
   }
 
   isConnected(endpoint = this.defaultEndpoint) {
     const channel = this.channels.get(endpoint);
-    return !!(channel && channel.ws && channel.ws.readyState === WebSocket.OPEN);
+    return !!(
+      channel &&
+      channel.ws &&
+      channel.ws.readyState === WebSocket.OPEN
+    );
   }
 }
 

@@ -431,10 +431,7 @@ async function handleBatchMarkRead() {
       });
     }
 
-    unreadCount.value = Math.max(
-      0,
-      unreadCount.value - updatedCount,
-    );
+    unreadCount.value = Math.max(0, unreadCount.value - updatedCount);
     selectedIds.value = [];
     ElMessage.success(`批量标记成功（${updatedCount} 条）`);
   } catch (error) {

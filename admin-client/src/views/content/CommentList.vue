@@ -1,8 +1,5 @@
 <template>
-  <PageContainer
-    title="评论管理"
-    description="查看和管理用户对博客发表的评论"
-  >
+  <PageContainer title="评论管理" description="查看和管理用户对博客发表的评论">
     <!-- 筛选区域 -->
     <SearchFilter
       v-model="filterForm"
