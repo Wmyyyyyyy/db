@@ -1,0 +1,192 @@
+# Auto detect text files and perform LF normalization
+* text=auto eol=lf
+
+# Source code files - always use LF
+*.js text eol=lf
+*.jsx text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.vue text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+*.sass text eol=lf
+*.less text eol=lf
+*.html text eol=lf
+*.htm text eol=lf
+*.json text eol=lf
+*.jsonc text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.xml text eol=lf
+*.svg text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.rst text eol=lf
+
+# Python files
+*.py text eol=lf
+*.pyc binary
+*.pyo binary
+*.pyd binary
+
+# Configuration files
+*.ini text eol=lf
+*.cfg text eol=lf
+*.conf text eol=lf
+*.toml text eol=lf
+*.env text eol=lf
+*.env.* text eol=lf
+.editorconfig text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+# Documentation
+*.mdx text eol=lf
+*.adoc text eol=lf
+*.asciidoc text eol=lf
+
+# Shell scripts - use LF even on Windows
+*.sh text eol=lf
+*.bash text eol=lf
+*.zsh text eol=lf
+
+# Windows batch files - keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=lf
+
+# SQL files
+*.sql text eol=lf
+
+# Docker files
+Dockerfile* text eol=lf
+*.dockerfile text eol=lf
+docker-compose*.yml text eol=lf
+docker-compose*.yaml text eol=lf
+
+# Nginx configuration
+*.nginx text eol=lf
+nginx.conf text eol=lf
+
+# Log files - should not be tracked, but if they are, treat as text
+*.log text eol=lf
+
+# Lock files - treat as text
+package-lock.json text eol=lf
+yarn.lock text eol=lf
+pnpm-lock.yaml text eol=lf
+poetry.lock text eol=lf
+pipfile.lock text eol=lf
+
+# Binary files - should not be normalized
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.bmp binary
+*.tiff binary
+*.ico binary
+*.webp binary
+*.avif binary
+
+# Font files
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.otf binary
+
+# Archive files
+*.zip binary
+*.tar binary
+*.gz binary
+*.bz2 binary
+*.xz binary
+*.rar binary
+*.7z binary
+
+# Media files
+*.mp3 binary
+*.mp4 binary
+*.avi binary
+*.mov binary
+*.wmv binary
+*.flv binary
+*.mkv binary
+*.webm binary
+
+# Documents
+*.pdf binary
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.ppt binary
+*.pptx binary
+
+# Executables
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.bin binary
+
+# Python virtual environment - exclude
+.venv/ export-ignore
+env/ export-ignore
+venv/ export-ignore
+ENV/ export-ignore
+
+# Node modules - exclude
+node_modules/ export-ignore
+
+# IDE files - exclude
+.vscode/ export-ignore
+.idea/ export-ignore
+*.swp export-ignore
+*.swo export-ignore
+
+# OS generated files - exclude
+.DS_Store export-ignore
+Thumbs.db export-ignore
+
+# Force LF for specific problematic file patterns
+web-client/**/*.vue text eol=lf
+web-client/**/*.js text eol=lf
+web-client/**/*.css text eol=lf
+admin-client/**/*.vue text eol=lf
+admin-client/**/*.js text eol=lf
+admin-client/**/*.css text eol=lf
+backend/**/*.py text eol=lf
+backend/**/*.txt text eol=lf
+
+# Ensure files are normalized when committed
+*.js -text
+*.vue -text
+*.py -text
+*.css -text
+*.html -text
+*.json -text
+*.md -text
+*.yml -text
+*.yaml -text
+*.xml -text
+
+# Export-ignore patterns for distribution
+tests/ export-ignore
+*.test.js export-ignore
+*.spec.js export-ignore
+*.test.py export-ignore
+*.spec.py export-ignore
+__pycache__/ export-ignore
+*.pyc export-ignore
+*.pyo export-ignore
+*.pyd export-ignore
+.coverage export-ignore
+coverage/ export-ignore
+.nyc_output/ export-ignore
+
+# Git hooks
+.git-hooks/ export-ignore
