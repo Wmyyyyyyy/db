@@ -16,11 +16,11 @@ export function setCSPHeaders() {
   
   const cspPolicy = `
     default-src 'self';
-    script-src 'self' ${isDevelopment ? '\'unsafe-eval\'' : ''} https://www.googletagmanager.com https://www.google-analytics.com https://unpkg.com https://cdn.jsdelivr.net;
+    script-src 'self' 'unsafe-inline' ${isDevelopment ? '\'unsafe-eval\'' : ''} https://www.googletagmanager.com https://www.google-analytics.com https://unpkg.com https://cdn.jsdelivr.net;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net;
     img-src 'self' data: https: blob: ${isDevelopment ? 'http://localhost:8000' : ''};
     font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net;
-    connect-src 'self' ${isDevelopment ? 'ws: http://localhost:8000' : ''} wss: https://api.example.com;
+    connect-src 'self' ${isDevelopment ? 'ws: http://localhost:8000' : ''} wss: https://api.example.com https://unpkg.com https://cdn.jsdelivr.net;
     media-src 'self' blob:;
     object-src 'none';
     child-src 'self';

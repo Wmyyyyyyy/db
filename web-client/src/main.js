@@ -26,21 +26,21 @@ const AUTH_ROUTE_PATHS = new Set(['/login', '/register', '/forgot-password'])
 // 全局错误处理 - 捕获未处理的 JavaScript 错误
 window.addEventListener('error', function(e) {
   if (e.error && e.error.message && e.error.message.includes('unexpected error occurred 5')) {
-    console.error('Caught specific error: "An unexpected error occurred 5 undefined"');
+    console.error('Caught specific error: "An unexpected error occurred 5 undefined"')
     // 这个错误通常与某些第三方库或未处理的 Promise 有关
-    e.preventDefault();
-    return true;
+    e.preventDefault()
+    return true
   }
-});
+})
 
 // 全局 Promise 拒绝处理
 window.addEventListener('unhandledrejection', function(e) {
   if (e.reason && e.reason.message && e.reason.message.includes('unexpected error occurred 5')) {
-    console.error('Caught specific promise rejection: "An unexpected error occurred 5 undefined"');
-    e.preventDefault();
-    return true;
+    console.error('Caught specific promise rejection: "An unexpected error occurred 5 undefined"')
+    e.preventDefault()
+    return true
   }
-});
+})
 
 function isInjectedScriptStackOverflow(message, source) {
   if (!String(message || '').includes('Maximum call stack size exceeded')) {
@@ -93,7 +93,7 @@ function registerExternalErrorGuard() {
     console.error('[Unhandled Promise Rejection]', {
       message: message,
       stack: stack,
-      reason: reason
+      reason: reason,
     })
   }
 

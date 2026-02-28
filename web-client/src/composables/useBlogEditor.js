@@ -35,7 +35,7 @@ async function getAvailableCdn() {
       
       const response = await fetch(cdn + testFile, {
         method: 'HEAD',
-        signal: controller.signal
+        signal: controller.signal,
       })
       
       clearTimeout(timeoutId)

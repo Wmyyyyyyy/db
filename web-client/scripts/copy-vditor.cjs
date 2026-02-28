@@ -2,7 +2,7 @@ const fs = require('fs')
 const path = require('path')
 
 const sourceDir = path.resolve(__dirname, '../node_modules/vditor/dist')
-const targetDir = path.resolve(__dirname, '../public/vditor')
+const targetDir = path.resolve(__dirname, '../public/vditor/dist')
 
 function copyDir(src, dest) {
   if (!fs.existsSync(dest)) {
@@ -39,7 +39,7 @@ function countFiles(dir) {
 }
 
 function main() {
-  console.log('[Vditor] Copying vditor assets to public/vditor...')
+  console.log('[Vditor] Copying vditor assets to public/vditor/dist...')
 
   if (!fs.existsSync(sourceDir)) {
     console.error('[Vditor] Source directory not found:', sourceDir)
@@ -48,14 +48,14 @@ function main() {
   }
 
   if (fs.existsSync(targetDir)) {
-    console.log('[Vditor] Removing existing public/vditor...')
+    console.log('[Vditor] Removing existing public/vditor/dist...')
     fs.rmSync(targetDir, { recursive: true, force: true })
   }
 
   copyDir(sourceDir, targetDir)
 
   const fileCount = countFiles(targetDir)
-  console.log(`[Vditor] Copied ${fileCount} files to public/vditor`)
+  console.log(`[Vditor] Copied ${fileCount} files to public/vditor/dist`)
 }
 
 main()
