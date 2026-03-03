@@ -5,8 +5,8 @@
 import { getBackendBaseURL, getMediaBaseURL, isDevelopment } from './envConfig'
 
 /**
- * 获取完整的图片URL
- * @param {string} imageUrl - 图片URL（可能是相对路径或完整URL）
+ * 获取完整的图片URL（带降级策略）
+ * @param {string} imageUrl - 图片URL（可能是相对路径或完整 URL）
  * @param {string} defaultImage - 默认图片（可选）
  * @returns {string} 完整的图片URL
  */
@@ -17,10 +17,12 @@ export function getImageUrl(imageUrl, defaultImage = null) {
 
   let cleanedUrl = String(imageUrl).trim().replace(/^[`'"\s]+|[`'"\s]+$/g, '')
 
+  // 已经是完整 URL
   if (cleanedUrl.startsWith('http://') || cleanedUrl.startsWith('https://')) {
     return cleanedUrl
   }
 
+  // Base64
   if (cleanedUrl.startsWith('data:')) {
     return cleanedUrl
   }
@@ -31,15 +33,84 @@ export function getImageUrl(imageUrl, defaultImage = null) {
     return path
   }
 
+  // 优先使用媒体 CDN 配置
   const mediaBaseURL = getMediaBaseURL()
-
   if (mediaBaseURL && path.startsWith('/media/')) {
     const cleanPath = path.substring(7)
     return `${mediaBaseURL.replace(/\/$/, '')}/${cleanPath}`
   }
 
+  // 降级策略：如果是 compressed 路径，记录警告
+  if (path.includes('/compressed/')) {
+    console.warn(`[ImageURL] 检测到 compressed 路径，可能失败：${path}`)
+  }
+
   const backendBaseURL = getBackendBaseURL()
   return `${backendBaseURL}${path}`
+}
+
+/**
+ * 获取可用的图片URL（带重试和降级）
+ * @param {Object} imageObj - 图片对象（包含多个 URL）
+ * @param {string} preferredSize - 首选尺寸
+ * @returns {Promise<string>} 可用的图片URL
+ */
+export async function getAvailableImageUrl(imageObj, preferredSize = null) {
+  if (!imageObj) return getDefaultAvatar()
+
+  // 收集所有可能的 URL（按优先级排序）
+  const urlCandidates = []
+
+  // 1. 首选尺寸
+  if (preferredSize && imageObj.size_variants?.[preferredSize]) {
+    urlCandidates.push(imageObj.size_variants[preferredSize])
+  }
+
+  // 2. 压缩版本
+  if (imageObj.compressed_url || imageObj.compressed_image) {
+    urlCandidates.push(imageObj.compressed_url || imageObj.compressed_image)
+  }
+
+  // 3. 原始版本
+  if (imageObj.original_url || imageObj.original_image) {
+    urlCandidates.push(imageObj.original_url || imageObj.original_image)
+  }
+
+  // 如果没有候选 URL，返回默认头像
+  if (urlCandidates.length === 0) {
+    return getDefaultAvatar()
+  }
+
+  // 并行验证所有 URL
+  const validationResults = await Promise.all(
+    urlCandidates.map(async url => {
+      try {
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 5000)
+
+        const response = await fetch(url, {
+          method: 'HEAD',
+          signal: controller.signal,
+        })
+        clearTimeout(timeoutId)
+
+        return { url, valid: response.ok }
+      } catch {
+        return { url, valid: false }
+      }
+    }),
+  )
+
+  // 返回第一个有效的 URL
+  const validUrl = validationResults.find(r => r.valid)?.url
+  if (validUrl) {
+    console.log(`[ImageURL] 使用有效 URL: ${validUrl}`)
+    return validUrl
+  }
+
+  // 如果都失败了，返回第一个 URL（让浏览器尝试）
+  console.warn(`[ImageURL] 所有 URL 验证失败，使用第一个：${urlCandidates[0]}`)
+  return urlCandidates[0]
 }
 
 /**

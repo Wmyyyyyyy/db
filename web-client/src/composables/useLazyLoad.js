@@ -23,14 +23,45 @@ export function useLazyLoad(options = {}) {
   const hasDocument = typeof document !== 'undefined'
   const supportsObserver = hasWindow && 'IntersectionObserver' in window
 
-  const loadImageImmediately = img => {
+  const loadImageImmediately = (img, retries = 0) => {
     if (!img) return
     const src = img.dataset?.src
     if (!src) return
-    img.src = src
-    loadedImages.value.add(src)
-    img.removeAttribute('data-src')
-    img.classList.add('lazy-loaded')
+
+    const maxRetries = 2
+    const fallbackUrls = img.dataset.fallback?.split(',') || []
+
+    const tryLoad = urlToTry => {
+      const tempImg = new Image()
+      tempImg.onload = () => {
+        img.src = urlToTry
+        loadedImages.value.add(urlToTry)
+        img.removeAttribute('data-src')
+        img.classList.add('lazy-loaded')
+      }
+      tempImg.onerror = () => {
+        // 尝试备用 URL
+        if (fallbackUrls.length > 0) {
+          const nextUrl = fallbackUrls.shift()
+          console.log(`[LazyLoad] 尝试备用 URL: ${nextUrl}`)
+          tryLoad(nextUrl)
+          return
+        }
+
+        // 重试机制
+        if (retries < maxRetries) {
+          console.log(`[LazyLoad] 重试 ${retries + 1}/${maxRetries}`)
+          setTimeout(() => tryLoad(urlToTry), 1000 * (retries + 1))
+        } else {
+          // 最终失败，显示默认图
+          img.src = getDefaultAvatar()
+          img.classList.add('lazy-error')
+        }
+      }
+      tempImg.src = urlToTry
+    }
+
+    tryLoad(src)
   }
 
   /**
@@ -158,24 +189,43 @@ export const lazyLoadDirective = {
     // 添加懒加载类
     el.classList.add('lazy-image')
 
-    const loadImage = () => {
+    const loadImage = (retries = 0) => {
       const src = el.dataset.src
       if (!src) return
 
-      // 创建新图片对象预加载
-      const tempImg = new Image()
-      tempImg.onload = () => {
-        el.src = src
-        el.classList.add('lazy-loaded')
-        el.removeAttribute('data-src')
+      const maxRetries = 2
+      const fallbackUrls = el.dataset.fallback?.split(',') || []
+
+      const tryLoad = (urlToTry, retryCount = retries) => {
+        const tempImg = new Image()
+        tempImg.onload = () => {
+          el.src = urlToTry
+          el.classList.add('lazy-loaded')
+          el.removeAttribute('data-src')
+        }
+        tempImg.onerror = () => {
+          // 尝试备用 URL
+          if (fallbackUrls.length > 0) {
+            const nextUrl = fallbackUrls.shift()
+            console.log(`[LazyLoad] 尝试备用 URL: ${nextUrl}`)
+            tryLoad(nextUrl, retryCount)
+            return
+          }
+
+          // 重试机制
+          if (retryCount < maxRetries) {
+            console.log(`[LazyLoad] 重试 ${retryCount + 1}/${maxRetries}`)
+            setTimeout(() => tryLoad(urlToTry, retryCount + 1), 1000 * (retryCount + 1))
+          } else {
+            // 最终失败，显示默认图
+            el.src = getDefaultAvatar()
+            el.classList.add('lazy-error')
+          }
+        }
+        tempImg.src = urlToTry
       }
-      tempImg.onerror = () => {
-        // 加载失败，显示错误图片
-        el.src =
-          'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23fee2e2" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" fill="%23ef4444" font-size="16"%3E加载失败%3C/text%3E%3C/svg%3E'
-        el.classList.add('lazy-error')
-      }
-      tempImg.src = src
+
+      tryLoad(src)
     }
 
     const canObserve = typeof window !== 'undefined' && 'IntersectionObserver' in window

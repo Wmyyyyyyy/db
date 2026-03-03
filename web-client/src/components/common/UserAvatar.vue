@@ -104,14 +104,40 @@ const avatarClass = computed(() => {
   return classes.join(' ')
 })
 
-// 处理图片加载失败
+// 处理图片加载失败（带重试）
 const handleError = e => {
-  // 使用用户名首字符生成默认头像
+  const retryCount = parseInt(e.target.dataset.retryCount || '0')
+  const maxRetries = 2
+
+  // 如果是第一次失败，尝试备用 URL
+  if (retryCount === 0 && props.user?.avatar_url) {
+    // 尝试使用 getImageUrl 的降级逻辑
+    const fallbackUrl = getUserAvatarUrl(props.user)
+    if (fallbackUrl !== e.target.src) {
+      console.log(`[UserAvatar] 尝试备用头像URL`)
+      e.target.dataset.retryCount = '1'
+      e.target.src = fallbackUrl
+      return
+    }
+  }
+
+  // 重试机制
+  if (retryCount < maxRetries) {
+    console.log(`[UserAvatar] 重试 ${retryCount + 1}/${maxRetries}`)
+    e.target.dataset.retryCount = String(retryCount + 1)
+    setTimeout(() => {
+      e.target.src = e.target.src // 重新加载
+    }, 1000 * (retryCount + 1))
+    return
+  }
+
+  // 最终失败，使用默认头像
   const firstChar =
     props.user?.username?.charAt(0)?.toUpperCase() || props.user?.nickname?.charAt(0) || '用'
   e.target.src = getDefaultAvatar(firstChar)
   // 防止无限循环
   e.target.onerror = null
+  delete e.target.dataset.retryCount
 }
 
 // 处理点击事件
