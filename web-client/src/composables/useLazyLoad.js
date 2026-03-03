@@ -5,6 +5,7 @@
  */
 
 import { onMounted, onUnmounted, ref } from 'vue'
+import { getDefaultAvatar } from '@/utils/image'
 
 /**
  * 使用图片懒加载
@@ -78,18 +79,10 @@ export function useLazyLoad(options = {}) {
             const src = img.dataset.src
 
             if (src && !loadedImages.value.has(src)) {
-              // 加载图片
-              img.src = src
-              loadedImages.value.add(src)
-
-              // 移除 data-src 属性
-              img.removeAttribute('data-src')
-
+              // 使用统一的加载方法
+              loadImageImmediately(img)
               // 停止观察该元素
               observer.value.unobserve(img)
-
-              // 添加加载完成的类
-              img.classList.add('lazy-loaded')
             }
           }
         })

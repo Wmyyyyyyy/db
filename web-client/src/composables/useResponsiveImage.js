@@ -3,7 +3,8 @@
  * 根据设备类型和使用场景自动选择最佳图片尺寸
  */
 
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { getDefaultAvatar } from '@/utils/image'
 import { useResponsive } from './useResponsive'
 
 /**
@@ -85,7 +86,7 @@ export function useResponsiveImage() {
    * @returns {string|null} 最佳图片URL
    */
   const getBestImageUrl = (imageObj, preferredSize = null, imageType = 'general') => {
-    if (!imageObj) return null
+    if (!imageObj) return getDefaultAvatar()
 
     // 1. 如果指定了具体尺寸，优先使用
     if (preferredSize) {
