@@ -392,7 +392,6 @@ export class ChinesePunctuationOptimizer {
       .replace(/[ \t]+/g, ' ')
   }
 
-  
   /**
    * 优化段落间距（针对中文排版）
    * @param {string} markdown - 原始 Markdown
@@ -409,7 +408,7 @@ export class ChinesePunctuationOptimizer {
       // 在中文字符段落后添加空行
       if (/[\u4e00-\u9fa5]$/.test(line.trim()) && i < lines.length - 1) {
         const nextLine = lines[i + 1].trim()
-        if (nextLine && !nextLine.startsWith('#') && !nextLine.startsWith('>') && !/^[[-*+]/.test(nextLine)) {
+        if (nextLine && !nextLine.startsWith('#') && !nextLine.startsWith('>') && !/^[-*+]/.test(nextLine)) {
           output.push('')
         }
       }
