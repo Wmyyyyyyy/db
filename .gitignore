@@ -242,3 +242,47 @@ backups/
 
 # 敏感词数据（可选，如需公开仓库）
 # backend/data/sensitive_words/
+
+# ========================================
+# 测试文件和测试报告
+# ========================================
+
+# 前端测试文件
+**/__tests__/
+**/*.test.js
+**/*.test.ts
+**/*.test.jsx
+**/*.test.tsx
+**/*.spec.js
+**/*.spec.ts
+**/*.spec.jsx
+**/*.spec.tsx
+
+# 测试报告和覆盖率
+coverage/
+.nyc_output/
+*.lcov
+*.coverage
+*.coverage.*
+*.html
+
+# 前端测试目录
+web-client/tests/
+admin-client/tests/
+web-client/src/components/**/__tests__/
+web-client/src/utils/__tests__/
+
+# 后端测试文件
+backend/apps/*/tests/
+backend/*_test.py
+backend/test_*.py
+backend/tests/
+
+# Vitest 缓存
+.vitest/
+.vite-cache/
+
+# Jest 缓存
+.jest/
+jest.config.*
+jest.setup.*
