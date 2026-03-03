@@ -1,7 +1,5 @@
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import Vditor from 'vditor'
-import 'vditor/dist/index.css'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
 import { uploadApi } from '@/api/upload'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 import { getGlobalHistory } from '@/utils/format-history'
@@ -11,58 +9,86 @@ import {
   BLOG_EDITOR_EMOJIS,
   createBlogEditorToolbar,
 } from '@/constants/blogEditor'
+import {
+  showFriendlyError,
+  showSuccess,
+  showWarning,
+  showLoading,
+  getErrorType,
+} from '@/utils/friendly-error'
+import { fullFormat } from '@/utils/vditor-formatter-adapter'
+import { trackPerformance } from '@/utils/performance-monitor'
 
-const VDITOR_CDN_LIST = [
-  '/vditor',
-]
-const VDITOR_LOCAL_CDN = '/vditor'
-const DEBOUNCE_DELAY = 150
+const VDITOR_ASSET_BASE = '/vditor'
+const VDITOR_STYLE_URL = `${VDITOR_ASSET_BASE}/dist/index.css`
+const DEBOUNCE_DELAY = {
+  desktop: 150,
+  mobile: 300,
+}
 const MAX_CONTENT_LENGTH = 50000
+const WARNING_THRESHOLD_RATIO = 0.9
 
-let cachedCdn = null
+let cachedVditorConstructor = null
+let vditorStyleInjected = false
 
-async function getAvailableCdn() {
-  if (cachedCdn) return cachedCdn
-  
-  const testFile = '/dist/index.min.js'
-  
-  for (const cdn of VDITOR_CDN_LIST) {
-    try {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 3000)
-      
-      const response = await fetch(cdn + testFile, {
-        method: 'HEAD',
-        signal: controller.signal,
-      })
-      
-      clearTimeout(timeoutId)
-      
-      if (response.ok) {
-        cachedCdn = cdn
-        console.log(`[Vditor] Using CDN: ${cdn}`)
-        return cdn
-      }
-    } catch (e) {
-      console.warn(`[Vditor] CDN ${cdn} not available:`, e.message)
-    }
-  }
-  
-  cachedCdn = VDITOR_LOCAL_CDN
-  console.log(`[Vditor] Fallback to local: ${VDITOR_LOCAL_CDN}`)
-  return VDITOR_LOCAL_CDN
+function getDebounceDelay() {
+  if (typeof window === 'undefined') return DEBOUNCE_DELAY.desktop
+  return window.innerWidth <= 767 ? DEBOUNCE_DELAY.mobile : DEBOUNCE_DELAY.desktop
 }
 
-function updateToolbarButtonState(selector, enabled) {
-  const button = document.querySelector(selector)
+function ensureVditorStyle() {
+  if (typeof document === 'undefined' || vditorStyleInjected) return
+
+  const existing = document.querySelector('link[data-vditor-style="true"]')
+  if (existing) {
+    vditorStyleInjected = true
+    return
+  }
+
+  const link = document.createElement('link')
+  link.rel = 'preload'
+  link.as = 'style'
+  link.href = VDITOR_STYLE_URL
+  link.setAttribute('data-vditor-style', 'true')
+  link.onload = () => {
+    link.rel = 'stylesheet'
+    vditorStyleInjected = true
+  }
+  link.onerror = () => {
+    console.error('[Vditor] 样式文件加载失败')
+  }
+  document.head.appendChild(link)
+}
+
+async function loadVditorConstructor() {
+  if (cachedVditorConstructor) return cachedVditorConstructor
+
+  const module = await import('vditor')
+  cachedVditorConstructor = module.default
+  return cachedVditorConstructor
+}
+
+function findToolbarButton(rootElement, selector) {
+  if (!rootElement) return document.querySelector(selector)
+  return rootElement.querySelector(selector) || document.querySelector(selector)
+}
+
+function updateToolbarButtonState(rootElement, selector, enabled) {
+  const button = findToolbarButton(rootElement, selector)
   if (!button) return
 
   button.classList.toggle('vditor-toolbar__item--disabled', !enabled)
   button.setAttribute('aria-disabled', enabled ? 'false' : 'true')
 }
 
-function bindToolbarButtonKeyboard(selector, ariaLabel, handler, isEnabled = () => true) {
-  const button = document.querySelector(selector)
+function bindToolbarButtonKeyboard(
+  rootElement,
+  selector,
+  ariaLabel,
+  handler,
+  isEnabled = () => true,
+) {
+  const button = findToolbarButton(rootElement, selector)
   if (!button) return
 
   button.setAttribute('tabindex', '0')
@@ -185,9 +211,21 @@ export function useBlogEditor(props, emit) {
   const editorError = ref(null)
 
   let vditor = null
+  let VditorConstructor = null
   let cleanupShortcuts = null
 
+  const hasShownNearLimitWarning = ref(false)
   const formatHistory = getGlobalHistory()
+
+  const getEditorRootElement = () => editorRef.value?.querySelector('.vditor') || null
+
+  const isMobileViewport = () => {
+    if (typeof window === 'undefined') return false
+    if (typeof window.matchMedia === 'function') {
+      return window.matchMedia('(max-width: 767px)').matches
+    }
+    return window.innerWidth <= 767
+  }
 
   const getValue = () => (vditor ? vditor.getValue() : '')
   const getHTML = () => (vditor ? vditor.getHTML() : '')
@@ -198,33 +236,59 @@ export function useBlogEditor(props, emit) {
     if (vditor) vditor.setValue('')
   }
   const focus = () => {
-    if (vditor) vditor.focus()
+    if (vditor && typeof vditor.focus === 'function') vditor.focus()
   }
   const blur = () => {
-    if (vditor) vditor.blur()
+    if (vditor && typeof vditor.blur === 'function') vditor.blur()
   }
 
   const updateUndoRedoState = () => {
     canUndoFormat.value = formatHistory.canUndo()
     canRedoFormat.value = formatHistory.canRedo()
-    updateToolbarButtonState('.vditor-toolbar__item--undo-format', canUndoFormat.value)
-    updateToolbarButtonState('.vditor-toolbar__item--redo-format', canRedoFormat.value)
+    const rootElement = getEditorRootElement()
+    updateToolbarButtonState(rootElement, '.vditor-toolbar__item--undo-format', canUndoFormat.value)
+    updateToolbarButtonState(rootElement, '.vditor-toolbar__item--redo-format', canRedoFormat.value)
   }
 
   const handleAutoFormat = () => {
     if (!vditor) return
     const content = vditor.getValue()
     if (!content || content.trim().length === 0) {
-      ElMessage.warning('编辑器内容为空，无需排版')
+      showWarning('编辑器内容为空，无需排版')
       return
     }
 
-    originalContent.value = content
-    showFormatPreview.value = true
+    const startTime = performance.now()
+    const loading = showLoading('正在智能排版中...')
+
+    try {
+      const result = fullFormat(content)
+      
+      trackPerformance('editor-format', {
+        duration: Math.round(performance.now() - startTime),
+        originalLength: content.length,
+        formattedLength: result.content.length,
+        optimization: result.stats.optimization,
+      })
+
+      originalContent.value = content
+      showFormatPreview.value = true
+      
+      setTimeout(() => {
+        loading?.close?.()
+      }, 300)
+    } catch (error) {
+      loading?.close?.()
+      showFriendlyError('format-failed', error, {
+        onRetry: handleAutoFormat,
+      })
+    }
   }
 
   const applyFormat = result => {
     if (!vditor || !result?.formatted) return
+
+    const startTime = performance.now()
 
     formatHistory.push({
       original: originalContent.value,
@@ -237,7 +301,13 @@ export function useBlogEditor(props, emit) {
     updateUndoRedoState()
     showFormatPreview.value = false
     originalContent.value = ''
-    ElMessage.success('排版已应用')
+
+    trackPerformance('editor-apply-format', {
+      duration: Math.round(performance.now() - startTime),
+      contentLength: result.formatted.length,
+    })
+
+    showSuccess('排版已应用')
   }
 
   const cancelFormat = () => {
@@ -248,50 +318,84 @@ export function useBlogEditor(props, emit) {
   const handleUndoFormat = () => {
     if (!vditor) return
     if (!formatHistory.canUndo()) {
-      ElMessage.warning('没有可撤销的排版操作')
+      showWarning('没有可撤销的排版操作')
       return
     }
 
+    const startTime = performance.now()
     const record = formatHistory.undo()
     if (!record) return
 
     vditor.setValue(record.original)
     updateUndoRedoState()
-    ElMessage.success('已撤销排版')
+
+    trackPerformance('editor-undo-format', {
+      duration: Math.round(performance.now() - startTime),
+    })
+
+    showSuccess('已撤销排版')
   }
 
   const handleRedoFormat = () => {
     if (!vditor) return
     if (!formatHistory.canRedo()) {
-      ElMessage.warning('没有可重做的排版操作')
+      showWarning('没有可重做的排版操作')
       return
     }
 
+    const startTime = performance.now()
     const record = formatHistory.redo()
     if (!record) return
 
     vditor.setValue(record.formatted)
     updateUndoRedoState()
-    ElMessage.success('已重做排版')
+
+    trackPerformance('editor-redo-format', {
+      duration: Math.round(performance.now() - startTime),
+    })
+
+    showSuccess('已重做排版')
   }
 
   const setupKeyboardShortcuts = () => {
-    const handleKeyDown = event => {
-      const isCtrlLike = event.ctrlKey || event.metaKey
+    const shouldIgnoreShortcut = event => {
+      const target = event.target
+      if (!(target instanceof HTMLElement)) return false
 
-      if (isCtrlLike && event.shiftKey && event.key === 'F') {
+      const rootElement = getEditorRootElement()
+      const isInsideEditor = Boolean(rootElement?.contains(target))
+      if (isInsideEditor) return false
+
+      const isTypingContext =
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable
+
+      return isTypingContext
+    }
+
+    const handleKeyDown = event => {
+      if (shouldIgnoreShortcut(event)) return
+
+      const isCtrlLike = event.ctrlKey || event.metaKey
+      if (!isCtrlLike) return
+
+      const key = String(event.key || '').toLowerCase()
+
+      if (event.shiftKey && key === 'f') {
         event.preventDefault()
         handleAutoFormat()
         return
       }
 
-      if (isCtrlLike && event.altKey && event.key === 'z') {
+      if (event.altKey && key === 'z') {
         event.preventDefault()
         handleUndoFormat()
         return
       }
 
-      if (isCtrlLike && event.altKey && event.key === 'y') {
+      if (event.altKey && key === 'y') {
         event.preventDefault()
         handleRedoFormat()
       }
@@ -304,18 +408,22 @@ export function useBlogEditor(props, emit) {
   }
 
   const setupToolbarAccessibility = () => {
+    const rootElement = getEditorRootElement()
     bindToolbarButtonKeyboard(
+      rootElement,
       '.vditor-toolbar__item--auto-format',
       '一键排版 (Ctrl+Shift+F)',
       handleAutoFormat,
     )
     bindToolbarButtonKeyboard(
+      rootElement,
       '.vditor-toolbar__item--undo-format',
       '撤销排版 (Ctrl+Alt+Z)',
       handleUndoFormat,
       () => canUndoFormat.value,
     )
     bindToolbarButtonKeyboard(
+      rootElement,
       '.vditor-toolbar__item--redo-format',
       '重做排版 (Ctrl+Alt+Y)',
       handleRedoFormat,
@@ -344,23 +452,11 @@ export function useBlogEditor(props, emit) {
       }
 
       vditor.insertValue(`![${file.name}](${imageUrl})\n`)
-      ElMessage.success('图片上传成功')
+      showSuccess('图片上传成功')
     } catch (error) {
-      const message = error?.message || '未知错误'
-      try {
-        await ElMessageBox.confirm(
-          `图片上传失败：${message}，是否重试？`,
-          '上传失败',
-          {
-            confirmButtonText: '重试',
-            cancelButtonText: '取消',
-            type: 'warning',
-          },
-        )
-        return await handleUploadImage(files)
-      } catch {
-        ElMessage.error(`图片上传失败：${message}`)
-      }
+      showFriendlyError('upload-failed', error, {
+        onRetry: () => handleUploadImage(files),
+      })
     }
 
     return null
@@ -369,7 +465,15 @@ export function useBlogEditor(props, emit) {
   const debouncedInput = debounce(value => {
     emit('update:modelValue', value)
     emit('change', value)
-  }, Number.isFinite(props.debounceDelay) && props.debounceDelay >= 0 ? props.debounceDelay : DEBOUNCE_DELAY)
+  }, Number.isFinite(props.debounceDelay) && props.debounceDelay >= 0 ? props.debounceDelay : getDebounceDelay())
+
+  const destroyEditor = () => {
+    if (!vditor) return
+
+    vditor.destroy()
+    vditor = null
+    isEditorReady.value = false
+  }
 
   const initEditor = async () => {
     if (!editorRef.value) {
@@ -378,19 +482,24 @@ export function useBlogEditor(props, emit) {
       return
     }
 
+    destroyEditor()
+
+    const initStartTime = performance.now()
+
     try {
-      const cdn = await getAvailableCdn()
+      ensureVditorStyle()
+      VditorConstructor = VditorConstructor || (await loadVditorConstructor())
 
       const theme = props.theme || 'classic'
       const mode = props.mode || 'ir'
 
-      vditor = new Vditor(editorRef.value, {
+      vditor = new VditorConstructor(editorRef.value, {
         height: props.height,
         placeholder: props.placeholder,
         theme,
         icon: 'ant',
         mode,
-        cdn,
+        cdn: VDITOR_ASSET_BASE,
         lang: 'zh_CN',
         i18n: zhCNI18n,
         outline: { enable: false },
@@ -402,8 +511,14 @@ export function useBlogEditor(props, emit) {
           type: 'markdown',
           max: MAX_CONTENT_LENGTH,
           after: length => {
-            if (length > MAX_CONTENT_LENGTH * 0.9) {
-              ElMessage.warning(`内容已接近最大限制 (${MAX_CONTENT_LENGTH} 字符)`)
+            if (length <= MAX_CONTENT_LENGTH * (WARNING_THRESHOLD_RATIO - 0.1)) {
+              hasShownNearLimitWarning.value = false
+              return
+            }
+
+            if (length > MAX_CONTENT_LENGTH * WARNING_THRESHOLD_RATIO && !hasShownNearLimitWarning.value) {
+              hasShownNearLimitWarning.value = true
+              showWarning(`内容已接近最大限制 (${MAX_CONTENT_LENGTH} 字符)，建议分段保存`)
             }
           },
         },
@@ -447,6 +562,14 @@ export function useBlogEditor(props, emit) {
           onRedoFormat: handleRedoFormat,
         }),
         after: () => {
+          const initDuration = Math.round(performance.now() - initStartTime)
+          
+          trackPerformance('editor-init', {
+            duration: initDuration,
+            theme,
+            mode,
+          })
+
           isEditorReady.value = true
           editorError.value = null
           if (props.modelValue) {
@@ -455,7 +578,9 @@ export function useBlogEditor(props, emit) {
           updateUndoRedoState()
           setupToolbarAccessibility()
           emit('ready')
-          if (props.autoFocus) {
+
+          const shouldAutoFocus = Boolean(props.autoFocus) && !isMobileViewport()
+          if (shouldAutoFocus && typeof vditor.focus === 'function') {
             vditor.focus()
           }
         },
@@ -468,10 +593,24 @@ export function useBlogEditor(props, emit) {
         },
       })
     } catch (error) {
+      const initDuration = Math.round(performance.now() - initStartTime)
+      
+      trackPerformance('editor-init-error', {
+        duration: initDuration,
+        error: error.message,
+      })
+
       console.error('[BlogEditor] Initialization failed:', error)
       editorError.value = error.message || '编辑器初始化失败'
-      ElMessage.error('编辑器初始化失败，请刷新页面重试')
+      showFriendlyError('init-failed', error, {
+        onRetry: retryInit,
+      })
     }
+  }
+
+  const retryInit = async () => {
+    editorError.value = null
+    await initEditor()
   }
 
   watch(
@@ -502,11 +641,8 @@ export function useBlogEditor(props, emit) {
       cleanupShortcuts()
       cleanupShortcuts = null
     }
-    if (vditor) {
-      vditor.destroy()
-      vditor = null
-    }
-    isEditorReady.value = false
+
+    destroyEditor()
   })
 
   return {
@@ -524,5 +660,6 @@ export function useBlogEditor(props, emit) {
     handleAutoFormat,
     isEditorReady,
     editorError,
+    retryInit,
   }
 }

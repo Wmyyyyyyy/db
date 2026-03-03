@@ -144,3 +144,76 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
+
+  /* ============================================
+     移动端工具栏优化
+     针对触控操作优化按钮尺寸和布局
+  ============================================ */
+  @media (max-width: 767px) {
+    /* 工具栏允许换行 */
+    :deep(.vditor-toolbar) {
+      flex-wrap: wrap;
+      padding: 8px;
+      gap: 4px;
+    }
+
+    /* 增大按钮触控区域（最小 44x44px） */
+    :deep(.vditor-toolbar__item) {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px;
+      margin: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 优化按钮图标大小 */
+    :deep(.vditor-toolbar__item svg) {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* 重要按钮前置并突出显示 */
+    :deep(.vditor-toolbar__item--auto-format) {
+      order: -1; /* 移到最前面 */
+      background-color: #fff7ed;
+      border-radius: 6px;
+      margin-left: 0;
+    }
+
+    :deep(.vditor-toolbar__item--auto-format:hover) {
+      background-color: #ffedd5;
+      transform: scale(1.08);
+    }
+
+    /* 分组分隔符优化 */
+    :deep(.vditor-toolbar .vditor-toolbar__divider) {
+      display: none; /* 移动端隐藏分隔符，节省空间 */
+    }
+
+    /* 优化编辑器内边距 */
+    :deep(.vditor-ir pre.vditor-reset) {
+      padding: 12px !important;
+      font-size: 16px; /* 移动端使用稍大字体 */
+    }
+
+    /* 优化移动端滚动体验 */
+    :deep(.vditor-content) {
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+
+  /* 平板设备优化 */
+  @media (min-width: 768px) and (max-width: 1024px) {
+    :deep(.vditor-toolbar__item) {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px;
+    }
+
+    :deep(.vditor-toolbar__item svg) {
+      width: 18px;
+      height: 18px;
+    }
+  }

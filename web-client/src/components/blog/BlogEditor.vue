@@ -1,9 +1,6 @@
 <template>
   <div class="blog-editor">
-    <div v-if="!isEditorReady && !editorError" class="editor-loading">
-      <div class="loading-spinner"></div>
-      <span>编辑器加载中...</span>
-    </div>
+    <EditorSkeleton v-if="!isEditorReady && !editorError" :is-ready="isEditorReady" />
     
     <div v-if="editorError" class="editor-error">
       <el-icon :size="24"><Warning /></el-icon>
@@ -33,6 +30,7 @@
 <script setup>
 import { Warning } from '@element-plus/icons-vue'
 import FormatPreviewDialog from './FormatPreviewDialog.vue'
+import EditorSkeleton from './EditorSkeleton.vue'
 import { useBlogEditor } from '@/composables/useBlogEditor'
 
 const props = defineProps({
@@ -89,11 +87,8 @@ const {
   handleAutoFormat,
   isEditorReady,
   editorError,
+  retryInit,
 } = useBlogEditor(props, emit)
-
-const retryInit = () => {
-  window.location.reload()
-}
 
 defineExpose({
   getValue,
