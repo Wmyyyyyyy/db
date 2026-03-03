@@ -16,6 +16,7 @@ import { clickOutside } from './directives/clickOutside'
 import { initAuth } from './plugins/auth'
 import { userSyncManager } from './utils/user-sync'
 import { enableSecurityMeasures } from './utils/security'
+import { initEnvConfig } from './utils/envConfig'
 import router from './router'
 import App from './App.vue'
 import { setAuthProvider } from './utils/request'
@@ -107,6 +108,13 @@ function registerExternalErrorGuard() {
 }
 
 async function bootstrap() {
+  // 初始化环境配置检查（生产环境重要）
+  try {
+    initEnvConfig()
+  } catch (error) {
+    console.error('[EnvConfig] 初始化失败:', error)
+  }
+
   const disposeErrorGuard = registerExternalErrorGuard()
   const app = createApp(App)
   const pinia = createPinia()
