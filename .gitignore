@@ -17,6 +17,16 @@ lib64/
 parts/
 sdist/
 var/
+chrome-win64/
+playwright.config.js
+test-results/
+test-results.*
+test-results-manual.json
+e2e/
+*.spec.js
+*.spec.ts
+test-browser.js
+run-quick-tests.js
 wheels/
 *.egg-info/
 .installed.cfg
@@ -25,6 +35,8 @@ MANIFEST
 *.manifest
 *.spec
 pip-log.txt
+start-dev.bat
+stop-dev.bat
 pip-delete-this-directory.txt
 .tox/
 .coverage
