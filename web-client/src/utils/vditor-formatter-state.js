@@ -383,9 +383,9 @@ export class ChinesePunctuationOptimizer {
       .replace(/(\d)([\u4e00-\u9fa5])/g, '$1 $2')
       // 优化中文引号
       .replace(/"([^"]+)"/g, '"$1"')
-      .replace(/'([^']+)'/g, ''$1'')
+      .replace(/'([^']+)'/g, '"$1"')
       // 优化中文括号
-      .replace(/\(([^)]+)\)/g, （$1）)
+      .replace(/\(([^)]+)\)/g, '（$1）')
       // 移除中文标点前的空格
       .replace(/\s+([,.!?;:,,.!?])/g, '$1')
       // 优化连续空格
