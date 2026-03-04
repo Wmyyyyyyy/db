@@ -1,5 +1,5 @@
 <template>
-  <div class="blog-editor">
+  <div class="blog-editor w-full">
     <EditorSkeleton v-if="!isEditorReady && !editorError" :is-ready="isEditorReady" />
     
     <div v-if="editorError" class="editor-error">

@@ -46,12 +46,10 @@ function ensureVditorStyle() {
   }
 
   const link = document.createElement('link')
-  link.rel = 'preload'
-  link.as = 'style'
+  link.rel = 'stylesheet'
   link.href = VDITOR_STYLE_URL
   link.setAttribute('data-vditor-style', 'true')
   link.onload = () => {
-    link.rel = 'stylesheet'
     vditorStyleInjected = true
   }
   link.onerror = () => {
