@@ -15,19 +15,19 @@ class FormattingState {
    * @param {Object} context - 上下文信息
    * @returns {string|null} 下一个状态名称
    */
-  process(line, context) {
+  process(_line, _context) { // eslint-disable-line no-unused-vars
     throw new Error('Method must be implemented in subclass')
   }
 
   /**
    * 状态进入时的钩子
    */
-  onEnter(context) {}
+  onEnter(_context) {} // eslint-disable-line no-unused-vars
 
   /**
    * 状态退出时的钩子
    */
-  onExit(context) {}
+  onExit(_context) {} // eslint-disable-line no-unused-vars
 }
 
 /**

@@ -52,8 +52,14 @@
       >
         <div class="relative">
           <div class="w-12 h-12 -mt-6 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/30">
-            <svg class="w-6 h-6 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            <svg class="w-6 h-6 text-primary-foreground"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
+              <path stroke-linecap="round"
+stroke-linejoin="round"
+stroke-width="2"
+d="M12 4v16m8-8H4" />
             </svg>
           </div>
         </div>
@@ -68,7 +74,10 @@
         aria-label="通知"
       >
         <div class="relative">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-6 h-6"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -100,7 +109,11 @@
           >
             <img :src="user.avatar" :alt="user.username" class="w-full h-full object-cover" />
           </div>
-          <svg v-else class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg v-else
+class="w-6 h-6"
+fill="none"
+stroke="currentColor"
+viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -137,23 +150,23 @@ const navItems = [
   {
     to: '/',
     label: '首页',
-    icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2l-7-7-7 7M18 10v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'
+    icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2l-7-7-7 7M18 10v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
   },
   {
     to: '/blogs',
     label: '博客',
-    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
+    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
   },
   {
     to: '/columns',
     label: '专栏',
-    icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'
+    icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10',
   },
   {
     to: '/dynamics',
     label: '动态',
-    icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z'
-  }
+    icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+  },
 ]
 
 const isActive = (path) => {
@@ -175,15 +188,15 @@ const navigateTo = (path) => {
 const handleQuickAction = (action) => {
   showQuickActions.value = false
   switch (action) {
-    case 'blog':
-      router.push('/blog/create')
-      break
-    case 'dynamic':
-      router.push('/dynamics?create=true')
-      break
-    case 'column':
-      router.push('/columns/create')
-      break
+  case 'blog':
+    router.push('/blog/create')
+    break
+  case 'dynamic':
+    router.push('/dynamics?create=true')
+    break
+  case 'column':
+    router.push('/columns/create')
+    break
   }
 }
 </script>

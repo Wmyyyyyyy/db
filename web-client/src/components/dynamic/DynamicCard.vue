@@ -53,8 +53,9 @@
             v-for="(img, index) in dynamicImages"
             :key="index"
             :src="img"
-            sizes="(max-width: 768px) 100vw, 300px"
-            :lazy-load="true"
+            :sizes="isMobile ? '(max-width: 768px) 50vw, 300px' : '300px'"
+            :lazy-load="index >= 3"
+            :fetch-priority="index === 0 ? 'high' : 'auto'"
             :alt="`动态图片${index + 1}`"
             class="grid-image"
             @click="handleImagePreview(index)"
@@ -71,8 +72,9 @@
           <OptimizedImage
             v-if="dynamic.content_object_data.cover_image"
             :src="dynamic.content_object_data.cover_image"
-            sizes="(max-width: 768px) 100vw, 500px"
-            :lazy-load="true"
+            :sizes="isMobile ? '(max-width: 768px) 100vw, 500px' : '500px'"
+            :lazy-load="false"
+            :fetch-priority="'high'"
             :alt="dynamic.content_object_data.title"
             class="card-cover"
           />
@@ -204,6 +206,12 @@ const imageViewerIndex = ref(0)
 
 const isOwner = computed(() => {
   return authStore.user && authStore.user.id === props.dynamic.user.id
+})
+
+// 检测移动端
+const isMobile = computed(() => {
+  if (typeof window === 'undefined') return false
+  return window.innerWidth <= 768
 })
 
 // 处理图片URL，将相对路径转换为完整URL

@@ -224,66 +224,85 @@ export function useBlogCreatePage() {
     sensitiveWordDialogVisible.value = true
   }
 
-  const handlePublish = async (forcePublish = false) => {
-    try {
-      await formRef.value.validate()
+  const validatePublishForm = async () => {
+    await formRef.value.validate()
+  }
 
-      if (!forcePublish) {
-        await ElMessageBox.confirm('确定要发布这篇文章吗？', '提示', {
-          confirmButtonText: '确定',
-          cancelButtonText: '取消',
-          type: 'info',
-        })
-      }
-
-      publishing.value = true
-
-      const response = await blogApi.createBlog({
-        ...form.value,
-        status: 'draft',
-        force_publish: forcePublish,
+  const confirmPublishIfNeeded = async (forcePublish) => {
+    if (!forcePublish) {
+      await ElMessageBox.confirm('确定要发布这篇文章吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'info',
       })
+    }
+  }
 
-      const blogId = getCreatedId(response)
-      if (!blogId) {
-        const errorData = response.data || response
-        if (errorData.detected_words || errorData.errors?.detected_words) {
-          handleSensitiveWordResponse(errorData)
-          return
-        }
-        ElMessage.error('创建文章失败')
-        return
+  const createBlogRequest = async (forcePublish) => {
+    return await blogApi.createBlog({
+      ...form.value,
+      status: 'draft',
+      force_publish: forcePublish,
+    })
+  }
+
+  const handleCreateBlogResponse = async (response, forcePublish) => {
+    const blogId = getCreatedId(response)
+    if (!blogId) {
+      const errorData = response.data || response
+      if (errorData.detected_words || errorData.errors?.detected_words) {
+        handleSensitiveWordResponse(errorData)
+        return false
       }
+      ElMessage.error('创建文章失败')
+      return false
+    }
 
-      const responseData = response.data || response
-      if (responseData.status === 'pending_review' || forcePublish) {
-        clearAutosave()
-        ElMessage.success('文章已提交，等待审核')
-        const target = toBlogDetailLocation(blogId, form.value.title)
-        if (target) {
-          router.push(target)
-        }
-        return
-      }
-
-      await blogApi.publishBlog(blogId, forcePublish)
+    const responseData = response.data || response
+    if (responseData.status === 'pending_review' || forcePublish) {
       clearAutosave()
-      ElMessage.success('文章发布成功')
+      ElMessage.success('文章已提交，等待审核')
       const target = toBlogDetailLocation(blogId, form.value.title)
       if (target) {
         router.push(target)
       }
+      return true
+    }
+
+    await blogApi.publishBlog(blogId, forcePublish)
+    clearAutosave()
+    ElMessage.success('文章发布成功')
+    const target = toBlogDetailLocation(blogId, form.value.title)
+    if (target) {
+      router.push(target)
+    }
+    return true
+  }
+
+  const handlePublishError = (error) => {
+    if (error === 'cancel') return false
+
+    const errorResponse = error.response?.data || error
+    if (errorResponse.detected_words || errorResponse.errors?.detected_words) {
+      handleSensitiveWordResponse(errorResponse)
+      return false
+    }
+
+    console.error('发布文章失败:', error)
+    ElMessage.error(getErrorMessage(error) || '发布文章失败')
+    return false
+  }
+
+  const handlePublish = async (forcePublish = false) => {
+    try {
+      await validatePublishForm()
+      await confirmPublishIfNeeded(forcePublish)
+      publishing.value = true
+
+      const response = await createBlogRequest(forcePublish)
+      await handleCreateBlogResponse(response, forcePublish)
     } catch (error) {
-      if (error === 'cancel') return
-
-      const errorResponse = error.response?.data || error
-      if (errorResponse.detected_words || errorResponse.errors?.detected_words) {
-        handleSensitiveWordResponse(errorResponse)
-        return
-      }
-
-      console.error('发布文章失败:', error)
-      ElMessage.error(getErrorMessage(error) || '发布文章失败')
+      handlePublishError(error)
     } finally {
       publishing.value = false
     }

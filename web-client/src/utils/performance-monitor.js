@@ -1,6 +1,8 @@
+/* global screen, PerformanceObserver */
+
 /**
  * 性能监控工具
- * 
+ *
  * 用于收集和分析应用性能数据
  * 支持自定义事件跟踪和性能指标上报
  */
@@ -134,7 +136,7 @@ export function trackPerformance(eventName, data = {}) {
     window.dispatchEvent(
       new CustomEvent('performance-track', {
         detail: event,
-      })
+      }),
     )
   }
 }

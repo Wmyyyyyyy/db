@@ -367,7 +367,7 @@ const handleClick = event => {
 // 监听 src 变化
 watch(
   () => props.src,
-  (newSrc, oldSrc) => {
+  (newSrc, oldSrc) => { // eslint-disable-line no-unused-vars
     isLoading.value = true
     hasError.value = false
     retryCount.value = 0

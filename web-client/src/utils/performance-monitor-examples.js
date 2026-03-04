@@ -19,7 +19,7 @@ import {
 initPerformanceMonitor()
 
 // 2. 监听性能事件
-const unsubscribe = onPerformanceTrack(event => {
+const unsubscribe = onPerformanceTrack(event => { // eslint-disable-line no-unused-vars
   console.log('性能事件:', event)
 
   if (event.important) {
@@ -28,7 +28,7 @@ const unsubscribe = onPerformanceTrack(event => {
 })
 
 // 3. 跟踪自定义事件
-function trackAPIRequest(apiName, startTime, endTime) {
+function trackAPIRequest(apiName, startTime, endTime) { // eslint-disable-line no-unused-vars
   trackPerformance('api-request', {
     api: apiName,
     duration: Math.round(endTime - startTime),

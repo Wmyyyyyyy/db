@@ -31,7 +31,7 @@ const ERROR_CONFIG = {
   'content-too-large': {
     title: '内容超出限制',
     icon: '📄',
-    message: () => `内容已接近或超过最大字符限制（50000 字符）。\n\n建议您：\n1️⃣ 分段保存内容\n2️⃣ 删除不必要的部分\n3️⃣ 联系管理员提升限制`,
+    message: () => '内容已接近或超过最大字符限制（50000 字符）。\n\n建议您：\n1️⃣ 分段保存内容\n2️⃣ 删除不必要的部分\n3️⃣ 联系管理员提升限制',
     type: 'warning',
     showRetry: false,
   },
@@ -140,24 +140,25 @@ export function showLoading(message) {
  */
 export function getErrorType(error) {
   const message = error?.message || ''
+  const lowerMessage = message.toLowerCase()
 
-  if (message.includes('network') || message.includes('timeout')) {
+  if (lowerMessage.includes('network') || lowerMessage.includes('timeout')) {
     return 'network-error'
   }
 
-  if (message.includes('upload') || message.includes('image')) {
+  if (lowerMessage.includes('upload') || lowerMessage.includes('image')) {
     return 'upload-failed'
   }
 
-  if (message.includes('format') || message.includes('排版')) {
+  if (lowerMessage.includes('format') || message.includes('排版')) {
     return 'format-failed'
   }
 
-  if (message.includes('init') || message.includes('初始化')) {
+  if (lowerMessage.includes('init') || message.includes('初始化')) {
     return 'init-failed'
   }
 
-  if (message.includes('limit') || message.includes('限制')) {
+  if (lowerMessage.includes('limit') || message.includes('限制')) {
     return 'content-too-large'
   }
 

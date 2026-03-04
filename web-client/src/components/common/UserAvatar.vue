@@ -114,7 +114,7 @@ const handleError = e => {
     // 尝试使用 getImageUrl 的降级逻辑
     const fallbackUrl = getUserAvatarUrl(props.user)
     if (fallbackUrl !== e.target.src) {
-      console.log(`[UserAvatar] 尝试备用头像URL`)
+      console.log('[UserAvatar] 尝试备用头像URL')
       e.target.dataset.retryCount = '1'
       e.target.src = fallbackUrl
       return
@@ -126,7 +126,10 @@ const handleError = e => {
     console.log(`[UserAvatar] 重试 ${retryCount + 1}/${maxRetries}`)
     e.target.dataset.retryCount = String(retryCount + 1)
     setTimeout(() => {
-      e.target.src = e.target.src // 重新加载
+      // 通过添加时间戳参数强制重新加载图片
+      const originalSrc = e.target.src
+      const separator = originalSrc.includes('?') ? '&' : '?'
+      e.target.src = originalSrc + separator + '_retry=' + Date.now()
     }, 1000 * (retryCount + 1))
     return
   }

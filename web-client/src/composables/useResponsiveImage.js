@@ -128,9 +128,9 @@ export function useResponsiveImage() {
     // 如果是用户对象，提取 avatar_url
     const imageObj = userOrImageObj.avatar_url
       ? {
-          compressed_url: userOrImageObj.avatar_url,
-          size_variants: userOrImageObj.size_variants,
-        }
+        compressed_url: userOrImageObj.avatar_url,
+        size_variants: userOrImageObj.size_variants,
+      }
       : userOrImageObj
 
     return getBestImageUrl(imageObj, getImageSizeName(uiSize, 'avatar'), 'avatar') || ''
@@ -180,14 +180,14 @@ export function useResponsiveImage() {
    */
   const getSizes = (imageType = 'general') => {
     switch (imageType) {
-      case 'avatar':
-        return '(max-width: 640px) 50px, (max-width: 1024px) 100px, 200px'
-      case 'cover':
-        return '(max-width: 640px) 600px, (max-width: 1024px) 1200px, 1600px'
-      case 'content':
-        return '(max-width: 640px) 300px, (max-width: 1024px) 900px, (max-width: 1280px) 1200px, 1600px'
-      default:
-        return '(max-width: 640px) 300px, (max-width: 1024px) 600px, 1200px'
+    case 'avatar':
+      return '(max-width: 640px) 50px, (max-width: 1024px) 100px, 200px'
+    case 'cover':
+      return '(max-width: 640px) 600px, (max-width: 1024px) 1200px, 1600px'
+    case 'content':
+      return '(max-width: 640px) 300px, (max-width: 1024px) 900px, (max-width: 1280px) 1200px, 1600px'
+    default:
+      return '(max-width: 640px) 300px, (max-width: 1024px) 600px, 1200px'
     }
   }
 
@@ -230,12 +230,14 @@ export function useResponsiveImage() {
 export function useLazyResponsiveImage(imageObj, options = {}) {
   const {
     imageType = 'general',
+    // eslint-disable-next-line no-unused-vars
     rootMargin = '100px',
+    // eslint-disable-next-line no-unused-vars
     threshold = 0.01,
   } = options
 
   const { getBestImageUrl, getSrcSet, getSizes } = useResponsiveImage()
-  const currentBreakpoint = ref('')
+  const _currentBreakpoint = ref('') // eslint-disable-line no-unused-vars
 
   // 获取当前视口下的最佳图片
   const imageUrl = computed(() => {

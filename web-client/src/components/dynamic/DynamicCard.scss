@@ -118,6 +118,36 @@
         }
       }
 
+      /* 移动端图片网格优化 */
+      @media (max-width: 767px) {
+        .image-grid {
+          gap: 6px;
+
+          &.grid-4,
+          &.grid-5,
+          &.grid-6,
+          &.grid-7,
+          &.grid-8,
+          &.grid-9 {
+            grid-template-columns: repeat(2, 1fr);
+            max-width: 100%;
+          }
+
+          &.grid-1 {
+            max-width: 100%;
+
+            .grid-image {
+              max-height: 300px;
+            }
+          }
+
+          &.grid-2,
+          &.grid-3 {
+            max-width: 100%;
+          }
+        }
+      }
+
       .action-text {
         color: var(--color-muted-foreground);
         margin-bottom: 12px;
@@ -205,6 +235,39 @@
 
         span {
           font-size: 14px;
+        }
+      }
+    }
+
+    /* 超小屏幕适配 */
+    @media (max-width: 374px) {
+      & {
+        padding: 16px;
+        margin-bottom: 12px;
+      }
+
+      .user-info {
+        margin-bottom: 12px;
+
+        .user-details {
+          .time {
+            font-size: 11px;
+          }
+        }
+      }
+
+      .actions {
+        gap: 16px;
+        padding-top: 12px;
+
+        .action-item {
+          .el-icon {
+            font-size: 16px;
+          }
+
+          span {
+            font-size: 13px;
+          }
         }
       }
     }

@@ -133,7 +133,7 @@ export function getSiteDomain() {
  * 验证环境配置
  * @returns {Object} 验证结果
  */
-export function validateEnvironmentConfig() {
+export function validateEnvironmentConfig() { // eslint-disable-line complexity
   const warnings = []
   const errors = []
   const isProd = isProduction()
