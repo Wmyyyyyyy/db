@@ -106,7 +106,7 @@ const emit = defineEmits(['page-change', 'uncollect', 'click'])
 
 // 计算属性
 const emptyText = computed(() => {
-  return '暂无收藏的博客'
+  return '暂无收藏'
 })
 
 // 格式化日期
