@@ -1,8 +1,10 @@
 <template>
-  <div class="my-collections-page max-w-5xl mx-auto px-4 py-8">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+  <div class="my-collections-page min-h-screen bg-background pt-16">
+    <div class="container-responsive py-6 md:py-8">
       <!-- 页面标题 -->
-      <h1 class="text-3xl font-semibold font-serif text-slate-800 mb-8">我的收藏</h1>
+      <div class="mb-6">
+        <h1 class="text-3xl font-semibold font-serif text-slate-800">我的收藏</h1>
+      </div>
 
       <!-- 收藏列表 -->
       <CollectionList
@@ -117,7 +119,3 @@ onMounted(async () => {
   loadBlogCollections()
 })
 </script>
-
-<style scoped>
-  /* 页面样式 */
-</style>

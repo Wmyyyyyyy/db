@@ -1,10 +1,12 @@
 <template>
-  <div class="my-following-page max-w-5xl mx-auto px-4 py-8">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+  <div class="my-following-page min-h-screen bg-background pt-16">
+    <div class="container-responsive py-6 md:py-8">
       <!-- 页面标题 -->
-      <h1 class="text-3xl font-semibold font-serif text-slate-800 mb-8">
-        {{ isCurrentUser ? '我的关注' : `${username}的关注` }}
-      </h1>
+      <div class="mb-6">
+        <h1 class="text-3xl font-semibold font-serif text-slate-800">
+          {{ isCurrentUser ? '我的关注' : `${username}的关注` }}
+        </h1>
+      </div>
 
       <!-- 标签页 -->
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
@@ -93,6 +95,7 @@ import { interactionApi } from '@/api/interaction'
 import { columnApi } from '@/api/column'
 import { useAuthStore } from '@/stores/auth'
 import { getErrorMessage } from '@/utils/response'
+import request from '@/utils/request'
 import UserList from '@/components/user/UserList.vue'
 import ColumnSubscriptionCard from '@/components/column/ColumnSubscriptionCard.vue'
 
@@ -295,9 +298,23 @@ const handleUnfollow = async user => {
       type: 'warning',
     })
 
-    // TODO: 实现取消关注功能
-    // 注意：这里需要获取 follow_id，实际实现中可能需要调整
-    ElMessage.info('取消关注功能开发中')
+    // 使用 interactionApi 的 unfollowUser 方法
+    // 注意：需要传入 follow_id，如果 user 对象中没有 follow_id，可以使用 following_id 取消关注
+    if (user.follow_id) {
+      await interactionApi.unfollowUser(user.follow_id)
+    } else {
+      // 如果没有 follow_id，使用 following_id 进行取消关注
+      // 这种方式需要后端支持通过 following_id 删除
+      await request({
+        url: `/interactions/follows/${user.id}/`,
+        method: 'delete',
+      })
+    }
+
+    // 更新用户的关注状态
+    user.is_following = false
+
+    ElMessage.success('取消关注成功')
 
     // 重新加载列表
     if (activeTab.value === 'following') {
@@ -311,7 +328,7 @@ const handleUnfollow = async user => {
       return
     }
     console.error('取消关注失败:', error)
-    ElMessage.error('取消关注失败')
+    ElMessage.error(getErrorMessage(error) || '取消关注失败')
   }
 }
 
@@ -382,22 +399,27 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-  /* 标签页样式 */
-  :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
+/* 标签页样式 */
+:deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
 
-  :deep(.el-tabs__item) {
-    font-size: 16px;
-    font-weight: 500;
-    color: #64748b;
-  }
+:deep(.el-tabs__item) {
+  font-size: 16px;
+  font-weight: 500;
+  color: #64748b;
+  transition: all 0.3s ease;
+}
 
-  :deep(.el-tabs__item.is-active) {
-    color: #3b82f6;
-  }
+:deep(.el-tabs__item.is-active) {
+  color: var(--color-primary);
+}
 
-  :deep(.el-tabs__active-bar) {
-    background-color: #3b82f6;
-  }
+:deep(.el-tabs__active-bar) {
+  background-color: var(--color-primary);
+}
+
+:deep(.el-tabs__item:hover) {
+  color: var(--color-primary);
+}
 </style>

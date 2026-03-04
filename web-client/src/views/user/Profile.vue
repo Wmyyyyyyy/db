@@ -1,179 +1,181 @@
 <template>
-  <div class="profile-page max-w-5xl mx-auto px-4 py-8">
-    <!-- 加载状态 -->
-    <div v-if="loading" class="flex justify-center items-center py-20">
-      <el-icon class="is-loading text-4xl text-blue-500">
-        <Loading />
-      </el-icon>
-    </div>
-
-    <!-- 用户信息 -->
-    <div v-else-if="userProfile" class="space-y-8">
-      <!-- 用户头部信息 -->
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-        <div class="flex flex-col md:flex-row items-start md:items-center gap-6">
-          <!-- 头像 -->
-          <UserAvatar
-            :user="userProfile"
-            size="2xl"
-            bordered
-            border-color="slate-100"
-            :clickable="false"
-          />
-
-          <!-- 用户信息 -->
-          <div class="flex-1">
-            <div class="flex items-center gap-3 mb-2">
-              <h1 class="text-3xl font-semibold font-serif text-slate-800">
-                {{ userProfile.nickname || userProfile.username }}
-              </h1>
-              <span class="text-sm text-slate-500">@{{ userProfile.username }}</span>
-            </div>
-
-            <p v-if="userProfile.bio" class="text-base text-slate-600 leading-relaxed mb-4">
-              {{ userProfile.bio }}
-            </p>
-
-            <div class="flex items-center gap-6 text-sm text-slate-500">
-              <span>
-                <el-icon class="mr-1"><Calendar /></el-icon>
-                加入于 {{ formatDate(userProfile.created_at) }}
-              </span>
-            </div>
-          </div>
-
-          <!-- 关注按钮（如果不是当前用户） -->
-          <div v-if="!isCurrentUser" class="flex-shrink-0">
-            <el-button
-              v-if="!isFollowing"
-              type="primary"
-              @click="handleFollow"
-              :loading="followLoading"
-            >
-              关注
-            </el-button>
-            <el-button v-else @click="handleUnfollow" :loading="followLoading"> 已关注 </el-button>
-          </div>
-
-          <!-- 编辑按钮（如果是当前用户） -->
-          <div v-else class="flex-shrink-0">
-            <el-button @click="goToSettings">
-              <el-icon class="mr-1"><Edit /></el-icon>
-              编辑资料
-            </el-button>
-          </div>
-        </div>
-
-        <!-- 统计信息 -->
-        <div class="flex gap-8 mt-6 pt-6 border-t border-slate-200">
-          <div class="text-center">
-            <div class="text-2xl font-semibold text-slate-800">
-              {{ userProfile.stats?.post_count || 0 }}
-            </div>
-            <div class="text-sm text-slate-500 mt-1">文章</div>
-          </div>
-          <div class="text-center cursor-pointer hover:text-blue-500" @click="showFollowers">
-            <div class="text-2xl font-semibold text-slate-800">
-              {{ userProfile.stats?.follower_count || 0 }}
-            </div>
-            <div class="text-sm text-slate-500 mt-1">粉丝</div>
-          </div>
-          <div class="text-center cursor-pointer hover:text-blue-500" @click="showFollowing">
-            <div class="text-2xl font-semibold text-slate-800">
-              {{ userProfile.stats?.following_count || 0 }}
-            </div>
-            <div class="text-sm text-slate-500 mt-1">关注</div>
-          </div>
-        </div>
+  <div class="profile-page min-h-screen bg-background pt-16">
+    <div class="container-responsive py-6 md:py-8">
+      <!-- 加载状态 -->
+      <div v-if="loading" class="flex justify-center items-center py-20">
+        <el-icon class="is-loading text-4xl text-primary">
+          <Loading />
+        </el-icon>
       </div>
 
-      <!-- 标签页 -->
-      <el-tabs v-model="activeTab" class="profile-tabs">
-        <el-tab-pane label="文章" name="blogs">
-          <!-- 博客列表 -->
-          <div v-if="blogsLoading" class="flex justify-center py-10">
-            <el-icon class="is-loading text-2xl text-blue-500">
-              <Loading />
-            </el-icon>
-          </div>
+      <!-- 用户信息 -->
+      <div v-else-if="userProfile" class="space-y-6">
+        <!-- 用户头部信息 -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8">
+          <div class="flex flex-col md:flex-row items-start md:items-center gap-6">
+            <!-- 头像 -->
+            <UserAvatar
+              :user="userProfile"
+              size="2xl"
+              bordered
+              border-color="slate-100"
+              :clickable="false"
+            />
 
-          <div v-else-if="blogs.length > 0" class="space-y-4">
-            <div
-              v-for="blog in blogs"
-              :key="blog.id"
-              class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow duration-200 cursor-pointer"
-              @click="goToBlog(blog.id)"
-            >
-              <h3 class="text-xl font-semibold font-serif text-slate-800 mb-2 hover:text-blue-500">
-                {{ blog.title }}
-              </h3>
-              <p v-if="blog.summary" class="text-base text-slate-600 leading-relaxed mb-4">
-                {{ blog.summary }}
+            <!-- 用户信息 -->
+            <div class="flex-1">
+              <div class="flex items-center gap-3 mb-2">
+                <h1 class="text-3xl font-semibold font-serif text-slate-800">
+                  {{ userProfile.nickname || userProfile.username }}
+                </h1>
+                <span class="text-sm text-slate-500">@{{ userProfile.username }}</span>
+              </div>
+
+              <p v-if="userProfile.bio" class="text-base text-slate-600 leading-relaxed mb-4">
+                {{ userProfile.bio }}
               </p>
-              <div class="flex items-center gap-4 text-sm text-slate-500">
+
+              <div class="flex items-center gap-6 text-sm text-slate-500">
                 <span>
-                  <el-icon class="mr-1"><View /></el-icon>
-                  {{ blog.view_count }}
+                  <el-icon class="mr-1"><Calendar /></el-icon>
+                  加入于 {{ formatDate(userProfile.created_at) }}
                 </span>
-                <span>
-                  <el-icon class="mr-1"><ChatDotRound /></el-icon>
-                  {{ blog.comment_count }}
-                </span>
-                <span>
-                  <el-icon class="mr-1"><Star /></el-icon>
-                  {{ blog.collection_count }}
-                </span>
-                <span class="ml-auto">{{ formatDate(blog.published_at) }}</span>
               </div>
             </div>
 
-            <!-- 分页 -->
-            <div class="flex justify-center mt-6">
-              <el-pagination
-                v-model:current-page="currentPage"
-                :page-size="pageSize"
-                :total="totalBlogs"
-                layout="prev, pager, next"
-                @current-change="handlePageChange"
-              />
+            <!-- 关注按钮（如果不是当前用户） -->
+            <div v-if="!isCurrentUser" class="flex-shrink-0">
+              <el-button
+                v-if="!isFollowing"
+                type="primary"
+                @click="handleFollow"
+                :loading="followLoading"
+              >
+                关注
+              </el-button>
+              <el-button v-else @click="handleUnfollow" :loading="followLoading"> 已关注 </el-button>
             </div>
-          </div>
 
-          <el-empty v-else description="暂无文章" />
-        </el-tab-pane>
-
-        <el-tab-pane label="动态" name="dynamics">
-          <!-- 动态列表 -->
-          <div v-if="dynamicsLoading" class="flex justify-center py-10">
-            <el-icon class="is-loading text-2xl text-blue-500">
-              <Loading />
-            </el-icon>
-          </div>
-
-          <div v-else-if="dynamics.length > 0" class="space-y-4">
-            <DynamicCard
-              v-for="dynamic in dynamics"
-              :key="dynamic.id"
-              :dynamic="dynamic"
-              @delete="handleDynamicDelete"
-              @refresh="loadUserDynamics"
-            />
-
-            <div v-if="hasMoreDynamics" class="text-center py-4">
-              <el-button @click="loadMoreDynamics" :loading="loadingMoreDynamics">
-                加载更多
+            <!-- 编辑按钮（如果是当前用户） -->
+            <div v-else class="flex-shrink-0">
+              <el-button @click="goToSettings">
+                <el-icon class="mr-1"><Edit /></el-icon>
+                编辑资料
               </el-button>
             </div>
           </div>
 
-          <el-empty v-else description="暂无动态" />
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+          <!-- 统计信息 -->
+          <div class="flex gap-8 mt-6 pt-6 border-t border-slate-200">
+            <div class="text-center">
+              <div class="text-2xl font-semibold text-slate-800">
+                {{ userProfile.stats?.post_count || 0 }}
+              </div>
+              <div class="text-sm text-slate-500 mt-1">文章</div>
+            </div>
+            <div class="text-center cursor-pointer hover:text-primary" @click="showFollowers">
+              <div class="text-2xl font-semibold text-slate-800">
+                {{ userProfile.stats?.follower_count || 0 }}
+              </div>
+              <div class="text-sm text-slate-500 mt-1">粉丝</div>
+            </div>
+            <div class="text-center cursor-pointer hover:text-primary" @click="showFollowing">
+              <div class="text-2xl font-semibold text-slate-800">
+                {{ userProfile.stats?.following_count || 0 }}
+              </div>
+              <div class="text-sm text-slate-500 mt-1">关注</div>
+            </div>
+          </div>
+        </div>
 
-    <!-- 错误状态 -->
-    <div v-else class="text-center py-20">
-      <el-empty description="用户不存在" />
+        <!-- 标签页 -->
+        <el-tabs v-model="activeTab" class="profile-tabs">
+          <el-tab-pane label="文章" name="blogs">
+            <!-- 博客列表 -->
+            <div v-if="blogsLoading" class="flex justify-center py-10">
+              <el-icon class="is-loading text-2xl text-primary">
+                <Loading />
+              </el-icon>
+            </div>
+
+            <div v-else-if="blogs.length > 0" class="space-y-4">
+              <div
+                v-for="blog in blogs"
+                :key="blog.id"
+                class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow duration-200 cursor-pointer"
+                @click="goToBlog(blog.id)"
+              >
+                <h3 class="text-xl font-semibold font-serif text-slate-800 mb-2 hover:text-primary">
+                  {{ blog.title }}
+                </h3>
+                <p v-if="blog.summary" class="text-base text-slate-600 leading-relaxed mb-4">
+                  {{ blog.summary }}
+                </p>
+                <div class="flex items-center gap-4 text-sm text-slate-500">
+                  <span>
+                    <el-icon class="mr-1"><View /></el-icon>
+                    {{ blog.view_count }}
+                  </span>
+                  <span>
+                    <el-icon class="mr-1"><ChatDotRound /></el-icon>
+                    {{ blog.comment_count }}
+                  </span>
+                  <span>
+                    <el-icon class="mr-1"><Star /></el-icon>
+                    {{ blog.collection_count }}
+                  </span>
+                  <span class="ml-auto">{{ formatDate(blog.published_at) }}</span>
+                </div>
+              </div>
+
+              <!-- 分页 -->
+              <div class="flex justify-center mt-6">
+                <el-pagination
+                  v-model:current-page="currentPage"
+                  :page-size="pageSize"
+                  :total="totalBlogs"
+                  layout="prev, pager, next"
+                  @current-change="handlePageChange"
+                />
+              </div>
+            </div>
+
+            <el-empty v-else description="暂无文章" />
+          </el-tab-pane>
+
+          <el-tab-pane label="动态" name="dynamics">
+            <!-- 动态列表 -->
+            <div v-if="dynamicsLoading" class="flex justify-center py-10">
+              <el-icon class="is-loading text-2xl text-primary">
+                <Loading />
+              </el-icon>
+            </div>
+
+            <div v-else-if="dynamics.length > 0" class="space-y-4">
+              <DynamicCard
+                v-for="dynamic in dynamics"
+                :key="dynamic.id"
+                :dynamic="dynamic"
+                @delete="handleDynamicDelete"
+                @refresh="loadUserDynamics"
+              />
+
+              <div v-if="hasMoreDynamics" class="text-center py-4">
+                <el-button @click="loadMoreDynamics" :loading="loadingMoreDynamics">
+                  加载更多
+                </el-button>
+              </div>
+            </div>
+
+            <el-empty v-else description="暂无动态" />
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+
+      <!-- 错误状态 -->
+      <div v-else class="text-center py-20">
+        <el-empty description="用户不存在" />
+      </div>
     </div>
   </div>
 </template>
@@ -249,23 +251,16 @@ const formatDate = dateString => {
 const loadUserProfile = async () => {
   try {
     loading.value = true
-    console.log('[Profile] 开始加载用户信息, userId:', userId.value)
-
     const response = await userApi.getUserProfile(userId.value)
-    console.log('[Profile] 用户信息响应:', response)
 
     userProfile.value = response.data
     // 从后端响应中获取关注状态
     isFollowing.value = response.data.is_following || false
-    console.log('[Profile] 用户信息加载成功:', userProfile.value)
-    console.log('[Profile] 关注状态:', isFollowing.value)
   } catch (error) {
     console.error('[Profile] 加载用户信息失败:', error)
-    console.error('[Profile] 错误详情:', error.response?.data)
     ElMessage.error('加载用户信息失败')
   } finally {
     loading.value = false
-    console.log('[Profile] 加载状态结束, loading:', loading.value)
   }
 }
 
@@ -322,11 +317,6 @@ const handleFollow = async () => {
 const handleUnfollow = async () => {
   try {
     followLoading.value = true
-    // 需要先获取follow_id，然后调用取消关注接口
-    // 由于后端返回的关注数据中包含follow_id，我们需要在关注时保存它
-    // 或者使用users应用的关注接口，它会自动处理关注/取消关注
-
-    // 使用users应用的关注接口（POST同一个接口会自动切换关注/取消关注）
     await request({
       url: `/users/${userId.value}/follow/`,
       method: 'post',
@@ -442,21 +432,26 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-  .profile-tabs :deep(.el-tabs__nav-wrap::after) {
-    display: none;
-  }
+.profile-tabs :deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
 
-  .profile-tabs :deep(.el-tabs__item) {
-    font-size: 16px;
-    font-weight: 500;
-    color: #64748b;
-  }
+.profile-tabs :deep(.el-tabs__item) {
+  font-size: 16px;
+  font-weight: 500;
+  color: #64748b;
+  transition: all 0.3s ease;
+}
 
-  .profile-tabs :deep(.el-tabs__item.is-active) {
-    color: #3b82f6;
-  }
+.profile-tabs :deep(.el-tabs__item.is-active) {
+  color: var(--color-primary);
+}
 
-  .profile-tabs :deep(.el-tabs__active-bar) {
-    background-color: #3b82f6;
-  }
+.profile-tabs :deep(.el-tabs__active-bar) {
+  background-color: var(--color-primary);
+}
+
+.profile-tabs :deep(.el-tabs__item:hover) {
+  color: var(--color-primary);
+}
 </style>

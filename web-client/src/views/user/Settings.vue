@@ -1,151 +1,157 @@
 <template>
-  <div class="settings-page max-w-3xl mx-auto px-4 py-8">
-    <div
-      class="bg-card rounded-xl shadow-sm border border-border p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
-    >
-      <h1 class="text-3xl font-semibold font-serif text-foreground mb-8">个人设置</h1>
-
-      <!-- 加载状态 -->
-      <div v-if="loading" class="flex justify-center py-10">
-        <el-icon class="is-loading text-2xl text-primary">
-          <Loading />
-        </el-icon>
+  <div class="settings-page min-h-screen bg-background pt-16">
+    <div class="container-responsive py-6 md:py-8">
+      <!-- 页面标题 -->
+      <div class="mb-6">
+        <h1 class="text-3xl font-semibold font-serif text-slate-800">个人设置</h1>
       </div>
 
-      <!-- 设置表单 -->
-      <el-form
-        v-else
-        ref="formRef"
-        :model="formData"
-        :rules="rules"
-        label-width="100px"
-        label-position="left"
-        class="settings-form"
+      <!-- 基本信息卡片 -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg mb-6"
       >
-        <!-- 头像上传 -->
-        <el-form-item label="头像">
-          <div class="flex items-center gap-6">
-            <!-- 使用封装好的 UserAvatar 组件 -->
-            <UserAvatar
-              :user="{
-                username: formData.username,
-                nickname: formData.nickname,
-                avatar_url: formData.avatar_url,
-              }"
-              size="2xl"
-              bordered
-              border-color="blue-200"
-            />
-            <div>
-              <el-upload
-                :action="uploadUrl"
-                :headers="uploadHeaders"
-                :show-file-list="false"
-                :before-upload="beforeAvatarUpload"
-                :on-success="handleAvatarSuccess"
-                :on-error="handleAvatarError"
-                :http-request="customUpload"
-                accept="image/jpeg,image/png,image/gif,image/webp"
-              >
-                <el-button type="primary" :loading="uploading">
-                  <el-icon class="mr-1"><Upload /></el-icon>
-                  上传头像
-                </el-button>
-              </el-upload>
-              <div class="text-xs text-slate-500 mt-2">
-                支持 JPG、PNG、GIF、WebP 格式，大小不超过 5MB
+        <!-- 加载状态 -->
+        <div v-if="loading" class="flex justify-center py-10">
+          <el-icon class="is-loading text-2xl text-primary">
+            <Loading />
+          </el-icon>
+        </div>
+
+        <!-- 设置表单 -->
+        <el-form
+          v-else
+          ref="formRef"
+          :model="formData"
+          :rules="rules"
+          label-width="100px"
+          label-position="left"
+          class="settings-form"
+        >
+          <!-- 头像上传 -->
+          <el-form-item label="头像">
+            <div class="flex items-center gap-6">
+              <!-- 使用封装好的 UserAvatar 组件 -->
+              <UserAvatar
+                :user="{
+                  username: formData.username,
+                  nickname: formData.nickname,
+                  avatar_url: formData.avatar_url,
+                }"
+                size="2xl"
+                bordered
+                border-color="blue-200"
+              />
+              <div>
+                <el-upload
+                  :action="uploadUrl"
+                  :headers="uploadHeaders"
+                  :show-file-list="false"
+                  :before-upload="beforeAvatarUpload"
+                  :on-success="handleAvatarSuccess"
+                  :on-error="handleAvatarError"
+                  :http-request="customUpload"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                >
+                  <el-button type="primary" :loading="uploading">
+                    <el-icon class="mr-1"><Upload /></el-icon>
+                    上传头像
+                  </el-button>
+                </el-upload>
+                <div class="text-xs text-slate-500 mt-2">
+                  支持 JPG、PNG、GIF、WebP 格式，大小不超过 5MB
+                </div>
               </div>
             </div>
-          </div>
-        </el-form-item>
+          </el-form-item>
 
-        <!-- 用户名（只读） -->
-        <el-form-item label="用户名">
-          <el-input v-model="formData.username" disabled />
-          <div class="text-xs text-muted-foreground mt-1">用户名不可修改</div>
-        </el-form-item>
+          <!-- 用户名（只读） -->
+          <el-form-item label="用户名">
+            <el-input v-model="formData.username" disabled />
+            <div class="text-xs text-slate-500 mt-1">用户名不可修改</div>
+          </el-form-item>
 
-        <!-- 真实姓名 -->
-        <el-form-item label="真实姓名" prop="real_name">
-          <el-input
-            v-model="formData.real_name"
-            placeholder="请输入真实姓名"
-            maxlength="100"
-            show-word-limit
-          />
-        </el-form-item>
+          <!-- 真实姓名 -->
+          <el-form-item label="真实姓名" prop="real_name">
+            <el-input
+              v-model="formData.real_name"
+              placeholder="请输入真实姓名"
+              maxlength="100"
+              show-word-limit
+            />
+          </el-form-item>
 
-        <!-- 邮箱（只读） -->
-        <el-form-item label="邮箱">
-          <el-input v-model="formData.email" disabled />
-          <div class="text-xs text-muted-foreground mt-1">邮箱不可修改</div>
-        </el-form-item>
+          <!-- 邮箱（只读） -->
+          <el-form-item label="邮箱">
+            <el-input v-model="formData.email" disabled />
+            <div class="text-xs text-slate-500 mt-1">邮箱不可修改</div>
+          </el-form-item>
 
-        <!-- 昵称 -->
-        <el-form-item label="昵称" prop="nickname">
-          <el-input
-            v-model="formData.nickname"
-            placeholder="请输入昵称"
-            maxlength="50"
-            show-word-limit
-          />
-        </el-form-item>
+          <!-- 昵称 -->
+          <el-form-item label="昵称" prop="nickname">
+            <el-input
+              v-model="formData.nickname"
+              placeholder="请输入昵称"
+              maxlength="50"
+              show-word-limit
+            />
+          </el-form-item>
 
-        <!-- 个人简介 -->
-        <el-form-item label="个人简介" prop="bio">
-          <el-input
-            v-model="formData.bio"
-            type="textarea"
-            :rows="5"
-            placeholder="介绍一下自己吧..."
-            maxlength="500"
-            show-word-limit
-          />
-        </el-form-item>
+          <!-- 个人简介 -->
+          <el-form-item label="个人简介" prop="bio">
+            <el-input
+              v-model="formData.bio"
+              type="textarea"
+              :rows="5"
+              placeholder="介绍一下自己吧..."
+              maxlength="500"
+              show-word-limit
+            />
+          </el-form-item>
 
-        <!-- 注册时间 -->
-        <el-form-item label="注册时间">
-          <div class="text-muted-foreground">{{ formatDate(formData.created_at) }}</div>
-        </el-form-item>
+          <!-- 注册时间 -->
+          <el-form-item label="注册时间">
+            <div class="text-slate-500">{{ formatDate(formData.created_at) }}</div>
+          </el-form-item>
 
-        <!-- 操作按钮 -->
-        <el-form-item>
-          <div class="flex gap-4">
-            <el-button type="primary" @click="handleSubmit" :loading="submitting">
-              保存修改
-            </el-button>
-            <el-button @click="handleCancel">取消</el-button>
-          </div>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <!-- 安全设置 -->
-    <div
-      class="bg-card rounded-xl shadow-sm border border-border p-8 mt-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
-    >
-      <h2 class="text-2xl font-semibold font-serif text-foreground mb-6">安全设置</h2>
-
-      <div class="space-y-4">
-        <!-- 登录设备管理 -->
-        <div
-          class="flex items-center justify-between p-4 rounded-lg border border-border hover:border-primary hover:bg-secondary/50 transition-all duration-300 cursor-pointer"
-          @click="goToSessions"
-        >
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-              <el-icon :size="20" class="text-primary">
-                <Monitor />
-              </el-icon>
+          <!-- 操作按钮 -->
+          <el-form-item>
+            <div class="flex gap-4">
+              <el-button type="primary" @click="handleSubmit" :loading="submitting">
+                保存修改
+              </el-button>
+              <el-button @click="handleCancel">取消</el-button>
             </div>
-            <div>
-              <div class="font-medium text-foreground">登录设备管理</div>
-              <div class="text-sm text-muted-foreground">查看和管理您的登录设备</div>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <!-- 安全设置卡片 -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8 transition-shadow duration-300 ease-in-out hover:shadow-lg"
+      >
+        <h2 class="text-2xl font-semibold font-serif text-slate-800 mb-6">安全设置</h2>
+
+        <div class="space-y-4">
+          <!-- 登录设备管理 -->
+          <div
+            class="flex items-center justify-between p-4 rounded-lg border border-slate-200 hover:border-primary hover:bg-secondary/50 transition-all duration-300 cursor-pointer"
+            @click="goToSessions"
+          >
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <el-icon :size="20" class="text-primary">
+                  <Monitor />
+                </el-icon>
+              </div>
+              <div>
+                <div class="font-medium text-slate-800">登录设备管理</div>
+                <div class="text-sm text-slate-500">查看和管理您的登录设备</div>
+              </div>
             </div>
+            <el-icon class="text-slate-400">
+              <ArrowRight />
+            </el-icon>
           </div>
-          <el-icon class="text-muted-foreground">
-            <ArrowRight />
-          </el-icon>
         </div>
       </div>
     </div>
@@ -414,24 +420,39 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-  .settings-form :deep(.el-form-item__label) {
-    font-weight: 500;
-    color: var(--color-muted-foreground);
-  }
+.settings-form :deep(.el-form-item__label) {
+  font-weight: 500;
+  color: #64748b;
+}
 
-  .settings-form :deep(.el-input__inner),
-  .settings-form :deep(.el-textarea__inner) {
-    border-color: var(--color-border);
-    transition: border-color 0.3s ease-in-out;
-  }
+.settings-form :deep(.el-input__inner),
+.settings-form :deep(.el-textarea__inner) {
+  border-color: #e2e8f0;
+  transition: border-color 0.3s ease-in-out;
+}
 
-  .settings-form :deep(.el-input__inner:focus),
-  .settings-form :deep(.el-textarea__inner:focus) {
-    border-color: var(--color-primary);
-  }
+.settings-form :deep(.el-input__inner:focus),
+.settings-form :deep(.el-textarea__inner:focus) {
+  border-color: var(--color-primary);
+}
 
-  .settings-form :deep(.el-input.is-disabled .el-input__inner) {
-    background-color: var(--color-muted);
-    color: var(--color-muted-foreground);
-  }
+.settings-form :deep(.el-input.is-disabled .el-input__inner) {
+  background-color: #f1f5f9;
+  color: #94a3b8;
+}
+
+.settings-form :deep(.el-form-item) {
+  margin-bottom: 20px;
+}
+
+.settings-form :deep(.el-button--primary) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.settings-form :deep(.el-button--primary:hover) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  opacity: 0.9;
+}
 </style>
