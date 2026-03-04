@@ -6,17 +6,24 @@
  */
 
 import request from "@/utils/request";
+import { withErrorHandling, ErrorLevel } from "@/utils/errorHandler";
 
 export default {
   /**
    * Get system overview statistics
    * @returns {Promise} Response with overview data
    */
-  getOverview() {
-    return request({
-      url: "/admin/statistics/overview/",
-      method: "get",
-    });
+  async getOverview() {
+    return withErrorHandling(
+      () => request({
+        url: "/admin/statistics/overview/",
+        method: "get",
+      }),
+      {
+        context: "获取统计数据",
+        level: ErrorLevel.ERROR,
+      }
+    );
   },
 
   /**
@@ -25,12 +32,18 @@ export default {
    * @param {number} params.days - Number of days (default: 30)
    * @returns {Promise} Response with user growth data
    */
-  getUserGrowth(params) {
-    return request({
-      url: "/admin/statistics/user-growth/",
-      method: "get",
-      params,
-    });
+  async getUserGrowth(params) {
+    return withErrorHandling(
+      () => request({
+        url: "/admin/statistics/user-growth/",
+        method: "get",
+        params,
+      }),
+      {
+        context: "获取用户增长数据",
+        level: ErrorLevel.ERROR,
+      }
+    );
   },
 
   /**
@@ -39,12 +52,18 @@ export default {
    * @param {number} params.days - Number of days (default: 30)
    * @returns {Promise} Response with content growth data
    */
-  getContentGrowth(params) {
-    return request({
-      url: "/admin/statistics/content-growth/",
-      method: "get",
-      params,
-    });
+  async getContentGrowth(params) {
+    return withErrorHandling(
+      () => request({
+        url: "/admin/statistics/content-growth/",
+        method: "get",
+        params,
+      }),
+      {
+        context: "获取内容增长数据",
+        level: ErrorLevel.ERROR,
+      }
+    );
   },
 
   /**
@@ -53,12 +72,18 @@ export default {
    * @param {number} params.limit - Number of users to return (default: 10)
    * @returns {Promise} Response with active users data
    */
-  getActiveUsers(params) {
-    return request({
-      url: "/admin/statistics/active-users/",
-      method: "get",
-      params,
-    });
+  async getActiveUsers(params) {
+    return withErrorHandling(
+      () => request({
+        url: "/admin/statistics/active-users/",
+        method: "get",
+        params,
+      }),
+      {
+        context: "获取活跃用户数据",
+        level: ErrorLevel.ERROR,
+      }
+    );
   },
 
   /**
@@ -68,11 +93,17 @@ export default {
    * @param {string} params.type - Content type (blog/dynamic)
    * @returns {Promise} Response with hot content data
    */
-  getHotContent(params) {
-    return request({
-      url: "/admin/statistics/hot-content/",
-      method: "get",
-      params,
-    });
+  async getHotContent(params) {
+    return withErrorHandling(
+      () => request({
+        url: "/admin/statistics/hot-content/",
+        method: "get",
+        params,
+      }),
+      {
+        context: "获取热门内容数据",
+        level: ErrorLevel.ERROR,
+      }
+    );
   },
 };

@@ -12,10 +12,16 @@ export const SYNC_STATUS = {
   NOT_NEEDED: "no_sync_needed",
 };
 
+// 配置常量
+const SYNC_CONFIG = {
+  INTERVAL: 5 * 60 * 1000, // 5 分钟
+  LOG_PREFIX: "[UserSync]",
+};
+
 class UserSyncManager {
   constructor() {
     this.syncInterval = null;
-    this.syncIntervalTime = 5 * 60 * 1000; // 5分钟
+    this.syncIntervalTime = SYNC_CONFIG.INTERVAL;
     this.currentVersion = 0;
     this.isSyncing = false;
   }
@@ -40,7 +46,7 @@ class UserSyncManager {
       this.checkSync();
     }, this.syncIntervalTime);
 
-    console.log("[UserSync] 同步管理器已启动（管理后台）");
+    console.log(`${SYNC_CONFIG.LOG_PREFIX} 同步管理器已启动（管理后台）`);
   }
 
   /**
@@ -50,7 +56,7 @@ class UserSyncManager {
     if (this.syncInterval) {
       clearInterval(this.syncInterval);
       this.syncInterval = null;
-      console.log("[UserSync] 同步管理器已停止");
+      console.log(`${SYNC_CONFIG.LOG_PREFIX} 同步管理器已停止`);
     }
   }
 
@@ -65,7 +71,7 @@ class UserSyncManager {
           new Date(adminStore.adminUser.updated_at).getTime() / 1000;
       }
     } catch (error) {
-      console.error("[UserSync] 加载版本号失败:", error);
+      console.error(`${SYNC_CONFIG.LOG_PREFIX} 加载版本号失败:`, error);
     }
   }
 
@@ -93,7 +99,9 @@ class UserSyncManager {
       const response = await userApi.syncUser(this.currentVersion);
 
       if (response && response.message === SYNC_STATUS.REQUIRED) {
-        console.log("[UserSync] 检测到用户信息更新，正在同步...");
+        console.log(
+          `${SYNC_CONFIG.LOG_PREFIX} 检测到用户信息更新，正在同步...`,
+        );
 
         const data = response.data;
 
@@ -103,12 +111,12 @@ class UserSyncManager {
         // 更新版本号
         this.currentVersion = data.version;
 
-        console.log("[UserSync] 用户信息同步完成");
+        console.log(`${SYNC_CONFIG.LOG_PREFIX} 用户信息同步完成`);
       } else {
-        console.log("[UserSync] 用户信息已是最新");
+        console.log(`${SYNC_CONFIG.LOG_PREFIX} 用户信息已是最新`);
       }
     } catch (error) {
-      console.error("[UserSync] 同步检查失败:", error);
+      console.error(`${SYNC_CONFIG.LOG_PREFIX} 同步检查失败:`, error);
     } finally {
       this.isSyncing = false;
     }
@@ -118,7 +126,7 @@ class UserSyncManager {
    * 手动触发同步
    */
   async manualSync() {
-    console.log("[UserSync] 手动触发同步");
+    console.log(`${SYNC_CONFIG.LOG_PREFIX} 手动触发同步`);
     await this.checkSync();
   }
 }

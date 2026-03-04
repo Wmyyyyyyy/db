@@ -1,24 +1,22 @@
 ﻿/**
- * API响应处理工具
+ * API 响应处理工具
  *
  * 适配新的 request.js 拦截器逻辑
  * request.js 拦截器现在：
- * 1. 成功(code=200): 返回 response.data (数据载荷)
- * 2. 失败(code!=200): 返回 Promise.reject
+ * 1. 成功 (code=200): 返回 response.data (数据载荷)
+ * 2. 失败 (code!=200): 返回 Promise.reject
+ *
+ * 注意：isSuccess() 和 getData() 已废弃，请直接使用响应数据
  */
 
 /**
- * 检查响应是否成功
- * 注意：新拦截器模式下，失败会直接抛出异常
+ * @deprecated 新拦截器模式下已废弃，请直接使用响应数据
  * 如果代码执行到这里，说明请求已成功
- * @param {any} response - API响应数据
- * @returns {boolean}
  */
 export function isSuccess(response) {
   if (response === undefined || response === null) return false;
   if (response instanceof Error) return false;
 
-  // Backward-compatible branch: some callers may still pass full payload.
   if (
     typeof response === "object" &&
     Object.prototype.hasOwnProperty.call(response, "code")
@@ -31,10 +29,7 @@ export function isSuccess(response) {
 }
 
 /**
- * 获取响应数据
- * 注意：新拦截器模式下，response 已经是数据载荷
- * @param {any} response - API响应数据
- * @returns {any|null}
+ * @deprecated 新拦截器模式下已废弃，response 已经是数据载荷
  */
 export function getData(response) {
   if (

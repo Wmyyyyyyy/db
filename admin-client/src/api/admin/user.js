@@ -3,19 +3,42 @@
  *
  * Handles user management operations for admins
  * Requirements: 22.1-22.7
+ * 
+ * @module api/admin/user
  */
 
 import request from "@/utils/request";
 
+/**
+ * User list query parameters
+ * @typedef {Object} UserListParams
+ * @property {number} page - Page number
+ * @property {number} page_size - Page size
+ * @property {string} [search] - Search keyword (username or email)
+ * @property {string} [status] - User status filter: active | disabled | deleted
+ */
+
+/**
+ * User update data
+ * @typedef {Object} UserUpdateData
+ * @property {string} email - User email
+ * @property {string} [real_name] - User real name
+ * @property {string} [nickname] - User nickname
+ * @property {string} [bio] - User bio
+ */
+
+/**
+ * Password change data
+ * @typedef {Object} PasswordChangeData
+ * @property {string} current_password - Current password
+ * @property {string} new_password - New password
+ */
+
 export default {
   /**
    * Get user list
-   * @param {Object} params - Query parameters
-   * @param {number} params.page - Page number
-   * @param {number} params.page_size - Page size
-   * @param {string} params.search - Search keyword
-   * @param {string} params.status - User status filter
-   * @returns {Promise} Response with user list
+   * @param {UserListParams} params - Query parameters
+   * @returns {Promise<import('@/types/jsdoc-types').PaginatedResponse<import('@/types/jsdoc-types').User>>} Response with user list
    */
   getUserList(params) {
     return request({
@@ -28,7 +51,7 @@ export default {
   /**
    * Get user detail
    * @param {number} userId - User ID
-   * @returns {Promise} Response with user detail
+   * @returns {Promise<import('@/types/jsdoc-types').User>} Response with user detail
    */
   getUserDetail(userId) {
     return request({
@@ -40,7 +63,7 @@ export default {
   /**
    * Disable user
    * @param {number} userId - User ID
-   * @returns {Promise} Response
+   * @returns {Promise<import('@/types/jsdoc-types').ApiResponse>} Response
    */
   disableUser(userId) {
     return request({
@@ -52,7 +75,7 @@ export default {
   /**
    * Enable user
    * @param {number} userId - User ID
-   * @returns {Promise} Response
+   * @returns {Promise<import('@/types/jsdoc-types').ApiResponse>} Response
    */
   enableUser(userId) {
     return request({
@@ -64,7 +87,7 @@ export default {
   /**
    * Delete user
    * @param {number} userId - User ID
-   * @returns {Promise} Response
+   * @returns {Promise<import('@/types/jsdoc-types').ApiResponse>} Response
    */
   deleteUser(userId) {
     return request({
@@ -76,12 +99,8 @@ export default {
   /**
    * Update user information
    * @param {number} userId - User ID
-   * @param {Object} data - User data to update
-   * @param {string} data.email - User email
-   * @param {string} data.real_name - User real name
-   * @param {string} data.nickname - User nickname
-   * @param {string} data.bio - User bio
-   * @returns {Promise} Response
+   * @param {UserUpdateData} data - User data to update
+   * @returns {Promise<import('@/types/jsdoc-types').User>} Response with updated user
    */
   updateUser(userId, data) {
     return request({
@@ -94,7 +113,7 @@ export default {
   /**
    * Reset user password
    * @param {number} userId - User ID
-   * @returns {Promise} Response with new password
+   * @returns {Promise<import('@/types/jsdoc-types').ApiResponse>} Response with new password
    */
   resetPassword(userId) {
     return request({
@@ -105,8 +124,8 @@ export default {
 
   /**
    * Update current admin profile
-   * @param {Object} data - Profile data
-   * @returns {Promise} Response
+   * @param {Partial<UserUpdateData>} data - Profile data
+   * @returns {Promise<import('@/types/jsdoc-types').User>} Response with updated profile
    */
   updateMeProfile(data) {
     return request({
@@ -118,8 +137,8 @@ export default {
 
   /**
    * Change current admin password
-   * @param {Object} data - Password data
-   * @returns {Promise} Response
+   * @param {PasswordChangeData} data - Password data
+   * @returns {Promise<import('@/types/jsdoc-types').ApiResponse>} Response
    */
   changeMePassword(data) {
     return request({
@@ -132,7 +151,7 @@ export default {
   /**
    * Upload avatar
    * @param {FormData} formData - Form data with image
-   * @returns {Promise} Response with avatar URL
+   * @returns {Promise<import('@/types/jsdoc-types').ApiResponse & { avatar_url: string }>} Response with avatar URL
    */
   uploadAvatar(formData) {
     return request({

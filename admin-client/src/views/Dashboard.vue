@@ -265,6 +265,11 @@ import { ref, onMounted, onUnmounted } from "vue";
 import { ElMessage } from "element-plus";
 import { Refresh, WarningFilled } from "@element-plus/icons-vue";
 import statisticsAPI from "@/api/admin/statistics";
+import {
+  handleError,
+  withErrorHandling,
+  ErrorLevel,
+} from "@/utils/errorHandler";
 import PageContainer from "@/components/common/PageContainer.vue";
 import LineChart from "@/components/charts/LineChart.vue";
 import OverviewStats from "@/components/dashboard/OverviewStats.vue";
@@ -296,16 +301,6 @@ const isRefreshing = ref(false);
 const lastUpdateTime = ref(null);
 let autoRefreshTimer = null;
 
-const getErrorMessage = (err, defaultMsg = "加载失败") => {
-  if (err.response?.data?.message) {
-    return err.response.data.message;
-  }
-  if (err.message) {
-    return err.message;
-  }
-  return defaultMsg;
-};
-
 const updateLastTime = () => {
   const now = new Date();
   lastUpdateTime.value = now.toLocaleTimeString("zh-CN", {
@@ -320,10 +315,20 @@ const loadOverview = async () => {
   error.value.overview = null;
   try {
     const response = await statisticsAPI.getOverview();
-    overview.value = response;
+    if (response) {
+      overview.value = response;
+    } else {
+      // 错误已由 API 层的 withErrorHandling 处理
+      error.value.overview = "加载统计数据失败";
+    }
   } catch (err) {
-    console.error("Failed to load overview:", err);
-    error.value.overview = getErrorMessage(err, "加载统计数据失败");
+    handleError(err, {
+      context: "加载统计数据",
+      defaultMessage: "加载统计数据失败",
+      showMessage: false, // 在 UI 中显示错误，不弹窗
+      level: ErrorLevel.ERROR,
+    });
+    error.value.overview = "加载统计数据失败";
   } finally {
     loading.value.overview = false;
   }
@@ -334,20 +339,29 @@ const loadUserGrowthChart = async () => {
   error.value.userGrowth = null;
   try {
     const response = await statisticsAPI.getUserGrowth({ days: 30 });
-    const growthData = response.growth_data || [];
-    userGrowthData.value = {
-      dates: growthData.map((item) => item.date),
-      series: [
-        {
-          name: "新增用户",
-          data: growthData.map((item) => item.count),
-          color: "#3b82f6",
-        },
-      ],
-    };
+    if (response) {
+      const growthData = response.growth_data || [];
+      userGrowthData.value = {
+        dates: growthData.map((item) => item.date),
+        series: [
+          {
+            name: "新增用户",
+            data: growthData.map((item) => item.count),
+            color: "#3b82f6",
+          },
+        ],
+      };
+    } else {
+      error.value.userGrowth = "加载用户增长数据失败";
+    }
   } catch (err) {
-    console.error("Failed to load user growth:", err);
-    error.value.userGrowth = getErrorMessage(err, "加载用户增长数据失败");
+    handleError(err, {
+      context: "加载用户增长数据",
+      defaultMessage: "加载用户增长数据失败",
+      showMessage: false,
+      level: ErrorLevel.ERROR,
+    });
+    error.value.userGrowth = "加载用户增长数据失败";
   } finally {
     loading.value.userGrowth = false;
   }
@@ -358,20 +372,29 @@ const loadContentGrowthChart = async () => {
   error.value.contentGrowth = null;
   try {
     const response = await statisticsAPI.getContentGrowth({ days: 30 });
-    const blogGrowth = response.blog_growth || [];
-    contentGrowthData.value = {
-      dates: blogGrowth.map((item) => item.date),
-      series: [
-        {
-          name: "博客",
-          data: blogGrowth.map((item) => item.count),
-          color: "#3b82f6",
-        },
-      ],
-    };
+    if (response) {
+      const blogGrowth = response.blog_growth || [];
+      contentGrowthData.value = {
+        dates: blogGrowth.map((item) => item.date),
+        series: [
+          {
+            name: "博客",
+            data: blogGrowth.map((item) => item.count),
+            color: "#3b82f6",
+          },
+        ],
+      };
+    } else {
+      error.value.contentGrowth = "加载内容增长数据失败";
+    }
   } catch (err) {
-    console.error("Failed to load content growth:", err);
-    error.value.contentGrowth = getErrorMessage(err, "加载内容增长数据失败");
+    handleError(err, {
+      context: "加载内容增长数据",
+      defaultMessage: "加载内容增长数据失败",
+      showMessage: false,
+      level: ErrorLevel.ERROR,
+    });
+    error.value.contentGrowth = "加载内容增长数据失败";
   } finally {
     loading.value.contentGrowth = false;
   }
@@ -382,10 +405,20 @@ const loadActiveUsers = async () => {
   error.value.activeUsers = null;
   try {
     const response = await statisticsAPI.getActiveUsers({ limit: 10 });
-    activeUsers.value = response.users || [];
+    if (response) {
+      activeUsers.value = response.users || [];
+    } else {
+      error.value.activeUsers = "加载活跃用户失败";
+      activeUsers.value = [];
+    }
   } catch (err) {
-    console.error("Failed to load active users:", err);
-    error.value.activeUsers = getErrorMessage(err, "加载活跃用户失败");
+    handleError(err, {
+      context: "加载活跃用户",
+      defaultMessage: "加载活跃用户失败",
+      showMessage: false,
+      level: ErrorLevel.ERROR,
+    });
+    error.value.activeUsers = "加载活跃用户失败";
     activeUsers.value = [];
   } finally {
     loading.value.activeUsers = false;
@@ -402,10 +435,20 @@ const loadHotContent = async () => {
       sort_by: "hot_score",
       days: 30,
     });
-    hotContent.value = response.content || [];
+    if (response) {
+      hotContent.value = response.content || [];
+    } else {
+      error.value.hotContent = "加载热门内容失败";
+      hotContent.value = [];
+    }
   } catch (err) {
-    console.error("Failed to load hot content:", err);
-    error.value.hotContent = getErrorMessage(err, "加载热门内容失败");
+    handleError(err, {
+      context: "加载热门内容",
+      defaultMessage: "加载热门内容失败",
+      showMessage: false,
+      level: ErrorLevel.ERROR,
+    });
+    error.value.hotContent = "加载热门内容失败";
     hotContent.value = [];
   } finally {
     loading.value.hotContent = false;
@@ -428,6 +471,13 @@ const refreshAll = async () => {
   try {
     await loadAllData();
     ElMessage.success("数据已刷新");
+  } catch (err) {
+    handleError(err, {
+      context: "刷新仪表盘",
+      defaultMessage: "刷新失败，请重试",
+      showMessage: true,
+      level: ErrorLevel.ERROR,
+    });
   } finally {
     isRefreshing.value = false;
   }

@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="notification-bell" role="region" aria-label="通知中心">
     <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99">
       <el-button
@@ -325,8 +325,8 @@ import {
 import websocket from "@/utils/websocket";
 import { useAdminStore } from "@/stores/admin";
 import {
-  getNotifications,
   getUnreadCount,
+  getNotifications,
   markAsRead,
   markAllAsRead,
   batchMarkAsRead,
@@ -334,7 +334,7 @@ import {
   batchDeleteNotifications,
   clearAllNotifications,
 } from "@/api/notification";
-import { isSuccess, getData, getErrorMessage } from "@/utils/response";
+import { getErrorMessage } from "@/utils/response";
 import VirtualScroll from "@/components/common/VirtualScroll.vue";
 import { resolveAdminNotificationTarget } from "@/utils/notification-routing";
 
@@ -576,10 +576,7 @@ async function loadUnreadCount() {
 
   try {
     const response = await getUnreadCount(abortController.signal);
-    if (isSuccess(response)) {
-      const data = getData(response);
-      unreadCount.value = data.count || 0;
-    }
+    unreadCount.value = response.count || 0;
   } catch (error) {
     if (
       error.name !== "CanceledError" &&
@@ -609,12 +606,9 @@ async function loadNotifications() {
     }
 
     const response = await getNotifications(params, abortController.signal);
-    if (isSuccess(response)) {
-      const data = getData(response);
-      notifications.value = data.items || [];
-      total.value = data.total || 0;
-      unreadCount.value = data.unread_count || 0;
-    }
+    notifications.value = response.items || [];
+    total.value = response.total || 0;
+    unreadCount.value = response.unread_count || 0;
   } catch (error) {
     if (
       error.name !== "CanceledError" &&
@@ -647,10 +641,7 @@ async function loadMore() {
     }
 
     const response = await getNotifications(params, abortController.signal);
-    if (isSuccess(response)) {
-      const data = getData(response);
-      notifications.value = [...notifications.value, ...(data.items || [])];
-    }
+    notifications.value = [...notifications.value, ...(response.items || [])];
   } catch (error) {
     if (error.name !== "CanceledError") {
       console.error("加载更多失败:", error);
@@ -741,11 +732,9 @@ async function handleNotificationClick(notification) {
 
 async function handleMarkRead(notification) {
   try {
-    const response = await markAsRead(notification.id);
-    if (isSuccess(response)) {
-      notification.status = "read";
-      unreadCount.value = Math.max(0, unreadCount.value - 1);
-    }
+    await markAsRead(notification.id);
+    notification.status = "read";
+    unreadCount.value = Math.max(0, unreadCount.value - 1);
   } catch (error) {
     console.error("标记已读失败:", error);
   }
@@ -753,16 +742,12 @@ async function handleMarkRead(notification) {
 
 async function handleMarkAllRead() {
   try {
-    const response = await markAllAsRead();
-    if (isSuccess(response)) {
-      notifications.value.forEach((n) => {
-        n.status = "read";
-      });
-      unreadCount.value = 0;
-      ElMessage.success("已全部标记为已读");
-    } else {
-      ElMessage.error(getErrorMessage(response));
-    }
+    await markAllAsRead();
+    notifications.value.forEach((n) => {
+      n.status = "read";
+    });
+    unreadCount.value = 0;
+    ElMessage.success("已全部标记为已读");
   } catch (error) {
     console.error("操作失败:", error);
     ElMessage.error("操作失败");
@@ -774,19 +759,14 @@ async function handleBatchMarkRead() {
 
   try {
     const response = await batchMarkAsRead(selectedIds.value);
-    if (isSuccess(response)) {
-      const data = getData(response);
-      notifications.value.forEach((n) => {
-        if (selectedIds.value.includes(n.id)) {
-          n.status = "read";
-        }
-      });
-      unreadCount.value = Math.max(0, unreadCount.value - data.updated_count);
-      selectedIds.value = [];
-      ElMessage.success(`已标记 ${data.updated_count} 条通知为已读`);
-    } else {
-      ElMessage.error(getErrorMessage(response));
-    }
+    notifications.value.forEach((n) => {
+      if (selectedIds.value.includes(n.id)) {
+        n.status = "read";
+      }
+    });
+    unreadCount.value = Math.max(0, unreadCount.value - response.updated_count);
+    selectedIds.value = [];
+    ElMessage.success(`已标记 ${response.updated_count} 条通知为已读`);
   } catch (error) {
     console.error("批量标记失败:", error);
     ElMessage.error("批量标记失败");
@@ -908,14 +888,12 @@ async function handleClearAll() {
       },
     );
 
-    const response = await clearAllNotifications();
-    if (isSuccess(response)) {
-      notifications.value = [];
-      total.value = 0;
-      unreadCount.value = 0;
-      selectedIds.value = [];
-      ElMessage.success("已清空所有通知");
-    }
+    await clearAllNotifications();
+    notifications.value = [];
+    total.value = 0;
+    unreadCount.value = 0;
+    selectedIds.value = [];
+    ElMessage.success("已清空所有通知");
   } catch (error) {
     if (error !== "cancel") {
       console.error("清空失败:", error);

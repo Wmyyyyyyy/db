@@ -178,7 +178,6 @@ import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { Clock, Check, Close, Document } from "@element-plus/icons-vue";
 import { reportApi } from "@/api/report";
-import { getPaginatedData } from "@/utils/response";
 import ReportDetailDialog from "./ReportDetailDialog.vue";
 // 导入通用组件
 import PageContainer from "@/components/common/PageContainer.vue";
@@ -252,9 +251,8 @@ const loadReports = async () => {
     });
 
     if (requestId !== latestReportRequestId) return;
-    const data = getPaginatedData(response);
-    reports.value = data.items;
-    total.value = data.total;
+    reports.value = response.items || [];
+    total.value = response.total || 0;
   } catch (error) {
     console.error("加载举报列表失败:", error);
     ElMessage.error("加载举报列表失败");
