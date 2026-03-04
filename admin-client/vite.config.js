@@ -1,13 +1,47 @@
+/**
+ * Vite 配置文件
+ * 
+ * 包含以下优化：
+ * - Element Plus 按需引入（使用 unplugin-vue-components）
+ * - 代码分割优化
+ * - 构建产物优化
+ * - 开发服务器配置
+ */
+
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { createHtmlPlugin } from 'vite-plugin-html'
 import { visualizer } from 'rollup-plugin-visualizer'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { resolve } from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
     vue(),
+    
+    /**
+     * Element Plus 按需引入插件
+     * 自动导入组件和样式，减少包体积
+     */
+    Components({
+      resolvers: [
+        /**
+         * Element Plus 解析器
+         * @property {string} importStyle - 自动导入样式 ('css' | 'sass')
+         * @property {boolean} resolveIcons - 是否解析图标（设为 false 手动按需引入）
+         */
+        ElementPlusResolver({
+          importStyle: 'css', // 自动导入样式
+          resolveIcons: false, // 图标手动按需引入，减少包体积
+        }),
+      ],
+      dts: false, // 不使用 TypeScript 类型声明
+      globalComponentsDeclaration: true, // 全局注册组件
+      dirs: ['src/components'], // 自定义组件目录
+    }),
+    
     createHtmlPlugin({
       minify: true,
       inject: {
@@ -60,7 +94,7 @@ export default defineConfig({
         // 手动分包策略
         manualChunks: {
           'vue-vendor': ['vue', 'vue-router', 'pinia'],
-          'element-plus': ['element-plus', '@element-plus/icons-vue'],
+          // Element Plus 现在按需引入，不需要手动分包（由插件自动处理）
           'utility': ['axios'],
           'charts': ['echarts']
         },
@@ -97,7 +131,7 @@ export default defineConfig({
       'vue-router',
       'pinia',
       'axios',
-      'element-plus',
+      // Element Plus 现在按需引入，不需要预构建完整包
       '@element-plus/icons-vue',
       'echarts'
     ],
