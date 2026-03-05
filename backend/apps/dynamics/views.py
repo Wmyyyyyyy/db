@@ -232,17 +232,26 @@ def delete_dynamic(request, dynamic_id):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def like_dynamic(request, dynamic_id):
-    """点赞/取消点赞动态"""
+    """点赞/取消点赞动态（已弃用，请使用统一的 /interactions/likes/ API）"""
+    from apps.interactions.models import Like
+
     dynamic = get_object_or_404(Dynamic, id=dynamic_id)
-    
-    like, created = DynamicLike.objects.get_or_create(
-        dynamic=dynamic,
-        user=request.user
+
+    # 检查是否已使用统一Like模型点赞
+    like, created = Like.objects.get_or_create(
+        user=request.user,
+        content_type='dynamic',
+        content_id=dynamic_id
     )
-    
+
     if created:
         dynamic.like_count += 1
         dynamic.save()
+
+        # 如果存在旧的DynamicLike记录，删除它（数据迁移）
+        from .models import DynamicLike
+        DynamicLike.objects.filter(dynamic=dynamic, user=request.user).delete()
+
         return APIResponse.success(
             data={'liked': True, 'like_count': dynamic.like_count},
             message='点赞成功'

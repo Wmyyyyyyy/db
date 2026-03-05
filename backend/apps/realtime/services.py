@@ -123,6 +123,49 @@ class RealtimeService:
             logger.error(f'更新点赞数失败 ({content_type}:{content_id}): {e}')
     
     @staticmethod
+    def update_collection_count(content_type, content_id, collection_count, user_data=None):
+        """
+        更新内容收藏数
+
+        Args:
+            content_type: 内容类型 (blog, dynamic, column)
+            content_id: 内容ID
+            collection_count: 收藏总数
+            user_data: 收藏用户信息（可选），包含：
+                - id: 用户ID
+                - username: 用户名
+                - avatar: 头像URL
+
+        Example:
+            RealtimeService.update_collection_count(
+                'blog',
+                456,
+                128,
+                {'id': 789, 'username': '张三'}
+            )
+        """
+        try:
+            channel_layer = get_channel_layer()
+            data = {
+                'content_type': content_type,
+                'content_id': content_id,
+                'collection_count': collection_count
+            }
+            if user_data:
+                data['user'] = user_data
+
+            async_to_sync(channel_layer.group_send)(
+                f"content.{content_type}.{content_id}",
+                {
+                    'type': 'interaction.collect',
+                    'data': data
+                }
+            )
+            logger.info(f'收藏数已更新 ({content_type}:{content_id}, count={collection_count})')
+        except Exception as e:
+            logger.error(f'更新收藏数失败 ({content_type}:{content_id}): {e}')
+
+    @staticmethod
     def update_comment_count(content_type, content_id, comment_count, latest_comment=None):
         """
         更新内容评论数

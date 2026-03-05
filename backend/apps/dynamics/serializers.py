@@ -60,13 +60,23 @@ class DynamicSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         # 安全地检查用户认证状态
         is_authenticated = (
-            request and 
-            hasattr(request, 'user') and 
-            request.user and 
+            request and
+            hasattr(request, 'user') and
+            request.user and
             request.user.is_authenticated
         )
-        
+
         if is_authenticated:
+            # 首先检查统一的Like模型
+            from apps.interactions.models import Like
+            if Like.objects.filter(
+                user=request.user,
+                content_type='dynamic',
+                content_id=obj.id
+            ).exists():
+                return True
+
+            # 向后兼容：检查旧的DynamicLike模型
             return DynamicLike.objects.filter(dynamic=obj, user=request.user).exists()
         return False
     
