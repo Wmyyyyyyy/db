@@ -55,11 +55,17 @@ export function deleteDynamic(dynamicId) {
 
 /**
  * 点赞/取消点赞动态
+ * @deprecated 使用 interactionApi.like({ content_type: 'dynamic', content_id: dynamicId }) 代替
  */
 export function likeDynamic(dynamicId) {
+  console.warn('likeDynamic(dynamicId) is deprecated, use interactionApi.like({ content_type: "dynamic", content_id: dynamicId }) instead')
   return request({
-    url: `/dynamics/${dynamicId}/like/`,
+    url: '/interactions/likes/',
     method: 'post',
+    data: {
+      content_type: 'dynamic',
+      content_id: dynamicId,
+    },
   })
 }
 

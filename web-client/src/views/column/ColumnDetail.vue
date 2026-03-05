@@ -152,82 +152,43 @@ viewBox="0 0 24 24">
             <button
               v-if="isAuthor"
               @click="handleEdit"
-              class="px-6 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base"
+              class="px-6 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base flex items-center justify-center"
             >
-              <span class="flex items-center justify-center">
-                <svg class="w-5 h-5 mr-2"
+              <svg class="w-5 h-5 mr-2"
 fill="none"
 stroke="currentColor"
 viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                  />
-                </svg>
-                编辑专栏
-              </span>
+                <path stroke-linecap="round"
+stroke-linejoin="round"
+stroke-width="2"
+d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              编辑专栏
             </button>
 
-            <button
-              v-if="isAuthenticated && !isSubscribed && !isAuthor"
-              @click="handleSubscribe"
-              :disabled="subscribing"
-              class="flex-1 md:flex-none px-8 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 active:bg-primary/80 transition-all duration-300 ease-in-out font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-            >
-              <span v-if="subscribing">订阅中...</span>
-              <span v-else class="flex items-center justify-center">
-                <svg class="w-5 h-5 mr-2"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                订阅专栏
-              </span>
-            </button>
-            <button
-              v-else-if="isAuthenticated && isSubscribed && !isAuthor"
-              @click="handleUnsubscribe"
-              :disabled="subscribing"
-              class="flex-1 md:flex-none px-8 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span v-if="subscribing">取消中...</span>
-              <span v-else class="flex items-center justify-center">
-                <svg class="w-5 h-5 mr-2"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                已订阅
-              </span>
-            </button>
-            <button
-              v-else-if="!isAuthenticated"
-              @click="handleLogin"
-              class="flex-1 md:flex-none px-8 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 active:bg-primary/80 transition-all duration-300 ease-in-out font-medium text-base shadow-sm"
-            >
-              登录后订阅
-            </button>
+            <InteractionButton
+              v-if="!isAuthor"
+              type="subscribe"
+              :is-active="isSubscribed"
+              :count="column.subscriber_count"
+              :loading="subscribing"
+              show-text
+              :text="isSubscribed ? '已订阅' : '订阅专栏'"
+              @click="toggleSubscribe"
+              class="flex-1 md:flex-none px-8 py-3 h-auto text-base"
+            />
 
             <!-- 举报按钮 -->
-            <ReportButton
+            <InteractionButton
               v-if="column && !isAuthor"
+              type="report"
+              @click="onReport"
+            />
+            
+            <ReportDialog
+              v-model:visible="showReportDialog"
               content-type="column"
-              :content-id="column.id"
-              :author-id="column.author?.id"
+              :content-id="column?.id"
             />
           </div>
         </div>
@@ -343,9 +304,14 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import ReportButton from '@/components/common/ReportButton.vue'
+import InteractionButton from '@/components/common/InteractionButton.vue'
+import ReportDialog from '@/components/common/ReportDialog.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
 import { useColumnDetailPage } from '@/composables/useColumnDetailPage'
+import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
+import { useUserStore } from '@/stores/user'
 
 const {
   column,
@@ -362,13 +328,69 @@ const {
   getImageUrl,
   formatDate,
   handleAvatarError,
-  handleSubscribe,
-  handleUnsubscribe,
   handleBlogClick,
   goBack,
-  handleLogin,
   handleEdit,
 } = useColumnDetailPage()
+
+const userStore = useUserStore()
+const showReportDialog = ref(false)
+
+// 使用 enhanced interaction
+const enhancedInteraction = useEnhancedInteraction()
+
+// 获取订阅状态
+const subscriptionState = computed(() => {
+  if (!column.value?.id) return { isLiked: false, count: 0 }
+  return enhancedInteraction.getLikeState('column', column.value.id)
+})
+
+// 订阅/取消订阅
+const toggleSubscribe = async () => {
+  if (!isAuthenticated.value) {
+    handleLogin()
+    return
+  }
+
+  if (subscribing.value) return
+
+  subscribing.value = true
+
+  try {
+    if (isSubscribed.value) {
+      await enhancedInteraction.unsubscribe('column', column.value.id)
+    } else {
+      await enhancedInteraction.subscribe('column', column.value.id)
+    }
+  } catch (error) {
+    console.error('订阅操作失败:', error)
+  } finally {
+    subscribing.value = false
+  }
+}
+
+// 实时同步
+onMounted(() => {
+  if (userStore.isLoggedIn) {
+    enhancedInteraction.setupRealtimeSync()
+    
+    // 预加载专栏的交互状态
+    if (column.value?.id) {
+      enhancedInteraction.prefetchInteractions([
+        { content_type: 'column', content_id: column.value.id },
+      ])
+    }
+  }
+})
+
+onUnmounted(() => {
+  // 清理实时同步
+  enhancedInteraction.cleanupRealtimeSync?.()
+})
+
+const onReport = () => {
+  showReportDialog.value = true
+}
 </script>
 
 <style scoped>

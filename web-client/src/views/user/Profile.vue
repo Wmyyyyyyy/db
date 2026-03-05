@@ -193,10 +193,12 @@ import DynamicCard from '@/components/dynamic/DynamicCard.vue'
 import { getUserDynamics } from '@/api/dynamic'
 import { isSuccess, getData } from '@/utils/response'
 import request from '@/utils/request'
+import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const enhancedInteraction = useEnhancedInteraction()
 
 // 状态
 const loading = ref(true)
@@ -299,7 +301,7 @@ const handleFollow = async () => {
 
   try {
     followLoading.value = true
-    await interactionApi.followUser({ following_id: userId.value })
+    await enhancedInteraction.follow(userId.value)
     isFollowing.value = true
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count++
@@ -315,13 +317,14 @@ const handleFollow = async () => {
 
 // 取消关注
 const handleUnfollow = async () => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    return
+  }
+
   try {
     followLoading.value = true
-    await request({
-      url: `/users/${userId.value}/follow/`,
-      method: 'post',
-    })
-
+    await enhancedInteraction.unfollow(userId.value)
     isFollowing.value = false
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count--

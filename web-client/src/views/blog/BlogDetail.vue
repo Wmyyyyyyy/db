@@ -118,9 +118,9 @@
                 :aria-pressed="blog.is_liked"
                 role="button"
                 :tabindex="0"
-                @click="toggleLike"
-                @keydown.enter="toggleLike"
-                @keydown.space.prevent="toggleLike"
+                @click="handleLike"
+                @keydown.enter="handleLike"
+                @keydown.space.prevent="handleLike"
               />
 
               <!-- 收藏按钮 -->
@@ -136,19 +136,21 @@
                 :aria-pressed="blog.is_collected"
                 role="button"
                 :tabindex="0"
-                @click="toggleCollection"
-                @keydown.enter="toggleCollection"
-                @keydown.space.prevent="toggleCollection"
+                @click="handleCollect"
+                @keydown.enter="handleCollect"
+                @keydown.space.prevent="handleCollect"
               />
 
               <!-- 分享按钮组件 -->
-              <ShareButton content-type="blog" :content-id="blog.id" />
+              <InteractionButton type="share" @click="onShare" />
 
               <!-- 举报按钮 -->
-              <ReportButton
+              <InteractionButton v-if="!isOwnContent" type="report" @click="onReport" />
+
+              <ReportDialog
+                v-model:visible="showReportDialog"
                 content-type="blog"
                 :content-id="blog.id"
-                :author-id="blog.author?.id"
               />
             </div>
           </div>
@@ -208,21 +210,31 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { View, ChatDotRound, Collection, ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import CommentList from '@/components/comment/CommentList.vue'
 import UserInfo from '@/components/common/UserInfo.vue'
 import InteractionButton from '@/components/common/InteractionButton.vue'
-import ReportButton from '@/components/common/ReportButton.vue'
-import ShareButton from '@/components/common/ShareButton.vue'
+import ReportDialog from '@/components/common/ReportDialog.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
 import SkeletonArticle from '@/components/common/SkeletonArticle.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 import SafeHtmlContent from '@/components/common/SafeHtmlContent.vue'
 import { useBlogDetailPage } from '@/composables/useBlogDetailPage'
+import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
+import { useUserStore } from '@/stores/user'
+import { useAuthStore } from '@/stores/auth'
 
 const mainContentRef = ref(null)
 const commentListRef = ref(null)
+const authStore = useAuthStore()
+const userStore = useUserStore()
+const { handleShare } = useEnhancedInteraction()
+const showReportDialog = ref(false)
+
+// 使用 enhanced interaction
+const enhancedInteraction = useEnhancedInteraction()
 
 const {
   blog,
@@ -243,6 +255,60 @@ const {
   goToColumn,
   goBack,
 } = useBlogDetailPage({ commentListRef })
+
+// 重写点赞方法，使用 enhanced interaction
+const handleLike = async () => {
+  if (!blog.value?.id) return
+  await enhancedInteraction.like('blog', blog.value.id)
+}
+
+// 重写收藏方法，使用 enhanced interaction
+const handleCollect = async () => {
+  if (!blog.value?.id) return
+  await enhancedInteraction.collect('blog', blog.value.id)
+}
+
+// 实时同步
+onMounted(() => {
+  if (userStore.isLoggedIn) {
+    enhancedInteraction.setupRealtimeSync()
+    
+    // 预加载文章的交互状态
+    if (blog.value?.id) {
+      enhancedInteraction.prefetchInteractions([
+        { content_type: 'blog', content_id: blog.value.id },
+      ])
+    }
+  }
+})
+
+onUnmounted(() => {
+  // 清理实时同步
+  enhancedInteraction.cleanupRealtimeSync?.()
+})
+
+const onShare = () => {
+  handleShare({
+    url: window.location.href,
+    title: blog.value?.title,
+    text: blog.value?.summary,
+  })
+}
+
+const onReport = () => {
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    return
+  }
+  showReportDialog.value = true
+}
+
+const isOwnContent = computed(() => {
+  if (!authStore.isAuthenticated || !blog.value?.author?.id) {
+    return false
+  }
+  return authStore.user?.id === blog.value.author.id
+})
 </script>
 
 <style scoped src="./BlogDetail.prose.css"></style>

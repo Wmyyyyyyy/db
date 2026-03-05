@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="min-h-screen bg-background pt-16">
     <div class="container-responsive py-8 md:py-10">
       <PageHeading title="专栏广场" subtitle="高高山顶立，深深海底行" />
@@ -46,6 +46,7 @@
           :key="column.id"
           :column="column"
           @click="handleColumnClick"
+          @update="handleColumnUpdate"
         />
       </div>
 
@@ -270,6 +271,13 @@ const handleColumnClick = column => {
   const target = toColumnDetailLocation(column)
   if (!target) return
   safePush(target)
+}
+
+// 处理专栏更新（订阅等）
+const handleColumnUpdate = (columnId, action) => {
+  // 由于使用了 Pinia Store 和乐观更新，这里不需要额外处理
+  // Store 会自动更新全局状态
+  console.log(`专栏 ${columnId} 发生 ${action} 操作`)
 }
 
 const handleCreateColumn = () => {

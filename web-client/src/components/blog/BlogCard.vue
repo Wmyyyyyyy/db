@@ -64,15 +64,31 @@
               <el-icon><ChatDotRound /></el-icon>
               <span class="stat-text">{{ formatCount(blog.comment_count || 0) }}</span>
             </span>
-            <span class="stat-item touch-target">
-              <el-icon><Star /></el-icon>
-              <span class="stat-text">{{ formatCount(blog.collection_count || 0) }}</span>
-            </span>
           </div>
 
           <div class="publish-time">
             {{ formatDate(blog.published_at || blog.created_at) }}
           </div>
+        </div>
+
+        <!-- 交互按钮 -->
+        <div class="interaction-buttons flex items-center gap-2 mt-3 pt-3 border-t border-border">
+          <InteractionButton
+            type="like"
+            :is-active="blog.is_liked || false"
+            :count="blog.like_count || 0"
+            :loading="likeLoading"
+            :icon-size="18"
+            @click.stop="handleLike"
+          />
+          <InteractionButton
+            type="collect"
+            :is-active="blog.is_collected || false"
+            :count="blog.collection_count || 0"
+            :loading="collectLoading"
+            :icon-size="18"
+            @click.stop="handleCollect"
+          />
         </div>
       </div>
     </div>
@@ -80,9 +96,11 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { View, ChatDotRound, Star } from '@element-plus/icons-vue'
 import UserInfo from '@/components/common/UserInfo.vue'
+import InteractionButton from '@/components/common/InteractionButton.vue'
+import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
 
 // Props
 const props = defineProps({
@@ -93,7 +111,38 @@ const props = defineProps({
 })
 
 // Emits
-const emit = defineEmits(['click'])
+const emit = defineEmits(['click', 'update'])
+
+// 使用 enhanced interaction
+const enhancedInteraction = useEnhancedInteraction()
+const likeLoading = ref(false)
+const collectLoading = ref(false)
+
+// 处理点赞
+const handleLike = async () => {
+  if (!props.blog?.id) return
+  likeLoading.value = true
+  try {
+    await enhancedInteraction.like('blog', props.blog.id)
+    // 通知父组件更新
+    emit('update', props.blog.id, 'like')
+  } finally {
+    likeLoading.value = false
+  }
+}
+
+// 处理收藏
+const handleCollect = async () => {
+  if (!props.blog?.id) return
+  collectLoading.value = true
+  try {
+    await enhancedInteraction.collect('blog', props.blog.id)
+    // 通知父组件更新
+    emit('update', props.blog.id, 'collect')
+  } finally {
+    collectLoading.value = false
+  }
+}
 
 // 安全获取标签列表
 const displayTags = computed(() => {

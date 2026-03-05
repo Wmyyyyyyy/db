@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="dynamic-detail-page min-h-screen bg-background pt-20">
     <div v-loading="loading" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- 动态内容 -->
@@ -65,46 +65,43 @@
         <!-- 操作按钮 -->
         <div class="flex items-center justify-between pt-4 border-t border-border">
           <div class="flex items-center gap-4">
-            <el-button
-              :type="dynamic.is_liked ? 'primary' : 'default'"
-              size="large"
+            <InteractionButton
+              type="like"
+              :is-active="dynamic.is_liked"
+              :count="dynamic.like_count"
+              :loading="likeLoading"
+              show-text
+              :aria-label="dynamic.is_liked ? '取消点赞' : '点赞'"
+              :aria-pressed="dynamic.is_liked"
               @click="handleLike"
-            >
-              <el-icon>
-                <component :is="dynamic.is_liked ? StarFilled : Star" />
-              </el-icon>
-              {{ dynamic.is_liked ? '已点赞' : '点赞' }}
-              <span v-if="dynamic.like_count > 0" class="ml-1 text-xs opacity-75">
-                ({{ dynamic.like_count }})
-              </span>
-            </el-button>
+            />
 
             <el-button
               v-if="isAuthor"
               type="danger"
               plain
-              size="large"
+              size="default"
               @click="handleDeleteDynamic"
             >
               删除
             </el-button>
 
             <!-- 举报按钮 -->
-            <ReportButton
-              v-if="dynamic"
-              :content-type="'dynamic'"
+            <InteractionButton
+              v-if="!isAuthor"
+              type="report"
+              @click="onReport"
+            />
+
+            <ReportDialog
+              v-model:visible="showReportDialog"
+              content-type="dynamic"
               :content-id="dynamic.id"
-              :author-id="dynamic.user?.id"
             />
           </div>
 
           <!-- 分享按钮 -->
-          <ShareButton
-            v-if="dynamic"
-            :content-type="'dynamic'"
-            :content-id="dynamic.id"
-            :slug-text="dynamic.content"
-          />
+          <InteractionButton type="share" @click="onShare" />
         </div>
       </div>
 
@@ -148,24 +145,31 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useUserStore } from '@/stores/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, Star, StarFilled } from '@element-plus/icons-vue'
+import { ArrowLeft } from '@element-plus/icons-vue'
 import UserInfo from '@/components/common/UserInfo.vue'
-import ShareButton from '@/components/common/ShareButton.vue'
-import ReportButton from '@/components/common/ReportButton.vue'
+import InteractionButton from '@/components/common/InteractionButton.vue'
+import ReportDialog from '@/components/common/ReportDialog.vue'
 import DynamicCommentList from '@/components/dynamic/DynamicCommentList.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
 import { getDynamicDetail, deleteDynamic } from '@/api/dynamic'
-import { likeDynamic } from '@/api/interaction'
+import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const userStore = useUserStore()
+const { handleShare } = useEnhancedInteraction()
+const showReportDialog = ref(false)
+
+// 使用 enhanced interaction
+const enhancedInteraction = useEnhancedInteraction()
 
 const dynamic = ref(null)
 const loading = ref(false)
@@ -204,6 +208,31 @@ const isAuthor = computed(() => {
 const dynamicImages = computed(() => {
   if (!dynamic.value || !dynamic.value.images) return []
   return dynamic.value.images.map(img => getImageUrl(img))
+})
+
+// 重写点赞方法，使用 enhanced interaction
+const handleLike = async () => {
+  if (!dynamic.value?.id) return
+  await enhancedInteraction.like('dynamic', dynamic.value.id)
+}
+
+// 实时同步
+onMounted(() => {
+  if (userStore.isLoggedIn) {
+    enhancedInteraction.setupRealtimeSync()
+    
+    // 预加载动态的交互状态
+    if (dynamic.value?.id) {
+      enhancedInteraction.prefetchInteractions([
+        { content_type: 'dynamic', content_id: dynamic.value.id },
+      ])
+    }
+  }
+})
+
+onUnmounted(() => {
+  // 清理实时同步
+  enhancedInteraction.cleanupRealtimeSync?.()
 })
 
 const loadDynamic = async () => {
@@ -259,40 +288,20 @@ const handleCommentDeleted = () => {
   dynamic.value.comment_count -= 1
 }
 
-const handleLike = async () => {
-  if (likeLoading.value || !dynamic.value) return
+const onShare = () => {
+  handleShare({
+    url: window.location.href,
+    title: dynamic.value?.content?.substring(0, 20),
+    text: dynamic.value?.content,
+  })
+}
 
+const onReport = () => {
   if (!authStore.isAuthenticated) {
     ElMessage.warning('请先登录')
-    await safePush('/login')
     return
   }
-
-  likeLoading.value = true
-
-  try {
-    const response = await likeDynamic(dynamic.value.id)
-    if (!isPageActive.value) return
-
-    if (isSuccess(response)) {
-      const data = getData(response) || {}
-      const liked = Boolean(data.liked)
-      dynamic.value.is_liked = liked
-
-      const currentCount = Number(dynamic.value.like_count) || 0
-      dynamic.value.like_count = liked ? currentCount + 1 : Math.max(0, currentCount - 1)
-
-      ElMessage.success(liked ? '点赞成功' : '已取消点赞')
-    }
-  } catch (error) {
-    if (!isPageActive.value) return
-    console.error('like dynamic failed:', error)
-    ElMessage.error('操作失败')
-  } finally {
-    if (isPageActive.value) {
-      likeLoading.value = false
-    }
-  }
+  showReportDialog.value = true
 }
 
 const handleDeleteDynamic = async () => {

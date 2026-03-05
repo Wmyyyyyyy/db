@@ -52,10 +52,13 @@
             v-else-if="blogs.length > 0"
             class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
           >
-            <BlogCard v-for="blog in blogs"
-            :key="blog.id"
-            :blog="blog"
-            @click="goToBlogDetail" />
+            <BlogCard
+              v-for="blog in blogs"
+              :key="blog.id"
+              :blog="blog"
+              @click="goToBlogDetail"
+              @update="handleBlogUpdate"
+            />
           </div>
 
           <!-- 空状态 -->
@@ -244,6 +247,13 @@ const goToBlogDetail = async (blog) => {
 // 跳转到创建页面
 const goToCreate = () => {
   router.push('/blog/create')
+}
+
+// 处理博客更新（点赞、收藏等）
+const handleBlogUpdate = (blogId, action) => {
+  // 由于使用了 Pinia Store 和乐观更新，这里不需要额外处理
+  // Store 会自动更新全局状态
+  console.log(`博客 ${blogId} 发生 ${action} 操作`)
 }
 
 // 初始化

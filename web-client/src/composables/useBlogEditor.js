@@ -1,32 +1,23 @@
-/* eslint-disable max-lines */
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import { uploadApi } from '@/api/upload'
-import { isSuccess, getData, getErrorMessage } from '@/utils/response'
-import { getGlobalHistory } from '@/utils/format-history'
-import { toAbsoluteImageURL } from '@/utils/envConfig'
+ 
+import { ref, onMounted, onBeforeUnmount, watch, shallowRef } from 'vue'
 import {
   BLOG_EDITOR_PREVIEW_LANGS,
   BLOG_EDITOR_EMOJIS,
   createBlogEditorToolbar,
   zhCNI18n,
+  VDITOR_CDN_BASE,
+  VDITOR_LOCAL_BASE,
+  DEBOUNCE_DELAY,
+  MAX_CONTENT_LENGTH,
+  WARNING_THRESHOLD_RATIO,
+  EDITOR_THEMES,
+  EDITOR_MODES,
+  MOBILE_TOOLBAR,
 } from '@/constants/blogEditor'
-import {
-  showFriendlyError,
-  showSuccess,
-  showWarning,
-  showLoading,
-} from '@/utils/friendly-error'
-import { fullFormat } from '@/utils/vditor-formatter-adapter'
+import { showFriendlyError, showWarning } from '@/utils/friendly-error'
 import { trackPerformance } from '@/utils/performance-monitor'
-
-const VDITOR_ASSET_BASE = '/vditor'
-const VDITOR_STYLE_URL = `${VDITOR_ASSET_BASE}/dist/index.css`
-const DEBOUNCE_DELAY = {
-  desktop: 150,
-  mobile: 300,
-}
-const MAX_CONTENT_LENGTH = 50000
-const WARNING_THRESHOLD_RATIO = 0.9
+import { useAutoFormat } from './useAutoFormat'
+import { useImageUpload } from './useImageUpload'
 
 let cachedVditorConstructor = null
 let vditorStyleInjected = false
@@ -36,7 +27,19 @@ function getDebounceDelay() {
   return window.innerWidth <= 767 ? DEBOUNCE_DELAY.mobile : DEBOUNCE_DELAY.desktop
 }
 
-function ensureVditorStyle() {
+function loadStyle(url) {
+  return new Promise((resolve, reject) => {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = url
+    link.setAttribute('data-vditor-style', 'true')
+    link.onload = () => resolve(true)
+    link.onerror = () => reject(new Error(`Failed to load style: ${url}`))
+    document.head.appendChild(link)
+  })
+}
+
+async function ensureVditorStyle() {
   if (typeof document === 'undefined' || vditorStyleInjected) return
 
   const existing = document.querySelector('link[data-vditor-style="true"]')
@@ -45,25 +48,37 @@ function ensureVditorStyle() {
     return
   }
 
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = VDITOR_STYLE_URL
-  link.setAttribute('data-vditor-style', 'true')
-  link.onload = () => {
+  // 尝试 CDN 加载
+  try {
+    await loadStyle(`${VDITOR_CDN_BASE}/dist/index.css`)
     vditorStyleInjected = true
+  } catch (e) {
+    console.warn('[Vditor] CDN style failed, falling back to local...', e)
+    // CDN 失败，尝试本地加载
+    try {
+      await loadStyle(`${VDITOR_LOCAL_BASE}/dist/index.css`)
+      vditorStyleInjected = true
+    } catch (localError) {
+      console.error('[Vditor] Style load failed', localError)
+    }
   }
-  link.onerror = () => {
-    console.error('[Vditor] 样式文件加载失败')
-  }
-  document.head.appendChild(link)
 }
 
 async function loadVditorConstructor() {
   if (cachedVditorConstructor) return cachedVditorConstructor
 
-  const module = await import('vditor')
-  cachedVditorConstructor = module.default
-  return cachedVditorConstructor
+  try {
+    // 优先尝试动态导入（通常打包工具会处理）
+    // 如果想要完全控制 CDN 加载，可能需要使用 script 标签加载 UMD 版本
+    // 这里我们保持 import('vditor') 因为它通常由构建工具处理
+    // 但我们可以通过配置 Vditor 的 CDN 选项来控制其内部资源的加载
+    const module = await import('vditor')
+    cachedVditorConstructor = module.default
+    return cachedVditorConstructor
+  } catch (e) {
+    console.error('[Vditor] Failed to load module', e)
+    throw e
+  }
 }
 
 function findToolbarButton(rootElement, selector) {
@@ -115,19 +130,31 @@ function debounce(fn, delay) {
 
 export function useBlogEditor(props, emit) {
   const editorRef = ref(null)
-  const showFormatPreview = ref(false)
-  const originalContent = ref('')
-  const canUndoFormat = ref(false)
-  const canRedoFormat = ref(false)
   const isEditorReady = ref(false)
   const editorError = ref(null)
-
-  let vditor = null
+  
+  // 使用 shallowRef 避免 Vditor 实例被深度响应式代理
+  const vditorInstance = shallowRef(null)
   let VditorConstructor = null
   let cleanupShortcuts = null
 
   const hasShownNearLimitWarning = ref(false)
-  const formatHistory = getGlobalHistory()
+
+  // 子模块
+  const {
+    showFormatPreview,
+    originalContent,
+    canUndoFormat,
+    canRedoFormat,
+    handleAutoFormat,
+    applyFormat: applyFormatInternal,
+    cancelFormat,
+    handleUndoFormat: handleUndoFormatInternal,
+    handleRedoFormat: handleRedoFormatInternal,
+    updateUndoRedoState,
+  } = useAutoFormat(vditorInstance)
+
+  const { handleUploadImage } = useImageUpload(vditorInstance)
 
   const getEditorRootElement = () => editorRef.value?.querySelector('.vditor') || null
 
@@ -139,134 +166,39 @@ export function useBlogEditor(props, emit) {
     return window.innerWidth <= 767
   }
 
-  const getValue = () => (vditor ? vditor.getValue() : '')
-  const getHTML = () => (vditor ? vditor.getHTML() : '')
+  const getToolbarConfig = () => {
+    if (isMobileViewport()) {
+      return MOBILE_TOOLBAR
+    }
+    return createBlogEditorToolbar({
+      onAutoFormat: handleAutoFormat,
+      onUndoFormat: handleUndoFormat,
+      onRedoFormat: handleRedoFormat,
+    })
+  }
+
+  const updateUI = () => {
+    const rootElement = getEditorRootElement()
+    updateUndoRedoState(rootElement, updateToolbarButtonState)
+  }
+
+  const applyFormat = (result) => applyFormatInternal(result, updateUI)
+  const handleUndoFormat = () => handleUndoFormatInternal(updateUI)
+  const handleRedoFormat = () => handleRedoFormatInternal(updateUI)
+
+  const getValue = () => (vditorInstance.value ? vditorInstance.value.getValue() : '')
+  const getHTML = () => (vditorInstance.value ? vditorInstance.value.getHTML() : '')
   const setValue = value => {
-    if (vditor) vditor.setValue(value || '')
+    if (vditorInstance.value) vditorInstance.value.setValue(value || '')
   }
   const clear = () => {
-    if (vditor) vditor.setValue('')
+    if (vditorInstance.value) vditorInstance.value.setValue('')
   }
   const focus = () => {
-    if (vditor && typeof vditor.focus === 'function') vditor.focus()
+    if (vditorInstance.value && typeof vditorInstance.value.focus === 'function') vditorInstance.value.focus()
   }
   const blur = () => {
-    if (vditor && typeof vditor.blur === 'function') vditor.blur()
-  }
-
-  const updateUndoRedoState = () => {
-    canUndoFormat.value = formatHistory.canUndo()
-    canRedoFormat.value = formatHistory.canRedo()
-    const rootElement = getEditorRootElement()
-    updateToolbarButtonState(rootElement, '.vditor-toolbar__item--undo-format', canUndoFormat.value)
-    updateToolbarButtonState(rootElement, '.vditor-toolbar__item--redo-format', canRedoFormat.value)
-  }
-
-  const handleAutoFormat = () => {
-    if (!vditor) return
-    const content = vditor.getValue()
-    if (!content || content.trim().length === 0) {
-      showWarning('编辑器内容为空，无需排版')
-      return
-    }
-
-    const startTime = performance.now()
-    const loading = showLoading('正在智能排版中...')
-
-    try {
-      const result = fullFormat(content)
-      
-      trackPerformance('editor-format', {
-        duration: Math.round(performance.now() - startTime),
-        originalLength: content.length,
-        formattedLength: result.content.length,
-        optimization: result.stats.optimization,
-      })
-
-      originalContent.value = content
-      showFormatPreview.value = true
-      
-      setTimeout(() => {
-        loading?.close?.()
-      }, 300)
-    } catch (error) {
-      loading?.close?.()
-      showFriendlyError('format-failed', error, {
-        onRetry: handleAutoFormat,
-      })
-    }
-  }
-
-  const applyFormat = result => {
-    if (!vditor || !result?.formatted) return
-
-    const startTime = performance.now()
-
-    formatHistory.push({
-      original: originalContent.value,
-      formatted: result.formatted,
-      template: result.template || 'default',
-      timestamp: new Date(),
-    })
-
-    vditor.setValue(result.formatted)
-    updateUndoRedoState()
-    showFormatPreview.value = false
-    originalContent.value = ''
-
-    trackPerformance('editor-apply-format', {
-      duration: Math.round(performance.now() - startTime),
-      contentLength: result.formatted.length,
-    })
-
-    showSuccess('排版已应用')
-  }
-
-  const cancelFormat = () => {
-    showFormatPreview.value = false
-    originalContent.value = ''
-  }
-
-  const handleUndoFormat = () => {
-    if (!vditor) return
-    if (!formatHistory.canUndo()) {
-      showWarning('没有可撤销的排版操作')
-      return
-    }
-
-    const startTime = performance.now()
-    const record = formatHistory.undo()
-    if (!record) return
-
-    vditor.setValue(record.original)
-    updateUndoRedoState()
-
-    trackPerformance('editor-undo-format', {
-      duration: Math.round(performance.now() - startTime),
-    })
-
-    showSuccess('已撤销排版')
-  }
-
-  const handleRedoFormat = () => {
-    if (!vditor) return
-    if (!formatHistory.canRedo()) {
-      showWarning('没有可重做的排版操作')
-      return
-    }
-
-    const startTime = performance.now()
-    const record = formatHistory.redo()
-    if (!record) return
-
-    vditor.setValue(record.formatted)
-    updateUndoRedoState()
-
-    trackPerformance('editor-redo-format', {
-      duration: Math.round(performance.now() - startTime),
-    })
-
-    showSuccess('已重做排版')
+    if (vditorInstance.value && typeof vditorInstance.value.blur === 'function') vditorInstance.value.blur()
   }
 
   const setupKeyboardShortcuts = () => {
@@ -343,47 +275,26 @@ export function useBlogEditor(props, emit) {
     )
   }
 
-  const handleUploadImage = async files => {
-    const file = files?.[0]
-    if (!file) return null
-
-    try {
-      const response = await uploadApi.uploadImage(file)
-      if (!isSuccess(response)) {
-        throw new Error(getErrorMessage(response))
-      }
-
-      const data = getData(response)
-      const imageUrl = toAbsoluteImageURL(data?.url)
-      if (!imageUrl) {
-        throw new Error('图片上传失败：未返回 URL')
-      }
-
-      if (!vditor) {
-        throw new Error('编辑器未初始化')
-      }
-
-      vditor.insertValue(`![${file.name}](${imageUrl})\n`)
-      showSuccess('图片上传成功')
-    } catch (error) {
-      showFriendlyError('upload-failed', error, {
-        onRetry: () => handleUploadImage(files),
-      })
-    }
-
-    return null
-  }
-
   const debouncedInput = debounce(value => {
     emit('update:modelValue', value)
     emit('change', value)
   }, Number.isFinite(props.debounceDelay) && props.debounceDelay >= 0 ? props.debounceDelay : getDebounceDelay())
 
   const destroyEditor = () => {
-    if (!vditor) return
+    if (!vditorInstance.value) return
 
-    vditor.destroy()
-    vditor = null
+    // 清理可能的全局事件监听器
+    if (typeof vditorInstance.value.destroy === 'function') {
+      vditorInstance.value.destroy()
+    }
+    
+    // 清理 DOM 引用
+    const element = editorRef.value
+    if (element) {
+      element.innerHTML = ''
+    }
+
+    vditorInstance.value = null
     isEditorReady.value = false
   }
 
@@ -405,13 +316,13 @@ export function useBlogEditor(props, emit) {
       const theme = props.theme || 'classic'
       const mode = props.mode || 'ir'
 
-      vditor = new VditorConstructor(editorRef.value, {
+      vditorInstance.value = new VditorConstructor(editorRef.value, {
         height: props.height,
         placeholder: props.placeholder,
         theme,
         icon: 'ant',
         mode,
-        cdn: VDITOR_ASSET_BASE,
+        cdn: VDITOR_CDN_BASE, // 优先使用 CDN
         lang: 'zh_CN',
         i18n: zhCNI18n,
         outline: { enable: false },
@@ -468,11 +379,7 @@ export function useBlogEditor(props, emit) {
           max: 5 * 1024 * 1024,
           handler: handleUploadImage,
         },
-        toolbar: createBlogEditorToolbar({
-          onAutoFormat: handleAutoFormat,
-          onUndoFormat: handleUndoFormat,
-          onRedoFormat: handleRedoFormat,
-        }),
+        toolbar: getToolbarConfig(),
         after: () => {
           const initDuration = Math.round(performance.now() - initStartTime)
           
@@ -484,16 +391,16 @@ export function useBlogEditor(props, emit) {
 
           isEditorReady.value = true
           editorError.value = null
-          if (props.modelValue) {
-            vditor.setValue(props.modelValue)
+          if (props.modelValue && vditorInstance.value) {
+            vditorInstance.value.setValue(props.modelValue)
           }
-          updateUndoRedoState()
+          updateUI()
           setupToolbarAccessibility()
           emit('ready')
 
           const shouldAutoFocus = Boolean(props.autoFocus) && !isMobileViewport()
-          if (shouldAutoFocus && typeof vditor.focus === 'function') {
-            vditor.focus()
+          if (shouldAutoFocus && vditorInstance.value && typeof vditorInstance.value.focus === 'function') {
+            vditorInstance.value.focus()
           }
         },
         input: debouncedInput,
@@ -502,6 +409,12 @@ export function useBlogEditor(props, emit) {
         },
         blur: value => {
           emit('blur', value)
+        },
+        select: value => {
+          emit('select', value)
+        },
+        esc: value => {
+          emit('esc', value)
         },
       })
     } catch (error) {
@@ -528,17 +441,17 @@ export function useBlogEditor(props, emit) {
   watch(
     () => props.modelValue,
     newValue => {
-      if (!vditor) return
-      if (vditor.getValue() === newValue) return
-      vditor.setValue(newValue || '')
+      if (!vditorInstance.value) return
+      if (vditorInstance.value.getValue() === newValue) return
+      vditorInstance.value.setValue(newValue || '')
     },
   )
 
   watch(
     () => props.theme,
     newTheme => {
-      if (vditor && newTheme) {
-        vditor.setTheme(newTheme)
+      if (vditorInstance.value && newTheme) {
+        vditorInstance.value.setTheme(newTheme)
       }
     },
   )
@@ -575,3 +488,4 @@ export function useBlogEditor(props, emit) {
     retryInit,
   }
 }
+

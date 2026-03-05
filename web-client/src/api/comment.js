@@ -48,8 +48,10 @@ export const commentApi = {
   /**
    * 点赞/取消点赞评论
    * @param {number} commentId - 评论ID
+   * @deprecated 使用 interactionApi.like 和 interactionApi.unlikeByContent 函数代替
    */
   likeComment(commentId) {
+    console.warn('commentApi.likeComment(commentId) is deprecated, use interactionApi.like({ content_type: "comment", content_id: commentId }) and interactionApi.unlikeByContent("comment", commentId) instead')
     return request({
       url: `/comments/${commentId}/like/`,
       method: 'post',

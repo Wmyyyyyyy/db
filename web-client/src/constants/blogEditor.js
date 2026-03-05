@@ -33,6 +33,21 @@ export const BLOG_EDITOR_EMOJIS = {
   link: '🔗',
 }
 
+export const VDITOR_CDN_BASE = 'https://cdn.jsdelivr.net/npm/vditor@3.10.6'
+export const VDITOR_LOCAL_BASE = '/vditor'
+
+export const DEBOUNCE_DELAY = {
+  desktop: 150,
+  mobile: 300,
+}
+
+export const MAX_CONTENT_LENGTH = 50000
+export const WARNING_THRESHOLD_RATIO = 0.9
+
+export const EDITOR_THEMES = ['classic', 'dark']
+export const EDITOR_MODES = ['ir', 'wysiwyg', 'sv']
+export const DEFAULT_HEIGHT = '500px'
+
 export function createBlogEditorToolbar({
   onAutoFormat,
   onUndoFormat,
@@ -96,7 +111,21 @@ export function createBlogEditorToolbar({
   ]
 }
 
+export const MOBILE_TOOLBAR = [
+  'emoji', 
+  'bold', 
+  'italic',
+  'image', 
+  'link', 
+  'list', 
+  'check', 
+  '|',
+  'preview', 
+  'fullscreen',
+]
+
 export const zhCNI18n = {
+  // ... existing i18n content ...
   'alignCenter': '居中',
   'alignLeft': '居左',
   'alignRight': '居右',
