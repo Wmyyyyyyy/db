@@ -1,4 +1,4 @@
-﻿const DEFAULT_TEMPLATE_CONFIG = {
+const DEFAULT_TEMPLATE_CONFIG = {
   paragraph: {
     textIndent: '0',
   },
@@ -320,18 +320,41 @@ export class AutoFormatEngine {
   }
   formatContent(markdown) {
     let formatted = markdown
+    // 1. 如果是纯文本，先转换为 Markdown
     if (!detectMarkdownContent(formatted)) {
       formatted = convertPlainTextToMarkdown(formatted)
     }
+    
+    // 2. 基础规范化
     formatted = normalizeHeadings(formatted)
     formatted = formatParagraphContent(formatted)
     formatted = normalizeQuotes(formatted)
     formatted = normalizeCodeBlocks(formatted)
     formatted = normalizeLists(formatted)
     formatted = normalizeImages(formatted, this.config.image?.defaultAlt || '图片')
+    
+    // 3. 中文排版优化（增加中英文空格、标点处理）
+    // 这部分逻辑之前似乎缺失或依赖外部适配器，这里补充核心逻辑
+    formatted = this.optimizeChineseLayout(formatted)
+
+    // 4. 清理多余空行
     formatted = normalizeExtraLines(formatted)
     return formatted
   }
+
+  // 新增：中文排版优化
+  optimizeChineseLayout(text) {
+    let result = text
+    
+    // 中英文之间增加空格
+    // 中文后跟英文/数字
+    result = result.replace(/([\u4e00-\u9fa5])([A-Za-z0-9])/g, '$1 $2')
+    // 英文/数字后跟中文
+    result = result.replace(/([A-Za-z0-9])([\u4e00-\u9fa5])/g, '$1 $2')
+    
+    return result
+  }
+
   format(markdown) {
     if (!markdown || typeof markdown !== 'string') {
       throw new Error('Invalid markdown content')

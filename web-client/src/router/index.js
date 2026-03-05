@@ -99,6 +99,11 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/interaction-demo',
+    name: 'InteractionDemo',
+    component: () => import('@/views/InteractionDemo.vue'),
+  },
+  {
     path: '/my-following',
     name: 'MyFollowing',
     component: () => import(/* webpackChunkName: "user" */ '@/views/user/MyFollowing.vue'),
