@@ -85,6 +85,18 @@ export const interactionApi = {
   },
 
   /**
+   * 获取关注列表
+   * @param {Object} params - 查询参数
+   */
+  getFollows(params) {
+    return request({
+      url: '/interactions/follows/',
+      method: 'get',
+      params,
+    })
+  },
+
+  /**
    * 关注用户
    * @param {Object} data - 关注数据
    * @param {number} data.following_id - 被关注用户ID
@@ -105,6 +117,59 @@ export const interactionApi = {
     return request({
       url: `/interactions/follows/${followId}/`,
       method: 'delete',
+    })
+  },
+
+  /**
+   * 订阅内容 (目前支持专栏)
+   * @param {Object} data - 订阅数据
+   * @param {string} data.content_type - 内容类型 (column)
+   * @param {number} data.content_id - 内容ID
+   */
+  subscribe(data) {
+    return request({
+      url: '/interactions/subscriptions/',
+      method: 'post',
+      data,
+    })
+  },
+
+  /**
+   * 取消订阅
+   * @param {number} subscriptionId - 订阅ID
+   */
+  unsubscribe(subscriptionId) {
+    return request({
+      url: `/interactions/subscriptions/${subscriptionId}/`,
+      method: 'delete',
+    })
+  },
+
+  /**
+   * 通过内容类型和ID取消订阅
+   * @param {string} contentType - 内容类型 (column)
+   * @param {number} contentId - 内容ID
+   */
+  unsubscribeByContent(contentType, contentId) {
+    return request({
+      url: '/interactions/subscriptions/delete/',
+      method: 'delete',
+      params: {
+        content_type: contentType,
+        content_id: contentId,
+      },
+    })
+  },
+
+  /**
+   * 获取订阅列表
+   * @param {Object} params - 查询参数
+   */
+  getSubscriptions(params) {
+    return request({
+      url: '/interactions/subscriptions/',
+      method: 'get',
+      params,
     })
   },
 
@@ -156,8 +221,11 @@ export const interactionApi = {
   /**
    * 点赞评论（切换点赞状态）
    * @param {number} commentId - 评论ID
+   * @deprecated 使用 like 和 unlikeByContent 函数代替
    */
   likeComment(commentId) {
+    console.warn('likeComment(commentId) is deprecated, use like and unlikeByContent functions with content_type: "comment" instead')
+    // 为了向后兼容，仍然调用旧端点
     return request({
       url: `/comments/${commentId}/like/`,
       method: 'post',
@@ -168,10 +236,12 @@ export const interactionApi = {
 /**
  * 点赞动态
  * @param {number} dynamicId - 动态ID
+ * @deprecated 使用 interactionApi.like({ content_type: 'dynamic', content_id: dynamicId }) 代替
  */
 export function likeDynamic(dynamicId) {
-  return request({
-    url: `/dynamics/${dynamicId}/like/`,
-    method: 'post',
+  console.warn('likeDynamic(dynamicId) is deprecated, use interactionApi.like({ content_type: "dynamic", content_id: dynamicId }) instead')
+  return interactionApi.like({
+    content_type: 'dynamic',
+    content_id: dynamicId,
   })
 }
