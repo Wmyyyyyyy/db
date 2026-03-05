@@ -8,6 +8,7 @@ class Collection(models.Model):
     CONTENT_TYPE_CHOICES = [
         ('blog', '博客'),
         ('dynamic', '动态'),
+        ('column', '专栏'),
     ]
     
     user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='collections', db_index=True, verbose_name='用户')
@@ -97,7 +98,39 @@ class Like(models.Model):
         indexes = [
             models.Index(fields=['user', 'content_type']),
             models.Index(fields=['content_type', 'content_id']),
+            models.Index(fields=['user', '-created_at']),
         ]
     
     def __str__(self):
         return f'{self.user.username} liked {self.content_type} {self.content_id}'
+
+
+class Blacklist(models.Model):
+    """黑名单模型"""
+
+    BLOCK_TYPE_CHOICES = [
+        ('user', '用户'),
+        ('content', '内容'),
+        ('keyword', '关键词'),
+    ]
+
+    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='blacklisted_items', db_index=True, verbose_name='用户')
+    block_type = models.CharField(max_length=20, choices=BLOCK_TYPE_CHOICES, verbose_name='屏蔽类型')
+    target_id = models.BigIntegerField(verbose_name='目标ID', null=True, blank=True)
+    target_content = models.TextField(verbose_name='目标内容', null=True, blank=True)
+    reason = models.CharField(max_length=200, verbose_name='屏蔽原因', null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, verbose_name='创建时间')
+
+    class Meta:
+        db_table = 'blacklists'
+        verbose_name = '黑名单'
+        verbose_name_plural = '黑名单'
+        ordering = ['-created_at']
+        unique_together = [['user', 'block_type', 'target_id']]
+        indexes = [
+            models.Index(fields=['user', 'block_type']),
+            models.Index(fields=['block_type', 'target_id']),
+        ]
+
+    def __str__(self):
+        return f'{self.user.username} blocked {self.block_type} {self.target_id or self.target_content}'
