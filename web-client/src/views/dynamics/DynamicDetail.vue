@@ -145,10 +145,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useUserStore } from '@/stores/user'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import UserInfo from '@/components/common/UserInfo.vue'
@@ -157,19 +156,16 @@ import ReportDialog from '@/components/common/ReportDialog.vue'
 import DynamicCommentList from '@/components/dynamic/DynamicCommentList.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
 import { getDynamicDetail, deleteDynamic } from '@/api/dynamic'
-import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
+import { interactionApi } from '@/api/interaction'
+import { useInteraction } from '@/composables/useInteraction'
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-const userStore = useUserStore()
-const { handleShare } = useEnhancedInteraction()
+const { handleShare } = useInteraction()
 const showReportDialog = ref(false)
-
-// 使用 enhanced interaction
-const enhancedInteraction = useEnhancedInteraction()
 
 const dynamic = ref(null)
 const loading = ref(false)
@@ -208,31 +204,6 @@ const isAuthor = computed(() => {
 const dynamicImages = computed(() => {
   if (!dynamic.value || !dynamic.value.images) return []
   return dynamic.value.images.map(img => getImageUrl(img))
-})
-
-// 重写点赞方法，使用 enhanced interaction
-const handleLike = async () => {
-  if (!dynamic.value?.id) return
-  await enhancedInteraction.like('dynamic', dynamic.value.id)
-}
-
-// 实时同步
-onMounted(() => {
-  if (userStore.isLoggedIn) {
-    enhancedInteraction.setupRealtimeSync()
-    
-    // 预加载动态的交互状态
-    if (dynamic.value?.id) {
-      enhancedInteraction.prefetchInteractions([
-        { content_type: 'dynamic', content_id: dynamic.value.id },
-      ])
-    }
-  }
-})
-
-onUnmounted(() => {
-  // 清理实时同步
-  enhancedInteraction.cleanupRealtimeSync?.()
 })
 
 const loadDynamic = async () => {
@@ -286,6 +257,50 @@ const handleCommentAdded = () => {
 const handleCommentDeleted = () => {
   if (!dynamic.value || dynamic.value.comment_count <= 0) return
   dynamic.value.comment_count -= 1
+}
+
+const handleLike = async () => {
+  if (likeLoading.value || !dynamic.value) return
+
+  if (!authStore.isAuthenticated) {
+    ElMessage.warning('请先登录')
+    await safePush('/login')
+    return
+  }
+
+  likeLoading.value = true
+  
+  // 乐观更新
+  const wasLiked = dynamic.value.is_liked
+  dynamic.value.is_liked = !wasLiked
+  dynamic.value.like_count += wasLiked ? -1 : 1
+
+  try {
+    let response
+    if (wasLiked) {
+      response = await interactionApi.unlikeByContent('dynamic', dynamic.value.id)
+    } else {
+      response = await interactionApi.like({
+        content_type: 'dynamic',
+        content_id: dynamic.value.id,
+      })
+    }
+    
+    if (!isSuccess(response)) {
+      // 回滚
+      dynamic.value.is_liked = wasLiked
+      dynamic.value.like_count += wasLiked ? 1 : -1
+      ElMessage.error('操作失败')
+    }
+  } catch (error) {
+    console.error('like dynamic failed:', error)
+    // 回滚
+    dynamic.value.is_liked = wasLiked
+    dynamic.value.like_count += wasLiked ? 1 : -1
+    ElMessage.error('操作失败')
+  } finally {
+    likeLoading.value = false
+  }
 }
 
 const onShare = () => {

@@ -154,14 +154,8 @@ viewBox="0 0 24 24">
               @click="handleEdit"
               class="px-6 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base flex items-center justify-center"
             >
-              <svg class="w-5 h-5 mr-2"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
               编辑专栏
             </button>
@@ -304,14 +298,14 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref } from 'vue'
 import ReportButton from '@/components/common/ReportButton.vue'
 import InteractionButton from '@/components/common/InteractionButton.vue'
 import ReportDialog from '@/components/common/ReportDialog.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
 import { useColumnDetailPage } from '@/composables/useColumnDetailPage'
-import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
-import { useUserStore } from '@/stores/user'
+import { useInteraction } from '@/composables/useInteraction'
+import { interactionApi } from '@/api/interaction'
 
 const {
   column,
@@ -328,68 +322,42 @@ const {
   getImageUrl,
   formatDate,
   handleAvatarError,
+  handleSubscribe,
+  handleUnsubscribe,
   handleBlogClick,
   goBack,
+  handleLogin,
   handleEdit,
 } = useColumnDetailPage()
 
-const userStore = useUserStore()
+const { handleInteraction, handleShare } = useInteraction()
 const showReportDialog = ref(false)
-
-// 使用 enhanced interaction
-const enhancedInteraction = useEnhancedInteraction()
-
-// 获取订阅状态
-const subscriptionState = computed(() => {
-  if (!column.value?.id) return { isLiked: false, count: 0 }
-  return enhancedInteraction.getLikeState('column', column.value.id)
-})
-
-// 订阅/取消订阅
-const toggleSubscribe = async () => {
-  if (!isAuthenticated.value) {
-    handleLogin()
-    return
-  }
-
-  if (subscribing.value) return
-
-  subscribing.value = true
-
-  try {
-    if (isSubscribed.value) {
-      await enhancedInteraction.unsubscribe('column', column.value.id)
-    } else {
-      await enhancedInteraction.subscribe('column', column.value.id)
-    }
-  } catch (error) {
-    console.error('订阅操作失败:', error)
-  } finally {
-    subscribing.value = false
-  }
-}
-
-// 实时同步
-onMounted(() => {
-  if (userStore.isLoggedIn) {
-    enhancedInteraction.setupRealtimeSync()
-    
-    // 预加载专栏的交互状态
-    if (column.value?.id) {
-      enhancedInteraction.prefetchInteractions([
-        { content_type: 'column', content_id: column.value.id },
-      ])
-    }
-  }
-})
-
-onUnmounted(() => {
-  // 清理实时同步
-  enhancedInteraction.cleanupRealtimeSync?.()
-})
 
 const onReport = () => {
   showReportDialog.value = true
+}
+
+const toggleSubscribe = async () => {
+  await handleInteraction(async () => {
+    if (isSubscribed.value) {
+      await interactionApi.unsubscribeByContent('column', column.value.id)
+    } else {
+      await interactionApi.subscribe({ content_type: 'column', content_id: column.value.id })
+    }
+  }, {
+    optimisticUpdate: () => {
+      isSubscribed.value = !isSubscribed.value
+      if (column.value) {
+        column.value.subscriber_count = (column.value.subscriber_count || 0) + (isSubscribed.value ? 1 : -1)
+      }
+    },
+    rollbackUpdate: () => {
+      isSubscribed.value = !isSubscribed.value
+      if (column.value) {
+        column.value.subscriber_count = (column.value.subscriber_count || 0) + (isSubscribed.value ? 1 : -1)
+      }
+    }
+  })
 }
 </script>
 

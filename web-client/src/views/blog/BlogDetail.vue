@@ -118,9 +118,9 @@
                 :aria-pressed="blog.is_liked"
                 role="button"
                 :tabindex="0"
-                @click="handleLike"
-                @keydown.enter="handleLike"
-                @keydown.space.prevent="handleLike"
+                @click="toggleLike"
+                @keydown.enter="toggleLike"
+                @keydown.space.prevent="toggleLike"
               />
 
               <!-- 收藏按钮 -->
@@ -136,9 +136,9 @@
                 :aria-pressed="blog.is_collected"
                 role="button"
                 :tabindex="0"
-                @click="handleCollect"
-                @keydown.enter="handleCollect"
-                @keydown.space.prevent="handleCollect"
+                @click="toggleCollection"
+                @keydown.enter="toggleCollection"
+                @keydown.space.prevent="toggleCollection"
               />
 
               <!-- 分享按钮组件 -->
@@ -210,7 +210,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed } from 'vue'
 import { View, ChatDotRound, Collection, ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import CommentList from '@/components/comment/CommentList.vue'
@@ -222,19 +222,14 @@ import SkeletonArticle from '@/components/common/SkeletonArticle.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 import SafeHtmlContent from '@/components/common/SafeHtmlContent.vue'
 import { useBlogDetailPage } from '@/composables/useBlogDetailPage'
-import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
-import { useUserStore } from '@/stores/user'
+import { useInteraction } from '@/composables/useInteraction'
 import { useAuthStore } from '@/stores/auth'
 
 const mainContentRef = ref(null)
 const commentListRef = ref(null)
 const authStore = useAuthStore()
-const userStore = useUserStore()
-const { handleShare } = useEnhancedInteraction()
+const { handleShare } = useInteraction()
 const showReportDialog = ref(false)
-
-// 使用 enhanced interaction
-const enhancedInteraction = useEnhancedInteraction()
 
 const {
   blog,
@@ -255,37 +250,6 @@ const {
   goToColumn,
   goBack,
 } = useBlogDetailPage({ commentListRef })
-
-// 重写点赞方法，使用 enhanced interaction
-const handleLike = async () => {
-  if (!blog.value?.id) return
-  await enhancedInteraction.like('blog', blog.value.id)
-}
-
-// 重写收藏方法，使用 enhanced interaction
-const handleCollect = async () => {
-  if (!blog.value?.id) return
-  await enhancedInteraction.collect('blog', blog.value.id)
-}
-
-// 实时同步
-onMounted(() => {
-  if (userStore.isLoggedIn) {
-    enhancedInteraction.setupRealtimeSync()
-    
-    // 预加载文章的交互状态
-    if (blog.value?.id) {
-      enhancedInteraction.prefetchInteractions([
-        { content_type: 'blog', content_id: blog.value.id },
-      ])
-    }
-  }
-})
-
-onUnmounted(() => {
-  // 清理实时同步
-  enhancedInteraction.cleanupRealtimeSync?.()
-})
 
 const onShare = () => {
   handleShare({
