@@ -3,10 +3,11 @@ Unit tests for Collection, Follow, and ColumnSubscription models.
 Tests model creation, field validation, foreign key relationships, and unique constraints.
 """
 import pytest
+import time
 from django.db import IntegrityError
 from apps.users.models import User
 from apps.columns.models import Column
-from apps.interactions.models import Collection, Follow, ColumnSubscription
+from apps.interactions.models import Collection, Follow, ColumnSubscription, Blacklist
 
 
 @pytest.mark.django_db
@@ -114,13 +115,15 @@ class TestCollectionModel:
             content_type='blog',
             content_id=1
         )
-        
+
+        time.sleep(0.001)  # Ensure created_at timestamps differ
+
         collection2 = Collection.objects.create(
             user=user,
             content_type='blog',
             content_id=2
         )
-        
+
         collections = list(Collection.objects.all())
         assert collections[0].id == collection2.id  # Most recent first
         assert collections[1].id == collection1.id
@@ -249,17 +252,19 @@ class TestFollowModel:
             email='following2@example.com',
             password_hash='hash'
         )
-        
+
         follow1 = Follow.objects.create(
             follower=follower,
             following=following1
         )
-        
+
+        time.sleep(0.001)  # Ensure created_at timestamps differ
+
         follow2 = Follow.objects.create(
             follower=follower,
             following=following2
         )
-        
+
         follows = list(Follow.objects.all())
         assert follows[0].id == follow2.id  # Most recent first
         assert follows[1].id == follow1.id
@@ -408,3 +413,125 @@ class TestColumnSubscriptionModel:
         subscriptions = list(ColumnSubscription.objects.all())
         assert subscriptions[0].id == sub2.id  # Most recent first
         assert subscriptions[1].id == sub1.id
+
+
+@pytest.mark.django_db
+class TestBlacklistModel:
+    """Test cases for Blacklist model."""
+
+    @pytest.fixture
+    def user(self):
+        """Create a test user."""
+        return User.objects.create(
+            username='user',
+            email='user@example.com',
+            password_hash='hash'
+        )
+
+    def test_create_blacklist_user_block(self, user):
+        """Test creating a blacklist entry for user block."""
+        blacklist = Blacklist.objects.create(
+            user=user,
+            block_type='user',
+            target_id=123,
+            reason='骚扰'
+        )
+
+        assert blacklist.id is not None
+        assert blacklist.user == user
+        assert blacklist.block_type == 'user'
+        assert blacklist.target_id == 123
+        assert blacklist.reason == '骚扰'
+        assert blacklist.created_at is not None
+
+    def test_create_blacklist_keyword_block(self, user):
+        """Test creating a blacklist entry for keyword block."""
+        blacklist = Blacklist.objects.create(
+            user=user,
+            block_type='keyword',
+            target_content='广告',
+            reason='垃圾信息'
+        )
+
+        assert blacklist.block_type == 'keyword'
+        assert blacklist.target_content == '广告'
+        assert blacklist.reason == '垃圾信息'
+        assert blacklist.target_id is None
+
+
+    def test_blacklist_foreign_key_user(self, user):
+        """Test foreign key relationship with User."""
+        blacklist = Blacklist.objects.create(
+            user=user,
+            block_type='user',
+            target_id=123
+        )
+
+        assert blacklist.user == user
+        assert blacklist.user.username == 'user'
+
+        # Test reverse relationship
+        assert blacklist in user.blacklisted_items.all()
+
+
+    def test_blacklist_cascade_delete_user(self, user):
+        """Test that deleting user cascades to blacklist entries."""
+        blacklist = Blacklist.objects.create(
+            user=user,
+            block_type='user',
+            target_id=123
+        )
+        blacklist_id = blacklist.id
+
+        # Delete the user
+        user.delete()
+
+        # Blacklist should be deleted
+        assert not Blacklist.objects.filter(id=blacklist_id).exists()
+
+
+    def test_blacklist_unique_constraint(self, user):
+        """Test unique constraint on user, block_type and target_id."""
+        Blacklist.objects.create(
+            user=user,
+            block_type='user',
+            target_id=123
+        )
+
+        # Try to create duplicate blacklist
+        with pytest.raises(IntegrityError):
+            Blacklist.objects.create(
+                user=user,
+                block_type='user',
+                target_id=123
+            )
+
+
+    def test_blacklist_str_representation(self, user):
+        """Test the string representation of Blacklist."""
+        blacklist = Blacklist.objects.create(
+            user=user,
+            block_type='user',
+            target_id=123
+        )
+
+        assert str(blacklist) == f'{user.username} blocked user 123'
+
+
+    def test_blacklist_ordering(self, user):
+        """Test that blacklists are ordered by created_at descending."""
+        blacklist1 = Blacklist.objects.create(
+            user=user,
+            block_type='user',
+            target_id=1
+        )
+
+        blacklist2 = Blacklist.objects.create(
+            user=user,
+            block_type='user',
+            target_id=2
+        )
+
+        blacklists = list(Blacklist.objects.all())
+        assert blacklists[0].id == blacklist2.id  # Most recent first
+        assert blacklists[1].id == blacklist1.id

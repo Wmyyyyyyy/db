@@ -161,6 +161,7 @@ label-position="top">
 <script setup>
 import { Plus } from '@element-plus/icons-vue'
 import { useBlogCreatePage } from '@/composables/useBlogCreatePage'
+import { watch } from 'vue'
 
 const {
   BlogEditor,
@@ -172,6 +173,7 @@ const {
   columnForm,
   rules,
   columnRules,
+  fieldErrors,
   publishing,
   saving,
   columns,
@@ -192,4 +194,27 @@ const {
   handleSensitiveWordCancel,
   handleForcePublish,
 } = useBlogCreatePage()
+
+// 监听字段错误并设置到表单
+watch(
+  fieldErrors,
+  (newErrors) => {
+    if (!formRef.value) return
+
+    // 清除所有字段错误
+    Object.keys(rules).forEach(field => {
+      formRef.value.clearValidate(field)
+    })
+
+    // 设置新的字段错误
+    Object.entries(newErrors).forEach(([field, message]) => {
+      formRef.value.setFields({
+        [field]: {
+          errors: [message],
+        },
+      })
+    })
+  },
+  { immediate: true, deep: true },
+)
 </script>
