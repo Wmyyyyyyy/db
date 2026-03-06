@@ -165,6 +165,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/dynamics/create',
+    name: 'DynamicCreate',
+    component: () => import(/* webpackChunkName: "dynamics" */ '@/views/dynamics/DynamicCreate.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/dynamics/:id/:slug?',
     name: 'DynamicDetail',
     component: () => import(/* webpackChunkName: "dynamics" */ '@/views/dynamics/DynamicDetail.vue'),
