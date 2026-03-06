@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { getGlobalHistory } from '@/utils/format-history'
+import { createHistory } from '@/utils/format-history'
 import { showFriendlyError, showSuccess, showWarning, showLoading } from '@/utils/friendly-error'
 import { fullFormat } from '@/utils/vditor-formatter-adapter'
 import { trackPerformance } from '@/utils/performance-monitor'
@@ -9,7 +9,8 @@ export function useAutoFormat(vditorRef) {
   const originalContent = ref('')
   const canUndoFormat = ref(false)
   const canRedoFormat = ref(false)
-  const formatHistory = getGlobalHistory()
+  const formatHistory = createHistory(10)
+  const formattedResult = ref(null)
 
   const updateUndoRedoState = (rootElement, updateToolbarButtonState) => {
     canUndoFormat.value = formatHistory.canUndo()
@@ -43,6 +44,7 @@ export function useAutoFormat(vditorRef) {
       })
 
       originalContent.value = content
+      formattedResult.value = result
       showFormatPreview.value = true
       
       loading?.close?.()
@@ -71,6 +73,7 @@ export function useAutoFormat(vditorRef) {
     updateUI?.()
     showFormatPreview.value = false
     originalContent.value = ''
+    formattedResult.value = null
 
     trackPerformance('editor-apply-format', {
       duration: Math.round(performance.now() - startTime),
@@ -83,6 +86,7 @@ export function useAutoFormat(vditorRef) {
   const cancelFormat = () => {
     showFormatPreview.value = false
     originalContent.value = ''
+    formattedResult.value = null
   }
 
   const handleUndoFormat = (updateUI) => {

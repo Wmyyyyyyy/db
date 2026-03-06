@@ -1,34 +1,15 @@
 /**
- * API响应处理工具
- *
- * 统一处理后端API响应格式
- * 后端响应格式：{code: 200, message: 'success', data: {...}}
- * Axios拦截器已返回response.data，所以这里直接处理
+ * Shared helpers for normalized API responses.
  */
 
-/**
- * 检查响应是否成功
- * @param {Object} response - API响应对象
- * @returns {boolean}
- */
 export function isSuccess(response) {
   return response && response.code >= 200 && response.code < 300
 }
 
-/**
- * 获取响应数据
- * @param {Object} response - API响应对象
- * @returns {any|null} 返回数据或null
- */
 export function getData(response) {
   return isSuccess(response) ? response.data : null
 }
 
-/**
- * 获取分页数据
- * @param {Object} response - API响应对象
- * @returns {Object} 包含items和total的对象
- */
 export function getPaginatedData(response) {
   if (!isSuccess(response)) {
     return {
@@ -50,41 +31,117 @@ export function getPaginatedData(response) {
   }
 }
 
-/**
- * 获取错误消息
- * @param {Object} response - API响应对象
- * @returns {string} 错误消息
- */
-export function getErrorMessage(response) {
-  if (!response) return '请求失败'
-  return response.message || '操作失败'
+function unwrapResponsePayload(response) {
+  if (!response) return null
+  return response.response?.data || response.data || response
 }
 
-/**
- * 检查响应是否为创建成功
- * @param {Object} response - API响应对象
- * @returns {boolean}
- */
+function isPlainObject(value) {
+  return Object.prototype.toString.call(value) === '[object Object]'
+}
+
+function normalizeMessageValue(value) {
+  if (typeof value === 'string') return value
+
+  if (Array.isArray(value)) {
+    return value
+      .map(item => normalizeMessageValue(item))
+      .filter(Boolean)
+      .join('; ')
+  }
+
+  return ''
+}
+
+function shouldIgnoreValidationKey(key) {
+  return ['code', 'status', 'data', 'message'].includes(key)
+}
+
+function collectValidationEntries(value, path, fieldErrors, generalMessages) {
+  if (typeof value === 'string') {
+    if (path) {
+      fieldErrors[path] = value
+    } else {
+      generalMessages.push(value)
+    }
+    return
+  }
+
+  if (Array.isArray(value)) {
+    const message = normalizeMessageValue(value)
+    if (!message) return
+
+    if (path) {
+      fieldErrors[path] = message
+    } else {
+      generalMessages.push(message)
+    }
+    return
+  }
+
+  if (!isPlainObject(value)) return
+
+  Object.entries(value).forEach(([key, nestedValue]) => {
+    if (shouldIgnoreValidationKey(key)) return
+
+    if (key === 'non_field_errors' || key === 'detail') {
+      collectValidationEntries(nestedValue, '', fieldErrors, generalMessages)
+      return
+    }
+
+    const nextPath = path ? `${path}.${key}` : key
+    collectValidationEntries(nestedValue, nextPath, fieldErrors, generalMessages)
+  })
+}
+
+export function normalizeValidationError(response) {
+  const payload = unwrapResponsePayload(response)
+  if (!payload) {
+    return {
+      message: '',
+      fieldErrors: {},
+      generalMessages: [],
+      hasFieldErrors: false,
+    }
+  }
+
+  const validationSource = isPlainObject(payload?.errors) ? payload.errors : payload
+  const fieldErrors = {}
+  const generalMessages = []
+
+  collectValidationEntries(validationSource, '', fieldErrors, generalMessages)
+
+  const message =
+    normalizeMessageValue(payload?.message) ||
+    normalizeMessageValue(payload?.detail) ||
+    generalMessages[0] ||
+    Object.values(fieldErrors)[0] ||
+    ''
+
+  return {
+    message,
+    fieldErrors,
+    generalMessages,
+    hasFieldErrors: Object.keys(fieldErrors).length > 0,
+  }
+}
+
+export function getErrorMessage(response) {
+  if (!response) return '请求失败'
+
+  const normalized = normalizeValidationError(response)
+  return normalized.message || response.message || '操作失败'
+}
+
 export function isCreated(response) {
   return response && (response.code === 201 || response.code === 200)
 }
 
-/**
- * 从响应中获取新创建资源的ID
- * @param {Object} response - API响应对象
- * @returns {number|string|null}
- */
 export function getCreatedId(response) {
   if (!isCreated(response)) return null
   return response.data?.id || null
 }
 
-/**
- * 处理列表响应的通用方法
- * @param {Object} response - API响应对象
- * @param {Object} state - 包含items和total的响应式状态对象
- * @param {Function} onError - 错误处理回调（可选）
- */
 export function handleListResponse(response, state, onError) {
   if (isSuccess(response)) {
     const { items, total } = getPaginatedData(response)
@@ -95,12 +152,6 @@ export function handleListResponse(response, state, onError) {
   }
 }
 
-/**
- * 处理详情响应的通用方法
- * @param {Object} response - API响应对象
- * @param {Object} state - 响应式状态对象
- * @param {Function} onError - 错误处理回调（可选）
- */
 export function handleDetailResponse(response, state, onError) {
   if (isSuccess(response)) {
     Object.assign(state, getData(response))
