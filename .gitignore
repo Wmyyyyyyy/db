@@ -40,6 +40,7 @@ stop-dev.bat
 pip-delete-this-directory.txt
 .tox/
 .coverage
+tests*.*
 .coverage.*
 .cache
 nosetests.xml
