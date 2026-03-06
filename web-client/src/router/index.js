@@ -87,6 +87,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/account/deletion',
+    name: 'AccountDeletion',
+    component: () => import(/* webpackChunkName: "user" */ '@/views/user/AccountDeletion.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/my-blogs',
     name: 'MyBlogs',
     component: () => import(/* webpackChunkName: "user" */ '@/views/user/MyBlogs.vue'),
