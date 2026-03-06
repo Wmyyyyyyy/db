@@ -18,9 +18,10 @@
           <div class="flex items-center gap-4 flex-1 cursor-pointer" @click="handleClick(user)">
             <!-- 头像 -->
             <img
-              :src="getUserAvatarUrl(userProfile)"
+              :src="getUserAvatarUrl(user)"
               :alt="user.username"
               class="w-16 h-16 rounded-full object-cover border-2 border-slate-100"
+              @error="handleAvatarError($event, user)"
             />
 
             <!-- 用户信息 -->
@@ -76,7 +77,7 @@
 <script setup>
 import { ref } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
-import { getUserAvatarUrl } from '@/utils/image.js'
+import { getUserAvatarUrl, getDefaultAvatar } from '@/utils/image.js'
 import InteractionButton from '@/components/common/InteractionButton.vue'
 
 // Props
@@ -136,6 +137,13 @@ const handleFollowToggle = async user => {
   } finally {
     followLoading.value = null
   }
+}
+
+// 处理头像加载失败
+const handleAvatarError = (event, user) => {
+  const fallbackText = user?.username ? user.username.charAt(0).toUpperCase() : '用'
+  event.target.src = getDefaultAvatar(fallbackText)
+  event.target.onerror = null
 }
 </script>
 

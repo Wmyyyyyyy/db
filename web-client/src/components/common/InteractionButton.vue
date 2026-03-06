@@ -37,7 +37,10 @@
 
       <!-- 粒子动画容器 (仅在点赞且激活时显示) -->
       <div v-if="isActive && showParticles && type === 'like'" class="interaction-button__particles absolute inset-0 z-0 pointer-events-none">
-        <span v-for="n in 6" :key="n" class="particle" :style="{ '--i': n }"></span>
+        <span v-for="n in 6"
+:key="n"
+class="particle"
+:style="{ '--i': n }"></span>
       </div>
     </div>
     
