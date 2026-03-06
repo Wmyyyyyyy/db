@@ -83,7 +83,7 @@
 .upload-progress-banner {
   display: grid;
   gap: 0.75rem;
-  padding: 0.875rem 1rem;
+  padding: 1rem;
   margin-bottom: 1rem;
   border-radius: 18px;
   background:
@@ -95,13 +95,26 @@
 .upload-progress-copy {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.5rem;
+}
+
+.upload-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .progress-title {
   font-size: 0.875rem;
   font-weight: 700;
   color: hsl(var(--foreground));
+}
+
+.progress-percentage {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: hsl(var(--primary));
 }
 
 .progress-description {
@@ -126,8 +139,8 @@
 
 .upload-area {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 0.875rem;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 0.75rem;
 }
 
 .image-list-enter-active,
@@ -150,14 +163,14 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
 }
 
 .image-item {
   background: hsl(var(--muted) / 0.65);
   border: 1px solid hsl(var(--border));
-  box-shadow: 0 10px 24px hsl(var(--foreground) / 0.06);
+  box-shadow: 0 8px 20px hsl(var(--foreground) / 0.06);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -167,7 +180,7 @@
 .image-item:hover {
   transform: translateY(-2px);
   border-color: hsl(var(--primary) / 0.4);
-  box-shadow: 0 16px 28px hsl(var(--foreground) / 0.1);
+  box-shadow: 0 12px 24px hsl(var(--foreground) / 0.1);
 }
 
 .image-item.uploading {
@@ -199,8 +212,8 @@
 
 .progress-ring {
   position: relative;
-  width: 62px;
-  height: 62px;
+  width: 56px;
+  height: 56px;
 }
 
 .progress-svg {
@@ -234,12 +247,12 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .progress-caption {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 600;
 }
 
@@ -249,9 +262,9 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 0.625rem;
-  padding: 0.75rem;
-  background: linear-gradient(180deg, transparent 38%, hsl(var(--foreground) / 0.62) 100%);
+  gap: 0.5rem;
+  padding: 0.625rem;
+  background: linear-gradient(180deg, transparent 38%, hsl(var(--foreground) / 0.65) 100%);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -265,8 +278,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   border: 1px solid transparent;
   cursor: pointer;
@@ -276,10 +289,11 @@
     background-color 0.2s ease,
     border-color 0.2s ease,
     color 0.2s ease;
+  backdrop-filter: blur(8px);
 }
 
 .action-button {
-  background: hsl(var(--card) / 0.94);
+  background: hsl(var(--card) / 0.95);
   color: hsl(var(--foreground));
 }
 
@@ -295,25 +309,25 @@
 }
 
 .cancel-button {
-  background: hsl(var(--card) / 0.18);
-  border-color: hsl(var(--card) / 0.4);
+  background: hsl(var(--card) / 0.25);
+  border-color: hsl(var(--card) / 0.5);
   color: hsl(var(--card));
 }
 
 .image-index {
   position: absolute;
-  top: 0.625rem;
-  left: 0.625rem;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 0.5rem;
+  top: 0.5rem;
+  left: 0.5rem;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 0.45rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: hsl(var(--card) / 0.88);
+  background: hsl(var(--card) / 0.92);
   color: hsl(var(--foreground));
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 700;
 }
 
@@ -321,10 +335,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px dashed hsl(var(--primary) / 0.35);
+  border: 1.5px dashed hsl(var(--primary) / 0.4);
   background:
-    radial-gradient(circle at top, hsl(var(--primary) / 0.08), transparent 42%),
-    hsl(var(--muted) / 0.35);
+    radial-gradient(circle at top, hsl(var(--primary) / 0.1), transparent 42%),
+    hsl(var(--muted) / 0.4);
   cursor: pointer;
   padding: 0;
 }
@@ -332,6 +346,9 @@
 .upload-button:hover:not(.disabled) {
   transform: translateY(-2px);
   border-color: hsl(var(--primary));
+  background:
+    radial-gradient(circle at top, hsl(var(--primary) / 0.14), transparent 42%),
+    hsl(var(--muted) / 0.45);
 }
 
 .upload-button.disabled {
@@ -344,10 +361,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   width: 100%;
   height: 100%;
-  padding: 1rem;
+  padding: 0.875rem;
 }
 
 .upload-icon-wrapper {
@@ -360,7 +377,7 @@
 .upload-icon {
   position: relative;
   z-index: 1;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   color: hsl(var(--primary));
 }
 
@@ -370,27 +387,27 @@
 
 .upload-icon-bg {
   position: absolute;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 999px;
-  background: hsl(var(--primary) / 0.1);
+  background: hsl(var(--primary) / 0.12);
 }
 
 .upload-text-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.2rem;
 }
 
 .upload-text {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: hsl(var(--foreground));
 }
 
 .upload-hint {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   color: hsl(var(--muted-foreground));
 }
 
@@ -419,24 +436,49 @@
   }
 
   .upload-progress-banner {
-    grid-template-columns: minmax(0, 1fr) 160px;
+    grid-template-columns: minmax(0, 1fr) 180px;
     align-items: center;
+  }
+
+  .upload-area {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 1rem;
+  }
+
+  .image-item,
+  .upload-button {
+    border-radius: 18px;
   }
 }
 
 @media (max-width: 767px) {
   .upload-area {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 0.625rem;
   }
 
   .image-item,
   .upload-button {
-    border-radius: 16px;
+    border-radius: 14px;
   }
 
   .image-actions {
     opacity: 1;
+    background: linear-gradient(180deg, transparent 20%, hsl(var(--foreground) / 0.7) 100%);
+  }
+
+  .action-button,
+  .cancel-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .upload-text {
+    font-size: 0.8125rem;
+  }
+
+  .upload-hint {
+    font-size: 0.625rem;
   }
 }
 
@@ -445,13 +487,30 @@
     grid-template-columns: 1fr;
   }
 
+  .tip-item {
+    min-height: 44px;
+    padding: 0.625rem 0.75rem;
+  }
+
   .upload-area {
-    gap: 0.625rem;
+    gap: 0.5rem;
   }
 
   .progress-ring {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .image-index {
+    min-width: 20px;
+    height: 20px;
+    font-size: 0.625rem;
+  }
+
+  .action-button,
+  .cancel-button {
+    width: 32px;
+    height: 32px;
   }
 }
 

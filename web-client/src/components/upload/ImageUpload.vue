@@ -33,9 +33,12 @@
 
     <div v-if="activeUploadCount > 0" class="upload-progress-banner">
       <div class="upload-progress-copy">
-        <span class="progress-title">上传进度</span>
+        <div class="upload-progress-header">
+          <span class="progress-title">上传进度</span>
+          <span class="progress-percentage">{{ overallProgress }}%</span>
+        </div>
         <span class="progress-description">
-          已完成 {{ completedCount }} 张，当前整体进度 {{ overallProgress }}%
+          已完成 {{ completedCount }} 张
         </span>
       </div>
       <div class="progress-track">
@@ -121,7 +124,7 @@
 
           <div class="upload-text-wrapper">
             <span class="upload-text">{{ uploadButtonText }}</span>
-            <span class="upload-hint">{{ uploadButtonHint }}</span>
+            <span class="upload-hint">{{ canAddMore ? uploadButtonHint : '已达到数量上限' }}</span>
           </div>
         </div>
       </button>

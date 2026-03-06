@@ -7,23 +7,28 @@
         <div class="min-w-0 flex-1">
           <section class="feed-toolbar-card mb-6">
             <div class="flex flex-col gap-5">
-              <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div>
+              <div class="toolbar-header">
+                <div class="toolbar-header-content">
                   <p class="toolbar-kicker">动态流</p>
                   <h2 class="toolbar-title">筛选与排序</h2>
                   <p class="toolbar-subtitle">按范围、类型和热度快速切换，移动端也能单手完成操作。</p>
                 </div>
                 <div class="toolbar-summary">
-                  <span>{{ activeFilterLabel }}</span>
+                  <span class="toolbar-summary-item">{{ activeFilterLabel }}</span>
                   <span class="toolbar-summary-dot" />
-                  <span>{{ activeTypeLabel }}</span>
+                  <span class="toolbar-summary-item">{{ activeTypeLabel }}</span>
                   <span class="toolbar-summary-dot" />
-                  <span>{{ activeSortLabel }}</span>
+                  <span class="toolbar-summary-item">{{ activeSortLabel }}</span>
                 </div>
               </div>
 
               <div class="toolbar-section">
-                <span class="toolbar-label">范围</span>
+                <div class="toolbar-section-header">
+                  <span class="toolbar-label">范围</span>
+                  <span class="toolbar-section-indicator" :class="{ active: filterType !== 'all' }">
+                    {{ filterType === 'following' ? '关注' : '全部' }}
+                  </span>
+                </div>
                 <div class="toolbar-pill-group" role="tablist" aria-label="动态范围">
                   <button
                     v-for="option in filterOptions"
@@ -40,7 +45,12 @@
 
               <div class="toolbar-grid">
                 <div class="toolbar-section">
-                  <span class="toolbar-label">类型</span>
+                  <div class="toolbar-section-header">
+                    <span class="toolbar-label">类型</span>
+                    <span v-if="dynamicType" class="toolbar-section-indicator active">
+                      {{ dynamicTypeOptions.find(opt => opt.value === dynamicType)?.label }}
+                    </span>
+                  </div>
                   <div class="toolbar-scroll-row" role="tablist" aria-label="动态类型">
                     <button
                       v-for="option in dynamicTypeOptions"
@@ -56,7 +66,12 @@
                 </div>
 
                 <div class="toolbar-section">
-                  <span class="toolbar-label">排序</span>
+                  <div class="toolbar-section-header">
+                    <span class="toolbar-label">排序</span>
+                    <span class="toolbar-section-indicator" :class="{ active: sortBy !== 'time' }">
+                      {{ sortOptions.find(opt => opt.value === sortBy)?.label }}
+                    </span>
+                  </div>
                   <div class="sort-toggle" role="tablist" aria-label="动态排序">
                     <button
                       v-for="option in sortOptions"
@@ -85,7 +100,7 @@
                 <div class="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
                   <UserAvatar :user="authStore.user" size="lg" bordered border-color="primary/20" />
                   <div class="min-w-0 flex-1">
-                    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                    <div class="composer-header-main">
                       <div>
                         <h2 class="composer-title">发布动态</h2>
                         <p class="composer-subtitle">
@@ -105,10 +120,9 @@
                 <el-input
                   v-model="statusContent"
                   type="textarea"
-                  :rows="4"
+                  :rows="3"
                   placeholder="分享此刻的想法、见闻或一张让你想记录下来的图片"
                   maxlength="500"
-                  show-word-limit
                   class="zen-textarea"
                   :class="{ 'has-content': statusContent.trim() }"
                 />
@@ -124,11 +138,11 @@
                   </div>
                   <div class="composer-upload-status" :class="{ active: uploadState.active }">
                     <template v-if="uploadState.active">
-                      <span>{{ uploadState.activeUploadCount }} 张上传中</span>
-                      <span>{{ uploadState.percentage }}%</span>
+                      <span class="composer-upload-status-text">{{ uploadState.activeUploadCount }} 张上传中</span>
+                      <span class="composer-upload-status-percent">{{ uploadState.percentage }}%</span>
                     </template>
                     <template v-else>
-                      <span>{{ uploadedImages.length }} 张已就绪</span>
+                      <span class="composer-upload-status-text">{{ uploadedImages.length }} 张已就绪</span>
                     </template>
                   </div>
                 </div>
@@ -151,7 +165,10 @@
 
               <div class="composer-footer">
                 <div class="composer-visibility-panel">
-                  <span class="composer-label">可见范围</span>
+                  <div class="composer-visibility-header">
+                    <span class="composer-label">可见范围</span>
+                    <span class="composer-visibility-badge">{{ activeVisibilityLabel }}</span>
+                  </div>
                   <div class="visibility-grid" role="tablist" aria-label="动态可见范围">
                     <button
                       v-for="option in visibilityOptions"
@@ -190,7 +207,11 @@
           <section v-if="publishFeedback.visible" class="publish-feedback-card mb-6">
             <div class="publish-feedback-content">
               <div class="publish-feedback-main">
-                <span class="publish-feedback-badge">
+                <div class="publish-feedback-icon" :class="publishFeedback.reviewing ? 'reviewing' : 'success'">
+                  <el-icon v-if="!publishFeedback.reviewing"><Check /></el-icon>
+                  <el-icon v-else><Clock /></el-icon>
+                </div>
+                <span class="publish-feedback-badge" :class="publishFeedback.reviewing ? 'reviewing' : 'success'">
                   {{ publishFeedback.reviewing ? '已提交审核' : '发布成功' }}
                 </span>
                 <h3 class="publish-feedback-title">{{ publishFeedback.title }}</h3>
@@ -277,7 +298,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Promotion } from '@element-plus/icons-vue'
+import { Promotion, Check, Clock } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import PageHeading from '@/components/common/PageHeading.vue'
@@ -709,6 +730,16 @@ onUnmounted(() => {
   line-height: 1.6;
 }
 
+.toolbar-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.toolbar-header-content {
+  flex: 1;
+}
+
 .toolbar-summary {
   display: inline-flex;
   flex-wrap: wrap;
@@ -719,6 +750,11 @@ onUnmounted(() => {
   background: hsl(var(--muted) / 0.65);
   color: hsl(var(--muted-foreground));
   font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.toolbar-summary-item {
+  font-weight: 600;
 }
 
 .toolbar-summary-dot {
@@ -726,6 +762,32 @@ onUnmounted(() => {
   height: 4px;
   border-radius: 999px;
   background: hsl(var(--primary) / 0.5);
+  flex-shrink: 0;
+}
+
+.toolbar-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.toolbar-section-indicator {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  background: hsl(var(--muted) / 0.5);
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.toolbar-section-indicator.active {
+  background: hsl(var(--primary) / 0.15);
+  color: hsl(var(--primary));
 }
 
 .toolbar-grid {
@@ -853,6 +915,12 @@ onUnmounted(() => {
   color: hsl(var(--muted-foreground));
 }
 
+.composer-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .composer-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -862,12 +930,12 @@ onUnmounted(() => {
 .composer-metric {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 0.875rem;
+  min-height: 32px;
+  padding: 0 0.75rem;
   border-radius: 999px;
   background: hsl(var(--muted) / 0.8);
   color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -910,6 +978,34 @@ onUnmounted(() => {
   color: hsl(var(--primary));
 }
 
+.composer-upload-status-text {
+  font-weight: 600;
+}
+
+.composer-upload-status-percent {
+  font-weight: 700;
+  color: hsl(var(--primary));
+}
+
+.composer-visibility-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.composer-visibility-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 0.625rem;
+  border-radius: 999px;
+  background: hsl(var(--primary) / 0.15);
+  color: hsl(var(--primary));
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .composer-footer {
   display: grid;
   gap: 1.25rem;
@@ -943,16 +1039,44 @@ onUnmounted(() => {
   gap: 1rem;
 }
 
+.publish-feedback-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  font-size: 1.5rem;
+}
+
+.publish-feedback-icon.success {
+  background: hsl(var(--success) / 0.15);
+  color: hsl(var(--success));
+}
+
+.publish-feedback-icon.reviewing {
+  background: hsl(var(--warning) / 0.15);
+  color: hsl(var(--warning));
+}
+
 .publish-feedback-badge {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
   padding: 0 0.875rem;
   border-radius: 999px;
-  background: hsl(var(--primary) / 0.12);
-  color: hsl(var(--primary));
   font-size: 0.8125rem;
   font-weight: 700;
+}
+
+.publish-feedback-badge.success {
+  background: hsl(var(--success) / 0.12);
+  color: hsl(var(--success));
+}
+
+.publish-feedback-badge.reviewing {
+  background: hsl(var(--warning) / 0.12);
+  color: hsl(var(--warning));
 }
 
 .publish-feedback-title {
@@ -1046,6 +1170,12 @@ onUnmounted(() => {
     padding: 1.5rem;
   }
 
+  .toolbar-header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
   .toolbar-grid,
   .composer-footer,
   .visibility-grid {
@@ -1067,6 +1197,16 @@ onUnmounted(() => {
     width: auto;
     min-width: 144px;
   }
+
+  .composer-header-main {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .composer-visibility-header {
+    margin-bottom: 0.5rem;
+  }
 }
 
 @media (max-width: 767px) {
@@ -1074,6 +1214,16 @@ onUnmounted(() => {
   .composer-shell,
   .publish-feedback-card {
     border-radius: 20px;
+    padding: 1rem;
+  }
+
+  .toolbar-header {
+    gap: 0.75rem;
+  }
+
+  .toolbar-summary {
+    width: 100%;
+    justify-content: center;
   }
 
   .toolbar-pill-group {
@@ -1081,9 +1231,24 @@ onUnmounted(() => {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .composer-metrics {
+    justify-content: flex-start;
+  }
+
   .publish-feedback-actions :deep(.el-button),
   .composer-actions :deep(.el-button) {
     width: 100%;
+    min-height: 48px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .visibility-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .visibility-option {
+    min-height: 64px;
   }
 }
 
