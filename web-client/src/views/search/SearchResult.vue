@@ -45,7 +45,12 @@
             </el-button>
           </div>
           <div class="result-list">
-            <BlogCard v-for="blog in allResults.blogs" :key="blog.id" :blog="blog" />
+            <BlogCard
+              v-for="blog in allResults.blogs"
+              :key="blog.id"
+              :blog="blog"
+              @click="handleBlogClick"
+            />
           </div>
         </div>
 
@@ -58,7 +63,12 @@
             </el-button>
           </div>
           <div class="result-list">
-            <ColumnCard v-for="column in allResults.columns" :key="column.id" :column="column" />
+            <ColumnCard
+              v-for="column in allResults.columns"
+              :key="column.id"
+              :column="column"
+              @click="handleColumnClick"
+            />
           </div>
         </div>
 
@@ -75,6 +85,7 @@
               v-for="dynamic in allResults.dynamics"
               :key="dynamic.id"
               :dynamic="dynamic"
+              @click="handleDynamicClick"
             />
           </div>
         </div>
@@ -88,7 +99,12 @@
             </el-button>
           </div>
           <div class="result-list user-list">
-            <UserCard v-for="user in allResults.users" :key="user.id" :user="user" />
+            <UserCard
+              v-for="user in allResults.users"
+              :key="user.id"
+              :user="user"
+              @click="handleUserClick"
+            />
           </div>
         </div>
 
@@ -123,19 +139,39 @@ label="subscribers"
           </template>
           <template v-else>
             <template v-if="activeType === 'blog'">
-              <BlogCard v-for="blog in items" :key="blog.id" :blog="blog" />
+              <BlogCard
+                v-for="blog in items"
+                :key="blog.id"
+                :blog="blog"
+                @click="handleBlogClick"
+              />
             </template>
 
             <template v-else-if="activeType === 'column'">
-              <ColumnCard v-for="column in items" :key="column.id" :column="column" />
+              <ColumnCard
+                v-for="column in items"
+                :key="column.id"
+                :column="column"
+                @click="handleColumnClick"
+              />
             </template>
 
             <template v-else-if="activeType === 'dynamic'">
-              <DynamicCard v-for="dynamic in items" :key="dynamic.id" :dynamic="dynamic" />
+              <DynamicCard
+                v-for="dynamic in items"
+                :key="dynamic.id"
+                :dynamic="dynamic"
+                @click="handleDynamicClick"
+              />
             </template>
 
             <template v-else-if="activeType === 'user'">
-              <UserCard v-for="user in items" :key="user.id" :user="user" />
+              <UserCard
+                v-for="user in items"
+                :key="user.id"
+                :user="user"
+                @click="handleUserClick"
+              />
             </template>
 
             <!-- 空状态 -->
@@ -342,6 +378,26 @@ const handlePageChange = page => {
 
   // 滚动到顶部
   window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+// 处理博客点击
+const handleBlogClick = blog => {
+  router.push(`/blog/${blog.id}`)
+}
+
+// 处理专栏点击
+const handleColumnClick = column => {
+  router.push(`/columns/${column.id}`)
+}
+
+// 处理动态点击
+const handleDynamicClick = dynamic => {
+  router.push(`/dynamics/${dynamic.id}`)
+}
+
+// 处理用户点击
+const handleUserClick = user => {
+  router.push(`/user/${user.id}`)
 }
 
 // 监听路由变化
