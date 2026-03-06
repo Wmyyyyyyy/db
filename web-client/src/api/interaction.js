@@ -121,6 +121,17 @@ export const interactionApi = {
   },
 
   /**
+   * 兼容旧接口：按用户ID切换关注状态（关注/取消关注）
+   * @param {number} userId - 目标用户ID
+   */
+  toggleFollowUser(userId) {
+    return request({
+      url: `/users/${userId}/follow/`,
+      method: 'post',
+    })
+  },
+
+  /**
    * 订阅内容 (目前支持专栏)
    * @param {Object} data - 订阅数据
    * @param {string} data.content_type - 内容类型 (column)
@@ -211,6 +222,22 @@ export const interactionApi = {
     return request({
       url: '/interactions/likes/delete/',
       method: 'delete',
+      params: {
+        content_type: contentType,
+        content_id: contentId,
+      },
+    })
+  },
+
+  /**
+   * 查询点赞状态
+   * @param {string} contentType - 内容类型
+   * @param {number} contentId - 内容ID
+   */
+  getLikeStatus(contentType, contentId) {
+    return request({
+      url: '/interactions/likes/status/',
+      method: 'get',
       params: {
         content_type: contentType,
         content_id: contentId,

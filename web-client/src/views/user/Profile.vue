@@ -301,7 +301,10 @@ const handleFollow = async () => {
 
   try {
     followLoading.value = true
-    await enhancedInteraction.follow(userId.value)
+    await enhancedInteraction.follow(userId.value, {
+      is_following: isFollowing.value,
+      follow_id: userProfile.value?.follow_id || null,
+    })
     isFollowing.value = true
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count++
@@ -324,7 +327,10 @@ const handleUnfollow = async () => {
 
   try {
     followLoading.value = true
-    await enhancedInteraction.unfollow(userId.value)
+    await enhancedInteraction.unfollow(userId.value, {
+      is_following: isFollowing.value,
+      follow_id: userProfile.value?.follow_id || null,
+    })
     isFollowing.value = false
     if (userProfile.value.stats) {
       userProfile.value.stats.follower_count--

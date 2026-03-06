@@ -97,7 +97,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { View, ChatDotRound, Star } from '@element-plus/icons-vue'
+import { View, ChatDotRound } from '@element-plus/icons-vue'
 import UserInfo from '@/components/common/UserInfo.vue'
 import InteractionButton from '@/components/common/InteractionButton.vue'
 import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
@@ -123,7 +123,11 @@ const handleLike = async () => {
   if (!props.blog?.id) return
   likeLoading.value = true
   try {
-    await enhancedInteraction.like('blog', props.blog.id)
+    await enhancedInteraction.like('blog', props.blog.id, {
+      is_liked: props.blog.is_liked,
+      like_id: props.blog.like_id,
+      like_count: props.blog.like_count,
+    })
     // 通知父组件更新
     emit('update', props.blog.id, 'like')
   } finally {
@@ -136,7 +140,11 @@ const handleCollect = async () => {
   if (!props.blog?.id) return
   collectLoading.value = true
   try {
-    await enhancedInteraction.collect('blog', props.blog.id)
+    await enhancedInteraction.collect('blog', props.blog.id, {
+      is_collected: props.blog.is_collected,
+      collection_id: props.blog.collection_id,
+      collection_count: props.blog.collection_count,
+    })
     // 通知父组件更新
     emit('update', props.blog.id, 'collect')
   } finally {

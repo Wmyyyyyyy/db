@@ -14,6 +14,14 @@ export const useInteractionStore = defineStore('interaction', () => {
   // 请求锁，防止重复请求
   const pendingRequests = ref(new Set())
 
+  const toSafeCount = (value) => {
+    const numericValue = Number(value)
+    if (!Number.isFinite(numericValue)) {
+      return 0
+    }
+    return Math.max(0, numericValue)
+  }
+
   // 计算属性
   const getLikeState = computed(() => (contentType, contentId) => {
     const key = `${contentType}-${contentId}`
@@ -45,26 +53,29 @@ export const useInteractionStore = defineStore('interaction', () => {
   async function toggleLike(contentType, contentId) {
     const key = `${contentType}-${contentId}`
     const state = interactions.value.likes.get(key)
+    const pendingKey = `like:${key}`
 
     // 防止重复请求
-    if (pendingRequests.value.has(key)) {
+    if (pendingRequests.value.has(pendingKey)) {
       console.warn(`点赞请求已在进行中: ${key}`)
       return { success: false, error: '请求已在进行中' }
     }
 
-    pendingRequests.value.add(key)
+    pendingRequests.value.add(pendingKey)
 
     // 保存之前状态用于回滚
     let previousState = null
 
     try {
+      const currentCount = toSafeCount(state?.count)
+
       // 保存当前状态
-      previousState = { ...(state || { isLiked: false, likeId: null, count: state?.count || 0 }) }
+      previousState = { ...(state || { isLiked: false, likeId: null, count: currentCount }) }
 
       // 乐观更新
       updateLocalState('likes', key, {
         isLiked: !state?.isLiked,
-        count: state?.isLiked ? (state.count - 1) : (state?.count || 0) + 1,
+        count: state?.isLiked ? Math.max(0, currentCount - 1) : currentCount + 1,
       })
 
       // API调用
@@ -88,28 +99,29 @@ export const useInteractionStore = defineStore('interaction', () => {
       console.error('点赞操作失败:', error)
       throw error
     } finally {
-      pendingRequests.value.delete(key)
+      pendingRequests.value.delete(pendingKey)
     }
   }
 
   async function toggleCollect(contentType, contentId) {
     const key = `${contentType}-${contentId}`
     const state = interactions.value.collects.get(key)
+    const pendingKey = `collect:${key}`
 
-    if (pendingRequests.value.has(key)) {
+    if (pendingRequests.value.has(pendingKey)) {
       console.warn(`收藏请求已在进行中: ${key}`)
       return { success: false, error: '请求已在进行中' }
     }
 
-    pendingRequests.value.add(key)
-
+    pendingRequests.value.add(pendingKey)
     let previousState = null
 
     try {
-      previousState = { ...(state || { isCollected: false, collectionId: null, count: state?.count || 0 }) }
+      const currentCount = toSafeCount(state?.count)
+      previousState = { ...(state || { isCollected: false, collectionId: null, count: currentCount }) }
       updateLocalState('collects', key, {
         isCollected: !state?.isCollected,
-        count: state?.isCollected ? (state.count - 1) : (state?.count || 0) + 1,
+        count: state?.isCollected ? Math.max(0, currentCount - 1) : currentCount + 1,
       })
 
       if (state?.isCollected) {
@@ -131,20 +143,20 @@ export const useInteractionStore = defineStore('interaction', () => {
       console.error('收藏操作失败:', error)
       throw error
     } finally {
-      pendingRequests.value.delete(key)
+      pendingRequests.value.delete(pendingKey)
     }
   }
 
   async function toggleFollow(userId) {
     const state = interactions.value.follows.get(userId)
+    const pendingKey = `follow:${userId}`
 
-    if (pendingRequests.value.has(userId)) {
+    if (pendingRequests.value.has(pendingKey)) {
       console.warn(`关注请求已在进行中: ${userId}`)
       return { success: false, error: '请求已在进行中' }
     }
 
-    pendingRequests.value.add(userId)
-
+    pendingRequests.value.add(pendingKey)
     let previousState = null
 
     try {
@@ -155,7 +167,14 @@ export const useInteractionStore = defineStore('interaction', () => {
       })
 
       if (state?.isFollowing) {
-        await interactionApi.unfollowUser(userId)
+        if (state?.followId) {
+          await interactionApi.unfollowUser(state.followId)
+        } else if (typeof interactionApi.toggleFollowUser === 'function') {
+          // 兼容旧接口：followId 缺失时退化为按用户ID切换
+          await interactionApi.toggleFollowUser(userId)
+        } else {
+          throw new Error('缺少 followId，无法取消关注')
+        }
         interactions.value.follows.set(userId, { isFollowing: false, followId: null })
       } else {
         const response = await interactionApi.followUser({ following_id: userId })
@@ -170,27 +189,29 @@ export const useInteractionStore = defineStore('interaction', () => {
       console.error('关注操作失败:', error)
       throw error
     } finally {
-      pendingRequests.value.delete(userId)
+      pendingRequests.value.delete(pendingKey)
     }
   }
 
   async function toggleSubscribe(contentType, contentId) {
     const key = `${contentType}-${contentId}`
     const state = interactions.value.subscriptions.get(key)
+    const pendingKey = `subscribe:${key}`
 
-    if (pendingRequests.value.has(key)) {
+    if (pendingRequests.value.has(pendingKey)) {
       console.warn(`订阅请求已在进行中: ${key}`)
       return { success: false, error: '请求已在进行中' }
     }
 
-    pendingRequests.value.add(key)
+    pendingRequests.value.add(pendingKey)
     let previousState = null
 
     try {
-      previousState = { ...(state || { isSubscribed: false, subscriptionId: null, count: state?.count || 0 }) }
+      const currentCount = toSafeCount(state?.count)
+      previousState = { ...(state || { isSubscribed: false, subscriptionId: null, count: currentCount }) }
       updateLocalState('subscriptions', key, {
         isSubscribed: !state?.isSubscribed,
-        count: state?.isSubscribed ? (state.count - 1) : (state?.count || 0) + 1,
+        count: state?.isSubscribed ? Math.max(0, currentCount - 1) : currentCount + 1,
       })
 
       if (state?.isSubscribed) {
@@ -212,7 +233,7 @@ export const useInteractionStore = defineStore('interaction', () => {
       console.error('订阅操作失败:', error)
       throw error
     } finally {
-      pendingRequests.value.delete(key)
+      pendingRequests.value.delete(pendingKey)
     }
   }
 

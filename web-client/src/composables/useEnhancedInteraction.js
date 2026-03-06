@@ -3,64 +3,177 @@ import { interactionApi } from '@/api/interaction'
 import wsClient from '@/utils/websocket'
 import { useUserStore } from '@/stores/user'
 
+const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj || {}, key)
+
+const toSafeCount = (value) => {
+  const numericValue = Number(value)
+  if (!Number.isFinite(numericValue)) {
+    return 0
+  }
+  return Math.max(0, numericValue)
+}
+
 export function useEnhancedInteraction() {
   const store = useInteractionStore()
   const userStore = useUserStore()
 
+  const ensureLikeState = (contentType, contentId, state = {}) => {
+    const key = `${contentType}-${contentId}`
+    if (store.interactions.likes.has(key)) return
+    if (!hasOwn(state, 'isLiked') && !hasOwn(state, 'is_liked') && !hasOwn(state, 'count') && !hasOwn(state, 'like_count') && !hasOwn(state, 'likeId') && !hasOwn(state, 'like_id')) {
+      return
+    }
+
+    store.updateLocalState('likes', key, {
+      isLiked: Boolean(state.isLiked ?? state.is_liked),
+      likeId: state.likeId ?? state.like_id ?? null,
+      count: toSafeCount(state.count ?? state.like_count),
+    })
+  }
+
+  const ensureCollectState = (contentType, contentId, state = {}) => {
+    const key = `${contentType}-${contentId}`
+    if (store.interactions.collects.has(key)) return
+    if (!hasOwn(state, 'isCollected') && !hasOwn(state, 'is_collected') && !hasOwn(state, 'count') && !hasOwn(state, 'collect_count') && !hasOwn(state, 'collection_count') && !hasOwn(state, 'collectionId') && !hasOwn(state, 'collection_id')) {
+      return
+    }
+
+    store.updateLocalState('collects', key, {
+      isCollected: Boolean(state.isCollected ?? state.is_collected),
+      collectionId: state.collectionId ?? state.collection_id ?? null,
+      count: toSafeCount(state.count ?? state.collect_count ?? state.collection_count),
+    })
+  }
+
+  const ensureSubscriptionState = (contentType, contentId, state = {}) => {
+    const key = `${contentType}-${contentId}`
+    if (store.interactions.subscriptions.has(key)) return
+    if (!hasOwn(state, 'isSubscribed') && !hasOwn(state, 'is_subscribed') && !hasOwn(state, 'count') && !hasOwn(state, 'subscribe_count') && !hasOwn(state, 'subscriber_count') && !hasOwn(state, 'subscriptionId') && !hasOwn(state, 'subscription_id')) {
+      return
+    }
+
+    store.updateLocalState('subscriptions', key, {
+      isSubscribed: Boolean(state.isSubscribed ?? state.is_subscribed),
+      subscriptionId: state.subscriptionId ?? state.subscription_id ?? null,
+      count: toSafeCount(state.count ?? state.subscribe_count ?? state.subscriber_count),
+    })
+  }
+
+  const ensureFollowState = (userId, state = {}) => {
+    if (store.interactions.follows.has(userId)) return
+    if (!hasOwn(state, 'isFollowing') && !hasOwn(state, 'is_following') && !hasOwn(state, 'followId') && !hasOwn(state, 'follow_id')) {
+      return
+    }
+
+    store.updateLocalState('follows', userId, {
+      isFollowing: Boolean(state.isFollowing ?? state.is_following),
+      followId: state.followId ?? state.follow_id ?? null,
+    })
+  }
+
   // 批量预加载交互状态
   const prefetchInteractions = async (items) => {
-    if (!items || items.length === 0) return
+    if (!Array.isArray(items) || items.length === 0) return
 
-    // 按类型分组
     const likesToFetch = []
     const collectsToFetch = []
     const followsToFetch = []
+    const likeFetchKeys = new Set()
+    const collectFetchKeys = new Set()
+    const followFetchKeys = new Set()
 
     items.forEach(item => {
-      if (item.content_type && item.content_id !== undefined) {
-        const likeKey = `${item.content_type}-${item.content_id}`
-        if (!store.interactions.likes.has(likeKey)) {
-          likesToFetch.push({ content_type: item.content_type, content_id: item.content_id })
+      if (!item) return
+
+      if (item.content_type && item.content_id !== undefined && item.content_id !== null) {
+        const contentType = item.content_type
+        const contentId = item.content_id
+        const key = `${contentType}-${contentId}`
+
+        const hasLikeSnapshot = hasOwn(item, 'is_liked') || hasOwn(item, 'isLiked') || hasOwn(item, 'like_count') || hasOwn(item, 'count') || hasOwn(item, 'like_id') || hasOwn(item, 'likeId')
+        if (hasLikeSnapshot) {
+          ensureLikeState(contentType, contentId, item)
+        } else if (!store.interactions.likes.has(key) && !likeFetchKeys.has(key)) {
+          likesToFetch.push({ content_type: contentType, content_id: contentId })
+          likeFetchKeys.add(key)
         }
 
-        const collectKey = `${item.content_type}-${item.content_id}`
-        if (!store.interactions.collects.has(collectKey)) {
-          collectsToFetch.push({ content_type: item.content_type, content_id: item.content_id })
+        const hasCollectSnapshot = hasOwn(item, 'is_collected') || hasOwn(item, 'isCollected') || hasOwn(item, 'collect_count') || hasOwn(item, 'collection_count') || hasOwn(item, 'collection_id') || hasOwn(item, 'collectionId')
+        if (hasCollectSnapshot) {
+          ensureCollectState(contentType, contentId, item)
+        } else if (!store.interactions.collects.has(key) && typeof interactionApi.getCollectStatus === 'function' && !collectFetchKeys.has(key)) {
+          collectsToFetch.push({ content_type: contentType, content_id: contentId })
+          collectFetchKeys.add(key)
+        }
+
+        const hasSubscriptionSnapshot = hasOwn(item, 'is_subscribed') || hasOwn(item, 'isSubscribed') || hasOwn(item, 'subscribe_count') || hasOwn(item, 'subscriber_count') || hasOwn(item, 'subscription_id') || hasOwn(item, 'subscriptionId')
+        if (hasSubscriptionSnapshot) {
+          ensureSubscriptionState(contentType, contentId, item)
         }
       }
 
-      if (item.user_id && !store.interactions.follows.has(item.user_id)) {
-        followsToFetch.push(item.user_id)
+      const userId = item.user_id
+      if (userId === undefined || userId === null) return
+
+      const hasFollowSnapshot = hasOwn(item, 'is_following') || hasOwn(item, 'isFollowing') || hasOwn(item, 'follow_id') || hasOwn(item, 'followId')
+      if (hasFollowSnapshot) {
+        ensureFollowState(userId, item)
+      } else if (!store.interactions.follows.has(userId) && typeof interactionApi.getFollowStatus === 'function' && !followFetchKeys.has(userId)) {
+        followsToFetch.push(userId)
+        followFetchKeys.add(userId)
       }
     })
 
-    // 批量查询点赞状态
-    if (likesToFetch.length > 0) {
-      // 这里可以优化为批量接口，目前使用循环
+    if (likesToFetch.length > 0 && typeof interactionApi.getLikeStatus === 'function') {
       for (const item of likesToFetch) {
         try {
-          const response = await interactionApi.getLikeStatus?.(item.content_type, item.content_id)
-          // 假设 API 返回 { is_liked: boolean, like_count: number }
-          if (response?.data?.is_liked !== undefined) {
-            store.updateLocalState('likes', `${item.content_type}-${item.content_id}`, {
-              isLiked: response.data.is_liked,
-              count: response.data.like_count || 0,
-            })
-          }
+          const response = await interactionApi.getLikeStatus(item.content_type, item.content_id)
+          const likeState = response?.data
+          if (!likeState) continue
+
+          ensureLikeState(item.content_type, item.content_id, {
+            is_liked: likeState.is_liked,
+            like_id: likeState.like_id,
+            like_count: likeState.like_count,
+          })
         } catch (error) {
           console.error('预加载点赞状态失败:', error)
         }
       }
     }
 
-    // 批量查询收藏状态
-    if (collectsToFetch.length > 0) {
-      // 类似点赞的处理
+    if (collectsToFetch.length > 0 && typeof interactionApi.getCollectStatus === 'function') {
+      for (const item of collectsToFetch) {
+        try {
+          const response = await interactionApi.getCollectStatus(item.content_type, item.content_id)
+          const collectState = response?.data
+          if (!collectState) continue
+
+          ensureCollectState(item.content_type, item.content_id, {
+            is_collected: collectState.is_collected,
+            collection_id: collectState.collection_id,
+            collect_count: collectState.collect_count ?? collectState.collection_count,
+          })
+        } catch (error) {
+          console.error('预加载收藏状态失败:', error)
+        }
+      }
     }
 
-    // 批量查询关注状态
-    if (followsToFetch.length > 0) {
-      // 类似处理
+    if (followsToFetch.length > 0 && typeof interactionApi.getFollowStatus === 'function') {
+      try {
+        const response = await interactionApi.getFollowStatus(followsToFetch)
+        const followStateList = Array.isArray(response?.data) ? response.data : []
+        followStateList.forEach(followState => {
+          if (followState?.user_id === undefined || followState?.user_id === null) return
+          ensureFollowState(followState.user_id, {
+            is_following: followState.is_following,
+            follow_id: followState.follow_id ?? followState.id,
+          })
+        })
+      } catch (error) {
+        console.error('预加载关注状态失败:', error)
+      }
     }
   }
 
@@ -155,8 +268,6 @@ export function useEnhancedInteraction() {
     const token = userStore.token
     if (!token) return
 
-    // 后端需要支持动态加入频道
-    // 这里发送消息请求加入
     wsClient.send({
       type: 'join_content',
       content_type: contentType,
@@ -180,45 +291,94 @@ export function useEnhancedInteraction() {
   // 离线支持占位
   const queueOfflineInteraction = (action) => {
     console.log('离线交互队列待实现', action)
-    // 这里可以将交互操作加入队列，等网络恢复后执行
   }
 
   // 简化的交互函数（使用 store）
-  const like = async (contentType, contentId) => {
+  const like = async (contentType, contentId, initialState = null) => {
+    if (initialState) {
+      ensureLikeState(contentType, contentId, initialState)
+    }
     return store.toggleLike(contentType, contentId)
   }
 
-  const collect = async (contentType, contentId) => {
+  const unlike = async (contentType, contentId, initialState = null) => {
+    ensureLikeState(contentType, contentId, {
+      isLiked: true,
+      ...(initialState || {}),
+    })
+    return store.toggleLike(contentType, contentId)
+  }
+
+  const collect = async (contentType, contentId, initialState = null) => {
+    if (initialState) {
+      ensureCollectState(contentType, contentId, initialState)
+    }
     return store.toggleCollect(contentType, contentId)
   }
 
-  const follow = async (userId) => {
+  const uncollect = async (contentType, contentId, initialState = null) => {
+    ensureCollectState(contentType, contentId, {
+      isCollected: true,
+      ...(initialState || {}),
+    })
+    return store.toggleCollect(contentType, contentId)
+  }
+
+  const follow = async (userId, initialState = null) => {
+    if (initialState) {
+      ensureFollowState(userId, initialState)
+    }
+    return store.toggleFollow(userId)
+  }
+
+  const unfollow = async (userId, initialState = null) => {
+    ensureFollowState(userId, {
+      isFollowing: true,
+      ...(initialState || {}),
+    })
     return store.toggleFollow(userId)
   }
   
-  const subscribe = async (contentType, contentId) => {
+  const subscribe = async (contentType, contentId, initialState = null) => {
+    if (initialState) {
+      ensureSubscriptionState(contentType, contentId, initialState)
+    }
     return store.toggleSubscribe(contentType, contentId)
   }
 
-  const unsubscribe = async (contentType, contentId) => {
+  const unsubscribe = async (contentType, contentId, initialState = null) => {
+    ensureSubscriptionState(contentType, contentId, {
+      isSubscribed: true,
+      ...(initialState || {}),
+    })
     return store.toggleSubscribe(contentType, contentId)
+  }
+
+  const callStoreGetter = (getter, ...args) => {
+    if (typeof getter === 'function') {
+      return getter(...args)
+    }
+    if (typeof getter?.value === 'function') {
+      return getter.value(...args)
+    }
+    return undefined
   }
 
   // 获取状态
   const getLikeState = (contentType, contentId) => {
-    return store.getLikeState(contentType, contentId)
+    return callStoreGetter(store.getLikeState, contentType, contentId)
   }
 
   const getCollectState = (contentType, contentId) => {
-    return store.getCollectState(contentType, contentId)
+    return callStoreGetter(store.getCollectState, contentType, contentId)
   }
   
   const getSubscriptionState = (contentType, contentId) => {
-    return store.getSubscriptionState(contentType, contentId)
+    return callStoreGetter(store.getSubscriptionState, contentType, contentId)
   }
 
   const getFollowState = (userId) => {
-    return store.getFollowState(userId)
+    return callStoreGetter(store.getFollowState, userId)
   }
 
   // 批量设置状态
@@ -251,8 +411,11 @@ export function useEnhancedInteraction() {
 
     // 简化别名
     like,
+    unlike,
     collect,
+    uncollect,
     follow,
+    unfollow,
     subscribe,
     unsubscribe,
     getLikeState,
