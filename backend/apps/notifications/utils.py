@@ -34,13 +34,15 @@ def create_like_notification(recipient, sender, content_type, content_title, con
     """创建点赞通知"""
     type_map = {
         'blog': '博客',
-        'comment': '评论'
+        'comment': '评论',
+        'status': '动态',
     }
     
     # 链接映射（与前端路由匹配）
     link_map = {
         'blog': f'/blog/{content_id}',
-        'comment': f'/blog/{content_id}'  # 评论跳转到对应内容
+        'comment': f'/blog/{content_id}',
+        'status': f'/dynamics/{content_id}',
     }
     
     content_type_name = type_map.get(content_type, '内容')
@@ -62,12 +64,14 @@ def create_like_notification(recipient, sender, content_type, content_title, con
 def create_comment_notification(recipient, sender, content_type, content_title, content_id):
     """创建评论通知"""
     type_map = {
-        'blog': '博客'
+        'blog': '博客',
+        'status': '动态',
     }
     
     # 链接映射（与前端路由匹配）
     link_map = {
-        'blog': f'/blog/{content_id}'
+        'blog': f'/blog/{content_id}',
+        'status': f'/dynamics/{content_id}',
     }
     
     content_type_name = type_map.get(content_type, '内容')

@@ -48,6 +48,8 @@ export function useNotificationCenterPage() {
   const focusedIndex = ref(-1)
   const notificationListRef = ref(null)
   const loadMoreRef = ref(null)
+  const detailDialogVisible = ref(false)
+  const selectedNotification = ref(null)
 
   const undoQueue = ref([])
   const undoTimers = new Map()
@@ -193,7 +195,14 @@ export function useNotificationCenterPage() {
     if (notification.link) {
       router.push(notification.link)
     } else {
-      ElMessage.warning('该通知暂无跳转链接')
+      selectedNotification.value = notification
+      detailDialogVisible.value = true
+    }
+  }
+
+  const handleDetailMarkRead = async notification => {
+    if (notification) {
+      await handleMarkRead(notification)
     }
   }
 
@@ -476,6 +485,8 @@ export function useNotificationCenterPage() {
     hasMore,
     isAllSelected,
     isIndeterminate,
+    detailDialogVisible,
+    selectedNotification,
     handleBatchMarkRead,
     handleBatchDelete,
     handleMarkAllRead,
@@ -490,5 +501,6 @@ export function useNotificationCenterPage() {
     getTypeTagType,
     getTypeLabel,
     formatTime,
+    handleDetailMarkRead,
   }
 }

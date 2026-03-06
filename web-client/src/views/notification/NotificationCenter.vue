@@ -6,23 +6,38 @@
           <h1 class="text-4xl font-bold font-serif text-foreground mb-2">通知中心</h1>
           <p class="text-lg text-muted-foreground">及时了解最新动态</p>
         </div>
-        <div class="flex gap-3">
-          <el-button v-if="selectedIds.length > 0" type="primary" @click="handleBatchMarkRead">
+        <div class="flex gap-3" role="toolbar" aria-label="通知操作工具栏">
+          <el-button
+            v-if="selectedIds.length > 0"
+            type="primary"
+            @click="handleBatchMarkRead"
+            :aria-label="`将选中的${selectedIds.length}条通知标记为已读`"
+          >
             标记已读 ({{ selectedIds.length }})
           </el-button>
-          <el-button v-if="selectedIds.length > 0"
-type="danger"
-plain
-@click="handleBatchDelete">
+          <el-button
+            v-if="selectedIds.length > 0"
+            type="danger"
+            plain
+            @click="handleBatchDelete"
+            :aria-label="`删除选中的${selectedIds.length}条通知`"
+          >
             删除 ({{ selectedIds.length }})
           </el-button>
-          <el-button v-if="notifications.length > 0 && unreadCount > 0" @click="handleMarkAllRead">
+          <el-button
+            v-if="notifications.length > 0 && unreadCount > 0"
+            @click="handleMarkAllRead"
+            aria-label="将所有通知标记为已读"
+          >
             全部已读
           </el-button>
-          <el-button v-if="notifications.length > 0"
-type="danger"
-plain
-@click="handleClearAll">
+          <el-button
+            v-if="notifications.length > 0"
+            type="danger"
+            plain
+            @click="handleClearAll"
+            aria-label="清空所有通知"
+          >
             清空通知
           </el-button>
         </div>
@@ -32,7 +47,7 @@ plain
         class="bg-card rounded-xl shadow-sm border border-border p-6 mb-6 transition-shadow duration-300 ease-in-out hover:shadow-lg"
       >
         <div class="flex justify-between items-center mb-4">
-          <el-tabs v-model="activeTab" @tab-change="handleTabChange">
+          <el-tabs v-model="activeTab" @tab-change="handleTabChange" aria-label="通知类型筛选">
             <el-tab-pane label="全部" name="all" />
             <el-tab-pane name="unread">
               <template #label>
@@ -50,6 +65,7 @@ plain
             v-model="isAllSelected"
             :indeterminate="isIndeterminate"
             @change="handleSelectAll"
+            aria-label="全选所有通知"
           >
             全选
           </el-checkbox>
@@ -150,10 +166,11 @@ plain
                   <div class="flex gap-2 flex-shrink-0">
                     <el-button
                       v-if="notification.status === 'unread'"
-                      type="primary"
+                      type="success"
                       size="small"
                       plain
                       @click.stop="handleMarkRead(notification)"
+                      :aria-label="`将通知'${notification.title}'标记为已读`"
                     >
                       标记已读
                     </el-button>
@@ -162,6 +179,7 @@ plain
                       size="small"
                       plain
                       @click.stop="handleDelete(notification.id)"
+                      :aria-label="`删除通知'${notification.title}'`"
                     >
                       <el-icon><Delete /></el-icon>
                       删除
@@ -173,10 +191,13 @@ plain
           </div>
 
           <div v-if="hasMore" class="load-more-container" ref="loadMoreRef">
-            <el-button v-if="!loadingMore"
-type="primary"
-text
-@click="loadMore">
+            <el-button
+              v-if="!loadingMore"
+              type="primary"
+              text
+              @click="loadMore"
+              aria-label="加载更多通知"
+            >
               <el-icon><ArrowDown /></el-icon>
               加载更多
             </el-button>
@@ -195,11 +216,18 @@ text
         </template>
       </div>
     </div>
+
+    <NotificationDetailDialog
+      v-model="detailDialogVisible"
+      :notification="selectedNotification"
+      @mark-read="handleDetailMarkRead"
+    />
   </div>
 </template>
 
 <script setup>
 import { Bell, Delete, ArrowDown, Loading } from '@element-plus/icons-vue'
+import NotificationDetailDialog from '@/components/notification/NotificationDetailDialog.vue'
 import { useNotificationCenterPage } from '@/composables/useNotificationCenterPage'
 
 const {
@@ -216,6 +244,8 @@ const {
   hasMore,
   isAllSelected,
   isIndeterminate,
+  detailDialogVisible,
+  selectedNotification,
   handleBatchMarkRead,
   handleBatchDelete,
   handleMarkAllRead,
@@ -230,6 +260,7 @@ const {
   getTypeTagType,
   getTypeLabel,
   formatTime,
+  handleDetailMarkRead,
 } = useNotificationCenterPage()
 </script>
 
@@ -260,6 +291,84 @@ const {
     .notification-card .notification-actions {
       width: 100%;
       justify-content: flex-end;
+    }
+  }
+
+  /* 触摸目标优化 - 确保最小44×44px触摸区域 */
+  @media (max-width: 768px) {
+    .notification-actions .el-button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+    }
+
+    .notification-checkbox {
+      min-width: 44px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    :deep(.el-checkbox__inner) {
+      width: 20px;
+      height: 20px;
+    }
+
+    :deep(.el-checkbox__inner::after) {
+      height: 10px;
+      left: 7px;
+      top: 3px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .flex.justify-between.items-center.mb-8 {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .flex.gap-3[role="toolbar"] {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .flex.gap-3[role="toolbar"] .el-button {
+      flex: 1;
+      min-width: calc(50% - 4px);
+      min-height: 44px;
+    }
+
+    h1.text-4xl {
+      font-size: 1.875rem; /* text-3xl */
+      line-height: 2.25rem;
+    }
+
+    p.text-lg {
+      font-size: 1rem; /* text-base */
+      line-height: 1.5rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .notification-card {
+      padding: 12px !important;
+    }
+
+    .notification-card .flex.items-start.gap-4 {
+      gap: 12px;
+    }
+
+    .el-avatar[style*="width: 48px"] {
+      width: 40px !important;
+      height: 40px !important;
+    }
+
+    .notification-actions .el-button {
+      font-size: 0.875rem; /* text-sm */
+      padding: 10px 12px;
     }
   }
 </style>
