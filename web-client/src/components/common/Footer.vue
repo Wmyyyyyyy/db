@@ -117,7 +117,7 @@
         <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
           <div class="flex flex-col items-center md:items-start space-y-2">
             <p class="text-sm text-muted-foreground opacity-70">
-              © 2024 静心启慧. All rights reserved.
+              © 2026 静心启慧. All rights reserved.
             </p>
             <a
               href="https://beian.miit.gov.cn/"

@@ -5,7 +5,10 @@
     aria-label="底部导航"
   >
     <div class="bottom-nav-container">
-      <div class="bottom-nav-inner">
+      <div
+        class="bottom-nav-inner"
+        :class="{ 'is-authenticated': isAuthenticated }"
+      >
         <div class="nav-group nav-group-left">
           <button
             v-for="item in leftNavItems"
@@ -97,38 +100,12 @@ d="M12 4v16m8-8H4" />
             <span class="nav-item-label">{{ item.label }}</span>
           </button>
 
-          <button
-            @click="navigateTo(isAuthenticated ? `/user/${user?.id}` : '/login')"
-            class="nav-item"
+          <!-- 移动端用户操作组件（支持长按触发注销等操作） -->
+          <MobileUserActions
+            class="nav-item nav-item-user"
             :class="{ 'is-active': isProfileActive }"
-            :aria-label="isAuthenticated ? '我的' : '登录'"
-          >
-            <div class="nav-item-icon">
-              <div
-                v-if="isAuthenticated && user?.avatar"
-                class="nav-avatar"
-                :class="{ 'is-active': isProfileActive }"
-              >
-                <img :src="user.avatar" :alt="user.username" class="w-full h-full object-cover" />
-              </div>
-              <svg
-                v-else
-                class="nav-icon-svg"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
-            </div>
-            <span class="nav-item-label">{{ isAuthenticated ? '我的' : '登录' }}</span>
-          </button>
+            :aria-label="isAuthenticated ? '我的账号' : '登录'"
+          />
         </div>
       </div>
     </div>
@@ -142,6 +119,7 @@ import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import QuickActionsSheet from './QuickActionsSheet.vue'
+import MobileUserActions from './MobileUserActions.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -247,6 +225,8 @@ const handleQuickAction = (action) => {
 <style scoped>
 .safe-area-inset {
   padding-bottom: env(safe-area-inset-bottom, 0);
+  padding-left: env(safe-area-inset-left, 0);
+  padding-right: env(safe-area-inset-right, 0);
 }
 
 .bottom-nav-container {
@@ -258,28 +238,35 @@ const handleQuickAction = (action) => {
 
 .bottom-nav-inner {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   height: 64px;
-  max-width: 500px;
+  max-width: min(500px, calc(100vw - env(safe-area-inset-left, 0) - env(safe-area-inset-right, 0)));
   margin: 0 auto;
-  padding: 0 0.375rem;
+  padding: 0 0.5rem;
 }
 
 .nav-group {
   display: flex;
-  align-items: flex-end;
-  gap: 0.125rem;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .nav-group-left,
 .nav-group-right {
   flex: 1;
-  justify-content: space-around;
+  justify-content: space-evenly;
 }
 
 .nav-group-right {
-  justify-content: flex-end;
+  justify-content: space-evenly;
+}
+
+.bottom-nav-inner.is-authenticated .nav-group-left,
+.bottom-nav-inner.is-authenticated .nav-group-right,
+.bottom-nav-inner:not(.is-authenticated) .nav-group-left,
+.bottom-nav-inner:not(.is-authenticated) .nav-group-right {
+  gap: 0.5rem;
 }
 
 .nav-item {
@@ -287,8 +274,9 @@ const handleQuickAction = (action) => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  padding: 0.25rem 0.375rem;
+  min-width: 52px;
+  min-height: 48px;
+  padding: 0.5rem 0.25rem;
   border-radius: 12px;
   background: transparent;
   color: hsl(var(--muted-foreground));
@@ -301,16 +289,48 @@ const handleQuickAction = (action) => {
   background: hsl(var(--muted) / 0.5);
 }
 
+.nav-item:focus {
+  outline: 2px solid hsl(var(--primary) / 0.5);
+  outline-offset: 2px;
+  background: hsl(var(--muted) / 0.3);
+}
+
+.nav-item-user {
+  /* 确保用户操作组件在导航中正确对齐 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+}
+
+.nav-item-user .avatar-button-container {
+  width: 36px;
+  height: 36px;
+}
+
+.nav-item-user .avatar-button-inner {
+  width: 28px;
+  height: 28px;
+}
+
+.nav-item-user.is-active .avatar-button-container {
+  background: hsl(var(--primary) / 0.12);
+}
+
 .nav-item:active {
   transform: scale(0.95);
 }
 
 .nav-item.is-active {
   color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.1);
+  font-weight: 500;
 }
 
 .nav-item.is-active .nav-item-icon {
-  background: hsl(var(--primary) / 0.12);
+  background: hsl(var(--primary) / 0.15);
+  transform: scale(1.05);
 }
 
 .nav-item-icon {
@@ -318,15 +338,15 @@ const handleQuickAction = (action) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   transition: all 0.2s ease;
 }
 
 .nav-icon-svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   transition: transform 0.2s ease;
 }
 
@@ -335,8 +355,8 @@ const handleQuickAction = (action) => {
 }
 
 .nav-item-label {
-  margin-top: 0.125rem;
-  font-size: 0.625rem;
+  margin-top: 0.25rem;
+  font-size: 0.65rem;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
@@ -377,9 +397,15 @@ const handleQuickAction = (action) => {
   align-items: center;
   justify-content: center;
   min-width: 52px;
+  min-height: 52px;
   background: transparent;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+.nav-create-button:focus {
+  outline: 2px solid hsl(var(--primary) / 0.5);
+  outline-offset: 2px;
 }
 
 .nav-create-icon {
@@ -387,33 +413,33 @@ const handleQuickAction = (action) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-top: -10px;
+  width: 48px;
+  height: 48px;
+  margin-top: -12px;
   border-radius: 50%;
-  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8));
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.85));
   color: hsl(var(--primary-foreground));
   box-shadow:
-    0 4px 14px hsl(var(--primary) / 0.35),
-    0 2px 4px hsl(var(--foreground) / 0.1),
-    inset 0 1px 0 hsl(var(--primary-foreground) / 0.2);
+    0 6px 18px hsl(var(--primary) / 0.4),
+    0 3px 6px hsl(var(--foreground) / 0.12),
+    inset 0 1px 0 hsl(var(--primary-foreground) / 0.25);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
 }
 
 .nav-create-button:hover .nav-create-icon {
-  transform: scale(1.08) translateY(-2px);
+  transform: scale(1.1) translateY(-3px);
   box-shadow:
-    0 8px 24px hsl(var(--primary) / 0.45),
-    0 4px 8px hsl(var(--foreground) / 0.15),
-    inset 0 1px 0 hsl(var(--primary-foreground) / 0.2);
+    0 10px 28px hsl(var(--primary) / 0.5),
+    0 5px 10px hsl(var(--foreground) / 0.18),
+    inset 0 1px 0 hsl(var(--primary-foreground) / 0.25);
 }
 
 .nav-create-button.is-pressed .nav-create-icon {
-  transform: scale(0.94);
+  transform: scale(0.92);
   box-shadow:
-    0 2px 8px hsl(var(--primary) / 0.3),
-    0 1px 2px hsl(var(--foreground) / 0.1),
-    inset 0 1px 0 hsl(var(--primary-foreground) / 0.2);
+    0 3px 10px hsl(var(--primary) / 0.35),
+    0 1px 3px hsl(var(--foreground) / 0.1),
+    inset 0 1px 0 hsl(var(--primary-foreground) / 0.25);
 }
 
 .nav-create-icon::before {
@@ -453,27 +479,43 @@ const handleQuickAction = (action) => {
   }
 
   .nav-item {
-    min-width: 36px;
-    padding: 0.25rem 0.25rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.375rem 0.125rem;
   }
 
   .nav-item-icon {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
   }
 
   .nav-icon-svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .nav-item-user .avatar-button-container {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav-item-user .avatar-button-inner {
+    width: 24px;
+    height: 24px;
   }
 
   .nav-item-label {
-    font-size: 0.5rem;
+    font-size: 0.55rem;
+  }
+
+  .nav-create-button {
+    min-width: 48px;
+    min-height: 48px;
   }
 
   .nav-create-icon {
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     margin-top: -10px;
   }
 }

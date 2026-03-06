@@ -71,7 +71,7 @@ const props = defineProps({
     type: String,
     required: true,
     validator: value =>
-      ['like', 'collect', 'comment', 'share', 'view', 'delete', 'report', 'subscribe'].includes(value),
+      ['like', 'collect', 'comment', 'share', 'view', 'delete', 'report', 'subscribe', 'follow'].includes(value),
   },
   // 是否激活状态
   isActive: {
@@ -162,12 +162,14 @@ const iconMap = {
   delete: Delete,
   report: Warning,
   subscribe: Bell,
+  follow: Bell, // 暂时使用 Bell 图标
 }
 
 // 激活状态图标映射
 const activeIconMap = {
   collect: CollectionTag,
   subscribe: BellFilled,
+  follow: BellFilled, // 暂时使用 BellFilled 图标
 }
 
 // 判断是否使用 Lucide 图标
@@ -193,6 +195,7 @@ const textMap = {
   delete: '删除',
   report: '举报',
   subscribe: '订阅',
+  follow: '关注', // 添加关注文本
 }
 
 // 显示文本
@@ -228,6 +231,7 @@ const activeClass = computed(() => {
     delete: 'text-destructive',
     report: 'text-destructive',
     subscribe: 'text-primary font-bold',
+    follow: 'text-primary font-bold', // 关注激活状态
   }
   return classMap[props.type] || 'text-primary'
 })
@@ -243,6 +247,7 @@ const inactiveClass = computed(() => {
     delete: 'text-muted-foreground hover:text-destructive',
     report: 'text-muted-foreground hover:text-destructive',
     subscribe: 'text-muted-foreground hover:text-primary',
+    follow: 'text-muted-foreground hover:text-primary', // 关注非激活状态
   }
   return classMap[props.type] || 'text-muted-foreground hover:text-primary'
 })
