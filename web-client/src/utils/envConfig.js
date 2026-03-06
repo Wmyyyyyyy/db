@@ -43,10 +43,6 @@ export function getAPIBaseURL() {
  * @returns {string} 媒体文件 URL
  */
 export function getMediaBaseURL() {
-  if (import.meta.env.DEV) {
-    return '/media/'
-  }
-
   const mediaBaseUrl = import.meta.env.VITE_MEDIA_BASE_URL
   if (mediaBaseUrl) {
     return mediaBaseUrl.endsWith('/') ? mediaBaseUrl : `${mediaBaseUrl}/`

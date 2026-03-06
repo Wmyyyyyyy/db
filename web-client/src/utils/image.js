@@ -30,6 +30,7 @@ export function getImageUrl(imageUrl, defaultImage = null) {
   let path = cleanedUrl.startsWith('/') ? cleanedUrl : `/${cleanedUrl}`
 
   if (isDevelopment()) {
+    console.log('[ImageURL] 开发环境，返回路径:', path)
     return path
   }
 
@@ -152,7 +153,13 @@ export function getUserAvatarUrl(user) {
 
   // 如果有头像URL，使用头像URL
   if (user.avatar_url) {
-    return getImageUrl(user.avatar_url)
+    const url = getImageUrl(user.avatar_url)
+    console.log('[getUserAvatarUrl] 用户头像URL:', {
+      user: user.username,
+      avatar_url: user.avatar_url,
+      result: url,
+    })
+    return url
   }
 
   // 否则使用用户名首字符作为默认头像
