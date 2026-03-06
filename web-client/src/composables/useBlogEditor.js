@@ -10,8 +10,6 @@ import {
   DEBOUNCE_DELAY,
   MAX_CONTENT_LENGTH,
   WARNING_THRESHOLD_RATIO,
-  EDITOR_THEMES,
-  EDITOR_MODES,
   MOBILE_TOOLBAR,
 } from '@/constants/blogEditor'
 import { showFriendlyError, showWarning } from '@/utils/friendly-error'
