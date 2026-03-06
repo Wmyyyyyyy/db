@@ -21,6 +21,7 @@
     <FormatPreviewDialog
       v-model="showFormatPreview"
       :original-content="originalContent"
+      :formatted-result="formattedResult"
       @apply="applyFormat"
       @cancel="cancelFormat"
     />
@@ -76,6 +77,7 @@ const {
   editorRef,
   showFormatPreview,
   originalContent,
+  formattedResult,
   applyFormat,
   cancelFormat,
   getValue,

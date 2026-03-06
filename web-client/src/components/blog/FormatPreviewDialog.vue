@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <el-dialog
     v-model="visible"
     title="排版预览"
@@ -163,6 +163,10 @@ const props = defineProps({
     type: String,
     default: '简约',
   },
+  formattedResult: {
+    type: Object,
+    default: null,
+  },
 })
 
 // Emits
@@ -278,31 +282,39 @@ const renderedFormatted = computed(() => {
 // 初始化预览
 const initPreview = async () => {
   try {
-    // 获取模板配置
+    // 如果传入了格式化结果，直接使用
+    if (props.formattedResult) {
+      formattedContent.value = props.formattedResult.content || props.formattedResult.formatted || ''
+      hasChanges.value = formattedContent.value !== props.originalContent
+      statusMessage.value = `排版完成，使用 ${selectedTemplate.value} 模板，${hasChanges.value ? '内容已优化' : '内容未发生变化'}`
+      
+      await nextTick()
+      if (originalContentRef.value) {
+        originalContentRef.value.scrollTop = 0
+      }
+      if (formattedContentRef.value) {
+        formattedContentRef.value.scrollTop = 0
+      }
+      return
+    }
+
+    // 否则使用本地格式化（向后兼容）
     const allTemplates = getAllTemplates()
     const template = allTemplates.find(t => t.name === selectedTemplate.value)
     const templateConfig = template ? template.config : null
 
-    // 创建格式化引擎，传入模板配置
     formatEngine = new AutoFormatEngine(selectedTemplate.value, {}, templateConfig)
 
-    // 执行格式化（现在是同步方法）
     const formatted = formatEngine.format(props.originalContent)
 
-    // 确保格式化结果是字符串
     if (typeof formatted !== 'string') {
       throw new Error('格式化结果不是字符串')
     }
 
     formattedContent.value = formatted
-
-    // 检测是否有变化
     hasChanges.value = formattedContent.value !== props.originalContent
-
-    // 更新状态消息
     statusMessage.value = `排版完成，使用 ${selectedTemplate.value} 模板，${hasChanges.value ? '内容已优化' : '内容未发生变化'}`
 
-    // 重置滚动位置
     await nextTick()
     if (originalContentRef.value) {
       originalContentRef.value.scrollTop = 0
@@ -314,7 +326,6 @@ const initPreview = async () => {
     console.error('初始化预览失败:', error)
     statusMessage.value = '预览失败，请稍后重试'
     ElMessage.error('预览失败，请稍后重试')
-    // 出错时使用原始内容
     formattedContent.value = props.originalContent
   }
 }
