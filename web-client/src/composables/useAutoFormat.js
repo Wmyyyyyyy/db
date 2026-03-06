@@ -136,6 +136,7 @@ export function useAutoFormat(vditorRef) {
   return {
     showFormatPreview,
     originalContent,
+    formattedResult,
     canUndoFormat,
     canRedoFormat,
     handleAutoFormat,

@@ -144,6 +144,7 @@ export function useBlogEditor(props, emit) {
   const {
     showFormatPreview,
     originalContent,
+    formattedResult,
     canUndoFormat,
     canRedoFormat,
     handleAutoFormat,
@@ -474,6 +475,7 @@ export function useBlogEditor(props, emit) {
     editorRef,
     showFormatPreview,
     originalContent,
+    formattedResult,
     applyFormat,
     cancelFormat,
     getValue,
