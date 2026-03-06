@@ -347,28 +347,29 @@ const handleDialogOpened = async () => {
 // 处理模板切换
 const handleTemplateChange = async () => {
   try {
-    // 获取模板配置
+    // 如果使用了传入的格式化结果，切换模板时只改变样式，不重新格式化
+    if (props.formattedResult) {
+      formattedContent.value = props.formattedResult.content || props.formattedResult.formatted || ''
+      hasChanges.value = formattedContent.value !== props.originalContent
+      statusMessage.value = `已切换到 ${selectedTemplate.value} 模板`
+      ElMessage.success(`已切换到 ${selectedTemplate.value} 模板`)
+      return
+    }
+
+    // 向后兼容：使用本地格式化引擎
     const allTemplates = getAllTemplates()
     const template = allTemplates.find(t => t.name === selectedTemplate.value)
     const templateConfig = template ? template.config : null
 
-    // 重新创建格式化引擎，传入模板配置
     formatEngine = new AutoFormatEngine(selectedTemplate.value, {}, templateConfig)
-
-    // 重新格式化（现在是同步方法）
     const formatted = formatEngine.format(props.originalContent)
 
-    // 确保格式化结果是字符串
     if (typeof formatted !== 'string') {
       throw new Error('格式化结果不是字符串')
     }
 
     formattedContent.value = formatted
-
-    // 检测是否有变化
     hasChanges.value = formattedContent.value !== props.originalContent
-
-    // 更新状态消息
     statusMessage.value = `已切换到 ${selectedTemplate.value} 模板`
 
     ElMessage.success(`已切换到 ${selectedTemplate.value} 模板`)
@@ -376,7 +377,6 @@ const handleTemplateChange = async () => {
     console.error('切换模板失败:', error)
     statusMessage.value = '切换模板失败'
     ElMessage.error('切换模板失败')
-    // 出错时使用原始内容
     formattedContent.value = props.originalContent
   }
 }
