@@ -21,6 +21,9 @@ from .serializers import (
     UserPublicDetailSerializer
 )
 from .models import User
+
+# 专栏序列化器
+from apps.columns.serializers import ColumnListSerializer
 from .models_session import UserSession
 from .jwt_utils import JWTUtils
 from .password_utils import PasswordUtils
@@ -681,25 +684,23 @@ class UserFollowingListView(APIView):
         paginator = self.pagination_class()
         paginated_follows = paginator.paginate_queryset(follows, request)
         
+        # 提取关注的用户
+        following_users = [follow.following for follow in paginated_follows]
+
         # 序列化关注的用户信息
-        following_users = []
-        for follow in paginated_follows:
-            following_user = follow.following
-            following_users.append({
-                'id': following_user.id,
-                'username': following_user.username,
-                'nickname': following_user.nickname,
-                'avatar_url': following_user.avatar_url,
-                'bio': following_user.bio,
-                'followed_at': follow.created_at
-            })
-        
+        serializer = UserPublicSerializer(following_users, many=True, context={'request': request})
+        serialized_users = serializer.data
+
+        # 添加关注时间
+        for i, follow in enumerate(paginated_follows):
+            serialized_users[i]['followed_at'] = follow.created_at
+
         # 返回分页响应
         return Response({
             'code': 200,
             'message': 'success',
             'data': {
-                'items': following_users,
+                'items': serialized_users,
                 'total': paginator.page.paginator.count,
                 'page': paginator.page.number,
                 'page_size': paginator.page_size,
@@ -737,25 +738,23 @@ class UserFollowersListView(APIView):
         paginator = self.pagination_class()
         paginated_follows = paginator.paginate_queryset(follows, request)
         
+        # 提取粉丝用户
+        follower_users = [follow.follower for follow in paginated_follows]
+
         # 序列化粉丝用户信息
-        follower_users = []
-        for follow in paginated_follows:
-            follower_user = follow.follower
-            follower_users.append({
-                'id': follower_user.id,
-                'username': follower_user.username,
-                'nickname': follower_user.nickname,
-                'avatar_url': follower_user.avatar_url,
-                'bio': follower_user.bio,
-                'followed_at': follow.created_at
-            })
-        
+        serializer = UserPublicSerializer(follower_users, many=True, context={'request': request})
+        serialized_users = serializer.data
+
+        # 添加关注时间
+        for i, follow in enumerate(paginated_follows):
+            serialized_users[i]['followed_at'] = follow.created_at
+
         # 返回分页响应
         return Response({
             'code': 200,
             'message': 'success',
             'data': {
-                'items': follower_users,
+                'items': serialized_users,
                 'total': paginator.page.paginator.count,
                 'page': paginator.page.number,
                 'page_size': paginator.page_size,
@@ -799,32 +798,23 @@ class UserColumnSubscriptionsListView(APIView):
         paginator = self.pagination_class()
         paginated_subscriptions = paginator.paginate_queryset(subscriptions, request)
         
+        # 提取专栏
+        columns = [subscription.column for subscription in paginated_subscriptions]
+
         # 序列化专栏信息
-        column_list = []
-        for subscription in paginated_subscriptions:
-            column = subscription.column
-            column_list.append({
-                'id': column.id,
-                'name': column.name,
-                'description': column.description,
-                'cover_image': column.cover_image,
-                'author': {
-                    'id': column.author.id,
-                    'username': column.author.username,
-                    'nickname': column.author.nickname,
-                    'avatar_url': column.author.avatar_url,
-                },
-                'post_count': column.post_count,
-                'subscriber_count': column.subscriber_count,
-                'subscribed_at': subscription.created_at,
-            })
-        
+        serializer = ColumnListSerializer(columns, many=True, context={'request': request})
+        serialized_columns = serializer.data
+
+        # 添加订阅时间
+        for i, subscription in enumerate(paginated_subscriptions):
+            serialized_columns[i]['subscribed_at'] = subscription.created_at
+
         # 返回分页响应
         return Response({
             'code': 200,
             'message': 'success',
             'data': {
-                'items': column_list,
+                'items': serialized_columns,
                 'total': paginator.page.paginator.count,
                 'page': paginator.page.number,
                 'page_size': paginator.page_size,

@@ -152,6 +152,48 @@
               <ArrowRight />
             </el-icon>
           </div>
+
+          <!-- 退出登录 -->
+          <div
+            class="flex items-center justify-between p-4 rounded-lg border border-slate-200 hover:border-destructive hover:bg-destructive/5 transition-all duration-300 cursor-pointer"
+            @click="handleLogout"
+          >
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center">
+                <el-icon :size="20" class="text-destructive">
+                  <SwitchButton />
+                </el-icon>
+              </div>
+              <div>
+                <div class="font-medium text-slate-800">退出登录</div>
+                <div class="text-sm text-slate-500">安全退出当前账号</div>
+              </div>
+            </div>
+            <el-icon class="text-slate-400">
+              <ArrowRight />
+            </el-icon>
+          </div>
+
+          <!-- 账号注销 -->
+          <div
+            class="flex items-center justify-between p-4 rounded-lg border border-destructive/30 hover:border-destructive hover:bg-destructive/10 transition-all duration-300 cursor-pointer"
+            @click="goToAccountDeletion"
+          >
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-destructive/20 flex items-center justify-center">
+                <el-icon :size="20" class="text-destructive">
+                  <Delete />
+                </el-icon>
+              </div>
+              <div>
+                <div class="font-medium text-destructive">注销账号</div>
+                <div class="text-sm text-destructive/80">永久删除账号，此操作不可逆</div>
+              </div>
+            </div>
+            <el-icon class="text-destructive/60">
+              <ArrowRight />
+            </el-icon>
+          </div>
         </div>
       </div>
     </div>
@@ -161,8 +203,8 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { Upload, Loading, Monitor, ArrowRight } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Upload, Loading, Monitor, ArrowRight, SwitchButton, Delete } from '@element-plus/icons-vue'
 import { userApi } from '@/api/user'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/user'
@@ -400,6 +442,29 @@ const handleCancel = () => {
 // 跳转到会话管理页面
 const goToSessions = () => {
   router.push({ name: 'Sessions' })
+}
+
+// 退出登录
+const handleLogout = async () => {
+  try {
+    await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+      confirmButtonText: '退出',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+    await authStore.logout()
+    ElMessage.success('退出登录成功')
+    router.push({ name: 'Login' })
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('退出登录失败')
+    }
+  }
+}
+
+// 跳转到账号注销页面
+const goToAccountDeletion = () => {
+  router.push({ name: 'AccountDeletion' })
 }
 
 // 组件挂载
