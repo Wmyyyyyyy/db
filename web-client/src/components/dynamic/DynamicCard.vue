@@ -97,21 +97,26 @@
 
     <!-- 互动区域 -->
     <div class="actions">
-      <div class="action-item" @click="handleLike">
-        <el-icon :class="{ liked: dynamic.is_liked }">
-          <StarFilled v-if="dynamic.is_liked" />
-          <Star v-else />
-        </el-icon>
-        <span>{{ dynamic.like_count || 0 }}</span>
-      </div>
-      <div class="action-item" @click="showCommentDialog = true">
-        <el-icon><ChatDotRound /></el-icon>
-        <span>{{ dynamic.comment_count || 0 }}</span>
-      </div>
-      <div class="action-item">
-        <el-icon><Share /></el-icon>
-        <span>分享</span>
-      </div>
+      <InteractionButton
+        type="like"
+        :is-active="dynamic.is_liked || false"
+        :count="dynamic.like_count || 0"
+        :loading="likeLoading"
+        :icon-size="20"
+        :show-count="false"
+        @click="handleLike"
+      />
+      <InteractionButton
+        type="comment"
+        :count="dynamic.comment_count || 0"
+        :icon-size="20"
+        @click="showCommentDialog = true"
+      />
+      <InteractionButton
+        type="share"
+        :icon-size="20"
+        @click="handleShare"
+      />
     </div>
 
     <!-- 评论预览 -->
@@ -175,13 +180,14 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage, ElMessageBox, ElImageViewer } from 'element-plus'
-import { Star, StarFilled, ChatDotRound, Share, MoreFilled } from '@element-plus/icons-vue'
+import { MoreFilled } from '@element-plus/icons-vue'
 import { likeDynamic, commentDynamic, deleteDynamic, getDynamicComments } from '@/api/dynamic'
 import { isSuccess, getData } from '@/utils/response'
 import { getImageUrl } from '@/utils/image'
 import ReportDialog from '@/components/common/ReportDialog.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import OptimizedImage from '@/components/common/OptimizedImage.vue'
+import InteractionButton from '@/components/common/InteractionButton.vue'
 import { toBlogDetailLocation, toDynamicDetailLocation } from '@/utils/semantic-url'
 
 const props = defineProps({
@@ -203,6 +209,7 @@ const commenting = ref(false)
 const allComments = ref([])
 const showImageViewer = ref(false)
 const imageViewerIndex = ref(0)
+const likeLoading = ref(false)
 
 const isOwner = computed(() => {
   return authStore.user && authStore.user.id === props.dynamic.user.id
@@ -284,6 +291,7 @@ const handleLike = async () => {
     return
   }
 
+  likeLoading.value = true
   try {
     const response = await likeDynamic(props.dynamic.id)
     if (isSuccess(response)) {
@@ -297,7 +305,15 @@ const handleLike = async () => {
   } catch (error) {
     console.error('点赞失败:', error)
     ElMessage.error('操作失败')
+  } finally {
+    likeLoading.value = false
   }
+}
+
+// 处理分享
+const handleShare = () => {
+  // 可以后续实现分享功能
+  ElMessage.info('分享功能开发中')
 }
 
 const handleComment = async () => {

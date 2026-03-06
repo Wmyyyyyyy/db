@@ -44,15 +44,14 @@
 
           <!-- 关注按钮 -->
           <div v-if="showFollowButton" class="flex-shrink-0">
-            <el-button
-              v-if="!user.is_following"
-              type="primary"
-              size="small"
-              @click="handleFollow(user)"
-            >
-              关注
-            </el-button>
-            <el-button v-else size="small" @click="handleUnfollow(user)"> 已关注 </el-button>
+            <InteractionButton
+              type="follow"
+              :is-active="user.is_following || false"
+              :count="user.stats?.follower_count || 0"
+              :loading="followLoading === user.id"
+              show-text
+              @click="handleFollowToggle(user)"
+            />
           </div>
         </div>
       </div>
@@ -75,8 +74,10 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import { getUserAvatarUrl } from '@/utils/image.js'
+import InteractionButton from '@/components/common/InteractionButton.vue'
 
 // Props
 defineProps({
@@ -107,7 +108,9 @@ defineProps({
 })
 
 // Emits
-const emit = defineEmits(['page-change', 'follow', 'unfollow', 'click'])
+const emit = defineEmits(['page-change', 'follow', 'unfollow', 'click', 'update:user'])
+
+const followLoading = ref(null)
 
 // 处理点击
 const handleClick = user => {
@@ -119,14 +122,20 @@ const handlePageChange = page => {
   emit('page-change', page)
 }
 
-// 处理关注
-const handleFollow = user => {
-  emit('follow', user)
-}
-
-// 处理取消关注
-const handleUnfollow = user => {
-  emit('unfollow', user)
+// 处理关注/取消关注
+const handleFollowToggle = async user => {
+  if (followLoading.value) return
+  
+  followLoading.value = user.id
+  try {
+    if (user.is_following) {
+      emit('unfollow', user)
+    } else {
+      emit('follow', user)
+    }
+  } finally {
+    followLoading.value = null
+  }
 }
 </script>
 

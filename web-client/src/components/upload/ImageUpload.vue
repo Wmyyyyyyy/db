@@ -1,29 +1,63 @@
-﻿<template>
+<template>
   <div class="image-upload">
-    <!-- 上传区域 -->
+    <div class="upload-header">
+      <div class="upload-heading">
+        <div class="upload-title-row">
+          <h3 class="upload-title">图片</h3>
+          <span class="upload-counter">{{ imageList.length }}/{{ maxCount }}</span>
+        </div>
+        <p class="upload-subtitle">
+          {{ uploadSubtitle }}
+        </p>
+      </div>
+
+      <div class="upload-status-pill" :class="{ active: activeUploadCount > 0, full: !canAddMore }">
+        <template v-if="activeUploadCount > 0">
+          正在上传 {{ activeUploadCount }} 张
+        </template>
+        <template v-else-if="canAddMore">
+          还可添加 {{ remainingCount }} 张
+        </template>
+        <template v-else>
+          已达到上限
+        </template>
+      </div>
+    </div>
+
+    <div class="upload-meta">
+      <div v-for="tip in uploadTips" :key="tip.label" class="tip-item">
+        <el-icon class="tip-icon"><component :is="tip.icon" /></el-icon>
+        <span class="tip-text">{{ tip.label }}</span>
+      </div>
+    </div>
+
+    <div v-if="activeUploadCount > 0" class="upload-progress-banner">
+      <div class="upload-progress-copy">
+        <span class="progress-title">上传进度</span>
+        <span class="progress-description">
+          已完成 {{ completedCount }} 张，当前整体进度 {{ overallProgress }}%
+        </span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-track-bar" :style="{ width: `${overallProgress}%` }" />
+      </div>
+    </div>
+
     <div class="upload-area">
-      <!-- 已上传的图片 -->
       <TransitionGroup name="image-list">
         <div
           v-for="(image, index) in imageList"
-          :key="image.url"
+          :key="image.id"
           class="image-item"
           :class="{ uploading: image.uploading }"
         >
-          <!-- 图片容器 -->
           <div class="image-wrapper">
             <img :src="image.url" :alt="`图片${index + 1}`" />
-            
-            <!-- 上传进度 -->
+
             <div v-if="image.uploading" class="upload-progress">
               <div class="progress-ring">
                 <svg class="progress-svg" viewBox="0 0 50 50">
-                  <circle
-                    class="progress-circle-bg"
-                    cx="25"
-                    cy="25"
-                    r="20"
-                  />
+                  <circle class="progress-circle-bg" cx="25" cy="25" r="20" />
                   <circle
                     class="progress-circle"
                     cx="25"
@@ -34,8 +68,9 @@
                 </svg>
                 <span class="progress-text">{{ image.progress }}%</span>
               </div>
-              <!-- 取消按钮 -->
+              <p class="progress-caption">上传中</p>
               <button
+                type="button"
                 class="cancel-button"
                 @click="handleCancelUpload(index)"
                 aria-label="取消上传"
@@ -44,9 +79,9 @@
               </button>
             </div>
 
-            <!-- 操作按钮 -->
             <div v-else class="image-actions">
               <button
+                type="button"
                 class="action-button preview-button"
                 @click="handlePreview(index)"
                 aria-label="预览图片"
@@ -54,6 +89,7 @@
                 <el-icon><ZoomIn /></el-icon>
               </button>
               <button
+                type="button"
                 class="action-button delete-button"
                 @click="handleRemove(index)"
                 aria-label="删除图片"
@@ -62,75 +98,44 @@
               </button>
             </div>
 
-            <!-- 图片序号 -->
             <div class="image-index">{{ index + 1 }}</div>
           </div>
         </div>
       </TransitionGroup>
 
-      <!-- 上传按钮 -->
-      <div
-        v-if="imageList.length < maxCount"
+      <button
+        v-if="canAddMore"
+        type="button"
         class="upload-button"
         :class="{ disabled: uploading }"
+        :disabled="uploading"
         @click="handleSelectImage"
-        role="button"
-        tabindex="0"
-        @keyup.enter="handleSelectImage"
-        @keyup.space="handleSelectImage"
       >
         <div class="upload-button-content">
-          <!-- 图标动画 -->
           <div class="upload-icon-wrapper">
             <el-icon class="upload-icon" :class="{ pulse: uploading }">
               <Plus />
             </el-icon>
-            <div class="upload-icon-bg"></div>
+            <div class="upload-icon-bg" />
           </div>
 
-          <!-- 文字提示 -->
           <div class="upload-text-wrapper">
-            <span class="upload-text">{{ uploading ? '上传中...' : '添加图片' }}</span>
-            <span class="upload-hint">{{ imageList.length }}/{{ maxCount }}</span>
-          </div>
-
-          <!-- 装饰元素 -->
-          <div class="upload-decoration">
-            <div class="decoration-line line-1"></div>
-            <div class="decoration-line line-2"></div>
-            <div class="decoration-dot"></div>
+            <span class="upload-text">{{ uploadButtonText }}</span>
+            <span class="upload-hint">{{ uploadButtonHint }}</span>
           </div>
         </div>
-      </div>
+      </button>
     </div>
 
-    <!-- 上传提示 -->
-    <div v-if="imageList.length === 0" class="upload-tips">
-      <div class="tip-item">
-        <el-icon class="tip-icon"><Picture /></el-icon>
-        <span class="tip-text">支持 JPG、PNG、GIF、WebP 格式</span>
-      </div>
-      <div class="tip-item">
-        <el-icon class="tip-icon"><Files /></el-icon>
-        <span class="tip-text">单张图片不超过 {{ maxSize }}MB</span>
-      </div>
-      <div class="tip-item">
-        <el-icon class="tip-icon"><Grid /></el-icon>
-        <span class="tip-text">最多上传 {{ maxCount }} 张图片</span>
-      </div>
-    </div>
-
-    <!-- 隐藏的文件输入 -->
     <input
       ref="fileInputRef"
       type="file"
       accept="image/*"
       multiple
-      style="display: none"
+      class="hidden"
       @change="handleFileChange"
     />
 
-    <!-- 图片预览 -->
     <ImagePreview
       v-if="showPreview"
       :images="imageList.map(img => img.url)"
@@ -141,7 +146,7 @@
 </template>
 
 <script setup>
-import { ref, onUnmounted } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, ZoomIn, Delete, Picture, Files, Grid, Close } from '@element-plus/icons-vue'
 import ImagePreview from './ImagePreview.vue'
@@ -175,18 +180,98 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue', 'upload-success', 'upload-error'])
+const emit = defineEmits([
+  'update:modelValue',
+  'upload-success',
+  'upload-error',
+  'upload-progress',
+])
+
+const uploadTips = [
+  { icon: Picture, label: '支持 JPG、PNG、GIF、WebP' },
+  { icon: Files, label: `单张不超过 ${props.maxSize}MB` },
+  { icon: Grid, label: `最多上传 ${props.maxCount} 张` },
+]
 
 const fileInputRef = ref(null)
-const imageList = ref([...props.modelValue])
+const imageList = ref([])
 const showPreview = ref(false)
 const previewIndex = ref(0)
 const uploading = ref(false)
 const uploadControllers = ref(new Map())
 
+const activeUploadCount = computed(() => imageList.value.filter(image => image.uploading).length)
+const completedCount = computed(() => imageList.value.filter(image => !image.uploading).length)
+const remainingCount = computed(() => Math.max(0, props.maxCount - imageList.value.length))
+const canAddMore = computed(() => imageList.value.length < props.maxCount)
+const overallProgress = computed(() => {
+  if (activeUploadCount.value <= 0) return uploading.value ? 0 : 100
+
+  const total = imageList.value
+    .filter(image => image.uploading)
+    .reduce((sum, image) => sum + Number(image.progress || 0), 0)
+
+  return Math.round(total / activeUploadCount.value)
+})
+const uploadSubtitle = computed(() => {
+  if (activeUploadCount.value > 0) {
+    return `保持当前页面即可继续上传，完成后会自动加入发布区。`
+  }
+
+  if (imageList.value.length > 0) {
+    return `已添加 ${completedCount.value} 张图片，可继续追加或直接发布。`
+  }
+
+  return '支持多次选择图片，移动端会优先展示删除和预览按钮。'
+})
+const uploadButtonText = computed(() => {
+  if (uploading.value) return '上传中...'
+  return imageList.value.length > 0 ? '继续添加' : '添加图片'
+})
+const uploadButtonHint = computed(() => {
+  if (!canAddMore.value) return '已达到数量上限'
+  if (uploading.value) return '请稍候'
+  return `还可上传 ${remainingCount.value} 张`
+})
+
 const progressOffset = progress => {
   const circumference = 2 * Math.PI * 20
   return circumference - (progress / 100) * circumference
+}
+
+const normalizeModelImage = (item, index) => {
+  if (!item) return null
+
+  if (typeof item === 'string') {
+    return {
+      id: `remote-${index}-${item}`,
+      url: item,
+      uploading: false,
+      progress: 100,
+    }
+  }
+
+  if (typeof item === 'object') {
+    const url = item.url || item.path || item.src
+    if (!url) return null
+
+    return {
+      id: item.id ?? `remote-${index}-${url}`,
+      url,
+      file: item.file,
+      uploading: Boolean(item.uploading),
+      progress: item.uploading ? Number(item.progress || 0) : 100,
+    }
+  }
+
+  return null
+}
+
+const normalizeIncomingImages = value => {
+  if (!Array.isArray(value)) return []
+  return value
+    .map((item, index) => normalizeModelImage(item, index))
+    .filter(Boolean)
 }
 
 const revokeBlobUrl = url => {
@@ -195,16 +280,45 @@ const revokeBlobUrl = url => {
   }
 }
 
+const syncImageListFromModel = value => {
+  const normalized = normalizeIncomingImages(value)
+  const uploadingItems = imageList.value.filter(item => item.uploading)
+  const merged = [
+    ...normalized,
+    ...uploadingItems.filter(item => !normalized.some(normalizedItem => normalizedItem.id === item.id)),
+  ]
+  const nextUrls = new Set(merged.map(item => item.url))
+
+  imageList.value.forEach(item => {
+    if (!nextUrls.has(item.url)) {
+      revokeBlobUrl(item.url)
+    }
+  })
+
+  imageList.value = merged
+}
+
 const collectUploadedUrls = () =>
   imageList.value
-    .filter(img => !img.uploading && img.url)
-    .map(img => img.url)
+    .filter(image => !image.uploading && image.url)
+    .map(image => image.url)
 
 const emitUploadedUrls = () => {
   emit('update:modelValue', collectUploadedUrls())
 }
 
-const getTempImageIndex = tempId => imageList.value.findIndex(img => img.id === tempId)
+const emitUploadProgress = () => {
+  emit('upload-progress', {
+    active: activeUploadCount.value > 0,
+    activeUploadCount: activeUploadCount.value,
+    uploadedCount: completedCount.value,
+    percentage: overallProgress.value,
+    totalCount: imageList.value.length,
+    maxCount: props.maxCount,
+  })
+}
+
+const getTempImageIndex = tempId => imageList.value.findIndex(image => image.id === tempId)
 
 const createTempImage = file => {
   const tempId = Date.now() + Math.random()
@@ -219,29 +333,32 @@ const createTempImage = file => {
 }
 
 const updateTempProgress = (tempId, percentage) => {
-  const idx = getTempImageIndex(tempId)
-  if (idx > -1 && imageList.value[idx]) {
-    imageList.value[idx].progress = percentage
+  const index = getTempImageIndex(tempId)
+  if (index > -1 && imageList.value[index]) {
+    imageList.value[index].progress = percentage
   }
 }
 
 const replaceTempImage = (tempId, imageUrl) => {
-  const idx = getTempImageIndex(tempId)
-  if (idx === -1) return false
+  const index = getTempImageIndex(tempId)
+  if (index === -1) return false
 
-  const currentImage = imageList.value[idx]
+  const currentImage = imageList.value[index]
   revokeBlobUrl(currentImage?.url)
-  imageList.value[idx].url = imageUrl
-  imageList.value[idx].uploading = false
-  imageList.value[idx].progress = 100
+  imageList.value[index] = {
+    id: imageUrl,
+    url: imageUrl,
+    uploading: false,
+    progress: 100,
+  }
   return true
 }
 
 const removeTempImage = tempId => {
-  const idx = getTempImageIndex(tempId)
-  if (idx === -1) return
-  revokeBlobUrl(imageList.value[idx]?.url)
-  imageList.value.splice(idx, 1)
+  const index = getTempImageIndex(tempId)
+  if (index === -1) return
+  revokeBlobUrl(imageList.value[index]?.url)
+  imageList.value.splice(index, 1)
 }
 
 const buildUploadOptions = tempId => ({
@@ -261,11 +378,13 @@ const getUploadedImageUrl = response => {
   if (!isSuccess(response)) {
     throw new Error(getErrorMessage(response))
   }
+
   const data = getData(response)
   const imageUrl = data?.compressed_image || data?.original_image || data?.url
   if (!imageUrl) {
     throw new Error('无法获取图片 URL')
   }
+
   return imageUrl
 }
 
@@ -290,8 +409,8 @@ const notifyUploadError = (file, error) => {
 }
 
 const registerUploadController = tempId => {
-  const { controller, signal, cancel } = uploadApi.createUploadController()
-  uploadControllers.value.set(tempId, { controller, cancel })
+  const { signal, cancel } = uploadApi.createUploadController()
+  uploadControllers.value.set(tempId, { cancel })
   return signal
 }
 
@@ -324,7 +443,7 @@ const uploadSingleFile = async file => {
 }
 
 const handleSelectImage = () => {
-  if (uploading.value) return
+  if (uploading.value || !canAddMore.value) return
   fileInputRef.value?.click()
 }
 
@@ -334,16 +453,26 @@ const resetFileInput = () => {
   }
 }
 
-const ensureFileCountValid = files => {
-  const remainingCount = props.maxCount - imageList.value.length
-  if (files.length <= remainingCount) return true
+const pickFilesWithinLimit = files => {
+  if (!files.length) return []
+
+  if (remainingCount.value <= 0) {
+    ElMessage.warning({
+      message: `最多只能上传 ${props.maxCount} 张图片`,
+      duration: 3000,
+      showClose: true,
+    })
+    return []
+  }
+
+  if (files.length <= remainingCount.value) return files
 
   ElMessage.warning({
-    message: `最多只能上传 ${props.maxCount} 张图片`,
+    message: `本次最多再添加 ${remainingCount.value} 张，已保留前 ${remainingCount.value} 张`,
     duration: 3000,
     showClose: true,
   })
-  return false
+  return files.slice(0, remainingCount.value)
 }
 
 const notifyUploadSummary = (successCount, failCount) => {
@@ -369,10 +498,8 @@ const notifyUploadSummary = (successCount, failCount) => {
 }
 
 const handleFileChange = async event => {
-  const files = Array.from(event.target.files)
-  if (!files.length) return
-
-  if (!ensureFileCountValid(files)) {
+  const files = pickFilesWithinLimit(Array.from(event.target.files || []))
+  if (!files.length) {
     resetFileInput()
     return
   }
@@ -403,9 +530,7 @@ const handleCancelUpload = index => {
   const image = imageList.value[index]
   if (image && image.uploading) {
     const controllerInfo = uploadControllers.value.get(image.id)
-    if (controllerInfo) {
-      controllerInfo.cancel()
-    }
+    controllerInfo?.cancel()
   }
 }
 
@@ -426,14 +551,28 @@ const handleRemove = index => {
   })
 }
 
+watch(
+  () => props.modelValue,
+  value => {
+    syncImageListFromModel(value)
+  },
+  { deep: true, immediate: true },
+)
+
+watch([imageList, uploading], () => {
+  emitUploadProgress()
+}, {
+  deep: true,
+  immediate: true,
+})
+
 onUnmounted(() => {
   uploadControllers.value.forEach(({ cancel }) => cancel())
   uploadControllers.value.clear()
-  imageList.value.forEach(img => {
-    revokeBlobUrl(img.url)
+  imageList.value.forEach(image => {
+    revokeBlobUrl(image.url)
   })
 })
 </script>
 
 <style scoped src="./ImageUpload.css"></style>
-
