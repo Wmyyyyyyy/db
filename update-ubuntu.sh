@@ -17,6 +17,7 @@ DEPLOY_DIR="${DEPLOY_DIR:-/www/wwwroot/myblog}"
 BACKEND_DIR="${DEPLOY_DIR}/backend"
 WEB_DIR="${DEPLOY_DIR}/web-client"
 ADMIN_DIR="${DEPLOY_DIR}/admin-client"
+BACKUPS_DIR="${DEPLOY_DIR}/backups"
 WS_PATH="${WS_PATH:-/ws/notifications/?token=invalid}"
 
 run_systemctl() {
@@ -43,6 +44,28 @@ ensure_paths() {
         log_error "Python venv not found: $BACKEND_DIR/.venv"
         exit 1
     }
+}
+
+ensure_backups_dir() {
+    log_info "确保备份目录存在: $BACKUPS_DIR"
+    if [ ! -d "$BACKUPS_DIR" ]; then
+        if mkdir -p "$BACKUPS_DIR"; then
+            log_success "备份目录创建成功: $BACKUPS_DIR"
+        else
+            log_error "备份目录创建失败: $BACKUPS_DIR"
+            exit 1
+        fi
+    fi
+    
+    if [ "$(id -u)" -eq 0 ]; then
+        chown -R www-data:www-data "$BACKUPS_DIR" 2>/dev/null || true
+        chmod 750 "$BACKUPS_DIR" 2>/dev/null || true
+    else
+        sudo chown -R www-data:www-data "$BACKUPS_DIR" 2>/dev/null || true
+        sudo chmod 750 "$BACKUPS_DIR" 2>/dev/null || true
+    fi
+    
+    log_success "备份目录权限设置完成"
 }
 
 ensure_python_version() {
@@ -228,6 +251,7 @@ main() {
     ensure_command curl
     ensure_command systemctl
     ensure_paths
+    ensure_backups_dir
     ensure_python_version
 
     log_info "Start rolling update in ${DEPLOY_DIR}"
