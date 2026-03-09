@@ -2,11 +2,11 @@
   <section class="feed-toolbar-card mb-6">
     <div class="flex flex-col gap-5">
       <div class="toolbar-header">
-        <div class="toolbar-header-content">
-          <p class="toolbar-kicker">动态流</p>
-          <h2 class="toolbar-title">筛选与排序</h2>
-          <p class="toolbar-subtitle">按范围、类型和热度快速切换，移动端也能单手完成操作。</p>
-        </div>
+<!--        <div class="toolbar-header-content">-->
+<!--          <p class="toolbar-kicker">动态流</p>-->
+<!--          <h2 class="toolbar-title">筛选与排序</h2>-->
+<!--          <p class="toolbar-subtitle">按范围、类型和热度快速切换，移动端也能单手完成操作。</p>-->
+<!--        </div>-->
         <div class="toolbar-summary">
           <span class="toolbar-summary-item">{{ activeFilterLabel }}</span>
           <span class="toolbar-summary-dot"></span>

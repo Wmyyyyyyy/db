@@ -210,6 +210,32 @@ const routes = [
     component: () => import(/* webpackChunkName: "info" */ '@/views/info/Legal.vue'),
     meta: { scrollTo: 'copyright' },
   },
+
+  // ========== 管理员路由 ==========
+  {
+    path: '/admin/columns',
+    name: 'SystemColumnManage',
+    component: () => import(/* webpackChunkName: "admin" */ '@/views/admin/SystemColumnManage.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/columns/system/create',
+    name: 'SystemColumnCreate',
+    component: () => import(/* webpackChunkName: "admin" */ '@/views/admin/SystemColumnForm.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/columns/system/:id/edit',
+    name: 'SystemColumnEdit',
+    component: () => import(/* webpackChunkName: "admin" */ '@/views/admin/SystemColumnForm.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/columns/:id/stats',
+    name: 'ColumnStatsDashboard',
+    component: () => import(/* webpackChunkName: "admin" */ '@/views/admin/ColumnStatsDashboard.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true },
+  },
 ]
 
 const router = createRouter({
@@ -246,6 +272,7 @@ router.beforeEach(async (to, from, next) => {
   const authStore = getAuthStore()
   const requiresAuth = to.matched.some(record => record.meta.requiresAuth)
   const requiresGuest = to.matched.some(record => record.meta.requiresGuest)
+  const requiresAdmin = to.matched.some(record => record.meta.requiresAdmin)
 
   if (authStore && authStore.token && !authStore.checkTokenExpiry()) {
     authStore.logout()
@@ -264,6 +291,25 @@ router.beforeEach(async (to, from, next) => {
     next({ name: 'Login', query: { redirect: to.fullPath } })
   } else if (requiresGuest && authStore && authStore.isAuthenticated) {
     next({ name: 'Home' })
+  } else if (requiresAdmin) {
+    // 检查管理员权限
+    if (!authStore || !authStore.isAuthenticated) {
+      next({ name: 'Login', query: { redirect: to.fullPath } })
+    } else if (!authStore.user?.is_staff && !authStore.user?.is_admin) {
+      // 用户不是管理员，重定向到首页或显示无权限页面
+      next({ name: 'Home' })
+      // 可以在这里添加一个提示消息
+      if (typeof window !== 'undefined') {
+        setTimeout(() => {
+          const ElMessage = window.__VUE_EL_MESSAGE__
+          if (ElMessage) {
+            ElMessage.error('您没有管理员权限')
+          }
+        }, 100)
+      }
+    } else {
+      next()
+    }
   } else {
     next()
   }
