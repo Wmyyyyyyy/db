@@ -383,3 +383,23 @@ LOGGING = {
 }
 
 MODERATION_ADMIN_EMAILS = ['1127606459@qq.com']
+
+# ==================== Backup Configuration ====================
+
+# Backup directory
+BACKUP_DIR = os.path.join(BASE_DIR, 'backups')
+if not os.path.exists(BACKUP_DIR):
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+
+# Backup retention settings
+BACKUP_RETENTION_DAYS = int(os.environ.get('BACKUP_RETENTION_DAYS', 30))  # Keep backups for 30 days by default
+BACKUP_MAX_COUNT = int(os.environ.get('BACKUP_MAX_COUNT', 50))  # Keep maximum 50 backups by default
+
+# Backup compression settings
+BACKUP_COMPRESSION_LEVEL = int(os.environ.get('BACKUP_COMPRESSION_LEVEL', 9))  # 0-9, 9 is max compression
+
+# Backup size limits (in bytes)
+BACKUP_MAX_SIZE = int(os.environ.get('BACKUP_MAX_SIZE', 10 * 1024 * 1024 * 1024))  # 10GB by default
+
+# Enable/disable automatic backup cleanup
+BACKUP_AUTO_CLEANUP = os.environ.get('BACKUP_AUTO_CLEANUP', 'True') == 'True'
