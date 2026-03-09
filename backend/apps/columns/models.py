@@ -4,12 +4,12 @@ from django.utils import timezone
 
 class Column(models.Model):
     """专栏模型"""
-    
+
     STATUS_CHOICES = [
         ('active', '正常'),
         ('deleted', '已删除'),
     ]
-    
+
     author = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='columns', db_index=True, verbose_name='作者', null=True, blank=True)
     name = models.CharField(max_length=100, verbose_name='专栏名称')
     description = models.TextField(blank=True, null=True, verbose_name='专栏描述')
@@ -21,6 +21,13 @@ class Column(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active', verbose_name='状态')
     created_at = models.DateTimeField(default=timezone.now, verbose_name='创建时间')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')
+
+    # 新增统计字段
+    view_count = models.IntegerField(default=0, verbose_name='浏览量')
+    total_likes = models.IntegerField(default=0, verbose_name='总点赞数')
+    total_comments = models.IntegerField(default=0, verbose_name='总评论数')
+    last_activity_at = models.DateTimeField(null=True, blank=True, verbose_name='最后活跃时间')
+    quality_score = models.FloatField(default=0.0, verbose_name='内容质量分')
     
     class Meta:
         db_table = 'columns'
@@ -31,6 +38,9 @@ class Column(models.Model):
             models.Index(fields=['author', 'status']),
             models.Index(fields=['is_recommended', 'status']),
             models.Index(fields=['is_system', 'status']),
+            models.Index(fields=['view_count']),
+            models.Index(fields=['quality_score']),
+            models.Index(fields=['last_activity_at']),
         ]
     
     def __str__(self):

@@ -15,7 +15,13 @@ from .serializers import (
     ColumnCreateSerializer,
     ColumnUpdateSerializer
 )
-from rest_framework.permissions import AllowAny
+from .permissions import (
+    IsAuthenticatedOrReadOnly,
+    IsColumnOwnerOrReadOnly,
+    CanSubscribeColumn,
+    IsColumnOwnerOrSystemColumn
+)
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from apps.common.pagination import StandardPagination
 from apps.interactions.models import ColumnSubscription
 from apps.blogs.models import BlogPost
@@ -26,7 +32,7 @@ from apps.common.query_optimization import optimize_column_list, optimize_column
 class ColumnListView(APIView):
     """专栏列表视图"""
 
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get(self, request):
         """
@@ -129,51 +135,12 @@ class ColumnListView(APIView):
         }, status=status.HTTP_400_BAD_REQUEST)
 
 
-class ColumnCreateView(APIView):
-    """创建专栏视图"""
-
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        """
-        创建专栏
-
-        请求体:
-            - name: 专栏名称（必填）
-            - description: 专栏描述（可选）
-            - cover_image: 封面图URL（可选）
-        """
-        serializer = ColumnCreateSerializer(
-            data=request.data,
-            context={'request': request}
-        )
-
-        if serializer.is_valid():
-            column = serializer.save()
-
-            # 返回详情
-            detail_serializer = ColumnDetailSerializer(
-                column,
-                context={'request': request}
-            )
-
-            return Response({
-                'code': 201,
-                'message': '专栏创建成功',
-                'data': detail_serializer.data
-            }, status=status.HTTP_201_CREATED)
-
-        return Response({
-            'code': 400,
-            'message': serializer.errors,
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ColumnDetailView(APIView):
     """专栏详情视图"""
 
-    permission_classes = [AllowAny]
+    permission_classes = [IsColumnOwnerOrReadOnly]
 
     def get(self, request, column_id):
         """
@@ -306,6 +273,8 @@ class ColumnDetailView(APIView):
 class ColumnBlogsView(APIView):
     """专栏文章列表视图"""
 
+    permission_classes = [AllowAny]
+
     def get(self, request, column_id):
         """
         获取专栏的文章列表
@@ -342,7 +311,7 @@ class ColumnBlogsView(APIView):
 class ColumnSubscribeView(APIView):
     """订阅专栏视图"""
 
-    permission_classes = [AllowAny]
+    permission_classes = [CanSubscribeColumn]
 
     def post(self, request, column_id):
         """
@@ -385,7 +354,7 @@ class ColumnSubscribeView(APIView):
 class ColumnUnsubscribeView(APIView):
     """取消订阅专栏视图"""
 
-    permission_classes = [AllowAny]
+    permission_classes = [CanSubscribeColumn]
 
     def post(self, request, column_id):
         """
