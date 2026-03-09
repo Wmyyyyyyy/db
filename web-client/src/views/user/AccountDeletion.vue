@@ -158,10 +158,11 @@ import {
   Lock,
   Monitor,
   SwitchButton,
-  ChatDotRound
+  ChatDotRound,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { userApi } from '@/api/user'
+import { isSuccess, getData } from '@/utils/response'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -193,17 +194,18 @@ const confirmDeletion = async () => {
         confirmButtonClass: 'destructive-button',
         customClass: 'account-deletion-confirm-dialog',
         dangerouslyUseHTMLString: true,
-      }
+      },
     )
 
     deleting.value = true
 
     // 调用API删除账号
     const response = await userApi.deleteAccount({
-      password: password.value
+      password: password.value,
+      confirmation: true,  // 前端已经通过三个复选框确认
     })
 
-    if (response && response.success) {
+    if (isSuccess(response)) {
       // 清除本地状态
       await authStore.logout()
 

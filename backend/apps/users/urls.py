@@ -25,6 +25,7 @@ from .views_sync import (
     RevokeSessionView,
     RevokeAllSessionsView
 )
+from .views_delete_account import delete_user_account
 
 urlpatterns = [
     # User list endpoint (matches /api/v1/users/ or /api/v1/users)
@@ -50,6 +51,7 @@ urlpatterns = [
     # User info endpoints (matches /api/v1/users/ prefix)
     path('me/', CurrentUserView.as_view(), name='current_user'),
     path('me/avatar/', AvatarUploadView.as_view(), name='upload_avatar'),
+    path('me/delete-account/', delete_user_account, name='user_delete_account'),
     path('<int:user_id>/', UserPublicInfoView.as_view(), name='user_public_info'),
     path('<int:user_id>/blogs/', UserBlogListView.as_view(), name='user_blogs'),
     path('<int:user_id>/dynamics/', UserDynamicListView.as_view(), name='user_dynamics'),

@@ -7,15 +7,19 @@
       :class="{ 'is-pressed': isPressed, 'is-long-press-active': longPressActive }"
       @mousedown="handlePressStart"
       @mouseup="handlePressEnd"
-      @mouseleave="handlePressEnd"
       @touchstart="handlePressStart"
       @touchend="handlePressEnd"
       @touchcancel="handlePressEnd"
+      @mouseenter="handleMouseEnter"
+      @mouseleave="handleMouseLeave"
       @click="handleClick"
       :aria-label="isAuthenticated ? '我的账号（长按查看更多选项）' : '登录'"
       role="button"
       tabindex="0"
     >
+      <!-- 脉冲光环效果 -->
+      <div v-if="isAuthenticated" class="pulse-ring"></div>
+
       <!-- 头像或默认图标 -->
       <div class="avatar-button-inner">
         <div
@@ -40,14 +44,21 @@
           />
         </svg>
 
-        <!-- 长按指示器 -->
+        <!-- 长按指示器（改进版） -->
         <div v-if="isAuthenticated" class="long-press-indicator">
           <div class="indicator-dots">
             <span class="dot"></span>
             <span class="dot"></span>
             <span class="dot"></span>
           </div>
+          <div class="indicator-text">长按</div>
         </div>
+      </div>
+
+      <!-- 工具提示（仅鼠标悬停时显示） -->
+      <div v-if="showTooltip && isAuthenticated" class="action-tooltip">
+        长按查看更多选项
+        <div class="tooltip-arrow"></div>
       </div>
     </div>
 
@@ -207,8 +218,11 @@ const isPressed = ref(false)
 const longPressActive = ref(false)
 const showActionSheet = ref(false)
 const actionSheetVisible = ref(false)
+const showTooltip = ref(false)
 let pressTimer = null
+let tooltipTimer = null
 const LONG_PRESS_DURATION = 800 // 长按持续时间（毫秒）
+const TOOLTIP_DELAY = 1000 // 工具提示显示延迟（毫秒）
 
 // Computed
 const isAuthenticated = computed(() => authStore.isAuthenticated)
@@ -221,6 +235,11 @@ const handlePressStart = (event) => {
   isPressed.value = true
   longPressActive.value = false
 
+  // 增加震动反馈（如果设备支持）
+  if (navigator.vibrate) {
+    navigator.vibrate(50)
+  }
+
   // 清除之前的定时器
   if (pressTimer) clearTimeout(pressTimer)
 
@@ -228,6 +247,10 @@ const handlePressStart = (event) => {
   pressTimer = setTimeout(() => {
     if (isPressed.value) {
       longPressActive.value = true
+      // 长按成功触发时增加震动反馈
+      if (navigator.vibrate) {
+        navigator.vibrate([50, 30, 50])
+      }
       openActionSheet()
     }
   }, LONG_PRESS_DURATION)
@@ -246,6 +269,27 @@ const handlePressEnd = () => {
     clearTimeout(pressTimer)
     pressTimer = null
   }
+}
+
+// 鼠标悬停处理
+const handleMouseEnter = () => {
+  if (!isAuthenticated.value) return
+
+  // 设置延迟显示工具提示
+  tooltipTimer = setTimeout(() => {
+    showTooltip.value = true
+  }, TOOLTIP_DELAY)
+}
+
+const handleMouseLeave = () => {
+  // 鼠标离开时清理按压状态
+  handlePressEnd()
+
+  if (tooltipTimer) {
+    clearTimeout(tooltipTimer)
+    tooltipTimer = null
+  }
+  showTooltip.value = false
 }
 
 // 点击处理（短按）
@@ -432,6 +476,31 @@ onUnmounted(() => {
   color: hsl(var(--primary));
 }
 
+/* 脉冲光环效果 */
+.pulse-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 16px;
+  border: 2px solid hsl(var(--primary) / 0.3);
+  animation: pulse-ring 2s infinite;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+
 /* 长按指示器 */
 .long-press-indicator {
   position: absolute;
@@ -440,6 +509,10 @@ onUnmounted(() => {
   width: 8px;
   height: 8px;
   pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .indicator-dots {
@@ -447,6 +520,62 @@ onUnmounted(() => {
   gap: 1px;
   transform: scale(0.8);
   opacity: 0.6;
+}
+
+.indicator-text {
+  font-size: 9px;
+  font-weight: 700;
+  color: hsl(var(--primary));
+  white-space: nowrap;
+  opacity: 0.8;
+  letter-spacing: 0.5px;
+  animation: pulse-text 2s infinite;
+}
+
+@keyframes pulse-text {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* 工具提示样式 */
+.action-tooltip {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  border: 1px solid hsl(var(--border) / 0.5);
+  z-index: 1000;
+  opacity: 0.95;
+  pointer-events: none;
+  animation: fade-in 0.2s ease;
+}
+
+.action-tooltip::before {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+  background: hsl(var(--background));
+  border-right: 1px solid hsl(var(--border) / 0.5);
+  border-bottom: 1px solid hsl(var(--border) / 0.5);
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 1px;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(5px); }
+  to { opacity: 0.95; transform: translateX(-50%) translateY(0); }
 }
 
 .dot {

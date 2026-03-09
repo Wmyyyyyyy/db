@@ -185,6 +185,19 @@ export const userApi = {
       method: 'post',
     })
   },
+
+  /**
+   * 删除账号
+   * @param {Object} data - 删除账号数据
+   * @param {string} data.password - 用户密码用于验证
+   */
+  deleteAccount(data) {
+    return request({
+      url: '/users/me/delete-account/',
+      method: 'post',
+      data,
+    })
+  },
 }
 
 // 导出单独的函数以保持向后兼容

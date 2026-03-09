@@ -323,3 +323,39 @@ class UserPublicDetailSerializer(serializers.ModelSerializer):
             'follower_count': follower_count,
             'following_count': following_count
         }
+
+
+
+
+class UserDeleteAccountSerializer(serializers.Serializer):
+    """用户账号注销序列化器"""
+
+    password = serializers.CharField(
+        write_only=True,
+        required=True,
+        style={'input_type': 'password'},
+        error_messages={
+            'required': '密码不能为空'
+        }
+    )
+
+    confirmation = serializers.BooleanField(
+        required=True,
+        error_messages={
+            'required': '必须确认您了解此操作的后果'
+        }
+    )
+
+    def validate(self, data):
+        """验证密码和确认信息"""
+        user = self.context['request'].user
+
+        # 验证密码
+        if not PasswordUtils.verify_password(data['password'], user.password_hash):
+            raise serializers.ValidationError({'password': '密码错误'})
+
+        # 验证确认信息
+        if not data['confirmation']:
+            raise serializers.ValidationError({'confirmation': '必须确认您了解此操作的后果'})
+
+        return data
