@@ -491,3 +491,63 @@ class TextModerationLog(models.Model):
     
     def __str__(self):
         return f'{self.content_type} - {self.get_result_display()}'
+
+
+class Backup(models.Model):
+    """备份记录模型"""
+    
+    STATUS_CHOICES = [
+        ('pending', '待处理'),
+        ('running', '进行中'),
+        ('completed', '已完成'),
+        ('failed', '失败'),
+    ]
+    
+    TYPE_CHOICES = [
+        ('full', '完整备份'),
+        ('database', '仅数据库'),
+        ('media', '仅媒体文件'),
+    ]
+    
+    file_name = models.CharField(max_length=255, db_index=True, verbose_name='文件名')
+    file_path = models.CharField(max_length=500, verbose_name='文件路径')
+    file_size = models.BigIntegerField(null=True, blank=True, verbose_name='文件大小(字节)')
+    backup_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='full', verbose_name='备份类型')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', db_index=True, verbose_name='状态')
+    error_message = models.TextField(blank=True, null=True, verbose_name='错误信息')
+    description = models.CharField(max_length=500, blank=True, null=True, verbose_name='描述')
+    checksum = models.CharField(max_length=64, blank=True, null=True, verbose_name='文件校验码(SHA256)')
+    
+    created_by = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='backups',
+        verbose_name='创建者'
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='创建时间')
+    completed_at = models.DateTimeField(null=True, blank=True, verbose_name='完成时间')
+    
+    class Meta:
+        db_table = 'backups'
+        verbose_name = '备份记录'
+        verbose_name_plural = '备份记录'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'created_at']),
+            models.Index(fields=['backup_type', 'created_at']),
+        ]
+    
+    def __str__(self):
+        return f'{self.file_name} - {self.get_status_display()}'
+    
+    def get_file_size_display(self):
+        """获取格式化的文件大小"""
+        if not self.file_size:
+            return '-'
+        for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
+            if self.file_size < 1024.0:
+                return f'{self.file_size:.2f} {unit}'
+            self.file_size /= 1024.0
+        return f'{self.file_size:.2f} PB'

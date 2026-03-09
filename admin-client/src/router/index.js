@@ -239,6 +239,13 @@ const routes = [
           ),
         meta: { title: "系统监控", icon: "Monitor" },
       },
+      {
+        path: "backups",
+        name: "BackupManagement",
+        component: () =>
+          import(/* webpackChunkName: "backups" */ "@/views/backups/List.vue"),
+        meta: { title: "备份管理", icon: "Box" },
+      },
     ],
   },
   // 404 page

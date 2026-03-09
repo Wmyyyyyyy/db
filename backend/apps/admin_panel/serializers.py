@@ -10,7 +10,7 @@ from apps.columns.models import Column
 from apps.common.models import Tag, BlogPostTag
 from .models import (
     SystemConfig, Announcement, Report, Feedback,
-    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog
+    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog, Backup
 )
 
 
@@ -880,3 +880,77 @@ class TextModerationLogSerializer(serializers.ModelSerializer):
             'risk_level', 'safety_score', 'detected_words', 'violations',
             'created_at'
         ]
+
+
+class BackupSerializer(serializers.ModelSerializer):
+    """备份列表序列化器"""
+    
+    created_by_username = serializers.CharField(source='created_by.username', read_only=True, allow_null=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    backup_type_display = serializers.CharField(source='get_backup_type_display', read_only=True)
+    file_size_display = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Backup
+        fields = [
+            'id', 'file_name', 'file_size', 'file_size_display',
+            'backup_type', 'backup_type_display', 'status', 'status_display',
+            'description', 'checksum', 'created_by', 'created_by_username',
+            'created_at', 'completed_at'
+        ]
+        read_only_fields = ['created_at', 'completed_at']
+    
+    def get_file_size_display(self, obj):
+        """获取格式化的文件大小"""
+        if not obj.file_size:
+            return '-'
+        size = obj.file_size
+        for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
+            if size < 1024.0:
+                return f'{size:.2f} {unit}'
+            size /= 1024.0
+        return f'{size:.2f} PB'
+
+
+class BackupDetailSerializer(BackupSerializer):
+    """备份详情序列化器"""
+    
+    error_message = serializers.CharField(read_only=True)
+    
+    class Meta(BackupSerializer.Meta):
+        fields = BackupSerializer.Meta.fields + ['error_message', 'file_path']
+
+
+class BackupCreateSerializer(serializers.Serializer):
+    """创建备份序列化器"""
+    
+    backup_type = serializers.ChoiceField(
+        choices=['full', 'database', 'media'],
+        default='full',
+        help_text='备份类型：full=完整备份, database=仅数据库, media=仅媒体文件'
+    )
+    description = serializers.CharField(
+        max_length=500,
+        required=False,
+        allow_blank=True,
+        help_text='备份描述'
+    )
+
+
+class BackupStatsSerializer(serializers.Serializer):
+    """备份统计序列化器"""
+    
+    total_backups = serializers.IntegerField()
+    total_size = serializers.IntegerField()
+    total_size_display = serializers.SerializerMethodField()
+    last_backup_time = serializers.DateTimeField(allow_null=True)
+    last_backup_id = serializers.IntegerField(allow_null=True)
+    
+    def get_total_size_display(self, obj):
+        """获取格式化的总大小"""
+        size = obj.get('total_size', 0)
+        for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
+            if size < 1024.0:
+                return f'{size:.2f} {unit}'
+            size /= 1024.0
+        return f'{size:.2f} PB'

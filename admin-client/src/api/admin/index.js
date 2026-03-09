@@ -16,3 +16,6 @@ export { default as reportAPI } from "./report";
 export { default as feedbackAPI } from "./feedback";
 export { default as statisticsAPI } from "./statistics";
 export { default as monitoringAPI } from "./monitoring";
+export { default as sensitiveWordAPI } from "./sensitiveWord";
+export { default as moderationAPI } from "./moderation";
+export { default as backupAPI } from "./backup";

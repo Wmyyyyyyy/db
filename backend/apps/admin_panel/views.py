@@ -3,7 +3,7 @@
 """
 from apps.common.sensitive_word_service import sensitive_word_service
 from .models import (
-    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog
+    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog, Backup
 )
 from .serializers import (
     AdminLoginSerializer, AdminUserListSerializer, AdminUserDetailSerializer,
@@ -20,7 +20,8 @@ from .serializers import (
     SensitiveWordSerializer, SensitiveWordCreateSerializer, SensitiveWordUpdateSerializer,
     SensitiveWordBatchImportSerializer, SensitiveWordWhitelistSerializer,
     SensitiveWordWhitelistCreateSerializer, SensitiveWordTestSerializer,
-    TextModerationLogSerializer
+    TextModerationLogSerializer, BackupSerializer, BackupDetailSerializer,
+    BackupCreateSerializer, BackupStatsSerializer
 )
 from .notifications import notify_reporter_about_result, notify_admin_about_feedback
 from .models import OperationLog, SystemConfig, Announcement, Report, Feedback
@@ -41,11 +42,17 @@ from django.db.models import Q, Count
 from django.core.paginator import Paginator
 from django.utils import timezone
 from django.db import transaction, DatabaseError
+from django.http import FileResponse
+from django.conf import settings
 from collections import defaultdict
 import secrets
 import string
 import logging
 import time
+import os
+
+from .services.backup_service import BackupService, backup_service
+from .tasks import create_backup_task
 
 # 配置日志记录器
 logger = logging.getLogger(__name__)
@@ -5682,5 +5689,371 @@ def admin_moderation_action(request):
         return Response({
             'code': 500,
             'message': f'审核操作失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ==================== 备份管理接口 ====================
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_backup_list(request):
+    """
+    获取备份列表接口
+    
+    GET /api/v1/admin/backups/
+    
+    查询参数：
+    - page: 页码（默认1）
+    - page_size: 每页数量（默认20）
+    - status: 状态过滤
+    - backup_type: 备份类型过滤
+    
+    需要管理员权限
+    """
+    try:
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+        status_filter = request.GET.get('status', '').strip()
+        backup_type_filter = request.GET.get('backup_type', '').strip()
+        
+        if page_size > 100:
+            page_size = 100
+        if page_size < 1:
+            page_size = 20
+        
+        queryset = Backup.objects.select_related('created_by').all()
+        
+        if status_filter:
+            queryset = queryset.filter(status=status_filter)
+        
+        if backup_type_filter:
+            queryset = queryset.filter(backup_type=backup_type_filter)
+        
+        queryset = queryset.order_by('-created_at')
+        
+        paginator = Paginator(queryset, page_size)
+        
+        if page > paginator.num_pages:
+            page = paginator.num_pages if paginator.num_pages > 0 else 1
+        
+        page_obj = paginator.get_page(page)
+        serializer = BackupSerializer(page_obj.object_list, many=True)
+        
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_backup_list',
+            description=f'查看备份列表，页码：{page}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取备份列表成功',
+            'data': {
+                'items': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+        
+    except ValueError as e:
+        return Response({
+            'code': 400,
+            'message': '请求参数错误',
+            'data': None
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取备份列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_create_backup(request):
+    """
+    创建备份接口
+    
+    POST /api/v1/admin/backups/
+    
+    请求体：
+    - backup_type: 备份类型 (full/database/media)
+    
+    需要管理员权限
+    """
+    try:
+        import shutil
+        from django.db import transaction
+        
+        serializer = BackupCreateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response({
+                'code': 400,
+                'message': '数据验证失败',
+                'errors': serializer.errors
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        backup_type = serializer.validated_data['backup_type']
+        
+        running_backups = Backup.objects.filter(status='running').count()
+        if running_backups >= 3:
+            return Response({
+                'code': 400,
+                'message': '当前已有 3 个备份任务正在运行，请稍后再试',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            total_space, used_space, free_space = shutil.disk_usage(settings.BACKUP_DIR)
+            min_required_space = 1 * 1024 * 1024 * 1024
+            
+            if free_space < min_required_space:
+                return Response({
+                    'code': 400,
+                    'message': f'磁盘空间不足，需要至少 1GB 可用空间，当前剩余 {free_space / (1024*1024*1024):.2f}GB',
+                    'data': None
+                }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            logger.warning(f'无法检查磁盘空间：{str(e)}')
+        
+        with transaction.atomic():
+            backup = Backup.objects.create(
+                file_name=f'backup_{backup_type}_{timezone.now().strftime("%Y%m%d_%H%M%S")}',
+                file_path='',
+                backup_type=backup_type,
+                status='pending',
+                created_by=request.user
+            )
+            
+            create_backup_task.delay(backup.id)
+        
+        log_admin_operation(
+            operator=request.user,
+            action_type='create_backup',
+            target_type='backup',
+            target_id=backup.id,
+            description=f'创建备份：{backup_type}',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 202,
+            'message': '备份任务已提交，正在处理中',
+            'data': BackupDetailSerializer(backup).data
+        }, status=status.HTTP_202_ACCEPTED)
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'创建备份失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_backup_detail(request, backup_id):
+    """
+    获取备份详情接口
+    
+    GET /api/v1/admin/backups/{backup_id}/
+    
+    需要管理员权限
+    """
+    try:
+        backup = Backup.objects.select_related('created_by').get(id=backup_id)
+        serializer = BackupDetailSerializer(backup)
+        
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_backup_detail',
+            target_type='backup',
+            target_id=backup_id,
+            description=f'查看备份详情',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取备份详情成功',
+            'data': serializer.data
+        })
+        
+    except Backup.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '备份不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取备份详情失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_backup_download(request, backup_id):
+    """
+    下载备份文件接口
+    
+    GET /api/v1/admin/backups/{backup_id}/download/
+    
+    需要管理员权限
+    """
+    try:
+        backup = Backup.objects.get(id=backup_id)
+        
+        if backup.status != 'completed':
+            return Response({
+                'code': 400,
+                'message': '只有已完成的备份才能下载',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        if not os.path.exists(backup.file_path):
+            return Response({
+                'code': 404,
+                'message': '备份文件不存在',
+                'data': None
+            }, status=status.HTTP_404_NOT_FOUND)
+        
+        log_admin_operation(
+            operator=request.user,
+            action_type='download_backup',
+            target_type='backup',
+            target_id=backup_id,
+            description=f'下载备份文件：{backup.file_name}',
+            ip_address=get_client_ip(request)
+        )
+        
+        def generate_file_chunks(file_path, chunk_size=8192):
+            """生成文件块以支持流式下载"""
+            with open(file_path, 'rb') as f:
+                while True:
+                    chunk = f.read(chunk_size)
+                    if not chunk:
+                        break
+                    yield chunk
+
+        response = FileResponse(
+            generate_file_chunks(backup.file_path),
+            content_type='application/gzip',
+            as_attachment=True,
+            filename=f'{backup.file_name}.tar.gz'
+        )
+        response['Content-Disposition'] = f'attachment; filename="{backup.file_name}.tar.gz"'
+        return response
+        
+    except Backup.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '备份不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'下载备份失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAdminUser])
+def admin_backup_delete(request, backup_id):
+    """
+    删除备份接口
+    
+    DELETE /api/v1/admin/backups/{backup_id}/
+    
+    需要管理员权限
+    """
+    try:
+        backup = Backup.objects.get(id=backup_id)
+        
+        file_path = backup.file_path
+        
+        if backup.status == 'running':
+            return Response({
+                'code': 400,
+                'message': '进行中的备份无法删除',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        backup.delete()
+        
+        if os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+            except Exception as e:
+                logger.warning(f"删除备份文件失败: {str(e)}")
+        
+        log_admin_operation(
+            operator=request.user,
+            action_type='delete_backup',
+            target_type='backup',
+            target_id=backup_id,
+            description=f'删除备份',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '删除备份成功',
+            'data': None
+        })
+        
+    except Backup.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '备份不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'删除备份失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_backup_stats(request):
+    """
+    获取备份统计接口
+    
+    GET /api/v1/admin/backups/stats/
+    
+    需要管理员权限
+    """
+    try:
+        stats = backup_service.get_backup_stats()
+        
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_backup_stats',
+            description='查看备份统计',
+            ip_address=get_client_ip(request)
+        )
+        
+        return Response({
+            'code': 200,
+            'message': '获取备份统计成功',
+            'data': stats
+        })
+        
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取备份统计失败: {str(e)}',
             'data': None
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

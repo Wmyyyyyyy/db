@@ -101,4 +101,12 @@ urlpatterns = [
 
     # 审核配置管理
     path('moderation-config/', views.admin_moderation_config, name='admin_moderation_config'),
+    
+    # 备份管理
+    path('backups/', views.admin_backup_list, name='admin_backup_list'),
+    path('backups/create/', views.admin_create_backup, name='admin_create_backup'),
+    path('backups/stats/', views.admin_backup_stats, name='admin_backup_stats'),
+    path('backups/<int:backup_id>/', views.admin_backup_detail, name='admin_backup_detail'),
+    path('backups/<int:backup_id>/download/', views.admin_backup_download, name='admin_backup_download'),
+    path('backups/<int:backup_id>/delete/', views.admin_backup_delete, name='admin_backup_delete'),
 ]
