@@ -465,7 +465,145 @@ class SensitiveWordService:
                     text_list[i] = replace_char
         
         return ''.join(text_list)
-    
+
+    def get_replacement_strategy(self, word_info: Dict) -> str:
+        """
+        获取敏感词替换策略
+
+        Args:
+            word_info: 敏感词信息字典
+
+        Returns:
+            str: 替换策略，可选值：
+                - 'block': 直接拦截
+                - 'auto_replace': 自动替换为****
+                - 'custom_replace': 使用自定义替换词
+                - 'warn': 警告用户
+        """
+        action = word_info.get('action', 'none')
+
+        if action == 'block':
+            return 'block'
+        elif action == 'auto_replace':
+            return 'auto_replace'
+        elif action == 'replace' and word_info.get('replace_word'):
+            return 'custom_replace'
+        else:
+            # 根据风险等级决定
+            level = word_info.get('level', 'medium')
+            if level in ['high', 'critical']:
+                return 'block'
+            else:
+                return 'warn'
+
+    def replace_with_strategy(self, text: str, strategy: str = 'auto') -> Tuple[str, List[Dict]]:
+        """
+        根据策略替换文本中的敏感词
+
+        Args:
+            text: 原始文本
+            strategy: 替换策略
+                - 'auto': 根据敏感词配置自动决定
+                - 'force_replace': 强制替换所有敏感词为****
+                - 'custom': 使用自定义替换词（如果配置了）
+
+        Returns:
+            tuple: (替换后的文本, 替换详情列表)
+        """
+        if not text:
+            return text, []
+
+        results = self.find_all(text, include_position=True)
+
+        if not results:
+            return text, []
+
+        text_list = list(text)
+        replacement_details = []
+
+        for result in results:
+            start = result['start']
+            end = result['end']
+            word_length = end - start
+
+            # 根据策略决定替换方式
+            if strategy == 'force_replace':
+                # 强制替换为****
+                replacement = '*' * word_length
+                text_list[start:end] = list(replacement)
+                replacement_details.append({
+                    'original': result['word'],
+                    'replaced': replacement,
+                    'strategy': 'force_replace',
+                    'position': [start, end],
+                    'level': result['level'],
+                    'action': result.get('action', 'none')
+                })
+            elif strategy == 'auto':
+                # 根据配置自动决定
+                word_strategy = self.get_replacement_strategy(result)
+
+                if word_strategy == 'block':
+                    # 对于block策略，不进行替换，由上层逻辑处理
+                    continue
+                elif word_strategy == 'auto_replace':
+                    # 自动替换为****
+                    replacement = '*' * word_length
+                    text_list[start:end] = list(replacement)
+                    replacement_details.append({
+                        'original': result['word'],
+                        'replaced': replacement,
+                        'strategy': 'auto_replace',
+                        'position': [start, end],
+                        'level': result['level'],
+                        'action': result.get('action', 'none')
+                    })
+                elif word_strategy == 'custom_replace' and result.get('replace_word'):
+                    # 使用自定义替换词
+                    replacement = result['replace_word']
+                    text_list[start:end] = list(replacement)
+                    replacement_details.append({
+                        'original': result['word'],
+                        'replaced': replacement,
+                        'strategy': 'custom_replace',
+                        'position': [start, end],
+                        'level': result['level'],
+                        'action': result.get('action', 'none')
+                    })
+                else:
+                    # 其他情况（如warn），不进行替换
+                    continue
+            elif strategy == 'custom':
+                # 使用配置的自定义替换词
+                if result.get('replace_word'):
+                    replacement = result['replace_word']
+                    text_list[start:end] = list(replacement)
+                    replacement_details.append({
+                        'original': result['word'],
+                        'replaced': replacement,
+                        'strategy': 'custom',
+                        'position': [start, end],
+                        'level': result['level'],
+                        'action': result.get('action', 'none')
+                    })
+                else:
+                    # 没有自定义替换词，使用默认的*
+                    replacement = '*' * word_length
+                    text_list[start:end] = list(replacement)
+                    replacement_details.append({
+                        'original': result['word'],
+                        'replaced': replacement,
+                        'strategy': 'custom_default',
+                        'position': [start, end],
+                        'level': result['level'],
+                        'action': result.get('action', 'none')
+                    })
+            else:
+                # 未知策略，跳过
+                continue
+
+        return ''.join(text_list), replacement_details
+
     def validate(self, text: str) -> Tuple[bool, str, str, List[Dict]]:
         """
         验证文本

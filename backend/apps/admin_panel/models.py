@@ -374,6 +374,8 @@ class SensitiveWord(models.Model):
     ACTION_CHOICES = [
         ('none', '按风险等级处理'),
         ('replace', '替换处理'),
+        ('auto_replace', '自动替换为****'),
+        ('block', '直接拦截'),
     ]
     
     word = models.CharField(max_length=100, unique=True, db_index=True, verbose_name='敏感词')
@@ -491,6 +493,94 @@ class TextModerationLog(models.Model):
     
     def __str__(self):
         return f'{self.content_type} - {self.get_result_display()}'
+
+
+class ContentReplacementLog(models.Model):
+    """内容替换日志模型"""
+
+    content_type = models.CharField(max_length=50, verbose_name='内容类型')
+    content_id = models.BigIntegerField(verbose_name='内容ID')
+    original_content = models.TextField(verbose_name='原始内容')
+    replaced_content = models.TextField(verbose_name='替换后内容')
+    replaced_words = models.JSONField(default=list, verbose_name='被替换的敏感词列表')
+    risk_level = models.CharField(max_length=20, verbose_name='风险等级')
+    user = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='content_replacement_logs',
+        verbose_name='用户'
+    )
+    ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name='IP地址')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='创建时间')
+
+    class Meta:
+        db_table = 'content_replacement_logs'
+        verbose_name = '内容替换日志'
+        verbose_name_plural = '内容替换日志'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'created_at']),
+            models.Index(fields=['content_type', 'content_id']),
+            models.Index(fields=['risk_level', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.content_type} #{self.content_id} - {self.risk_level}'
+
+
+class SensitiveWordAppeal(models.Model):
+    """敏感词申诉模型"""
+
+    STATUS_CHOICES = [
+        ('pending', '待处理'),
+        ('reviewing', '处理中'),
+        ('approved', '通过'),
+        ('rejected', '驳回'),
+        ('withdrawn', '已撤回'),
+    ]
+
+    replacement_log = models.ForeignKey(
+        ContentReplacementLog,
+        on_delete=models.CASCADE,
+        related_name='appeals',
+        verbose_name='替换日志'
+    )
+    user = models.ForeignKey(
+        'users.User',
+        on_delete=models.CASCADE,
+        related_name='sensitive_word_appeals',
+        verbose_name='申诉用户'
+    )
+    appeal_reason = models.TextField(verbose_name='申诉理由')
+    original_word = models.CharField(max_length=100, verbose_name='被替换的原始词')
+    suggested_word = models.CharField(max_length=100, blank=True, verbose_name='建议替换词')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', db_index=True, verbose_name='状态')
+    reviewed_by = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='reviewed_sensitive_word_appeals',
+        verbose_name='审核人'
+    )
+    review_note = models.TextField(blank=True, verbose_name='审核意见')
+    reviewed_at = models.DateTimeField(null=True, blank=True, verbose_name='审核时间')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='创建时间')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='更新时间')
+
+    class Meta:
+        db_table = 'sensitive_word_appeals'
+        verbose_name = '敏感词申诉'
+        verbose_name_plural = '敏感词申诉'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'status']),
+            models.Index(fields=['status', 'created_at']),
+            models.Index(fields=['reviewed_by', 'reviewed_at']),
+        ]
+
+    def __str__(self):
+        return f'申诉 #{self.id} - {self.get_status_display()}'
 
 
 class Backup(models.Model):

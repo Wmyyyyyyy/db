@@ -33,7 +33,9 @@ from apps.common.sensitive_word_utils import (
     validate_with_warning,
     validate_sensitive_content,
     handle_force_publish,
-    get_content_review_mode
+    get_content_review_mode,
+    validate_and_replace_enhanced,
+    handle_sensitive_content_with_auto_replace
 )
 
 
@@ -154,12 +156,43 @@ class BlogListCreateView(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         if result.should_warn and not force_publish:
+            # 有敏感词但未强制发布，自动提交审核
+            serializer = BlogPostCreateSerializer(
+                data=request.data, context={'request': request})
+            
+            if serializer.is_valid():
+                blog_post = serializer.save(status='pending_review')
+                
+                # 发送审核通知
+                from apps.common.sensitive_word_service import send_moderation_notification
+                try:
+                    send_moderation_notification(
+                        content_object=blog_post,
+                        user=request.user,
+                        content_type='blog',
+                        detected_words=result.detected_words,
+                        risk_level=result.risk_level,
+                        request=request
+                    )
+                except Exception as e:
+                    print(f'Failed to send moderation notification: {e}')
+                
+                return Response({
+                    'code': 201,
+                    'message': '内容包含敏感词，已提交审核',
+                    'risk_level': result.risk_level,
+                    'detected_words': result.detected_words,
+                    'can_force_publish': True,
+                    'data': BlogPostDetailSerializer(blog_post, context={'request': request}).data,
+                    'status': 'pending_review'
+                }, status=status.HTTP_201_CREATED)
+            
             return Response({
                 'code': 400,
-                'message': result.message,
+                'message': '内容包含敏感词，且数据验证失败',
                 'risk_level': result.risk_level,
                 'detected_words': result.detected_words,
-                'can_force_publish': True
+                'errors': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
         
         serializer = BlogPostCreateSerializer(

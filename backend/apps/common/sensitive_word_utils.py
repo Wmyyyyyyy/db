@@ -646,6 +646,103 @@ def validate_and_replace(
     return replaced_content, False, None
 
 
+def validate_and_replace_enhanced(
+    content: str,
+    user: Any = None,
+    content_type: str = None,
+    content_id: int = None,
+    request: HttpRequest = None,
+    auto_replace: bool = True
+) -> Tuple[str, bool, Optional[Dict], Optional[int]]:
+    """
+    验证内容并替换敏感词（增强版）
+
+    Args:
+        content: 待检测内容
+        user: 用户对象
+        content_type: 内容类型
+        content_id: 内容ID
+        request: HTTP请求对象
+        auto_replace: 是否启用自动替换
+
+    Returns:
+        tuple: (processed_content, is_blocked, error_response, replacement_log_id)
+    """
+    if not content or not content.strip():
+        return content, False, None, None
+
+    from apps.common.sensitive_word_service import sensitive_word_service
+
+    # 检测敏感词
+    is_valid, error_msg, risk_level, detected_words = sensitive_word_service.validate(content)
+
+    if is_valid:
+        return content, False, None, None
+
+    # 判断是否需要拦截
+    if risk_level in ['HIGH', 'CRITICAL']:
+        error_response = {
+            'code': 400,
+            'message': error_msg,
+            'risk_level': risk_level,
+            'detected_words': [w['word'] if isinstance(w, dict) else w for w in detected_words[:5]]
+        }
+        return content, True, error_response, None
+
+    if not auto_replace:
+        # 不启用自动替换，返回警告模式
+        return content, False, None, None
+
+    # 执行自动替换
+    replaced_content, replacement_details = sensitive_word_service.replace_with_strategy(
+        content,
+        strategy='auto'
+    )
+
+    if not replacement_details:
+        # 没有需要替换的敏感词
+        return content, False, None, None
+
+    # 获取IP地址
+    ip_address = None
+    if request:
+        ip_address = request.META.get('REMOTE_ADDR') or request.META.get('HTTP_X_FORWARDED_FOR')
+
+    # 创建替换日志
+    replacement_log_id = None
+    try:
+        from apps.admin_panel.models import ContentReplacementLog
+
+        log = ContentReplacementLog.objects.create(
+            content_type=content_type or 'unknown',
+            content_id=content_id or 0,
+            original_content=content,
+            replaced_content=replaced_content,
+            replaced_words=replacement_details,
+            risk_level=risk_level,
+            user=user,
+            ip_address=ip_address
+        )
+        replacement_log_id = log.id
+
+        logger.info(f"Created replacement log #{log.id} for {content_type} #{content_id}")
+
+        # 发送通知
+        if user:
+            send_sensitive_word_replaced_notification(
+                user=user,
+                content_type=content_type or 'unknown',
+                content_id=content_id or 0,
+                replaced_words=replacement_details,
+                replacement_log_id=replacement_log_id
+            )
+
+    except Exception as e:
+        logger.warning(f"Failed to create replacement log: {str(e)}")
+
+    return replaced_content, False, None, replacement_log_id
+
+
 def _log_moderation_result(
     content: str,
     user: Any,
@@ -689,6 +786,225 @@ def _log_moderation_result(
         )
     except Exception as e:
         logger.warning(f"Failed to log moderation: {str(e)}")
+
+
+def create_replacement_log(
+    content_type: str,
+    content_id: int,
+    original_content: str,
+    replaced_content: str,
+    replaced_words: List[Dict],
+    risk_level: str,
+    user: Any = None,
+    ip_address: str = None
+) -> Optional[int]:
+    """
+    创建内容替换日志
+
+    Args:
+        content_type: 内容类型
+        content_id: 内容ID
+        original_content: 原始内容
+        replaced_content: 替换后内容
+        replaced_words: 被替换的敏感词列表
+        risk_level: 风险等级
+        user: 用户对象
+        ip_address: IP地址
+
+    Returns:
+        int or None: 创建的日志ID，如果失败则返回None
+    """
+    try:
+        from apps.admin_panel.models import ContentReplacementLog
+
+        log = ContentReplacementLog.objects.create(
+            content_type=content_type,
+            content_id=content_id,
+            original_content=original_content,
+            replaced_content=replaced_content,
+            replaced_words=replaced_words,
+            risk_level=risk_level,
+            user=user,
+            ip_address=ip_address
+        )
+
+        logger.info(f"Created replacement log #{log.id} for {content_type} #{content_id}")
+        return log.id
+
+    except Exception as e:
+        logger.warning(f"Failed to create replacement log: {str(e)}")
+        return None
+
+
+def send_sensitive_word_replaced_notification(
+    user: Any,
+    content_type: str,
+    content_id: int,
+    replaced_words: List[Dict],
+    replacement_log_id: int = None
+) -> bool:
+    """
+    发送敏感词替换通知
+
+    Args:
+        user: 用户对象
+        content_type: 内容类型
+        content_id: 内容ID
+        replaced_words: 被替换的敏感词列表
+        replacement_log_id: 替换日志ID
+
+    Returns:
+        bool: 是否成功发送通知
+    """
+    try:
+        from apps.notifications.utils import create_notification
+
+        # 构建通知内容
+        replaced_words_text = ', '.join([w['original'] for w in replaced_words[:5]])
+        if len(replaced_words) > 5:
+            replaced_words_text += f" 等{len(replaced_words)}个"
+
+        notification_data = {
+            'title': '敏感词替换通知',
+            'content_type': content_type,
+            'content_id': content_id,
+            'replaced_words': replaced_words,
+            'replaced_words_text': replaced_words_text,
+            'replacement_log_id': replacement_log_id,
+        }
+
+        # 创建通知
+        create_notification(
+            user=user,
+            notification_type='sensitive_word_replaced',
+            data=notification_data,
+            title='敏感词替换通知'
+        )
+
+        logger.info(f"Sent sensitive word replaced notification to user {user.id}")
+        return True
+
+    except Exception as e:
+        logger.warning(f"Failed to send sensitive word replaced notification: {str(e)}")
+        return False
+
+
+def handle_sensitive_content_with_auto_replace(
+    content: str,
+    user: Any = None,
+    content_type: str = None,
+    content_id: int = None,
+    request: HttpRequest = None,
+    strategy: str = 'auto'
+) -> Dict[str, Any]:
+    """
+    处理敏感内容，支持自动替换
+
+    Args:
+        content: 原始内容
+        user: 用户对象
+        content_type: 内容类型
+        content_id: 内容ID
+        request: HTTP请求对象
+        strategy: 替换策略
+
+    Returns:
+        Dict: 处理结果，包含：
+            - success: 是否成功
+            - processed_content: 处理后的内容
+            - is_blocked: 是否被拦截
+            - replaced_words: 被替换的敏感词列表
+            - replacement_log_id: 替换日志ID（如果创建了）
+            - message: 处理消息
+    """
+    if not content or not content.strip():
+        return {
+            'success': True,
+            'processed_content': content,
+            'is_blocked': False,
+            'replaced_words': [],
+            'replacement_log_id': None,
+            'message': '内容为空'
+        }
+
+    from apps.common.sensitive_word_service import sensitive_word_service
+
+    # 检测敏感词
+    is_valid, error_msg, risk_level, detected_words = sensitive_word_service.validate(content)
+
+    if is_valid:
+        return {
+            'success': True,
+            'processed_content': content,
+            'is_blocked': False,
+            'replaced_words': [],
+            'replacement_log_id': None,
+            'message': '内容验证通过'
+        }
+
+    # 判断是否需要拦截
+    if risk_level in ['HIGH', 'CRITICAL']:
+        return {
+            'success': False,
+            'processed_content': content,
+            'is_blocked': True,
+            'replaced_words': [],
+            'replacement_log_id': None,
+            'message': error_msg
+        }
+
+    # 执行替换
+    replaced_content, replacement_details = sensitive_word_service.replace_with_strategy(
+        content,
+        strategy=strategy
+    )
+
+    if not replacement_details:
+        # 没有敏感词需要替换，或者策略设置为warn
+        return {
+            'success': True,
+            'processed_content': content,
+            'is_blocked': False,
+            'replaced_words': [],
+            'replacement_log_id': None,
+            'message': '内容验证通过'
+        }
+
+    # 获取IP地址
+    ip_address = None
+    if request:
+        ip_address = request.META.get('REMOTE_ADDR') or request.META.get('HTTP_X_FORWARDED_FOR')
+
+    # 创建替换日志
+    replacement_log_id = create_replacement_log(
+        content_type=content_type or 'unknown',
+        content_id=content_id or 0,
+        original_content=content,
+        replaced_content=replaced_content,
+        replaced_words=replacement_details,
+        risk_level=risk_level,
+        user=user,
+        ip_address=ip_address
+    )
+
+    # 发送通知
+    if user:
+        send_sensitive_word_replaced_notification(
+            user=user,
+            content_type=content_type or 'unknown',
+            content_id=content_id or 0,
+            replaced_words=replacement_details,
+            replacement_log_id=replacement_log_id
+        )
+
+    return {
+        'success': True,
+        'processed_content': replaced_content,
+        'is_blocked': False,
+        'replaced_words': replacement_details,
+        'replacement_log_id': replacement_log_id,
+        'message': f'内容已自动替换，共替换{len(replacement_details)}个敏感词'
+    }
 
 
 class SensitiveContentValidator:

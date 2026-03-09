@@ -65,9 +65,9 @@
           <div v-else class="bg-card rounded-xl shadow-sm border border-border p-8 md:p-12">
             <el-empty description="暂无文章">
               <el-button type="primary"
-size="large"
-class="!min-h-[44px]"
-@click="goToCreate">去写第一篇文章</el-button>
+              size="large"
+              class="!min-h-[44px]"
+              @click="goToCreate">去写第一篇文章</el-button>
             </el-empty>
           </div>
 
@@ -97,8 +97,12 @@ class="!min-h-[44px]"
               <span
                 v-for="tag in tags"
                 :key="tag.id"
-                class="inline-flex items-center px-3 py-2 !min-h-[40px] bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground transition-all duration-300 ease-in-out cursor-pointer"
-                @click="selectTag(tag.name)"
+                class="inline-flex items-center px-3 py-2 !min-h-[40px] bg-secondary text-secondary-foreground rounded-full text-sm font-medium hover:bg-primary hover:text-primary-foreground transition-all duration-300 ease-in-out cursor-pointer select-none"
+                @click.stop="selectTag(tag.name)"
+                @keydown.enter.stop="selectTag(tag.name)"
+                tabindex="0"
+                role="button"
+                :aria-label="`选择标签 ${tag.name}`"
               >
                 {{ tag.name }}
               </span>
@@ -108,12 +112,12 @@ class="!min-h-[44px]"
 
           <!-- 创作入口 -->
           <div
-            class="bg-gradient-to-br from-primary to-primary rounded-xl shadow-sm p-6 text-primary-foreground transition-shadow duration-300 ease-in-out"
+            class="bg-gradient-to-br from-primary/90 to-primary rounded-xl shadow-sm p-6 text-primary-foreground transition-all duration-300 ease-in-out hover:shadow-md"
           >
             <h3 class="text-lg font-semibold mb-2">开始创作</h3>
             <p class="text-primary-foreground/80 text-sm mb-4">分享你的知识和见解</p>
             <el-button
-              class="w-full !bg-card !text-primary !border-card hover:!bg-card/90 hover:!text-primary/90 transition-all duration-300 ease-in-out !min-h-[44px]"
+              class="w-full !bg-card !text-primary !border-card hover:!bg-card/90 hover:!text-primary/90 transition-all duration-300 ease-in-out !min-h-[44px] font-medium"
               @click="goToCreate"
             >
               写文章
