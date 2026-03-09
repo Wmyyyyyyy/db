@@ -5462,7 +5462,7 @@ def admin_pending_review_list(request):
                     'author': {
                         'id': blog.author.id,
                         'username': blog.author.username,
-                        'avatar': blog.author.avatar
+                        'avatar_url': blog.author.avatar_url
                     } if blog.author else None,
                     'created_at': blog.created_at,
                     'updated_at': blog.updated_at
@@ -5481,7 +5481,7 @@ def admin_pending_review_list(request):
                     'author': {
                         'id': comment.author.id,
                         'username': comment.author.username,
-                        'avatar': comment.author.avatar
+                        'avatar_url': comment.author.avatar_url
                     } if comment.author else None,
                     'created_at': comment.created_at,
                     'updated_at': comment.updated_at
@@ -5500,7 +5500,7 @@ def admin_pending_review_list(request):
                     'author': {
                         'id': dynamic.user.id,
                         'username': dynamic.user.username,
-                        'avatar': dynamic.user.avatar
+                        'avatar_url': dynamic.user.avatar_url
                     } if dynamic.user else None,
                     'created_at': dynamic.created_at,
                     'updated_at': dynamic.updated_at

@@ -213,6 +213,31 @@ restart_services() {
     run_systemctl reload nginx
 }
 
+ensure_celery_running() {
+    log_info "确保 Celery 服务正在运行..."
+    
+    if ! systemctl is-active --quiet myblog-celery; then
+        log_warning "Celery worker 未运行，正在启动..."
+        run_systemctl start myblog-celery
+    fi
+    
+    if ! systemctl is-active --quiet myblog-celery-beat; then
+        log_warning "Celery beat 未运行，正在启动..."
+        run_systemctl start myblog-celery-beat
+    fi
+    
+    sleep 2
+    
+    if systemctl is-active --quiet myblog-celery && systemctl is-active --quiet myblog-celery-beat; then
+        log_success "Celery 服务运行正常"
+    else
+        log_error "Celery 服务启动失败，请检查日志"
+        systemctl status myblog-celery || true
+        systemctl status myblog-celery-beat || true
+        exit 1
+    fi
+}
+
 verify_ws_strict() {
     log_info "Verifying /ws/ connectivity with strict status policy"
 
@@ -261,6 +286,7 @@ main() {
     build_frontend
     update_nginx_config
     restart_services
+    ensure_celery_running
     verify_ws_strict
 
     log_success "Update finished"

@@ -1,14 +1,15 @@
 """
-Redis和WebSocket监控模块
+Redis 和 WebSocket 监控模块
 
-提供Redis缓存和WebSocket连接的监控功能，包括：
-- Redis连接状态监控
-- Redis性能指标收集
-- WebSocket连接数监控
-- WebSocket消息统计
+提供 Redis 缓存和 WebSocket 连接的监控功能，包括：
+- Redis 连接状态监控
+- Redis 性能指标收集
+- WebSocket 连接数监控
+- WebSocket 消息统计
 - 系统健康检查
 """
 
+import json
 import logging
 import time
 from typing import Dict, Any, Optional
@@ -21,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 class RedisMonitor:
-    """Redis监控类"""
+    """Redis 监控类"""
     
     # 监控指标缓存键
     STATS_KEY = "monitoring:redis:stats"
@@ -30,42 +31,41 @@ class RedisMonitor:
     @classmethod
     def check_connection(cls) -> bool:
         """
-        检查Redis连接状态
+        检查 Redis 连接状态
         
         Returns:
             bool: 连接是否正常
         """
         try:
-            # 尝试设置和获取测试键
+            redis_client = cache.client.get_client()
             test_key = cls.HEALTH_CHECK_KEY
             test_value = f"ok_{int(time.time())}"
             
-            cache.set(test_key, test_value, 10)
-            result = cache.get(test_key)
+            redis_client.setex(test_key, 10, test_value)
+            result = redis_client.get(test_key)
             
-            is_healthy = (result == test_value)
+            is_healthy = (result and result.decode() == test_value)
             
             if is_healthy:
-                logger.debug("Redis连接正常")
+                logger.debug("Redis 连接正常")
             else:
-                logger.warning("Redis连接异常：测试值不匹配")
+                logger.warning("Redis 连接异常：测试值不匹配")
             
             return is_healthy
             
         except Exception as e:
-            logger.error(f"Redis连接检查失败: {e}")
+            logger.error(f"Redis 连接检查失败：{e}")
             return False
 
     @classmethod
     def get_info(cls) -> Dict[str, Any]:
         """
-        获取Redis服务器信息
+        获取 Redis 服务器信息
         
         Returns:
-            dict: Redis服务器信息
+            dict: Redis 服务器信息
         """
         try:
-            # 获取Redis客户端
             redis_client = cache.client.get_client()
             info = redis_client.info()
             
@@ -102,13 +102,13 @@ class RedisMonitor:
             }
             
         except Exception as e:
-            logger.error(f"获取Redis信息失败: {e}")
+            logger.error(f"获取 Redis 信息失败：{e}")
             return {}
 
     @classmethod
     def get_stats(cls) -> Dict[str, Any]:
         """
-        获取Redis统计信息
+        获取 Redis 统计信息
         
         Returns:
             dict: 统计信息
@@ -117,13 +117,11 @@ class RedisMonitor:
             redis_client = cache.client.get_client()
             info = redis_client.info()
             
-            # 计算命中率
             hits = info.get('keyspace_hits', 0)
             misses = info.get('keyspace_misses', 0)
             total = hits + misses
             hit_rate = (hits / total * 100) if total > 0 else 0
             
-            # 计算内存使用率
             used_memory = info.get('used_memory', 0)
             maxmemory = info.get('maxmemory', 0)
             memory_usage = (used_memory / maxmemory * 100) if maxmemory > 0 else 0
@@ -142,16 +140,16 @@ class RedisMonitor:
                 'last_check': timezone.now().isoformat(),
             }
             
-            # 缓存统计信息（5分钟）
-            cache.set(cls.STATS_KEY, stats, 300)
+            redis_client.setex(cls.STATS_KEY, 300, json.dumps(stats))
             
             return stats
             
         except Exception as e:
-            logger.error(f"获取Redis统计信息失败: {e}")
-            # 尝试从缓存获取上次的统计信息
-            cached_stats = cache.get(cls.STATS_KEY)
+            logger.error(f"获取 Redis 统计信息失败：{e}")
+            redis_client = cache.client.get_client()
+            cached_stats = redis_client.get(cls.STATS_KEY)
             if cached_stats:
+                cached_stats = json.loads(cached_stats)
                 cached_stats['connection_status'] = 'error'
                 return cached_stats
             return {
@@ -200,7 +198,6 @@ class RedisMonitor:
             for name, pattern in patterns.items():
                 counts[name] = cls._count_pattern_keys(redis_client, pattern)
             
-            # 总键数
             info = redis_client.info('keyspace')
             db_info = info.get('db0', {})
             counts['total'] = db_info.get('keys', 0) if isinstance(db_info, dict) else 0
@@ -208,13 +205,13 @@ class RedisMonitor:
             return counts
             
         except Exception as e:
-            logger.error(f"获取缓存键数量失败: {e}")
+            logger.error(f"获取缓存键数量失败：{e}")
             return {}
     
     @classmethod
     def get_health_status(cls) -> Dict[str, Any]:
         """
-        获取Redis健康状态
+        获取 Redis 健康状态
         
         Returns:
             dict: 健康状态信息
@@ -222,23 +219,19 @@ class RedisMonitor:
         is_healthy = cls.check_connection()
         stats = cls.get_stats()
         
-        # 判断健康状态
         warnings = []
         
-        # 检查命中率
         hit_rate = stats.get('hit_rate_percent', 0)
         if hit_rate < 70:
-            warnings.append(f"缓存命中率较低: {hit_rate}%")
+            warnings.append(f"缓存命中率较低：{hit_rate}%")
         
-        # 检查内存使用
         memory_usage = stats.get('memory_usage_percent', 0)
         if memory_usage > 80:
-            warnings.append(f"内存使用率过高: {memory_usage}%")
+            warnings.append(f"内存使用率过高：{memory_usage}%")
         
-        # 检查连接数
         connected_clients = stats.get('connected_clients', 0)
         if connected_clients > 100:
-            warnings.append(f"连接数较多: {connected_clients}")
+            warnings.append(f"连接数较多：{connected_clients}")
         
         return {
             'status': 'healthy' if is_healthy and not warnings else 'warning' if is_healthy else 'error',
@@ -250,9 +243,8 @@ class RedisMonitor:
 
 
 class WebSocketMonitor:
-    """WebSocket监控类"""
+    """WebSocket 监控类"""
     
-    # 监控指标缓存键
     CONNECTIONS_KEY = "monitoring:websocket:connections"
     MESSAGES_KEY = "monitoring:websocket:messages"
     STATS_KEY = "monitoring:websocket:stats"
@@ -260,70 +252,65 @@ class WebSocketMonitor:
     @classmethod
     def record_connection(cls, user_id: int, action: str, channel_name: str = None):
         """
-        记录WebSocket连接事件
+        记录 WebSocket 连接事件
         
         Args:
-            user_id: 用户ID
+            user_id: 用户 ID
             action: 动作（connect/disconnect）
             channel_name: 频道名称
         """
         try:
+            redis_client = cache.client.get_client()
             timestamp = timezone.now().isoformat()
             
-            # 记录连接日志
             logger.info(
                 f"WebSocket {action}: user_id={user_id}, "
                 f"channel={channel_name}, time={timestamp}"
             )
             
-            # 更新连接计数
             if action == 'connect':
-                cache.hincrby(cls.CONNECTIONS_KEY, 'total_connections', 1)
-                cache.hincrby(cls.CONNECTIONS_KEY, 'active_connections', 1)
+                redis_client.hincrby(cls.CONNECTIONS_KEY, 'total_connections', 1)
+                redis_client.hincrby(cls.CONNECTIONS_KEY, 'active_connections', 1)
             elif action == 'disconnect':
-                cache.hincrby(cls.CONNECTIONS_KEY, 'active_connections', -1)
+                redis_client.hincrby(cls.CONNECTIONS_KEY, 'active_connections', -1)
             
-            # 设置过期时间（24小时）
-            cache.expire(cls.CONNECTIONS_KEY, 86400)
+            redis_client.expire(cls.CONNECTIONS_KEY, 86400)
             
         except Exception as e:
-            logger.error(f"记录WebSocket连接失败: {e}")
+            logger.error(f"记录 WebSocket 连接失败：{e}")
     
     @classmethod
     def record_message(cls, message_type: str, user_id: int = None, success: bool = True):
         """
-        记录WebSocket消息事件
+        记录 WebSocket 消息事件
         
         Args:
             message_type: 消息类型
-            user_id: 用户ID
+            user_id: 用户 ID
             success: 是否成功
         """
         try:
+            redis_client = cache.client.get_client()
             timestamp = timezone.now().isoformat()
             
-            # 记录消息日志
             logger.debug(
                 f"WebSocket message: type={message_type}, "
                 f"user_id={user_id}, success={success}, time={timestamp}"
             )
             
-            # 更新消息计数
-            cache.hincrby(cls.MESSAGES_KEY, 'total_messages', 1)
+            redis_client.hincrby(cls.MESSAGES_KEY, 'total_messages', 1)
             if success:
-                cache.hincrby(cls.MESSAGES_KEY, 'successful_messages', 1)
+                redis_client.hincrby(cls.MESSAGES_KEY, 'successful_messages', 1)
             else:
-                cache.hincrby(cls.MESSAGES_KEY, 'failed_messages', 1)
+                redis_client.hincrby(cls.MESSAGES_KEY, 'failed_messages', 1)
             
-            # 按类型统计
             type_key = f"type_{message_type}"
-            cache.hincrby(cls.MESSAGES_KEY, type_key, 1)
+            redis_client.hincrby(cls.MESSAGES_KEY, type_key, 1)
             
-            # 设置过期时间（24小时）
-            cache.expire(cls.MESSAGES_KEY, 86400)
+            redis_client.expire(cls.MESSAGES_KEY, 86400)
             
         except Exception as e:
-            logger.error(f"记录WebSocket消息失败: {e}")
+            logger.error(f"记录 WebSocket 消息失败：{e}")
 
     @classmethod
     def get_active_connections(cls) -> int:
@@ -334,31 +321,31 @@ class WebSocketMonitor:
             int: 活跃连接数
         """
         try:
-            count = cache.hget(cls.CONNECTIONS_KEY, 'active_connections')
+            redis_client = cache.client.get_client()
+            count = redis_client.hget(cls.CONNECTIONS_KEY, 'active_connections')
             return int(count) if count else 0
         except Exception as e:
-            logger.error(f"获取活跃连接数失败: {e}")
+            logger.error(f"获取活跃连接数失败：{e}")
             return 0
     
     @classmethod
     def get_stats(cls) -> Dict[str, Any]:
         """
-        获取WebSocket统计信息
+        获取 WebSocket 统计信息
         
         Returns:
             dict: 统计信息
         """
         try:
-            # 连接统计
-            total_connections = cache.hget(cls.CONNECTIONS_KEY, 'total_connections') or 0
-            active_connections = cache.hget(cls.CONNECTIONS_KEY, 'active_connections') or 0
+            redis_client = cache.client.get_client()
             
-            # 消息统计
-            total_messages = cache.hget(cls.MESSAGES_KEY, 'total_messages') or 0
-            successful_messages = cache.hget(cls.MESSAGES_KEY, 'successful_messages') or 0
-            failed_messages = cache.hget(cls.MESSAGES_KEY, 'failed_messages') or 0
+            total_connections = redis_client.hget(cls.CONNECTIONS_KEY, 'total_connections') or 0
+            active_connections = redis_client.hget(cls.CONNECTIONS_KEY, 'active_connections') or 0
             
-            # 计算成功率
+            total_messages = redis_client.hget(cls.MESSAGES_KEY, 'total_messages') or 0
+            successful_messages = redis_client.hget(cls.MESSAGES_KEY, 'successful_messages') or 0
+            failed_messages = redis_client.hget(cls.MESSAGES_KEY, 'failed_messages') or 0
+            
             success_rate = 0
             if int(total_messages) > 0:
                 success_rate = int(successful_messages) / int(total_messages) * 100
@@ -377,44 +364,41 @@ class WebSocketMonitor:
                 'last_check': timezone.now().isoformat(),
             }
             
-            # 缓存统计信息（5分钟）
-            cache.set(cls.STATS_KEY, stats, 300)
+            redis_client.setex(cls.STATS_KEY, 300, json.dumps(stats))
             
             return stats
             
         except Exception as e:
-            logger.error(f"获取WebSocket统计信息失败: {e}")
-            # 尝试从缓存获取上次的统计信息
-            cached_stats = cache.get(cls.STATS_KEY)
-            return cached_stats if cached_stats else {}
+            logger.error(f"获取 WebSocket 统计信息失败：{e}")
+            redis_client = cache.client.get_client()
+            cached_stats = redis_client.get(cls.STATS_KEY)
+            if cached_stats:
+                return json.loads(cached_stats)
+            return {}
 
     @classmethod
     def get_health_status(cls) -> Dict[str, Any]:
         """
-        获取WebSocket健康状态
+        获取 WebSocket 健康状态
         
         Returns:
             dict: 健康状态信息
         """
         stats = cls.get_stats()
         
-        # 判断健康状态
         warnings = []
         
-        # 检查活跃连接数
         active_connections = stats.get('connections', {}).get('active', 0)
         if active_connections > 1000:
-            warnings.append(f"活跃连接数过多: {active_connections}")
+            warnings.append(f"活跃连接数过多：{active_connections}")
         
-        # 检查消息成功率
         success_rate = stats.get('messages', {}).get('success_rate_percent', 100)
         if success_rate < 95:
-            warnings.append(f"消息成功率较低: {success_rate}%")
+            warnings.append(f"消息成功率较低：{success_rate}%")
         
-        # 检查失败消息数
         failed_messages = stats.get('messages', {}).get('failed', 0)
         if failed_messages > 100:
-            warnings.append(f"失败消息数较多: {failed_messages}")
+            warnings.append(f"失败消息数较多：{failed_messages}")
         
         return {
             'status': 'healthy' if not warnings else 'warning',
@@ -427,12 +411,13 @@ class WebSocketMonitor:
     def reset_stats(cls):
         """重置统计信息"""
         try:
-            cache.delete(cls.CONNECTIONS_KEY)
-            cache.delete(cls.MESSAGES_KEY)
-            cache.delete(cls.STATS_KEY)
-            logger.info("WebSocket统计信息已重置")
+            redis_client = cache.client.get_client()
+            redis_client.delete(cls.CONNECTIONS_KEY)
+            redis_client.delete(cls.MESSAGES_KEY)
+            redis_client.delete(cls.STATS_KEY)
+            logger.info("WebSocket 统计信息已重置")
         except Exception as e:
-            logger.error(f"重置WebSocket统计信息失败: {e}")
+            logger.error(f"重置 WebSocket 统计信息失败：{e}")
 
 
 class SystemMonitor:
@@ -449,7 +434,6 @@ class SystemMonitor:
         redis_health = RedisMonitor.get_health_status()
         websocket_health = WebSocketMonitor.get_health_status()
         
-        # 判断整体状态
         statuses = [redis_health['status'], websocket_health['status']]
         if 'error' in statuses:
             overall_status = 'error'

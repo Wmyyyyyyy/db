@@ -390,7 +390,7 @@ def _send_sensitive_word_notification(
             from apps.realtime.services import RealtimeService
             from apps.users.models import User
             
-            admin_users = User.objects.filter(role='admin', is_active=True)
+            admin_users = User.objects.filter(role='admin', status='active')
             admin_user_ids = list(admin_users.values_list('id', flat=True))
             
             moderation_data = {
@@ -489,7 +489,7 @@ def _send_admin_notification(
             from apps.realtime.services import RealtimeService
             from apps.users.models import User
             
-            admin_users = User.objects.filter(role='admin', is_active=True)
+            admin_users = User.objects.filter(role='admin', status='active')
             admin_user_ids = list(admin_users.values_list('id', flat=True))
             
             moderation_data = {
