@@ -7,12 +7,16 @@
 - 模糊匹配（繁简转换、全角半角、大小写）
 - 白名单过滤
 - 词库热加载
+- 批量验证
+- AI验证缓存
 """
 
 import re
 import logging
 import threading
+import hashlib
 from typing import List, Dict, Set, Tuple, Optional
+from datetime import date
 from django.core.cache import cache
 from django.db import models
 
@@ -670,6 +674,230 @@ class SensitiveWordService:
             'category_stats': category_stats,
             'version': self._version
         }
+
+    def batch_validate(self, texts: List[str]) -> List[Dict]:
+        """
+        批量验证文本（性能优化）
+
+        Args:
+            texts: 文本列表
+
+        Returns:
+            验证结果列表，每个元素包含：
+            - is_valid: 是否通过
+            - error_msg: 错误消息
+            - risk_level: 风险等级
+            - detected_words: 检测到的敏感词
+        """
+        if not texts:
+            return []
+
+        self._ensure_loaded()
+        results = []
+
+        for text in texts:
+            if not text or not text.strip():
+                results.append({
+                    'is_valid': True,
+                    'error_msg': '',
+                    'risk_level': 'LOW',
+                    'detected_words': []
+                })
+                continue
+
+            is_valid, error_msg, risk_level, detected_words = self.validate(text)
+            results.append({
+                'is_valid': is_valid,
+                'error_msg': error_msg,
+                'risk_level': risk_level,
+                'detected_words': detected_words
+            })
+
+        return results
+
+    def get_cached_ai_verification(self, content: str) -> Optional[Dict]:
+        """
+        获取缓存的AI验证结果
+
+        Args:
+            content: 文本内容
+
+        Returns:
+            缓存的验证结果或None
+        """
+        try:
+            from apps.admin_panel.models import AIVerificationCache
+
+            content_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()
+
+            try:
+                cache_entry = AIVerificationCache.objects.get(content_hash=content_hash)
+                return {
+                    'result': cache_entry.verification_result,
+                    'confidence': cache_entry.confidence_score
+                }
+            except AIVerificationCache.DoesNotExist:
+                return None
+
+        except Exception as e:
+            logger.warning(f"Failed to get AI verification cache: {str(e)}")
+            return None
+
+    def cache_ai_verification(self, content: str, result: Dict, confidence: float) -> bool:
+        """
+        缓存AI验证结果
+
+        Args:
+            content: 文本内容
+            result: 验证结果
+            confidence: 置信度
+
+        Returns:
+            bool: 是否成功缓存
+        """
+        try:
+            from apps.admin_panel.models import AIVerificationCache
+
+            content_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()
+
+            AIVerificationCache.objects.update_or_create(
+                content_hash=content_hash,
+                defaults={
+                    'verification_result': result,
+                    'confidence_score': confidence
+                }
+            )
+
+            logger.debug(f"Cached AI verification for hash {content_hash[:16]}...")
+            return True
+
+        except Exception as e:
+            logger.warning(f"Failed to cache AI verification: {str(e)}")
+            return False
+
+    def increment_word_hit_count(self, word: str):
+        """
+        增加敏感词命中次数
+
+        Args:
+            word: 敏感词
+        """
+        try:
+            SensitiveWord, _, _ = self._get_model()
+            SensitiveWord.objects.filter(word=word).update(
+                hit_count=models.F('hit_count') + 1,
+                last_hit_at=timezone.now()
+            )
+        except Exception as e:
+            logger.warning(f"Failed to increment hit count for '{word}': {str(e)}")
+
+    def collect_daily_statistics(self, target_date: date = None) -> Dict:
+        """
+        收集每日统计数据
+
+        Args:
+            target_date: 目标日期，默认为昨天
+
+        Returns:
+            Dict: 统计结果
+        """
+        from datetime import timedelta
+        from django.utils import timezone
+
+        if target_date is None:
+            target_date = (timezone.now() - timedelta(days=1)).date()
+
+        try:
+            from apps.admin_panel.models import (
+                SensitiveWordStatistics,
+                ContentReplacementLog,
+                SensitiveWordAppeal,
+                SensitiveWord
+            )
+
+            stats_created = 0
+            stats_updated = 0
+
+            replacement_logs = ContentReplacementLog.objects.filter(
+                created_at__date=target_date
+            )
+
+            word_stats = {}
+
+            for log in replacement_logs:
+                for word_info in log.replaced_words:
+                    word = word_info.get('original', '')
+                    category = word_info.get('category', 'other')
+
+                    if word not in word_stats:
+                        word_stats[word] = {
+                            'category': category,
+                            'hit_count': 0,
+                            'replace_count': 0,
+                            'block_count': 0
+                        }
+
+                    word_stats[word]['hit_count'] += 1
+                    word_stats[word]['replace_count'] += 1
+
+            appeals = SensitiveWordAppeal.objects.filter(
+                created_at__date=target_date
+            )
+
+            for appeal in appeals:
+                word = appeal.original_word
+                if word not in word_stats:
+                    word_stats[word] = {
+                        'category': 'other',
+                        'hit_count': 0,
+                        'replace_count': 0,
+                        'block_count': 0,
+                        'appeal_count': 0,
+                        'appeal_approved_count': 0,
+                        'false_positive_count': 0
+                    }
+
+                word_stats[word]['appeal_count'] = word_stats[word].get('appeal_count', 0) + 1
+
+                if appeal.status == 'approved':
+                    word_stats[word]['appeal_approved_count'] = word_stats[word].get('appeal_approved_count', 0) + 1
+                    word_stats[word]['false_positive_count'] = word_stats[word].get('false_positive_count', 0) + 1
+
+            for word, stats in word_stats.items():
+                obj, created = SensitiveWordStatistics.objects.update_or_create(
+                    date=target_date,
+                    word=word,
+                    defaults={
+                        'category': stats.get('category', 'other'),
+                        'hit_count': stats.get('hit_count', 0),
+                        'replace_count': stats.get('replace_count', 0),
+                        'block_count': stats.get('block_count', 0),
+                        'appeal_count': stats.get('appeal_count', 0),
+                        'appeal_approved_count': stats.get('appeal_approved_count', 0),
+                        'false_positive_count': stats.get('false_positive_count', 0)
+                    }
+                )
+
+                if created:
+                    stats_created += 1
+                else:
+                    stats_updated += 1
+
+            logger.info(f"Collected statistics for {target_date}: {stats_created} created, {stats_updated} updated")
+
+            return {
+                'date': target_date,
+                'words_processed': len(word_stats),
+                'stats_created': stats_created,
+                'stats_updated': stats_updated
+            }
+
+        except Exception as e:
+            logger.error(f"Failed to collect daily statistics: {str(e)}")
+            return {
+                'date': target_date,
+                'error': str(e)
+            }
 
 
 sensitive_word_service = SensitiveWordService()

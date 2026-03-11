@@ -138,9 +138,77 @@ class BlogListCreateView(APIView):
         content_markdown = request.data.get('content_markdown', '')
         force_publish = request.data.get('force_publish', False)
         full_content = f"{title} {content_markdown}"
-        
+
+        # 检查是否启用自动替换敏感词功能
+        auto_replace_enabled = getattr(settings, 'SENSITIVE_WORD_AUTO_REPLACE_ENABLED', False)
+
+        # 分别处理标题和内容
+        title_processed = title
+        content_processed = content_markdown
+        replacement_log_id = None
+        replaced_words_info = []
+
+        if auto_replace_enabled:
+            # 处理标题
+            title_result = handle_sensitive_content_with_auto_replace(
+                content=title,
+                user=request.user,
+                content_type='blog_title',
+                request=request,
+                strategy='auto'
+            )
+
+            if title_result['is_blocked']:
+                return Response({
+                    'code': 400,
+                    'message': '标题包含敏感词，无法发布',
+                    'risk_level': 'HIGH',
+                    'detected_words': title_result.get('replaced_words', []),
+                    'can_force_publish': False
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            if title_result['replaced_words']:
+                title_processed = title_result['processed_content']
+                replaced_words_info.extend(title_result['replaced_words'])
+                replacement_log_id = title_result.get('replacement_log_id')
+
+            # 处理内容
+            content_result = handle_sensitive_content_with_auto_replace(
+                content=content_markdown,
+                user=request.user,
+                content_type='blog_content',
+                request=request,
+                strategy='auto'
+            )
+
+            if content_result['is_blocked']:
+                return Response({
+                    'code': 400,
+                    'message': '内容包含敏感词，无法发布',
+                    'risk_level': 'HIGH',
+                    'detected_words': content_result.get('replaced_words', []),
+                    'can_force_publish': False
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            if content_result['replaced_words']:
+                content_processed = content_result['processed_content']
+                replaced_words_info.extend(content_result['replaced_words'])
+                # 如果有多个替换，使用最后一个日志ID（实际应该关联多个日志）
+                replacement_log_id = content_result.get('replacement_log_id') or replacement_log_id
+
+            # 如果有内容被替换，更新请求数据
+            if replaced_words_info:
+                # 创建修改后的请求数据副本
+                modified_data = request.data.copy()
+                modified_data['title'] = title_processed
+                modified_data['content_markdown'] = content_processed
+                # 使用修改后的数据
+                request._full_data = modified_data
+
+        # 无论是否启用自动替换，都进行最终的验证（用于警告模式）
+        full_content_processed = f"{title_processed} {content_processed}"
         result = validate_with_warning(
-            content=full_content,
+            content=full_content_processed,
             user=request.user,
             content_type='blog',
             request=request

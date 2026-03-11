@@ -13,6 +13,10 @@ class Notification(models.Model):
         ('subscribe', '订阅更新'),
         ('system', '系统通知'),
         ('audit', '审核通知'),
+        ('sensitive_word_replaced', '敏感词替换通知'),
+        ('appeal_submitted', '申诉已提交'),
+        ('appeal_processed', '申诉处理结果'),
+        ('false_positive_report', '误判报告'),
     ]
     
     STATUS_CHOICES = [
@@ -42,7 +46,7 @@ class Notification(models.Model):
         verbose_name='发送者'
     )
     notification_type = models.CharField(
-        max_length=20,
+        max_length=30,
         choices=NOTIFICATION_TYPES,
         verbose_name='通知类型'
     )

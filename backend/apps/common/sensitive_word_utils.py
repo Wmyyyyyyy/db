@@ -14,6 +14,7 @@ from typing import Tuple, Dict, List, Optional, Any
 from django.http import HttpRequest
 from django.conf import settings
 from django.utils import timezone
+from django.db import models as db_models
 
 logger = logging.getLogger('sensitive_word_validation')
 
@@ -734,6 +735,7 @@ def validate_and_replace_enhanced(
                 content_type=content_type or 'unknown',
                 content_id=content_id or 0,
                 replaced_words=replacement_details,
+                content_title=f'{content_type or "content"} #{content_id or 0}',
                 replacement_log_id=replacement_log_id
             )
 
@@ -841,6 +843,7 @@ def send_sensitive_word_replaced_notification(
     content_type: str,
     content_id: int,
     replaced_words: List[Dict],
+    content_title: str = None,
     replacement_log_id: int = None
 ) -> bool:
     """
@@ -851,34 +854,27 @@ def send_sensitive_word_replaced_notification(
         content_type: 内容类型
         content_id: 内容ID
         replaced_words: 被替换的敏感词列表
+        content_title: 内容标题（可选）
         replacement_log_id: 替换日志ID
 
     Returns:
         bool: 是否成功发送通知
     """
     try:
-        from apps.notifications.utils import create_notification
+        from apps.notifications.utils import create_sensitive_word_replaced_notification
 
-        # 构建通知内容
-        replaced_words_text = ', '.join([w['original'] for w in replaced_words[:5]])
-        if len(replaced_words) > 5:
-            replaced_words_text += f" 等{len(replaced_words)}个"
-
-        notification_data = {
-            'title': '敏感词替换通知',
-            'content_type': content_type,
-            'content_id': content_id,
-            'replaced_words': replaced_words,
-            'replaced_words_text': replaced_words_text,
-            'replacement_log_id': replacement_log_id,
-        }
+        # 如果没有提供内容标题，使用默认值
+        if not content_title:
+            content_title = f'{content_type} #{content_id}'
 
         # 创建通知
-        create_notification(
-            user=user,
-            notification_type='sensitive_word_replaced',
-            data=notification_data,
-            title='敏感词替换通知'
+        create_sensitive_word_replaced_notification(
+            recipient=user,
+            content_type=content_type,
+            content_title=content_title,
+            content_id=content_id,
+            replaced_words=replaced_words,
+            replacement_log_id=replacement_log_id
         )
 
         logger.info(f"Sent sensitive word replaced notification to user {user.id}")
@@ -994,6 +990,7 @@ def handle_sensitive_content_with_auto_replace(
             content_type=content_type or 'unknown',
             content_id=content_id or 0,
             replaced_words=replacement_details,
+            content_title=f'{content_type or "content"} #{content_id or 0}',
             replacement_log_id=replacement_log_id
         )
 
@@ -1073,3 +1070,312 @@ class SensitiveContentValidator:
                     return True, error_response
         
         return False, None
+
+
+def ai_verify_content_async(content: str, context: Dict = None) -> Dict[str, Any]:
+    """
+    异步AI验证内容（使用Celery任务）
+
+    Args:
+        content: 文本内容
+        context: 上下文信息（内容类型、用户信息等）
+
+    Returns:
+        AI验证结果，包含：
+        - is_sensitive: 是否敏感
+        - confidence: 置信度
+        - reason: 判断理由
+        - suggested_action: 建议操作
+    """
+    from apps.common.sensitive_word_service import sensitive_word_service
+
+    cached_result = sensitive_word_service.get_cached_ai_verification(content)
+    if cached_result:
+        logger.info(f"Using cached AI verification result for content")
+        return cached_result['result']
+
+    try:
+        result = _perform_ai_verification(content, context)
+
+        sensitive_word_service.cache_ai_verification(
+            content=content,
+            result=result,
+            confidence=result.get('confidence', 0.0)
+        )
+
+        return result
+
+    except Exception as e:
+        logger.warning(f"AI verification failed: {str(e)}")
+        return {
+            'is_sensitive': None,
+            'confidence': 0.0,
+            'reason': f'AI验证失败: {str(e)}',
+            'suggested_action': 'fallback_to_rules'
+        }
+
+
+def _perform_ai_verification(content: str, context: Dict = None) -> Dict[str, Any]:
+    """
+    执行AI验证（内部函数）
+
+    目前使用规则引擎模拟AI验证，未来可接入真实NLP模型
+
+    Args:
+        content: 文本内容
+        context: 上下文信息
+
+    Returns:
+        验证结果
+    """
+    from apps.common.sensitive_word_service import sensitive_word_service
+
+    detected_words = sensitive_word_service.find_all(content)
+
+    if not detected_words:
+        return {
+            'is_sensitive': False,
+            'confidence': 0.95,
+            'reason': '未检测到敏感词',
+            'suggested_action': 'allow'
+        }
+
+    high_risk_words = [w for w in detected_words if w.get('level') in ['high', 'critical']]
+    medium_risk_words = [w for w in detected_words if w.get('level') == 'medium']
+    low_risk_words = [w for w in detected_words if w.get('level') == 'low']
+
+    if high_risk_words:
+        return {
+            'is_sensitive': True,
+            'confidence': 0.90,
+            'reason': f'检测到高风险敏感词: {", ".join([w["word"] for w in high_risk_words[:3]])}',
+            'suggested_action': 'block',
+            'detected_words': high_risk_words
+        }
+    elif medium_risk_words:
+        return {
+            'is_sensitive': True,
+            'confidence': 0.75,
+            'reason': f'检测到中风险敏感词: {", ".join([w["word"] for w in medium_risk_words[:3]])}',
+            'suggested_action': 'auto_replace',
+            'detected_words': medium_risk_words
+        }
+    else:
+        return {
+            'is_sensitive': True,
+            'confidence': 0.60,
+            'reason': f'检测到低风险敏感词: {", ".join([w["word"] for w in low_risk_words[:3]])}',
+            'suggested_action': 'warn',
+            'detected_words': low_risk_words
+        }
+
+
+def collect_statistics(target_date=None) -> Dict[str, Any]:
+    """
+    收集敏感词统计数据（定时任务）
+
+    Args:
+        target_date: 统计日期，默认为昨天
+
+    Returns:
+        统计结果
+    """
+    from datetime import date
+    from apps.common.sensitive_word_service import sensitive_word_service
+
+    if target_date is None:
+        target_date = date.today()
+
+    return sensitive_word_service.collect_daily_statistics(target_date)
+
+
+def update_sensitive_word_weights() -> Dict[str, Any]:
+    """
+    根据统计数据更新敏感词权重（机器学习反馈循环）
+
+    分析申诉通过率和误判率，调整敏感词的风险等级
+
+    Returns:
+        更新结果
+    """
+    from datetime import timedelta
+    from django.utils import timezone
+    from apps.admin_panel.models import (
+        SensitiveWord,
+        SensitiveWordStatistics
+    )
+
+    try:
+        end_date = timezone.now().date()
+        start_date = end_date - timedelta(days=30)
+
+        stats = SensitiveWordStatistics.objects.filter(
+            date__gte=start_date,
+            date__lte=end_date
+        ).values('word').annotate(
+            total_hits=db_models.Sum('hit_count'),
+            total_appeals=db_models.Sum('appeal_count'),
+            total_approved=db_models.Sum('appeal_approved_count'),
+            total_false_positives=db_models.Sum('false_positive_count')
+        )
+
+        updated_count = 0
+        suggestions = []
+
+        for stat in stats:
+            word = stat['word']
+            total_hits = stat['total_hits'] or 0
+            total_appeals = stat['total_appeals'] or 0
+            total_approved = stat['total_approved'] or 0
+
+            if total_appeals > 0:
+                approval_rate = total_approved / total_appeals
+            else:
+                approval_rate = 0
+
+            if total_hits >= 10 and approval_rate >= 0.5:
+                try:
+                    word_obj = SensitiveWord.objects.get(word=word)
+                    current_level = word_obj.level
+
+                    if current_level == 'critical' and approval_rate >= 0.7:
+                        suggestions.append({
+                            'word': word,
+                            'current_level': current_level,
+                            'suggested_level': 'high',
+                            'reason': f'申诉通过率{approval_rate:.1%}，建议降低风险等级'
+                        })
+                    elif current_level == 'high' and approval_rate >= 0.7:
+                        suggestions.append({
+                            'word': word,
+                            'current_level': current_level,
+                            'suggested_level': 'medium',
+                            'reason': f'申诉通过率{approval_rate:.1%}，建议降低风险等级'
+                        })
+
+                except SensitiveWord.DoesNotExist:
+                    pass
+
+        logger.info(f"Weight update analysis complete: {len(suggestions)} suggestions")
+
+        return {
+            'success': True,
+            'updated_count': updated_count,
+            'suggestions': suggestions,
+            'analyzed_words': len(stats)
+        }
+
+    except Exception as e:
+        logger.error(f"Failed to update sensitive word weights: {str(e)}")
+        return {
+            'success': False,
+            'error': str(e)
+        }
+
+
+def submit_replacement_feedback(
+    replacement_log_id: int,
+    user: Any,
+    feedback: str,
+    appeal_reason: str = None
+) -> Dict[str, Any]:
+    """
+    提交替换日志反馈
+
+    Args:
+        replacement_log_id: 替换日志ID
+        user: 用户对象
+        feedback: 反馈类型 (agree, disagree, report)
+        appeal_reason: 申诉理由（如果feedback是disagree或report）
+
+    Returns:
+        处理结果
+    """
+    try:
+        from apps.admin_panel.models import ContentReplacementLog, SensitiveWordAppeal
+
+        log = ContentReplacementLog.objects.get(id=replacement_log_id)
+
+        if log.user != user:
+            return {
+                'success': False,
+                'error': '无权操作此日志'
+            }
+
+        log.user_feedback = feedback
+        log.save(update_fields=['user_feedback'])
+
+        if feedback in ['disagree', 'report'] and appeal_reason:
+            for word_info in log.replaced_words:
+                SensitiveWordAppeal.objects.create(
+                    replacement_log=log,
+                    user=user,
+                    appeal_reason=appeal_reason,
+                    original_word=word_info.get('original', '')
+                )
+
+            logger.info(f"Created appeal for replacement log #{replacement_log_id}")
+
+        return {
+            'success': True,
+            'feedback': feedback,
+            'appeal_created': feedback in ['disagree', 'report'] and appeal_reason is not None
+        }
+
+    except ContentReplacementLog.DoesNotExist:
+        return {
+            'success': False,
+            'error': '替换日志不存在'
+        }
+    except Exception as e:
+        logger.error(f"Failed to submit replacement feedback: {str(e)}")
+        return {
+            'success': False,
+            'error': str(e)
+        }
+
+
+def get_sensitive_word_trends(
+    start_date=None,
+    end_date=None,
+    category: str = None,
+    limit: int = 20
+) -> List[Dict]:
+    """
+    获取敏感词趋势数据
+
+    Args:
+        start_date: 开始日期
+        end_date: 结束日期
+        category: 分类过滤
+        limit: 返回数量限制
+
+    Returns:
+        趋势数据列表
+    """
+    from datetime import timedelta
+    from django.utils import timezone
+    from apps.admin_panel.models import SensitiveWordStatistics
+
+    if end_date is None:
+        end_date = timezone.now().date()
+    if start_date is None:
+        start_date = end_date - timedelta(days=7)
+
+    queryset = SensitiveWordStatistics.objects.filter(
+        date__gte=start_date,
+        date__lte=end_date
+    )
+
+    if category:
+        queryset = queryset.filter(category=category)
+
+    trends = queryset.values('word', 'category').annotate(
+        total_hits=db_models.Sum('hit_count'),
+        total_replaces=db_models.Sum('replace_count'),
+        total_blocks=db_models.Sum('block_count'),
+        total_appeals=db_models.Sum('appeal_count'),
+        total_false_positives=db_models.Sum('false_positive_count')
+    ).order_by('-total_hits')[:limit]
+
+    return list(trends)

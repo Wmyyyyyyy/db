@@ -186,3 +186,102 @@ def create_audit_notification(recipient, content_type, content_title, status, re
         content=content,
         priority='high'
     )
+
+
+def create_sensitive_word_replaced_notification(recipient, content_type, content_title, content_id, replaced_words, replacement_log_id=None):
+    """创建敏感词替换通知"""
+    # 构建被替换的敏感词文本
+    replaced_words_text = ', '.join([w['original'] if isinstance(w, dict) else w for w in replaced_words[:5]])
+    if len(replaced_words) > 5:
+        replaced_words_text += f" 等{len(replaced_words)}个"
+
+    type_map = {
+        'blog': '博客',
+        'blog_title': '博客标题',
+        'blog_content': '博客内容',
+        'comment': '评论',
+        'dynamic': '动态',
+    }
+
+    content_type_name = type_map.get(content_type, '内容')
+    title = f'您的{content_type_name}包含敏感词已被替换'
+    content = f'《{content_title}》中包含敏感词：{replaced_words_text}，已自动替换为****。'
+
+    # 如果有替换日志ID，可以添加到链接中
+    link = ''
+    if content_type == 'blog' and content_id:
+        link = f'/blog/{content_id}'
+    elif content_type == 'comment' and content_id:
+        link = f'/comment/{content_id}'
+
+    # 可以添加申诉链接
+    if replacement_log_id:
+        content += f'\n如果您认为这是误判，可以提交申诉。'
+
+    return create_notification(
+        recipient=recipient,
+        notification_type='sensitive_word_replaced',
+        title=title,
+        content=content,
+        link=link,
+        priority='normal'
+    )
+
+
+def create_appeal_submitted_notification(recipient, appeal_id, original_word):
+    """创建申诉已提交通知"""
+    title = f'您的申诉已提交'
+    content = f'针对敏感词"{original_word}"的申诉已提交，请等待处理。'
+    link = f'/appeals/{appeal_id}'
+
+    return create_notification(
+        recipient=recipient,
+        notification_type='appeal_submitted',
+        title=title,
+        content=content,
+        link=link,
+        priority='normal'
+    )
+
+
+def create_appeal_processed_notification(recipient, appeal_id, original_word, status, review_note=''):
+    """创建申诉处理结果通知"""
+    status_map = {
+        'approved': '通过',
+        'rejected': '驳回',
+        'withdrawn': '已撤回',
+    }
+
+    status_name = status_map.get(status, status)
+    title = f'您的申诉处理结果：{status_name}'
+    content = f'针对敏感词"{original_word}"的申诉已被{status_name}。'
+
+    if review_note:
+        content += f'\n审核意见：{review_note}'
+
+    link = f'/appeals/{appeal_id}'
+
+    return create_notification(
+        recipient=recipient,
+        notification_type='appeal_processed',
+        title=title,
+        content=content,
+        link=link,
+        priority='normal'
+    )
+
+
+def create_false_positive_report_notification(recipient, word, content_type, content_id):
+    """创建误判报告通知（给管理员）"""
+    title = f'收到误判报告：{word}'
+    content = f'用户报告敏感词"{word}"为误判，内容类型：{content_type}，内容ID：{content_id}'
+    link = f'/admin/sensitive-words/false-positives/'
+
+    return create_notification(
+        recipient=recipient,
+        notification_type='false_positive_report',
+        title=title,
+        content=content,
+        link=link,
+        priority='high'
+    )
