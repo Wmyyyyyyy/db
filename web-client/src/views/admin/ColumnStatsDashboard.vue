@@ -371,7 +371,6 @@ align="center">
 import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import * as echarts from 'echarts'
 import { adminColumnApi } from '@/api/admin-column'
 import {
   ArrowLeft,
@@ -383,6 +382,16 @@ import {
   Star,
   Calendar,
 } from '@element-plus/icons-vue'
+
+let echarts = null;
+
+const loadECharts = async () => {
+  if (!echarts) {
+    const module = await import('echarts');
+    echarts = module.default || module;
+  }
+  return echarts;
+}
 
 const router = useRouter()
 const route = useRoute()
@@ -417,8 +426,10 @@ const topPosts = ref([])
 const monthlyData = ref([])
 
 // 初始化图表
-const initCharts = () => {
+const initCharts = async () => {
   if (!trafficChart.value || !distributionChart.value) return
+
+  await loadECharts()
 
   // 销毁旧实例
   if (trafficChartInstance) {
