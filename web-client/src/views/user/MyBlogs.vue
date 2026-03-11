@@ -62,210 +62,210 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
-import { userApi } from '@/api/user'
-import { blogApi } from '@/api/blog'
-import { useAuthStore } from '@/stores/auth'
-import { getErrorMessage } from '@/utils/response'
-import BlogList from '@/components/blog/BlogList.vue'
+  import { ref, onMounted } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { Plus } from '@element-plus/icons-vue'
+  import { userApi } from '@/api/user'
+  import { blogApi } from '@/api/blog'
+  import { useAuthStore } from '@/stores/auth'
+  import { getErrorMessage } from '@/utils/response'
+  import BlogList from '@/components/blog/BlogList.vue'
 
-const router = useRouter()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const authStore = useAuthStore()
 
-// 状态
-const activeTab = ref('published')
-const loading = ref(false)
-const pageSize = ref(20)
+  // 状态
+  const activeTab = ref('published')
+  const loading = ref(false)
+  const pageSize = ref(20)
 
-// 已发布文章
-const publishedBlogs = ref([])
-const publishedPage = ref(1)
-const publishedTotal = ref(0)
+  // 已发布文章
+  const publishedBlogs = ref([])
+  const publishedPage = ref(1)
+  const publishedTotal = ref(0)
 
-// 草稿文章
-const draftBlogs = ref([])
-const draftPage = ref(1)
-const draftTotal = ref(0)
+  // 草稿文章
+  const draftBlogs = ref([])
+  const draftPage = ref(1)
+  const draftTotal = ref(0)
 
-// 待审核文章
-const pendingBlogs = ref([])
-const pendingPage = ref(1)
-const pendingTotal = ref(0)
+  // 待审核文章
+  const pendingBlogs = ref([])
+  const pendingPage = ref(1)
+  const pendingTotal = ref(0)
 
-// 加载已发布文章
-const loadPublishedBlogs = async () => {
-  try {
-    loading.value = true
-    const response = await userApi.getUserBlogs(authStore.user.id, {
-      page: publishedPage.value,
-      page_size: pageSize.value,
-      status: 'published',
-    })
-    publishedBlogs.value = response.data.items
-    publishedTotal.value = response.data.total
-  } catch (error) {
-    console.error('加载已发布文章失败:', error)
-    ElMessage.error('加载已发布文章失败')
-  } finally {
-    loading.value = false
+  // 加载已发布文章
+  const loadPublishedBlogs = async () => {
+    try {
+      loading.value = true
+      const response = await userApi.getUserBlogs(authStore.user.id, {
+        page: publishedPage.value,
+        page_size: pageSize.value,
+        status: 'published',
+      })
+      publishedBlogs.value = response.data.items
+      publishedTotal.value = response.data.total
+    } catch (error) {
+      console.error('加载已发布文章失败:', error)
+      ElMessage.error('加载已发布文章失败')
+    } finally {
+      loading.value = false
+    }
   }
-}
 
-// 加载草稿文章
-const loadDraftBlogs = async () => {
-  try {
-    loading.value = true
-    const response = await userApi.getUserBlogs(authStore.user.id, {
-      page: draftPage.value,
-      page_size: pageSize.value,
-      status: 'draft',
-    })
-    draftBlogs.value = response.data.items
-    draftTotal.value = response.data.total
-  } catch (error) {
-    console.error('加载草稿文章失败:', error)
-    ElMessage.error('加载草稿文章失败')
-  } finally {
-    loading.value = false
+  // 加载草稿文章
+  const loadDraftBlogs = async () => {
+    try {
+      loading.value = true
+      const response = await userApi.getUserBlogs(authStore.user.id, {
+        page: draftPage.value,
+        page_size: pageSize.value,
+        status: 'draft',
+      })
+      draftBlogs.value = response.data.items
+      draftTotal.value = response.data.total
+    } catch (error) {
+      console.error('加载草稿文章失败:', error)
+      ElMessage.error('加载草稿文章失败')
+    } finally {
+      loading.value = false
+    }
   }
-}
 
-// 加载待审核文章
-const loadPendingBlogs = async () => {
-  try {
-    loading.value = true
-    const response = await userApi.getUserBlogs(authStore.user.id, {
-      page: pendingPage.value,
-      page_size: pageSize.value,
-      status: 'pending_review',
-    })
-    pendingBlogs.value = response.data.items
-    pendingTotal.value = response.data.total
-  } catch (error) {
-    console.error('加载待审核文章失败:', error)
-    ElMessage.error('加载待审核文章失败')
-  } finally {
-    loading.value = false
+  // 加载待审核文章
+  const loadPendingBlogs = async () => {
+    try {
+      loading.value = true
+      const response = await userApi.getUserBlogs(authStore.user.id, {
+        page: pendingPage.value,
+        page_size: pageSize.value,
+        status: 'pending_review',
+      })
+      pendingBlogs.value = response.data.items
+      pendingTotal.value = response.data.total
+    } catch (error) {
+      console.error('加载待审核文章失败:', error)
+      ElMessage.error('加载待审核文章失败')
+    } finally {
+      loading.value = false
+    }
   }
-}
 
-// 标签页切换
-const handleTabChange = tab => {
-  if (tab === 'published' && publishedBlogs.value.length === 0) {
-    loadPublishedBlogs()
-  } else if (tab === 'pending_review' && pendingBlogs.value.length === 0) {
-    loadPendingBlogs()
-  } else if (tab === 'draft' && draftBlogs.value.length === 0) {
-    loadDraftBlogs()
-  }
-}
-
-// 已发布文章分页
-const handlePublishedPageChange = page => {
-  publishedPage.value = page
-  loadPublishedBlogs()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-// 待审核文章分页
-const handlePendingPageChange = page => {
-  pendingPage.value = page
-  loadPendingBlogs()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-// 草稿文章分页
-const handleDraftPageChange = page => {
-  draftPage.value = page
-  loadDraftBlogs()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-// 跳转到创建页面
-const goToCreate = () => {
-  router.push({ name: 'BlogCreate' })
-}
-
-// 编辑文章
-const handleEdit = blog => {
-  router.push({ name: 'BlogEdit', params: { id: blog.id } })
-}
-
-// 删除文章
-const handleDelete = async blog => {
-  try {
-    await ElMessageBox.confirm('确定要删除这篇文章吗？删除后无法恢复。', '确认删除', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
-
-    await blogApi.deleteBlog(blog.id)
-    ElMessage.success('删除成功')
-
-    // 重新加载列表
-    if (activeTab.value === 'published') {
+  // 标签页切换
+  const handleTabChange = tab => {
+    if (tab === 'published' && publishedBlogs.value.length === 0) {
       loadPublishedBlogs()
-    } else {
+    } else if (tab === 'pending_review' && pendingBlogs.value.length === 0) {
+      loadPendingBlogs()
+    } else if (tab === 'draft' && draftBlogs.value.length === 0) {
       loadDraftBlogs()
     }
-  } catch (error) {
-    if (error === 'cancel') {
-      return
-    }
-    console.error('删除文章失败:', error)
-    ElMessage.error(error.response?.data?.message || '删除文章失败')
   }
-}
 
-// 发布文章
-const handlePublish = async blog => {
-  try {
-    await ElMessageBox.confirm('确定要发布这篇文章吗？', '确认发布', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'info',
-    })
-
-    await blogApi.publishBlog(blog.id)
-    ElMessage.success('发布成功')
-
-    // 重新加载列表
-    loadDraftBlogs()
+  // 已发布文章分页
+  const handlePublishedPageChange = page => {
+    publishedPage.value = page
     loadPublishedBlogs()
-  } catch (error) {
-    if (error === 'cancel') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // 待审核文章分页
+  const handlePendingPageChange = page => {
+    pendingPage.value = page
+    loadPendingBlogs()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // 草稿文章分页
+  const handleDraftPageChange = page => {
+    draftPage.value = page
+    loadDraftBlogs()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // 跳转到创建页面
+  const goToCreate = () => {
+    router.push({ name: 'BlogCreate' })
+  }
+
+  // 编辑文章
+  const handleEdit = blog => {
+    router.push({ name: 'BlogEdit', params: { id: blog.id } })
+  }
+
+  // 删除文章
+  const handleDelete = async blog => {
+    try {
+      await ElMessageBox.confirm('确定要删除这篇文章吗？删除后无法恢复。', '确认删除', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      })
+
+      await blogApi.deleteBlog(blog.id)
+      ElMessage.success('删除成功')
+
+      // 重新加载列表
+      if (activeTab.value === 'published') {
+        loadPublishedBlogs()
+      } else {
+        loadDraftBlogs()
+      }
+    } catch (error) {
+      if (error === 'cancel') {
+        return
+      }
+      console.error('删除文章失败:', error)
+      ElMessage.error(error.response?.data?.message || '删除文章失败')
+    }
+  }
+
+  // 发布文章
+  const handlePublish = async blog => {
+    try {
+      await ElMessageBox.confirm('确定要发布这篇文章吗？', '确认发布', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'info',
+      })
+
+      await blogApi.publishBlog(blog.id)
+      ElMessage.success('发布成功')
+
+      // 重新加载列表
+      loadDraftBlogs()
+      loadPublishedBlogs()
+    } catch (error) {
+      if (error === 'cancel') {
+        return
+      }
+      console.error('发布文章失败:', error)
+      ElMessage.error(getErrorMessage(error) || '发布文章失败')
+    }
+  }
+
+  // 组件挂载
+  onMounted(async () => {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      router.push({ name: 'Login' })
       return
     }
-    console.error('发布文章失败:', error)
-    ElMessage.error(getErrorMessage(error) || '发布文章失败')
-  }
-}
 
-// 组件挂载
-onMounted(async () => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    router.push({ name: 'Login' })
-    return
-  }
+    // 确保用户信息已加载
+    if (!authStore.user) {
+      await authStore.fetchCurrentUser()
+    }
 
-  // 确保用户信息已加载
-  if (!authStore.user) {
-    await authStore.fetchCurrentUser()
-  }
+    if (!authStore.user) {
+      ElMessage.error('获取用户信息失败')
+      router.push({ name: 'Login' })
+      return
+    }
 
-  if (!authStore.user) {
-    ElMessage.error('获取用户信息失败')
-    router.push({ name: 'Login' })
-    return
-  }
-
-  loadPublishedBlogs()
-})
+    loadPublishedBlogs()
+  })
 </script>
 
 <style scoped>

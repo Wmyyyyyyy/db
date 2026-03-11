@@ -20,10 +20,7 @@
           </div>
 
           <!-- 创建专栏按钮 -->
-          <el-button v-if="isAuthenticated"
-            type="primary"
-            :icon="Plus"
-            @click="handleCreateColumn">
+          <el-button v-if="isAuthenticated" type="primary" :icon="Plus" @click="handleCreateColumn">
             创建专栏
           </el-button>
         </div>
@@ -91,10 +88,7 @@
                 : 'bg-card text-card-foreground hover:bg-muted border border-border shadow-sm',
             ]"
           >
-            <svg class="w-4 h-4 mr-1"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -130,10 +124,7 @@
             ]"
           >
             下一页
-            <svg class="w-4 h-4 ml-1"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24">
+            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -149,148 +140,148 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { Plus, Loading } from '@element-plus/icons-vue'
-import { columnApi } from '@/api/column'
-import { useAuthStore } from '@/stores/auth'
-import ColumnCard from '@/components/column/ColumnCard.vue'
-import PageHeading from '@/components/common/PageHeading.vue'
-import { getPaginatedData, isSuccess } from '@/utils/response'
-import { toColumnDetailLocation } from '@/utils/semantic-url'
+  import { ref, computed, onMounted, onUnmounted } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { ElMessage } from 'element-plus'
+  import { Plus, Loading } from '@element-plus/icons-vue'
+  import { columnApi } from '@/api/column'
+  import { useAuthStore } from '@/stores/auth'
+  import ColumnCard from '@/components/column/ColumnCard.vue'
+  import PageHeading from '@/components/common/PageHeading.vue'
+  import { getPaginatedData, isSuccess } from '@/utils/response'
+  import { toColumnDetailLocation } from '@/utils/semantic-url'
 
-const router = useRouter()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const authStore = useAuthStore()
 
-const columns = ref([])
-const loading = ref(false)
-const currentPage = ref(1)
-const pageSize = ref(12)
-const total = ref(0)
-const currentSort = ref('latest')
-const isPageActive = ref(true)
-const requestVersion = ref(0)
+  const columns = ref([])
+  const loading = ref(false)
+  const currentPage = ref(1)
+  const pageSize = ref(12)
+  const total = ref(0)
+  const currentSort = ref('latest')
+  const isPageActive = ref(true)
+  const requestVersion = ref(0)
 
-const sortOptions = [
-  { label: '最新', value: 'latest' },
-  { label: '热门', value: 'popular' },
-]
+  const sortOptions = [
+    { label: '最新', value: 'latest' },
+    { label: '热门', value: 'popular' },
+  ]
 
-const isAuthenticated = computed(() => authStore.isAuthenticated)
-const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
+  const isAuthenticated = computed(() => authStore.isAuthenticated)
+  const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
 
-const displayPages = computed(() => {
-  const pages = []
-  const maxDisplay = 5
-  let start = Math.max(1, currentPage.value - Math.floor(maxDisplay / 2))
-  let end = Math.min(totalPages.value, start + maxDisplay - 1)
+  const displayPages = computed(() => {
+    const pages = []
+    const maxDisplay = 5
+    let start = Math.max(1, currentPage.value - Math.floor(maxDisplay / 2))
+    let end = Math.min(totalPages.value, start + maxDisplay - 1)
 
-  if (end - start < maxDisplay - 1) {
-    start = Math.max(1, end - maxDisplay + 1)
-  }
-
-  for (let i = start; i <= end; i += 1) {
-    pages.push(i)
-  }
-
-  return pages
-})
-
-const isRequestActive = version => {
-  return isPageActive.value && requestVersion.value === version
-}
-
-const safePush = async target => {
-  try {
-    await router.push(target)
-  } catch (error) {
-    const message = String(error?.message || '')
-    if (
-      error?.name === 'NavigationDuplicated'
-      || message.includes('Avoided redundant navigation')
-    ) {
-      return
+    if (end - start < maxDisplay - 1) {
+      start = Math.max(1, end - maxDisplay + 1)
     }
-    console.error('route navigation failed:', error)
-  }
-}
 
-const fetchColumns = async () => {
-  const version = ++requestVersion.value
-  loading.value = true
-
-  const targetPage = currentPage.value
-  const targetSort = currentSort.value
-
-  try {
-    const response = await columnApi.getColumns({
-      page: targetPage,
-      page_size: pageSize.value,
-      sort: targetSort,
-    })
-
-    if (!isRequestActive(version)) return
-
-    if (isSuccess(response)) {
-      const { items, total: totalCount } = getPaginatedData(response)
-      columns.value = Array.isArray(items) ? items : []
-      total.value = Number.isFinite(Number(totalCount)) ? Number(totalCount) : 0
+    for (let i = start; i <= end; i += 1) {
+      pages.push(i)
     }
-  } catch (error) {
-    if (!isRequestActive(version)) return
-    console.error('fetch columns failed:', error)
-    ElMessage.error('获取专栏列表失败')
-  } finally {
-    if (isRequestActive(version)) {
-      loading.value = false
+
+    return pages
+  })
+
+  const isRequestActive = version => {
+    return isPageActive.value && requestVersion.value === version
+  }
+
+  const safePush = async target => {
+    try {
+      await router.push(target)
+    } catch (error) {
+      const message = String(error?.message || '')
+      if (
+        error?.name === 'NavigationDuplicated' ||
+        message.includes('Avoided redundant navigation')
+      ) {
+        return
+      }
+      console.error('route navigation failed:', error)
     }
   }
-}
 
-const handleSortChange = sort => {
-  if (currentSort.value === sort) return
-  currentSort.value = sort
-  currentPage.value = 1
-  fetchColumns()
-}
+  const fetchColumns = async () => {
+    const version = ++requestVersion.value
+    loading.value = true
 
-const handlePageChange = page => {
-  if (page === currentPage.value) return
-  if (page < 1 || page > totalPages.value) return
+    const targetPage = currentPage.value
+    const targetSort = currentSort.value
 
-  currentPage.value = page
-  fetchColumns()
+    try {
+      const response = await columnApi.getColumns({
+        page: targetPage,
+        page_size: pageSize.value,
+        sort: targetSort,
+      })
 
-  if (typeof window !== 'undefined') {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+      if (!isRequestActive(version)) return
+
+      if (isSuccess(response)) {
+        const { items, total: totalCount } = getPaginatedData(response)
+        columns.value = Array.isArray(items) ? items : []
+        total.value = Number.isFinite(Number(totalCount)) ? Number(totalCount) : 0
+      }
+    } catch (error) {
+      if (!isRequestActive(version)) return
+      console.error('fetch columns failed:', error)
+      ElMessage.error('获取专栏列表失败')
+    } finally {
+      if (isRequestActive(version)) {
+        loading.value = false
+      }
+    }
   }
-}
 
-const handleColumnClick = column => {
-  const target = toColumnDetailLocation(column)
-  if (!target) return
-  safePush(target)
-}
+  const handleSortChange = sort => {
+    if (currentSort.value === sort) return
+    currentSort.value = sort
+    currentPage.value = 1
+    fetchColumns()
+  }
 
-// 处理专栏更新（订阅等）
-const handleColumnUpdate = (columnId, action) => {
-  // 由于使用了 Pinia Store 和乐观更新，这里不需要额外处理
-  // Store 会自动更新全局状态
-  console.log(`专栏 ${columnId} 发生 ${action} 操作`)
-}
+  const handlePageChange = page => {
+    if (page === currentPage.value) return
+    if (page < 1 || page > totalPages.value) return
 
-const handleCreateColumn = () => {
-  safePush('/columns/create')
-}
+    currentPage.value = page
+    fetchColumns()
 
-onMounted(() => {
-  document.title = '专栏广场 - 静心启慧'
-  fetchColumns()
-})
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
 
-onUnmounted(() => {
-  isPageActive.value = false
-  requestVersion.value += 1
-})
+  const handleColumnClick = column => {
+    const target = toColumnDetailLocation(column)
+    if (!target) return
+    safePush(target)
+  }
+
+  // 处理专栏更新（订阅等）
+  const handleColumnUpdate = (columnId, action) => {
+    // 由于使用了 Pinia Store 和乐观更新，这里不需要额外处理
+    // Store 会自动更新全局状态
+    console.log(`专栏 ${columnId} 发生 ${action} 操作`)
+  }
+
+  const handleCreateColumn = () => {
+    safePush('/columns/create')
+  }
+
+  onMounted(() => {
+    document.title = '专栏广场 - 静心启慧'
+    fetchColumns()
+  })
+
+  onUnmounted(() => {
+    isPageActive.value = false
+    requestVersion.value += 1
+  })
 </script>

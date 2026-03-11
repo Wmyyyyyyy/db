@@ -1,4 +1,3 @@
-import { ref } from 'vue'
 import { isSuccess, getData, getErrorMessage } from '@/utils/response'
 import { toAbsoluteImageURL } from '@/utils/envConfig'
 import { showFriendlyError, showSuccess } from '@/utils/friendly-error'

@@ -61,9 +61,7 @@ export function useImageUploadState(props, emit) {
 
   const normalizeIncomingImages = value => {
     if (!Array.isArray(value)) return []
-    return value
-      .map((item, index) => normalizeModelImage(item, index))
-      .filter(Boolean)
+    return value.map((item, index) => normalizeModelImage(item, index)).filter(Boolean)
   }
 
   const revokeBlobUrl = url => {
@@ -77,7 +75,9 @@ export function useImageUploadState(props, emit) {
     const uploadingItems = imageList.value.filter(item => item.uploading)
     const merged = [
       ...normalized,
-      ...uploadingItems.filter(item => !normalized.some(normalizedItem => normalizedItem.id === item.id)),
+      ...uploadingItems.filter(
+        item => !normalized.some(normalizedItem => normalizedItem.id === item.id)
+      ),
     ]
     const nextUrls = new Set(merged.map(item => item.url))
 
@@ -91,9 +91,7 @@ export function useImageUploadState(props, emit) {
   }
 
   const collectUploadedUrls = () =>
-    imageList.value
-      .filter(image => !image.uploading && image.url)
-      .map(image => image.url)
+    imageList.value.filter(image => !image.uploading && image.url).map(image => image.url)
 
   const emitUploadedUrls = () => {
     emit('update:modelValue', collectUploadedUrls())
@@ -188,9 +186,7 @@ export function useImageUploadState(props, emit) {
   }
 
   const notifyUploadError = (file, error) => {
-    const errorMsg = error instanceof UploadError
-      ? error.message
-      : (error?.message || '图片上传失败')
+    const errorMsg = error instanceof UploadError ? error.message : error?.message || '图片上传失败'
 
     ElMessage.error({
       message: errorMsg,
@@ -348,15 +344,19 @@ export function useImageUploadState(props, emit) {
     value => {
       syncImageListFromModel(value)
     },
-    { deep: true, immediate: true },
+    { deep: true, immediate: true }
   )
 
-  watch([imageList, uploading], () => {
-    emitUploadProgress()
-  }, {
-    deep: true,
-    immediate: true,
-  })
+  watch(
+    [imageList, uploading],
+    () => {
+      emitUploadProgress()
+    },
+    {
+      deep: true,
+      immediate: true,
+    }
+  )
 
   onUnmounted(() => {
     uploadControllers.value.forEach(({ cancel }) => cancel())

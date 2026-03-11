@@ -142,187 +142,188 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { User, Lock, Right, ArrowRight, Loading } from '@element-plus/icons-vue'
-import { authApi } from '@/api/auth'
-import { useAuthStore } from '@/stores/auth'
+  import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+  import { useRouter, useRoute } from 'vue-router'
+  import { ElMessage } from 'element-plus'
+  import { User, Lock, Right, ArrowRight, Loading } from '@element-plus/icons-vue'
+  import { authApi } from '@/api/auth'
+  import { useAuthStore } from '@/stores/auth'
 
-const router = useRouter()
-const route = useRoute()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const route = useRoute()
+  const authStore = useAuthStore()
 
-const loginFormRef = ref(null)
-const loading = ref(false)
-const rememberMe = ref(false)
-const showShake = ref(false)
-const focusedField = ref('')
-const isPageActive = ref(true)
-const loginRequestVersion = ref(0)
+  const loginFormRef = ref(null)
+  const loading = ref(false)
+  const rememberMe = ref(false)
+  const showShake = ref(false)
+  const focusedField = ref('')
+  const isPageActive = ref(true)
+  const loginRequestVersion = ref(0)
 
-let shakeTimer = null
-let redirectTimer = null
+  let shakeTimer = null
+  let redirectTimer = null
 
-const loginForm = reactive({
-  username: '',
-  password: '',
-})
+  const loginForm = reactive({
+    username: '',
+    password: '',
+  })
 
-const loginRules = {
-  username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 50, message: '用户名长度在 3 到 50 个字符', trigger: 'blur' },
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码长度至少 6 个字符', trigger: 'blur' },
-  ],
-}
-
-const isFormValid = computed(() => {
-  return loginForm.username.length >= 3 && loginForm.password.length >= 6
-})
-
-const isRequestActive = version => {
-  return isPageActive.value && loginRequestVersion.value === version
-}
-
-const clearShakeTimer = () => {
-  if (!shakeTimer) return
-  clearTimeout(shakeTimer)
-  shakeTimer = null
-}
-
-const clearRedirectTimer = () => {
-  if (!redirectTimer) return
-  clearTimeout(redirectTimer)
-  redirectTimer = null
-}
-
-const clearTimers = () => {
-  clearShakeTimer()
-  clearRedirectTimer()
-}
-
-const safePush = async target => {
-  try {
-    await router.push(target)
-  } catch (error) {
-    const message = String(error?.message || '')
-    if (
-      error?.name === 'NavigationDuplicated'
-      || message.includes('Avoided redundant navigation')
-    ) {
-      return
-    }
-    console.error('route navigation failed:', error)
+  const loginRules = {
+    username: [
+      { required: true, message: '请输入用户名', trigger: 'blur' },
+      { min: 3, max: 50, message: '用户名长度在 3 到 50 个字符', trigger: 'blur' },
+    ],
+    password: [
+      { required: true, message: '请输入密码', trigger: 'blur' },
+      { min: 6, message: '密码长度至少 6 个字符', trigger: 'blur' },
+    ],
   }
-}
 
-const handleInputFocus = field => {
-  focusedField.value = field
-}
+  const isFormValid = computed(() => {
+    return loginForm.username.length >= 3 && loginForm.password.length >= 6
+  })
 
-const handleInputBlur = field => {
-  if (focusedField.value === field) {
-    focusedField.value = ''
+  const isRequestActive = version => {
+    return isPageActive.value && loginRequestVersion.value === version
   }
-}
 
-const triggerShake = () => {
-  showShake.value = true
-  clearShakeTimer()
-  shakeTimer = setTimeout(() => {
-    if (!isPageActive.value) return
-    showShake.value = false
+  const clearShakeTimer = () => {
+    if (!shakeTimer) return
+    clearTimeout(shakeTimer)
     shakeTimer = null
-  }, 650)
-}
+  }
 
-const normalizeRedirect = redirectValue => {
-  const candidate = Array.isArray(redirectValue) ? redirectValue[0] : redirectValue
-  if (typeof candidate !== 'string') return '/'
-  if (!candidate.startsWith('/')) return '/'
-  if (candidate.startsWith('//')) return '/'
-  return candidate
-}
+  const clearRedirectTimer = () => {
+    if (!redirectTimer) return
+    clearTimeout(redirectTimer)
+    redirectTimer = null
+  }
 
-const handleLogin = async () => {
-  if (!loginFormRef.value || loading.value) return
-
-  const version = ++loginRequestVersion.value
-
-  try {
-    await loginFormRef.value.validate()
-    if (!isRequestActive(version)) return
-
-    loading.value = true
-
-    const response = await authApi.login({
-      username: loginForm.username,
-      password: loginForm.password,
-    })
-
-    if (!isRequestActive(version)) return
-
-    const payload = response?.data || {}
-    const expiresInSeconds = Number(payload.expires_in)
-    const expiresIn = Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
-      ? expiresInSeconds * 1000
-      : 24 * 60 * 60 * 1000
-
-    authStore.setToken(payload.token, expiresIn)
-    if (payload.user) {
-      authStore.setUser(payload.user)
-    }
-
-    if (rememberMe.value) {
-      localStorage.setItem('rememberedUsername', loginForm.username)
-    } else {
-      localStorage.removeItem('rememberedUsername')
-    }
-
-    ElMessage.success({
-      message: '登录成功',
-      type: 'success',
-      duration: 1800,
-    })
-
-    const redirect = normalizeRedirect(route.query.redirect)
-
+  const clearTimers = () => {
+    clearShakeTimer()
     clearRedirectTimer()
-    redirectTimer = setTimeout(async () => {
-      if (!isRequestActive(version)) return
-      if (!authStore.isAuthenticated) {
-        ElMessage.error('认证状态异常，请重新登录')
+  }
+
+  const safePush = async target => {
+    try {
+      await router.push(target)
+    } catch (error) {
+      const message = String(error?.message || '')
+      if (
+        error?.name === 'NavigationDuplicated' ||
+        message.includes('Avoided redundant navigation')
+      ) {
         return
       }
-      await safePush(redirect)
-    }, 500)
-  } catch (error) {
-    if (!isRequestActive(version)) return
-    console.error('Login error:', error)
-    triggerShake()
-  } finally {
-    if (isRequestActive(version)) {
-      loading.value = false
+      console.error('route navigation failed:', error)
     }
   }
-}
 
-onMounted(() => {
-  const rememberedUsername = localStorage.getItem('rememberedUsername')
-  if (!rememberedUsername) return
-  loginForm.username = rememberedUsername
-  rememberMe.value = true
-})
+  const handleInputFocus = field => {
+    focusedField.value = field
+  }
 
-onUnmounted(() => {
-  isPageActive.value = false
-  loginRequestVersion.value += 1
-  clearTimers()
-})
+  const handleInputBlur = field => {
+    if (focusedField.value === field) {
+      focusedField.value = ''
+    }
+  }
+
+  const triggerShake = () => {
+    showShake.value = true
+    clearShakeTimer()
+    shakeTimer = setTimeout(() => {
+      if (!isPageActive.value) return
+      showShake.value = false
+      shakeTimer = null
+    }, 650)
+  }
+
+  const normalizeRedirect = redirectValue => {
+    const candidate = Array.isArray(redirectValue) ? redirectValue[0] : redirectValue
+    if (typeof candidate !== 'string') return '/'
+    if (!candidate.startsWith('/')) return '/'
+    if (candidate.startsWith('//')) return '/'
+    return candidate
+  }
+
+  const handleLogin = async () => {
+    if (!loginFormRef.value || loading.value) return
+
+    const version = ++loginRequestVersion.value
+
+    try {
+      await loginFormRef.value.validate()
+      if (!isRequestActive(version)) return
+
+      loading.value = true
+
+      const response = await authApi.login({
+        username: loginForm.username,
+        password: loginForm.password,
+      })
+
+      if (!isRequestActive(version)) return
+
+      const payload = response?.data || {}
+      const expiresInSeconds = Number(payload.expires_in)
+      const expiresIn =
+        Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
+          ? expiresInSeconds * 1000
+          : 24 * 60 * 60 * 1000
+
+      authStore.setToken(payload.token, expiresIn)
+      if (payload.user) {
+        authStore.setUser(payload.user)
+      }
+
+      if (rememberMe.value) {
+        localStorage.setItem('rememberedUsername', loginForm.username)
+      } else {
+        localStorage.removeItem('rememberedUsername')
+      }
+
+      ElMessage.success({
+        message: '登录成功',
+        type: 'success',
+        duration: 1800,
+      })
+
+      const redirect = normalizeRedirect(route.query.redirect)
+
+      clearRedirectTimer()
+      redirectTimer = setTimeout(async () => {
+        if (!isRequestActive(version)) return
+        if (!authStore.isAuthenticated) {
+          ElMessage.error('认证状态异常，请重新登录')
+          return
+        }
+        await safePush(redirect)
+      }, 500)
+    } catch (error) {
+      if (!isRequestActive(version)) return
+      console.error('Login error:', error)
+      triggerShake()
+    } finally {
+      if (isRequestActive(version)) {
+        loading.value = false
+      }
+    }
+  }
+
+  onMounted(() => {
+    const rememberedUsername = localStorage.getItem('rememberedUsername')
+    if (!rememberedUsername) return
+    loginForm.username = rememberedUsername
+    rememberMe.value = true
+  })
+
+  onUnmounted(() => {
+    isPageActive.value = false
+    loginRequestVersion.value += 1
+    clearTimers()
+  })
 </script>
 
 <style scoped src="./Login.css"></style>

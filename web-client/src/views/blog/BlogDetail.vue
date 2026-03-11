@@ -210,69 +210,69 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { View, ChatDotRound, Collection, ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
-import CommentList from '@/components/comment/CommentList.vue'
-import UserInfo from '@/components/common/UserInfo.vue'
-import InteractionButton from '@/components/common/InteractionButton.vue'
-import ReportDialog from '@/components/common/ReportDialog.vue'
-import OptimizedImage from '@/components/common/OptimizedImage.vue'
-import SkeletonArticle from '@/components/common/SkeletonArticle.vue'
-import ErrorState from '@/components/common/ErrorState.vue'
-import SafeHtmlContent from '@/components/common/SafeHtmlContent.vue'
-import { useBlogDetailPage } from '@/composables/useBlogDetailPage'
-import { useInteraction } from '@/composables/useInteraction'
-import { useAuthStore } from '@/stores/auth'
+  import { ref, computed } from 'vue'
+  import { View, ChatDotRound, Collection, ArrowRight, ArrowLeft } from '@element-plus/icons-vue'
+  import { ElMessage } from 'element-plus'
+  import CommentList from '@/components/comment/CommentList.vue'
+  import UserInfo from '@/components/common/UserInfo.vue'
+  import InteractionButton from '@/components/common/InteractionButton.vue'
+  import ReportDialog from '@/components/common/ReportDialog.vue'
+  import OptimizedImage from '@/components/common/OptimizedImage.vue'
+  import SkeletonArticle from '@/components/common/SkeletonArticle.vue'
+  import ErrorState from '@/components/common/ErrorState.vue'
+  import SafeHtmlContent from '@/components/common/SafeHtmlContent.vue'
+  import { useBlogDetailPage } from '@/composables/useBlogDetailPage'
+  import { useInteraction } from '@/composables/useInteraction'
+  import { useAuthStore } from '@/stores/auth'
 
-const mainContentRef = ref(null)
-const commentListRef = ref(null)
-const authStore = useAuthStore()
-const { handleShare } = useInteraction()
-const showReportDialog = ref(false)
+  const mainContentRef = ref(null)
+  const commentListRef = ref(null)
+  const authStore = useAuthStore()
+  const { handleShare } = useInteraction()
+  const showReportDialog = ref(false)
 
-const {
-  blog,
-  loading,
-  loadError,
-  likeLoading,
-  likeAnimating,
-  collectLoading,
-  collectAnimating,
-  sanitizedContent,
-  handleRetry,
-  toggleLike,
-  toggleCollection,
-  handleCommentAdded,
-  handleCommentDeleted,
-  formatDate,
-  goToUserProfile,
-  goToColumn,
-  goBack,
-} = useBlogDetailPage({ commentListRef })
+  const {
+    blog,
+    loading,
+    loadError,
+    likeLoading,
+    likeAnimating,
+    collectLoading,
+    collectAnimating,
+    sanitizedContent,
+    handleRetry,
+    toggleLike,
+    toggleCollection,
+    handleCommentAdded,
+    handleCommentDeleted,
+    formatDate,
+    goToUserProfile,
+    goToColumn,
+    goBack,
+  } = useBlogDetailPage({ commentListRef })
 
-const onShare = () => {
-  handleShare({
-    url: window.location.href,
-    title: blog.value?.title,
-    text: blog.value?.summary,
+  const onShare = () => {
+    handleShare({
+      url: window.location.href,
+      title: blog.value?.title,
+      text: blog.value?.summary,
+    })
+  }
+
+  const onReport = () => {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      return
+    }
+    showReportDialog.value = true
+  }
+
+  const isOwnContent = computed(() => {
+    if (!authStore.isAuthenticated || !blog.value?.author?.id) {
+      return false
+    }
+    return authStore.user?.id === blog.value.author.id
   })
-}
-
-const onReport = () => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    return
-  }
-  showReportDialog.value = true
-}
-
-const isOwnContent = computed(() => {
-  if (!authStore.isAuthenticated || !blog.value?.author?.id) {
-    return false
-  }
-  return authStore.user?.id === blog.value.author.id
-})
 </script>
 
 <style scoped src="./BlogDetail.prose.css"></style>

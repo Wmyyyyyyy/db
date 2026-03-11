@@ -103,19 +103,19 @@ function normalizeHeadings(markdown) {
   let formatted = markdown
   formatted = formatted.replace(
     /^(#{1})\s+(.+)$/gm,
-    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n\n`,
+    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n\n`
   )
   formatted = formatted.replace(
     /^(#{2})\s+(.+)$/gm,
-    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n`,
+    (_, hashes, title) => `\n\n${hashes} ${title.trim()}\n`
   )
   formatted = formatted.replace(
     /^(#{3})\s+(.+)$/gm,
-    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`,
+    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`
   )
   formatted = formatted.replace(
     /^(#{4,6})\s+(.+)$/gm,
-    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`,
+    (_, hashes, title) => `\n${hashes} ${title.trim()}\n`
   )
   return formatted
 }
@@ -324,7 +324,7 @@ export class AutoFormatEngine {
     if (!detectMarkdownContent(formatted)) {
       formatted = convertPlainTextToMarkdown(formatted)
     }
-    
+
     // 2. 基础规范化
     formatted = normalizeHeadings(formatted)
     formatted = formatParagraphContent(formatted)
@@ -332,7 +332,7 @@ export class AutoFormatEngine {
     formatted = normalizeCodeBlocks(formatted)
     formatted = normalizeLists(formatted)
     formatted = normalizeImages(formatted, this.config.image?.defaultAlt || '图片')
-    
+
     // 3. 中文排版优化（增加中英文空格、标点处理）
     // 这部分逻辑之前似乎缺失或依赖外部适配器，这里补充核心逻辑
     formatted = this.optimizeChineseLayout(formatted)
@@ -345,13 +345,13 @@ export class AutoFormatEngine {
   // 新增：中文排版优化
   optimizeChineseLayout(text) {
     let result = text
-    
+
     // 中英文之间增加空格
     // 中文后跟英文/数字
     result = result.replace(/([\u4e00-\u9fa5])([A-Za-z0-9])/g, '$1 $2')
     // 英文/数字后跟中文
     result = result.replace(/([A-Za-z0-9])([\u4e00-\u9fa5])/g, '$1 $2')
-    
+
     return result
   }
 
@@ -411,7 +411,7 @@ export function safeFormat(markdown, options = {}, templateConfig = null) {
         ...options,
         enableLogging: options.enableLogging !== false,
       },
-      templateConfig,
+      templateConfig
     )
     const formatted = formatter.format(markdown)
     const lossDetection = formatter.detectContentLoss(original, formatted)
@@ -421,7 +421,7 @@ export function safeFormat(markdown, options = {}, templateConfig = null) {
         formatted: original,
         original,
         error: new Error(
-          `内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`,
+          `内容丢失超过 ${lossDetection.lossPercentage.toFixed(1)}%，已回滚到原始内容`
         ),
         stats: formatter.getFormatStats(original, original),
         rollback: true,

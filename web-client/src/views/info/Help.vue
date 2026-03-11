@@ -28,10 +28,15 @@
               <p>欢迎来到静心启慧。本指南将帮助您快速了解如何使用我们的平台。</p>
 
               <h3>1. 注册与登录</h3>
-              <p>点击页面右上角的“登录”按钮，您可以进入登录页面。如果您还没有账号，可以点击“立即注册”创建一个新账号。</p>
+              <p>
+                点击页面右上角的“登录”按钮，您可以进入登录页面。如果您还没有账号，可以点击“立即注册”创建一个新账号。
+              </p>
 
               <h3>2. 发布博客</h3>
-              <p>登录后，点击导航栏的“发布”按钮即可进入编辑器。我们支持 Markdown 语法，让您的写作更加高效。</p>
+              <p>
+                登录后，点击导航栏的“发布”按钮即可进入编辑器。我们支持 Markdown
+                语法，让您的写作更加高效。
+              </p>
 
               <h3>3. 关注与收藏</h3>
               <p>您可以关注感兴趣的创作者，或者将喜欢的文章加入收藏夹，以便日后查阅。</p>
@@ -105,11 +110,7 @@
                   />
                 </el-form-item>
                 <el-form-item>
-                  <el-button
-                    type="primary"
-                    :loading="submitting"
-                    @click="submitFeedback"
-                  >
+                  <el-button type="primary" :loading="submitting" @click="submitFeedback">
                     提交反馈
                   </el-button>
                 </el-form-item>
@@ -123,223 +124,217 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import {
-  Document,
-  QuestionFilled,
-  Message,
-  ChatDotRound,
-  Edit,
-} from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
-import { feedbackApi } from '@/api/feedback'
-import { useScrollNavigation } from '@/composables/useScrollNavigation'
+  import { ref, reactive } from 'vue'
+  import { Document, QuestionFilled, Message, ChatDotRound, Edit } from '@element-plus/icons-vue'
+  import { ElMessage } from 'element-plus'
+  import { feedbackApi } from '@/api/feedback'
+  import { useScrollNavigation } from '@/composables/useScrollNavigation'
 
-const activeFaqs = ref(['1'])
+  const activeFaqs = ref(['1'])
 
-const navItems = [
-  { id: 'guide', label: '使用指南', icon: Document },
-  { id: 'faq', label: '常见问题', icon: QuestionFilled },
-  { id: 'contact', label: '联系我们', icon: Message },
-  { id: 'feedback', label: '反馈建议', icon: Edit },
-]
+  const navItems = [
+    { id: 'guide', label: '使用指南', icon: Document },
+    { id: 'faq', label: '常见问题', icon: QuestionFilled },
+    { id: 'contact', label: '联系我们', icon: Message },
+    { id: 'feedback', label: '反馈建议', icon: Edit },
+  ]
 
-const { activeSection, scrollToSection } = useScrollNavigation(navItems)
+  const { activeSection, scrollToSection } = useScrollNavigation(navItems)
 
-const feedbackForm = reactive({
-  type: '',
-  content: '',
-  email: '',
-})
+  const feedbackForm = reactive({
+    type: '',
+    content: '',
+    email: '',
+  })
 
-const submitting = ref(false)
+  const submitting = ref(false)
 
-const submitFeedback = async () => {
-  if (!feedbackForm.type) {
-    ElMessage.warning('请选择反馈类型')
-    return
-  }
-  if (!feedbackForm.content) {
-    ElMessage.warning('请填写反馈内容')
-    return
-  }
-  if (feedbackForm.content.length < 5) {
-    ElMessage.warning('反馈内容太短，请详细描述您的问题')
-    return
-  }
-
-  try {
-    submitting.value = true
-    const response = await feedbackApi.submitFeedback(feedbackForm)
-
-    if (response.code === 200) {
-      ElMessage.success('感谢您的反馈，我们会尽快处理！')
-      feedbackForm.type = ''
-      feedbackForm.content = ''
-      feedbackForm.email = ''
-    } else {
-      ElMessage.error(response.message || '提交失败，请稍后重试')
+  const submitFeedback = async () => {
+    if (!feedbackForm.type) {
+      ElMessage.warning('请选择反馈类型')
+      return
     }
-  } catch (error) {
-    console.error('Submit feedback error:', error)
-    ElMessage.error('网络错误，请稍后重试')
-  } finally {
-    submitting.value = false
+    if (!feedbackForm.content) {
+      ElMessage.warning('请填写反馈内容')
+      return
+    }
+    if (feedbackForm.content.length < 5) {
+      ElMessage.warning('反馈内容太短，请详细描述您的问题')
+      return
+    }
+
+    try {
+      submitting.value = true
+      const response = await feedbackApi.submitFeedback(feedbackForm)
+
+      if (response.code === 200) {
+        ElMessage.success('感谢您的反馈，我们会尽快处理！')
+        feedbackForm.type = ''
+        feedbackForm.content = ''
+        feedbackForm.email = ''
+      } else {
+        ElMessage.error(response.message || '提交失败，请稍后重试')
+      }
+    } catch (error) {
+      console.error('Submit feedback error:', error)
+      ElMessage.error('网络错误，请稍后重试')
+    } finally {
+      submitting.value = false
+    }
   }
-}
 </script>
 
 <style scoped>
-.info-page {
-  padding: 40px 0;
-  background-color: #f9fbf9;
-  min-height: calc(100vh - 200px);
-}
+  .info-page {
+    padding: 40px 0;
+    background-color: #f9fbf9;
+    min-height: calc(100vh - 200px);
+  }
 
-.container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
 
-.info-layout {
-  display: flex;
-  gap: 40px;
-}
-
-.info-sidebar {
-  width: 240px;
-  position: sticky;
-  top: 100px;
-  height: fit-content;
-}
-
-.sidebar-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #2c2c2c;
-  margin-bottom: 24px;
-  padding-left: 12px;
-}
-
-.sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.sidebar-nav a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  color: #666;
-  text-decoration: none;
-  border-radius: 12px;
-  transition: all 0.3s ease;
-  font-weight: 500;
-}
-
-.sidebar-nav a:hover {
-  background-color: #f0f4f2;
-  color: #5a7d6e;
-}
-
-.sidebar-nav a.active {
-  background-color: #5a7d6e;
-  color: white;
-  box-shadow: 0 4px 12px rgba(90, 125, 110, 0.2);
-}
-
-.info-content {
-  flex: 1;
-  background: white;
-  padding: 40px;
-  border-radius: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-}
-
-.content-section {
-  margin-bottom: 60px;
-}
-
-.content-section:last-child {
-  margin-bottom: 0;
-}
-
-.section-title {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #2c2c2c;
-  margin-bottom: 24px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #f0f4f2;
-}
-
-.section-body {
-  color: #4a4a4a;
-  line-height: 1.8;
-}
-
-.section-body h3 {
-  margin: 24px 0 12px;
-  color: #2c2c2c;
-}
-
-.contact-cards {
-  display: grid;
-  grid-template-cols: 1fr 1fr;
-  gap: 20px;
-  margin-top: 24px;
-}
-
-.contact-card {
-  padding: 24px;
-  background: #f9fbf9;
-  border-radius: 16px;
-  text-align: center;
-  border: 1px solid #eef2f0;
-}
-
-.contact-card .el-icon {
-  font-size: 2rem;
-  color: #5a7d6e;
-  margin-bottom: 12px;
-}
-
-.contact-card h4 {
-  margin-bottom: 8px;
-  color: #2c2c2c;
-}
-
-.contact-card p {
-  margin: 0;
-  color: #666;
-}
-
-@media (max-width: 768px) {
   .info-layout {
-    flex-direction: column;
+    display: flex;
+    gap: 40px;
   }
 
   .info-sidebar {
-    width: 100%;
-    position: static;
+    width: 240px;
+    position: sticky;
+    top: 100px;
+    height: fit-content;
+  }
+
+  .sidebar-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #2c2c2c;
     margin-bottom: 24px;
+    padding-left: 12px;
   }
 
   .sidebar-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .sidebar-nav a {
-    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    color: #666;
+    text-decoration: none;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    font-weight: 500;
+  }
+
+  .sidebar-nav a:hover {
+    background-color: #f0f4f2;
+    color: #5a7d6e;
+  }
+
+  .sidebar-nav a.active {
+    background-color: #5a7d6e;
+    color: white;
+    box-shadow: 0 4px 12px rgba(90, 125, 110, 0.2);
   }
 
   .info-content {
-    padding: 24px;
+    flex: 1;
+    background: white;
+    padding: 40px;
+    border-radius: 24px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
   }
-}
+
+  .content-section {
+    margin-bottom: 60px;
+  }
+
+  .content-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .section-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #2c2c2c;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #f0f4f2;
+  }
+
+  .section-body {
+    color: #4a4a4a;
+    line-height: 1.8;
+  }
+
+  .section-body h3 {
+    margin: 24px 0 12px;
+    color: #2c2c2c;
+  }
+
+  .contact-cards {
+    display: grid;
+    grid-template-cols: 1fr 1fr;
+    gap: 20px;
+    margin-top: 24px;
+  }
+
+  .contact-card {
+    padding: 24px;
+    background: #f9fbf9;
+    border-radius: 16px;
+    text-align: center;
+    border: 1px solid #eef2f0;
+  }
+
+  .contact-card .el-icon {
+    font-size: 2rem;
+    color: #5a7d6e;
+    margin-bottom: 12px;
+  }
+
+  .contact-card h4 {
+    margin-bottom: 8px;
+    color: #2c2c2c;
+  }
+
+  .contact-card p {
+    margin: 0;
+    color: #666;
+  }
+
+  @media (max-width: 768px) {
+    .info-layout {
+      flex-direction: column;
+    }
+
+    .info-sidebar {
+      width: 100%;
+      position: static;
+      margin-bottom: 24px;
+    }
+
+    .sidebar-nav {
+      flex-direction: row;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .sidebar-nav a {
+      white-space: nowrap;
+    }
+
+    .info-content {
+      padding: 24px;
+    }
+  }
 </style>

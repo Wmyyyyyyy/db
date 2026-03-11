@@ -44,11 +44,11 @@ function addRequestMetadata(config) {
 function isAuthBypassUrl(config) {
   const url = String(config?.url || '')
   return (
-    url.includes('/auth/login')
-    || url.includes('/auth/register')
-    || url.includes('/auth/send-verification-code')
-    || url.includes('/auth/reset-password')
-    || url.includes('/password-policy/')
+    url.includes('/auth/login') ||
+    url.includes('/auth/register') ||
+    url.includes('/auth/send-verification-code') ||
+    url.includes('/auth/reset-password') ||
+    url.includes('/password-policy/')
   )
 }
 
@@ -131,7 +131,7 @@ service.interceptors.request.use(
   error => {
     console.error('Request config error:', error)
     return Promise.reject(error)
-  },
+  }
 )
 
 service.interceptors.response.use(
@@ -147,7 +147,7 @@ service.interceptors.response.use(
   error => {
     handleRequestError(error)
     return Promise.reject(error)
-  },
+  }
 )
 
 function getRouter() {
@@ -271,29 +271,29 @@ function handleHTTPError(error, provider) {
 
 function handleClientError(status, message, error, provider) {
   switch (status) {
-  case 400:
-    handleBadRequestError(message)
-    return
-  case 401:
-    handleUnauthorizedError(message, error, provider)
-    return
-  case 403:
-    ElMessage.error('没有权限执行此操作')
-    return
-  case 404:
-    ElMessage.error('请求的资源不存在')
-    return
-  case 409:
-    ElMessage.error(message || '资源冲突')
-    return
-  case 422:
-    ElMessage.error(message || '操作失败')
-    return
-  case 429:
-    ElMessage.error('请求过于频繁，请稍后再试')
-    return
-  default:
-    ElMessage.error(message || '请求失败')
+    case 400:
+      handleBadRequestError(message)
+      return
+    case 401:
+      handleUnauthorizedError(message, error, provider)
+      return
+    case 403:
+      ElMessage.error('没有权限执行此操作')
+      return
+    case 404:
+      ElMessage.error('请求的资源不存在')
+      return
+    case 409:
+      ElMessage.error(message || '资源冲突')
+      return
+    case 422:
+      ElMessage.error(message || '操作失败')
+      return
+    case 429:
+      ElMessage.error('请求过于频繁，请稍后再试')
+      return
+    default:
+      ElMessage.error(message || '请求失败')
   }
 }
 

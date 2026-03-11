@@ -173,18 +173,21 @@ const routes = [
   {
     path: '/dynamics/create',
     name: 'DynamicCreate',
-    component: () => import(/* webpackChunkName: "dynamics" */ '@/views/dynamics/DynamicCreate.vue'),
+    component: () =>
+      import(/* webpackChunkName: "dynamics" */ '@/views/dynamics/DynamicCreate.vue'),
     meta: { requiresAuth: true },
   },
   {
     path: '/dynamics/:id/:slug?',
     name: 'DynamicDetail',
-    component: () => import(/* webpackChunkName: "dynamics" */ '@/views/dynamics/DynamicDetail.vue'),
+    component: () =>
+      import(/* webpackChunkName: "dynamics" */ '@/views/dynamics/DynamicDetail.vue'),
   },
   {
     path: '/notifications',
     name: 'NotificationCenter',
-    component: () => import(/* webpackChunkName: "notifications" */ '@/views/notification/NotificationCenter.vue'),
+    component: () =>
+      import(/* webpackChunkName: "notifications" */ '@/views/notification/NotificationCenter.vue'),
     meta: { requiresAuth: true },
   },
   {
@@ -233,7 +236,8 @@ const routes = [
   {
     path: '/admin/columns/:id/stats',
     name: 'ColumnStatsDashboard',
-    component: () => import(/* webpackChunkName: "admin" */ '@/views/admin/ColumnStatsDashboard.vue'),
+    component: () =>
+      import(/* webpackChunkName: "admin" */ '@/views/admin/ColumnStatsDashboard.vue'),
     meta: { requiresAuth: true, requiresAdmin: true },
   },
 ]

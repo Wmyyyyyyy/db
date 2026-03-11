@@ -61,8 +61,7 @@ export function useNotificationCenterPage() {
   const isAllSelected = computed({
     get: () => {
       return (
-        notifications.value.length > 0
-        && selectedIds.value.length === notifications.value.length
+        notifications.value.length > 0 && selectedIds.value.length === notifications.value.length
       )
     },
     set: () => {},
@@ -111,11 +110,7 @@ export function useNotificationCenterPage() {
     currentPage.value = 1
 
     try {
-      const params = getNotificationQueryParams(
-        activeTab.value,
-        currentPage.value,
-        pageSize.value,
-      )
+      const params = getNotificationQueryParams(activeTab.value, currentPage.value, pageSize.value)
       const response = await getNotifications(params)
 
       if (isSuccess(response)) {
@@ -142,11 +137,7 @@ export function useNotificationCenterPage() {
     currentPage.value += 1
 
     try {
-      const params = getNotificationQueryParams(
-        activeTab.value,
-        currentPage.value,
-        pageSize.value,
-      )
+      const params = getNotificationQueryParams(activeTab.value, currentPage.value, pageSize.value)
 
       const response = await getNotifications(params)
       if (isSuccess(response)) {
@@ -171,7 +162,7 @@ export function useNotificationCenterPage() {
           loadMore()
         }
       },
-      { rootMargin: '100px' },
+      { rootMargin: '100px' }
     )
 
     scrollObserver.observe(loadMoreRef.value)
@@ -310,7 +301,9 @@ export function useNotificationCenterPage() {
   const handleBatchDelete = async () => {
     if (selectedIds.value.length === 0) return
 
-    const deletedNotifications = notifications.value.filter(item => selectedIds.value.includes(item.id))
+    const deletedNotifications = notifications.value.filter(item =>
+      selectedIds.value.includes(item.id)
+    )
     if (deletedNotifications.length === 0) return
 
     const deletedUnread = deletedNotifications.filter(item => item.status === 'unread').length
@@ -376,37 +369,37 @@ export function useNotificationCenterPage() {
     const items = notifications.value
 
     switch (event.key) {
-    case 'ArrowDown':
-      event.preventDefault()
-      focusedIndex.value = Math.min(focusedIndex.value + 1, items.length - 1)
-      break
-    case 'ArrowUp':
-      event.preventDefault()
-      focusedIndex.value = Math.max(focusedIndex.value - 1, 0)
-      break
-    case 'Enter':
-      event.preventDefault()
-      if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
-        handleNotificationClick(items[focusedIndex.value])
-      }
-      break
-    case 'Delete':
-      event.preventDefault()
-      if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
-        handleDelete(items[focusedIndex.value].id)
-      }
-      break
-    case 'Escape':
-      event.preventDefault()
-      selectedIds.value = []
-      break
-    case 'a':
-    case 'A':
-      if (event.ctrlKey || event.metaKey) {
+      case 'ArrowDown':
         event.preventDefault()
-        handleSelectAll(!isAllSelected.value)
-      }
-      break
+        focusedIndex.value = Math.min(focusedIndex.value + 1, items.length - 1)
+        break
+      case 'ArrowUp':
+        event.preventDefault()
+        focusedIndex.value = Math.max(focusedIndex.value - 1, 0)
+        break
+      case 'Enter':
+        event.preventDefault()
+        if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
+          handleNotificationClick(items[focusedIndex.value])
+        }
+        break
+      case 'Delete':
+        event.preventDefault()
+        if (focusedIndex.value >= 0 && items[focusedIndex.value]) {
+          handleDelete(items[focusedIndex.value].id)
+        }
+        break
+      case 'Escape':
+        event.preventDefault()
+        selectedIds.value = []
+        break
+      case 'a':
+      case 'A':
+        if (event.ctrlKey || event.metaKey) {
+          event.preventDefault()
+          handleSelectAll(!isAllSelected.value)
+        }
+        break
     }
   }
 

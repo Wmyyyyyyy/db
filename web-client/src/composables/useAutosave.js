@@ -2,7 +2,11 @@ const AUTOSAVE_PREFIX = 'blog_autosave:create'
 const AUTOSAVE_INTERVAL = 30000
 
 function createSessionId() {
-  if (typeof window !== 'undefined' && window.crypto && typeof window.crypto.randomUUID === 'function') {
+  if (
+    typeof window !== 'undefined' &&
+    window.crypto &&
+    typeof window.crypto.randomUUID === 'function'
+  ) {
     return window.crypto.randomUUID()
   }
 
@@ -36,7 +40,8 @@ export function useAutosave(form, draftId, authStore, route) {
   }
 
   const getUserKey = () => String(authStore.user?.id || 'anonymous')
-  const getRouteKey = () => String(route.name || route.path || 'blog-create').replace(/[^\w-]/g, '_')
+  const getRouteKey = () =>
+    String(route.name || route.path || 'blog-create').replace(/[^\w-]/g, '_')
 
   const ensureAutosaveSessionId = () => {
     if (autosaveSessionId.value) return autosaveSessionId.value
@@ -74,7 +79,7 @@ export function useAutosave(form, draftId, authStore, route) {
           form: form.value,
           draftId: draftId.value,
           timestamp: Date.now(),
-        }),
+        })
       )
       lastAutosave.value = new Date().toLocaleTimeString()
       hasUnsavedChanges.value = false
@@ -153,7 +158,7 @@ export function useAutosave(form, draftId, authStore, route) {
           confirmButtonText: '恢复',
           cancelButtonText: '不恢复',
           type: 'info',
-        },
+        }
       )
       restoreDraft(savedData)
     } catch {

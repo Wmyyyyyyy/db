@@ -14,10 +14,7 @@
         @error="handleImageError"
       />
       <div v-else class="cover-placeholder">
-        <svg class="placeholder-icon"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+        <svg class="placeholder-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -27,26 +24,21 @@ viewBox="0 0 24 24">
         </svg>
       </div>
       <!-- 响应式推荐标签 -->
-      <div
-        v-if="column.is_recommended"
-        class="recommend-badge"
-      >
-        推荐
-      </div>
+      <div v-if="column.is_recommended" class="recommend-badge">推荐</div>
     </div>
-    
+
     <!-- 响应式内容区 -->
     <div class="content-wrapper">
       <!-- 响应式专栏名称 -->
       <h3 class="column-title">
         {{ column.name }}
       </h3>
-      
+
       <!-- 响应式专栏描述 -->
       <p class="column-description">
         {{ column.description || '暂无描述' }}
       </p>
-      
+
       <!-- 响应式作者信息 -->
       <div v-if="column.author" class="author-section">
         <UserInfo
@@ -59,14 +51,11 @@ viewBox="0 0 24 24">
           gap="2"
         />
       </div>
-      
+
       <!-- 响应式统计信息 -->
       <div class="stats-container">
         <div class="stat-item touch-target">
-          <svg class="stat-icon text-primary"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+          <svg class="stat-icon text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -80,10 +69,12 @@ viewBox="0 0 24 24">
           </div>
         </div>
         <div class="stat-item touch-target">
-          <svg class="stat-icon text-destructive"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+          <svg
+            class="stat-icon text-destructive"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -114,46 +105,46 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { getImageUrl } from '@/utils/image'
-import UserInfo from '@/components/common/UserInfo.vue'
-import InteractionButton from '@/components/common/InteractionButton.vue'
-import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
+  import { ref } from 'vue'
+  import { getImageUrl } from '@/utils/image'
+  import UserInfo from '@/components/common/UserInfo.vue'
+  import InteractionButton from '@/components/common/InteractionButton.vue'
+  import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
 
-const props = defineProps({
-  column: {
-    type: Object,
-    required: true,
-  },
-})
+  const props = defineProps({
+    column: {
+      type: Object,
+      required: true,
+    },
+  })
 
-const emit = defineEmits(['click', 'update'])
+  const emit = defineEmits(['click', 'update'])
 
-// 使用 enhanced interaction
-const enhancedInteraction = useEnhancedInteraction()
-const subscribeLoading = ref(false)
+  // 使用 enhanced interaction
+  const enhancedInteraction = useEnhancedInteraction()
+  const subscribeLoading = ref(false)
 
-// 处理订阅
-const handleSubscribe = async () => {
-  if (!props.column?.id) return
-  subscribeLoading.value = true
-  try {
-    await enhancedInteraction.subscribe('column', props.column.id)
-    // 通知父组件更新
-    emit('update', props.column.id, 'subscribe')
-  } finally {
-    subscribeLoading.value = false
+  // 处理订阅
+  const handleSubscribe = async () => {
+    if (!props.column?.id) return
+    subscribeLoading.value = true
+    try {
+      await enhancedInteraction.subscribe('column', props.column.id)
+      // 通知父组件更新
+      emit('update', props.column.id, 'subscribe')
+    } finally {
+      subscribeLoading.value = false
+    }
   }
-}
 
-const handleClick = () => {
-  emit('click', props.column)
-}
+  const handleClick = () => {
+    emit('click', props.column)
+  }
 
-// 处理封面图加载失败
-const handleImageError = event => {
-  event.target.style.display = 'none'
-}
+  // 处理封面图加载失败
+  const handleImageError = event => {
+    event.target.style.display = 'none'
+  }
 </script>
 
 <style scoped>
@@ -217,7 +208,7 @@ const handleImageError = event => {
   .column-title {
     font-size: 1.25rem;
     font-weight: 600;
-    font-family: "Noto Serif TC", serif;
+    font-family: 'Noto Serif TC', serif;
     color: hsl(var(--foreground));
     margin: 0 0 0.75rem 0;
     line-height: 1.3;

@@ -19,123 +19,123 @@
           width: '100%',
         }"
       >
-        <slot :item="item.data" :index="item._index" ></slot>
+        <slot :item="item.data" :index="item._index"></slot>
       </div>
     </div>
     <div v-if="items.length === 0" class="virtual-scroll-empty">
-      <slot name="empty" ></slot>
+      <slot name="empty"></slot>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+  import { ref, computed } from 'vue'
 
-const props = defineProps({
-  items: {
-    type: Array,
-    required: true,
-  },
-  itemHeight: {
-    type: Number,
-    default: 80,
-  },
-  containerHeight: {
-    type: Number,
-    default: 400,
-  },
-  buffer: {
-    type: Number,
-    default: 5,
-  },
-  keyField: {
-    type: String,
-    default: 'id',
-  },
-})
+  const props = defineProps({
+    items: {
+      type: Array,
+      required: true,
+    },
+    itemHeight: {
+      type: Number,
+      default: 80,
+    },
+    containerHeight: {
+      type: Number,
+      default: 400,
+    },
+    buffer: {
+      type: Number,
+      default: 5,
+    },
+    keyField: {
+      type: String,
+      default: 'id',
+    },
+  })
 
-const emit = defineEmits(['scroll-end'])
+  const emit = defineEmits(['scroll-end'])
 
-const containerRef = ref(null)
-const scrollTop = ref(0)
+  const containerRef = ref(null)
+  const scrollTop = ref(0)
 
-const totalHeight = computed(() => props.items.length * props.itemHeight)
+  const totalHeight = computed(() => props.items.length * props.itemHeight)
 
-const startIndex = computed(() => {
-  const index = Math.floor(scrollTop.value / props.itemHeight) - props.buffer
-  return Math.max(0, index)
-})
+  const startIndex = computed(() => {
+    const index = Math.floor(scrollTop.value / props.itemHeight) - props.buffer
+    return Math.max(0, index)
+  })
 
-const endIndex = computed(() => {
-  const visibleCount = Math.ceil(props.containerHeight / props.itemHeight)
-  const index = startIndex.value + visibleCount + props.buffer * 2
-  return Math.min(props.items.length, index)
-})
+  const endIndex = computed(() => {
+    const visibleCount = Math.ceil(props.containerHeight / props.itemHeight)
+    const index = startIndex.value + visibleCount + props.buffer * 2
+    return Math.min(props.items.length, index)
+  })
 
-const visibleItems = computed(() => {
-  const result = []
-  for (let i = startIndex.value; i < endIndex.value; i++) {
-    const item = props.items[i]
-    if (item) {
-      result.push({
-        id: item[props.keyField] || i,
-        data: item,
-        _index: i,
-        _offset: i * props.itemHeight,
-      })
+  const visibleItems = computed(() => {
+    const result = []
+    for (let i = startIndex.value; i < endIndex.value; i++) {
+      const item = props.items[i]
+      if (item) {
+        result.push({
+          id: item[props.keyField] || i,
+          data: item,
+          _index: i,
+          _offset: i * props.itemHeight,
+        })
+      }
+    }
+    return result
+  })
+
+  function getItemKey(item) {
+    return item.id
+  }
+
+  function handleScroll(event) {
+    scrollTop.value = event.target.scrollTop
+
+    if (event.target.scrollTop + event.target.clientHeight >= event.target.scrollHeight - 100) {
+      emit('scroll-end')
     }
   }
-  return result
-})
 
-function getItemKey(item) {
-  return item.id
-}
-
-function handleScroll(event) {
-  scrollTop.value = event.target.scrollTop
-
-  if (event.target.scrollTop + event.target.clientHeight >= event.target.scrollHeight - 100) {
-    emit('scroll-end')
+  function scrollToIndex(index) {
+    if (containerRef.value) {
+      containerRef.value.scrollTop = index * props.itemHeight
+    }
   }
-}
 
-function scrollToIndex(index) {
-  if (containerRef.value) {
-    containerRef.value.scrollTop = index * props.itemHeight
+  function scrollToTop() {
+    if (containerRef.value) {
+      containerRef.value.scrollTop = 0
+    }
   }
-}
 
-function scrollToTop() {
-  if (containerRef.value) {
-    containerRef.value.scrollTop = 0
-  }
-}
-
-defineExpose({
-  scrollToIndex,
-  scrollToTop,
-})
+  defineExpose({
+    scrollToIndex,
+    scrollToTop,
+  })
 </script>
 
 <style scoped>
-.virtual-scroll-container {
-  position: relative;
-}
+  .virtual-scroll-container {
+    position: relative;
+  }
 
-.virtual-scroll-content {
-  position: relative;
-}
+  .virtual-scroll-content {
+    position: relative;
+  }
 
-.virtual-scroll-item {
-  box-sizing: border-box;
-}
+  .virtual-scroll-item {
+    box-sizing: border-box;
+  }
 
-.virtual-scroll-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 200px;
-}
+  .virtual-scroll-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 200px;
+  }
 </style>

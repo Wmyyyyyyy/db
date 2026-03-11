@@ -226,42 +226,42 @@
 </template>
 
 <script setup>
-import { Bell, Delete, ArrowDown, Loading } from '@element-plus/icons-vue'
-import NotificationDetailDialog from '@/components/notification/NotificationDetailDialog.vue'
-import { useNotificationCenterPage } from '@/composables/useNotificationCenterPage'
+  import { Bell, Delete, ArrowDown, Loading } from '@element-plus/icons-vue'
+  import NotificationDetailDialog from '@/components/notification/NotificationDetailDialog.vue'
+  import { useNotificationCenterPage } from '@/composables/useNotificationCenterPage'
 
-const {
-  activeTab,
-  notifications,
-  loading,
-  loadingMore,
-  total,
-  unreadCount,
-  selectedIds,
-  focusedIndex,
-  notificationListRef,
-  loadMoreRef,
-  hasMore,
-  isAllSelected,
-  isIndeterminate,
-  detailDialogVisible,
-  selectedNotification,
-  handleBatchMarkRead,
-  handleBatchDelete,
-  handleMarkAllRead,
-  handleClearAll,
-  handleTabChange,
-  handleSelectAll,
-  handleNotificationClick,
-  handleMarkRead,
-  handleDelete,
-  loadMore,
-  handleKeydown,
-  getTypeTagType,
-  getTypeLabel,
-  formatTime,
-  handleDetailMarkRead,
-} = useNotificationCenterPage()
+  const {
+    activeTab,
+    notifications,
+    loading,
+    loadingMore,
+    total,
+    unreadCount,
+    selectedIds,
+    focusedIndex,
+    notificationListRef,
+    loadMoreRef,
+    hasMore,
+    isAllSelected,
+    isIndeterminate,
+    detailDialogVisible,
+    selectedNotification,
+    handleBatchMarkRead,
+    handleBatchDelete,
+    handleMarkAllRead,
+    handleClearAll,
+    handleTabChange,
+    handleSelectAll,
+    handleNotificationClick,
+    handleMarkRead,
+    handleDelete,
+    loadMore,
+    handleKeydown,
+    getTypeTagType,
+    getTypeLabel,
+    formatTime,
+    handleDetailMarkRead,
+  } = useNotificationCenterPage()
 </script>
 
 <style scoped>
@@ -329,13 +329,13 @@ const {
       gap: 16px;
     }
 
-    .flex.gap-3[role="toolbar"] {
+    .flex.gap-3[role='toolbar'] {
       width: 100%;
       flex-wrap: wrap;
       gap: 8px;
     }
 
-    .flex.gap-3[role="toolbar"] .el-button {
+    .flex.gap-3[role='toolbar'] .el-button {
       flex: 1;
       min-width: calc(50% - 4px);
       min-height: 44px;
@@ -361,7 +361,7 @@ const {
       gap: 12px;
     }
 
-    .el-avatar[style*="width: 48px"] {
+    .el-avatar[style*='width: 48px'] {
       width: 40px !important;
       height: 40px !important;
     }

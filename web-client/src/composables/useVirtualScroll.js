@@ -115,10 +115,10 @@ export function useVirtualScroll(options) {
 
     // 监听容器大小变化
     if (
-      typeof window !== 'undefined'
-      && containerRef
-      && containerRef.value
-      && 'ResizeObserver' in window
+      typeof window !== 'undefined' &&
+      containerRef &&
+      containerRef.value &&
+      'ResizeObserver' in window
     ) {
       resizeObserver.value = new ResizeObserver(() => {
         updateContainerHeight()
@@ -140,7 +140,7 @@ export function useVirtualScroll(options) {
       if (scrollTop.value > totalHeight.value) {
         scrollTop.value = 0
       }
-    },
+    }
   )
 
   return {

@@ -32,15 +32,15 @@ export default defineConfig(({ mode }) => {
         inject: {
           data: {
             title: '静心启慧 - 社区博客平台',
-            description: '分享知识，连接思想'
-          }
-        }
+            description: '分享知识，连接思想',
+          },
+        },
       }),
       visualizer({
         open: false,
         filename: 'bundle-analysis.html',
-        gzipSize: true
-      })
+        gzipSize: true,
+      }),
     ],
 
     resolve: {
@@ -106,7 +106,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    
+
     esbuild: {
       sourcemap: false,
     },
@@ -128,22 +128,37 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules/vue/dist/') || id.includes('node_modules\\vue\\dist\\')) {
               return 'vue-runtime'
             }
-            if (id.includes('node_modules/@vue/reactivity/') || id.includes('node_modules\\@vue\\reactivity\\')) {
+            if (
+              id.includes('node_modules/@vue/reactivity/') ||
+              id.includes('node_modules\\@vue\\reactivity\\')
+            ) {
               return 'vue-reactivity'
             }
-            if (id.includes('node_modules/@vue/shared/') || id.includes('node_modules\\@vue\\shared\\')) {
+            if (
+              id.includes('node_modules/@vue/shared/') ||
+              id.includes('node_modules\\@vue\\shared\\')
+            ) {
               return 'vue-shared'
             }
-            if (id.includes('node_modules/vue-router/') || id.includes('node_modules\\vue-router\\')) {
+            if (
+              id.includes('node_modules/vue-router/') ||
+              id.includes('node_modules\\vue-router\\')
+            ) {
               return 'vue-router'
             }
             if (id.includes('node_modules/pinia/') || id.includes('node_modules\\pinia\\')) {
               return 'pinia'
             }
-            if (id.includes('node_modules/element-plus/') || id.includes('node_modules\\element-plus\\')) {
+            if (
+              id.includes('node_modules/element-plus/') ||
+              id.includes('node_modules\\element-plus\\')
+            ) {
               return 'element-plus'
             }
-            if (id.includes('node_modules/@element-plus/icons-vue/') || id.includes('node_modules\\@element-plus\\icons-vue\\')) {
+            if (
+              id.includes('node_modules/@element-plus/icons-vue/') ||
+              id.includes('node_modules\\@element-plus\\icons-vue\\')
+            ) {
               return 'element-icons'
             }
             if (id.includes('node_modules/vditor/') || id.includes('node_modules\\vditor\\')) {
@@ -158,13 +173,19 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules/date-fns/') || id.includes('node_modules\\date-fns\\')) {
               return 'date-fns'
             }
-            if (id.includes('node_modules/dompurify/') || id.includes('node_modules\\dompurify\\')) {
+            if (
+              id.includes('node_modules/dompurify/') ||
+              id.includes('node_modules\\dompurify\\')
+            ) {
               return 'dompurify'
             }
             if (id.includes('node_modules/@vueuse/') || id.includes('node_modules\\@vueuse\\')) {
               return 'vueuse'
             }
-            if (id.includes('node_modules/lodash-es/') || id.includes('node_modules\\lodash-es\\')) {
+            if (
+              id.includes('node_modules/lodash-es/') ||
+              id.includes('node_modules\\lodash-es\\')
+            ) {
               return 'lodash-es'
             }
             if (id.includes('node_modules/echarts/') || id.includes('node_modules\\echarts\\')) {
@@ -210,7 +231,7 @@ export default defineConfig(({ mode }) => {
 
       cssCodeSplit: true,
       minify: 'esbuild',
-          
+
       esbuild: {
         keepNames: true,
         target: 'es2020',

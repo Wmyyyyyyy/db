@@ -205,7 +205,9 @@ export function createNotificationBellActions({
   const handleBatchDelete = async () => {
     if (selectedIds.value.length === 0) return
 
-    const deletedNotifications = notifications.value.filter(item => selectedIds.value.includes(item.id))
+    const deletedNotifications = notifications.value.filter(item =>
+      selectedIds.value.includes(item.id)
+    )
     if (deletedNotifications.length === 0) return
 
     const deletedUnread = deletedNotifications.filter(item => item.status === 'unread').length

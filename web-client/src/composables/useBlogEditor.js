@@ -1,4 +1,3 @@
- 
 import { ref, onMounted, onBeforeUnmount, watch, shallowRef } from 'vue'
 import {
   BLOG_EDITOR_PREVIEW_LANGS,
@@ -97,7 +96,7 @@ function bindToolbarButtonKeyboard( // eslint-disable-line max-params
   selector,
   ariaLabel,
   handler,
-  isEnabled = () => true,
+  isEnabled = () => true
 ) {
   const button = findToolbarButton(rootElement, selector)
   if (!button) return
@@ -125,12 +124,11 @@ function debounce(fn, delay) {
   }
 }
 
-
 export function useBlogEditor(props, emit) {
   const editorRef = ref(null)
   const isEditorReady = ref(false)
   const editorError = ref(null)
-  
+
   // 使用 shallowRef 避免 Vditor 实例被深度响应式代理
   const vditorInstance = shallowRef(null)
   let VditorConstructor = null
@@ -181,7 +179,7 @@ export function useBlogEditor(props, emit) {
     updateUndoRedoState(rootElement, updateToolbarButtonState)
   }
 
-  const applyFormat = (result) => applyFormatInternal(result, updateUI)
+  const applyFormat = result => applyFormatInternal(result, updateUI)
   const handleUndoFormat = () => handleUndoFormatInternal(updateUI)
   const handleRedoFormat = () => handleRedoFormatInternal(updateUI)
 
@@ -194,10 +192,12 @@ export function useBlogEditor(props, emit) {
     if (vditorInstance.value) vditorInstance.value.setValue('')
   }
   const focus = () => {
-    if (vditorInstance.value && typeof vditorInstance.value.focus === 'function') vditorInstance.value.focus()
+    if (vditorInstance.value && typeof vditorInstance.value.focus === 'function')
+      vditorInstance.value.focus()
   }
   const blur = () => {
-    if (vditorInstance.value && typeof vditorInstance.value.blur === 'function') vditorInstance.value.blur()
+    if (vditorInstance.value && typeof vditorInstance.value.blur === 'function')
+      vditorInstance.value.blur()
   }
 
   const setupKeyboardShortcuts = () => {
@@ -256,28 +256,33 @@ export function useBlogEditor(props, emit) {
       rootElement,
       '.vditor-toolbar__item--auto-format',
       '一键排版 (Ctrl+Shift+F)',
-      handleAutoFormat,
+      handleAutoFormat
     )
     bindToolbarButtonKeyboard(
       rootElement,
       '.vditor-toolbar__item--undo-format',
       '撤销排版 (Ctrl+Alt+Z)',
       handleUndoFormat,
-      () => canUndoFormat.value,
+      () => canUndoFormat.value
     )
     bindToolbarButtonKeyboard(
       rootElement,
       '.vditor-toolbar__item--redo-format',
       '重做排版 (Ctrl+Alt+Y)',
       handleRedoFormat,
-      () => canRedoFormat.value,
+      () => canRedoFormat.value
     )
   }
 
-  const debouncedInput = debounce(value => {
-    emit('update:modelValue', value)
-    emit('change', value)
-  }, Number.isFinite(props.debounceDelay) && props.debounceDelay >= 0 ? props.debounceDelay : getDebounceDelay())
+  const debouncedInput = debounce(
+    value => {
+      emit('update:modelValue', value)
+      emit('change', value)
+    },
+    Number.isFinite(props.debounceDelay) && props.debounceDelay >= 0
+      ? props.debounceDelay
+      : getDebounceDelay()
+  )
 
   const destroyEditor = () => {
     if (!vditorInstance.value) return
@@ -286,7 +291,7 @@ export function useBlogEditor(props, emit) {
     if (typeof vditorInstance.value.destroy === 'function') {
       vditorInstance.value.destroy()
     }
-    
+
     // 清理 DOM 引用
     const element = editorRef.value
     if (element) {
@@ -338,7 +343,10 @@ export function useBlogEditor(props, emit) {
               return
             }
 
-            if (length > MAX_CONTENT_LENGTH * WARNING_THRESHOLD_RATIO && !hasShownNearLimitWarning.value) {
+            if (
+              length > MAX_CONTENT_LENGTH * WARNING_THRESHOLD_RATIO &&
+              !hasShownNearLimitWarning.value
+            ) {
               hasShownNearLimitWarning.value = true
               showWarning(`内容已接近最大限制 (${MAX_CONTENT_LENGTH} 字符)，建议分段保存`)
             }
@@ -381,7 +389,7 @@ export function useBlogEditor(props, emit) {
         toolbar: getToolbarConfig(),
         after: () => {
           const initDuration = Math.round(performance.now() - initStartTime)
-          
+
           trackPerformance('editor-init', {
             duration: initDuration,
             theme,
@@ -398,7 +406,11 @@ export function useBlogEditor(props, emit) {
           emit('ready')
 
           const shouldAutoFocus = Boolean(props.autoFocus) && !isMobileViewport()
-          if (shouldAutoFocus && vditorInstance.value && typeof vditorInstance.value.focus === 'function') {
+          if (
+            shouldAutoFocus &&
+            vditorInstance.value &&
+            typeof vditorInstance.value.focus === 'function'
+          ) {
             vditorInstance.value.focus()
           }
         },
@@ -418,7 +430,7 @@ export function useBlogEditor(props, emit) {
       })
     } catch (error) {
       const initDuration = Math.round(performance.now() - initStartTime)
-      
+
       trackPerformance('editor-init-error', {
         duration: initDuration,
         error: error.message,
@@ -443,7 +455,7 @@ export function useBlogEditor(props, emit) {
       if (!vditorInstance.value) return
       if (vditorInstance.value.getValue() === newValue) return
       vditorInstance.value.setValue(newValue || '')
-    },
+    }
   )
 
   watch(
@@ -452,7 +464,7 @@ export function useBlogEditor(props, emit) {
       if (vditorInstance.value && newTheme) {
         vditorInstance.value.setTheme(newTheme)
       }
-    },
+    }
   )
 
   onMounted(() => {
@@ -488,4 +500,3 @@ export function useBlogEditor(props, emit) {
     retryInit,
   }
 }
-

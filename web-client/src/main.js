@@ -25,7 +25,7 @@ import { useAuthStore } from './stores/auth'
 const AUTH_ROUTE_PATHS = new Set(['/login', '/register', '/forgot-password'])
 
 // 全局错误处理 - 捕获未处理的 JavaScript 错误
-window.addEventListener('error', function(e) {
+window.addEventListener('error', function (e) {
   if (e.error && e.error.message && e.error.message.includes('unexpected error occurred 5')) {
     console.error('Caught specific error: "An unexpected error occurred 5 undefined"')
     // 这个错误通常与某些第三方库或未处理的 Promise 有关
@@ -35,7 +35,7 @@ window.addEventListener('error', function(e) {
 })
 
 // 全局 Promise 拒绝处理
-window.addEventListener('unhandledrejection', function(e) {
+window.addEventListener('unhandledrejection', function (e) {
   if (e.reason && e.reason.message && e.reason.message.includes('unexpected error occurred 5')) {
     console.error('Caught specific promise rejection: "An unexpected error occurred 5 undefined"')
     e.preventDefault()
@@ -52,10 +52,10 @@ function isInjectedScriptStackOverflow(message, source) {
   if (!scriptSource) return false
 
   return (
-    /jquery-3\.3\.1(\.min)?\.js/i.test(scriptSource)
-    || scriptSource.startsWith('chrome-extension://')
-    || scriptSource.startsWith('moz-extension://')
-    || scriptSource.startsWith('safari-web-extension://')
+    /jquery-3\.3\.1(\.min)?\.js/i.test(scriptSource) ||
+    scriptSource.startsWith('chrome-extension://') ||
+    scriptSource.startsWith('moz-extension://') ||
+    scriptSource.startsWith('safari-web-extension://')
   )
 }
 
@@ -81,15 +81,19 @@ function registerExternalErrorGuard() {
     const reason = event?.reason
     const message = String(reason?.message || reason || '')
     const stack = String(reason?.stack || '')
-    
+
     // 处理外部脚本的栈溢出错误
-    if (message.includes('Maximum call stack size exceeded') && 
-        /jquery-3\.3\.1(\.min)?\.js|chrome-extension:\/\/|moz-extension:\/\/|safari-web-extension:\/\//i.test(stack)) {
+    if (
+      message.includes('Maximum call stack size exceeded') &&
+      /jquery-3\.3\.1(\.min)?\.js|chrome-extension:\/\/|moz-extension:\/\/|safari-web-extension:\/\//i.test(
+        stack
+      )
+    ) {
       event.preventDefault?.()
       console.warn('[Ignored external stack-overflow promise rejection]', { message, stack })
       return
     }
-    
+
     // 记录所有未处理的 Promise 拒绝
     console.error('[Unhandled Promise Rejection]', {
       message: message,
@@ -176,7 +180,7 @@ async function bootstrap() {
         } catch {
           window.location.href = '/login'
         }
-      },
+      }
     )
   }
 
@@ -197,11 +201,10 @@ async function bootstrap() {
     () => {
       disposeErrorGuard()
     },
-    { once: true },
+    { once: true }
   )
 }
 
 bootstrap().catch(error => {
   console.error('Application bootstrap failed:', error)
 })
-

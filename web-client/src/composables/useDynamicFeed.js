@@ -42,13 +42,13 @@ export function useDynamicFeed() {
   ]
 
   const activeFilterLabel = computed(
-    () => filterOptions.find(option => option.value === filterType.value)?.label || '全部',
+    () => filterOptions.find(option => option.value === filterType.value)?.label || '全部'
   )
   const activeTypeLabel = computed(
-    () => dynamicTypeOptions.find(option => option.value === dynamicType.value)?.label || '全部类型',
+    () => dynamicTypeOptions.find(option => option.value === dynamicType.value)?.label || '全部类型'
   )
   const activeSortLabel = computed(
-    () => sortOptions.find(option => option.value === sortBy.value)?.label || '最新',
+    () => sortOptions.find(option => option.value === sortBy.value)?.label || '最新'
   )
 
   const isRequestActive = version => {
@@ -61,8 +61,8 @@ export function useDynamicFeed() {
     } catch (error) {
       const message = String(error?.message || '')
       if (
-        error?.name === 'NavigationDuplicated'
-        || message.includes('Avoided redundant navigation')
+        error?.name === 'NavigationDuplicated' ||
+        message.includes('Avoided redundant navigation')
       ) {
         return
       }

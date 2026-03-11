@@ -13,7 +13,6 @@ export function useHomePage() {
   const router = useRouter()
   const { getCache, setCache } = useHomeDataCache()
 
-
   const hotBlogs = ref([])
   const recommendedColumns = ref([])
   const hotTags = ref([])
@@ -64,10 +63,10 @@ export function useHomePage() {
 
   const isAbortedError = error => {
     return (
-      error?.name === 'CanceledError'
-      || error?.name === 'AbortError'
-      || error?.code === 'ERR_CANCELED'
-      || error?.message?.includes('ERR_ABORTED')
+      error?.name === 'CanceledError' ||
+      error?.name === 'AbortError' ||
+      error?.code === 'ERR_CANCELED' ||
+      error?.message?.includes('ERR_ABORTED')
     )
   }
 
@@ -103,8 +102,7 @@ export function useHomePage() {
     router.push(target).catch(error => {
       const message = String(error?.message || '')
       const isDuplicated =
-        error?.name === 'NavigationDuplicated'
-        || message.includes('Avoided redundant navigation')
+        error?.name === 'NavigationDuplicated' || message.includes('Avoided redundant navigation')
       if (!isDuplicated) {
         console.error('route navigation failed:', error)
       }
@@ -125,7 +123,7 @@ export function useHomePage() {
           page_size: 6,
           sort: 'popular',
         },
-        signal ? { signal } : {},
+        signal ? { signal } : {}
       )
 
       if (!shouldApplyResponse('hotBlogs', version)) return
@@ -163,7 +161,7 @@ export function useHomePage() {
           page_size: 5,
           is_recommended: true,
         },
-        signal ? { signal } : {},
+        signal ? { signal } : {}
       )
 
       if (!shouldApplyResponse('recommendedColumns', version)) return
@@ -201,7 +199,7 @@ export function useHomePage() {
           page_size: 20,
           sort: 'popular',
         },
-        signal ? { signal } : {},
+        signal ? { signal } : {}
       )
 
       if (!shouldApplyResponse('hotTags', version)) return
@@ -239,7 +237,7 @@ export function useHomePage() {
           page_size: 8,
           sort: 'active',
         },
-        signal ? { signal } : {},
+        signal ? { signal } : {}
       )
 
       if (!shouldApplyResponse('activeUsers', version)) return

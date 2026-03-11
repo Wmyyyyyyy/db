@@ -1,28 +1,40 @@
 <template>
-  <header class="fixed top-0 left-0 right-0 z-[var(--z-fixed)] bg-card/90 backdrop-blur-md shadow-sm lg:shadow-sm">
+  <header
+    class="fixed top-0 left-0 right-0 z-[var(--z-fixed)] bg-card/90 backdrop-blur-md shadow-sm lg:shadow-sm"
+  >
     <div class="container-responsive">
       <div class="flex items-center justify-between h-16">
         <!-- Logo -->
         <div class="flex items-center">
           <router-link to="/" class="flex items-center gap-3 group">
-            <div class="relative w-10 h-10 flex items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300 shadow-sm group-hover:shadow-md group-hover:scale-105">
-              <svg xmlns="http://www.w3.org/2000/svg"
-width="24"
-height="24"
-viewBox="0 0 24 24"
-fill="none"
-stroke="currentColor"
-stroke-width="2"
-stroke-linecap="round"
-stroke-linejoin="round"
-class="w-6 h-6 transform group-hover:rotate-12 transition-transform duration-500">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            <div
+              class="relative w-10 h-10 flex items-center justify-center rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300 shadow-sm group-hover:shadow-md group-hover:scale-105"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="w-6 h-6 transform group-hover:rotate-12 transition-transform duration-500"
+              >
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
               </svg>
             </div>
             <div class="flex flex-col items-start space-y-0.5">
-              <span class="text-2xl font-bold font-serif text-foreground tracking-wide group-hover:text-primary transition-colors duration-200">静心启慧</span>
-              <span class="text-xs text-muted-foreground/70 tracking-[0.2em] font-light italic group-hover:text-muted-foreground transition-colors duration-200 hidden sm:block">心有所静，慧有所启</span>
+              <span
+                class="text-2xl font-bold font-serif text-foreground tracking-wide group-hover:text-primary transition-colors duration-200"
+                >静心启慧</span
+              >
+              <span
+                class="text-xs text-muted-foreground/70 tracking-[0.2em] font-light italic group-hover:text-muted-foreground transition-colors duration-200 hidden sm:block"
+                >心有所静，慧有所启</span
+              >
             </div>
           </router-link>
         </div>
@@ -99,7 +111,9 @@ class="w-6 h-6 transform group-hover:rotate-12 transition-transform duration-500
             </el-dropdown>
 
             <el-dropdown trigger="click" @command="handleUserMenu">
-              <div class="flex items-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 rounded-full">
+              <div
+                class="flex items-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/50 rounded-full"
+              >
                 <UserAvatar
                   :user="user"
                   size="md"
@@ -110,11 +124,13 @@ class="w-6 h-6 transform group-hover:rotate-12 transition-transform duration-500
                 <el-dropdown-menu>
                   <el-dropdown-item command="profile">
                     <div class="flex items-center space-x-2">
-                      <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24"
-aria-hidden="true">
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
@@ -127,11 +143,13 @@ aria-hidden="true">
                   </el-dropdown-item>
                   <el-dropdown-item command="my-blogs">
                     <div class="flex items-center space-x-2">
-                      <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24"
-aria-hidden="true">
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
@@ -144,11 +162,13 @@ aria-hidden="true">
                   </el-dropdown-item>
                   <el-dropdown-item command="notifications">
                     <div class="flex items-center space-x-2">
-                      <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24"
-aria-hidden="true">
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
@@ -161,11 +181,13 @@ aria-hidden="true">
                   </el-dropdown-item>
                   <el-dropdown-item command="collections">
                     <div class="flex items-center space-x-2">
-                      <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24"
-aria-hidden="true">
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
@@ -178,11 +200,13 @@ aria-hidden="true">
                   </el-dropdown-item>
                   <el-dropdown-item command="following">
                     <div class="flex items-center space-x-2">
-                      <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24"
-aria-hidden="true">
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
@@ -195,11 +219,13 @@ aria-hidden="true">
                   </el-dropdown-item>
                   <el-dropdown-item command="settings">
                     <div class="flex items-center space-x-2">
-                      <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24"
-aria-hidden="true">
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
@@ -218,11 +244,13 @@ aria-hidden="true">
                   </el-dropdown-item>
                   <el-dropdown-item divided command="logout">
                     <div class="flex items-center space-x-2 text-destructive">
-                      <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24"
-aria-hidden="true">
+                      <svg
+                        class="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
                         <path
                           stroke-linecap="round"
                           stroke-linejoin="round"
@@ -259,82 +287,82 @@ aria-hidden="true">
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import UserAvatar from '@/components/common/UserAvatar.vue'
-import SearchBox from '@/components/common/SearchBox.vue'
-import NotificationBell from '@/components/common/NotificationBell.vue'
+  import { computed } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { useAuthStore } from '@/stores/auth'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import UserAvatar from '@/components/common/UserAvatar.vue'
+  import SearchBox from '@/components/common/SearchBox.vue'
+  import NotificationBell from '@/components/common/NotificationBell.vue'
 
-const router = useRouter()
-const authStore = useAuthStore()
+  const router = useRouter()
+  const authStore = useAuthStore()
 
-const isAuthenticated = computed(() => authStore.isAuthenticated)
-const user = computed(() => authStore.user)
+  const isAuthenticated = computed(() => authStore.isAuthenticated)
+  const user = computed(() => authStore.user)
 
-const handleCreate = command => {
-  switch (command) {
-  case 'blog':
-    router.push('/blog/create')
-    break
-  case 'column':
-    router.push('/columns/create')
-    break
-  case 'dynamics':
-    router.push('/dynamics')
-    break
-  }
-}
-
-const handleUserMenu = command => {
-  if (!user.value) {
-    ElMessage.warning('请先登录')
-    router.push('/login')
-    return
-  }
-
-  switch (command) {
-  case 'profile':
-    router.push(`/user/${user.value.id}`)
-    break
-  case 'my-blogs':
-    router.push('/my-blogs')
-    break
-  case 'notifications':
-    router.push('/notifications')
-    break
-  case 'collections':
-    router.push('/my-collections')
-    break
-  case 'following':
-    router.push('/my-following')
-    break
-  case 'settings':
-    router.push('/settings')
-    break
-  case 'logout':
-    handleLogout()
-    break
-  }
-}
-
-const handleLogout = async () => {
-  try {
-    await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
-      confirmButtonText: '退出',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
-    await authStore.logout()
-    ElMessage.success('退出登录成功')
-    router.push('/login')
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('退出登录失败')
+  const handleCreate = command => {
+    switch (command) {
+      case 'blog':
+        router.push('/blog/create')
+        break
+      case 'column':
+        router.push('/columns/create')
+        break
+      case 'dynamics':
+        router.push('/dynamics')
+        break
     }
   }
-}
+
+  const handleUserMenu = command => {
+    if (!user.value) {
+      ElMessage.warning('请先登录')
+      router.push('/login')
+      return
+    }
+
+    switch (command) {
+      case 'profile':
+        router.push(`/user/${user.value.id}`)
+        break
+      case 'my-blogs':
+        router.push('/my-blogs')
+        break
+      case 'notifications':
+        router.push('/notifications')
+        break
+      case 'collections':
+        router.push('/my-collections')
+        break
+      case 'following':
+        router.push('/my-following')
+        break
+      case 'settings':
+        router.push('/settings')
+        break
+      case 'logout':
+        handleLogout()
+        break
+    }
+  }
+
+  const handleLogout = async () => {
+    try {
+      await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+        confirmButtonText: '退出',
+        cancelButtonText: '取消',
+        type: 'warning',
+      })
+      await authStore.logout()
+      ElMessage.success('退出登录成功')
+      router.push('/login')
+    } catch (error) {
+      if (error !== 'cancel') {
+        ElMessage.error('退出登录失败')
+      }
+    }
+  }
 </script>
 
 <style scoped src="./Header.css"></style>

@@ -5,6 +5,6 @@
  * Runtime patching causes subtle breakages in third-party libraries.
  */
 
-(function noopCompatibilityFix() {
+;(function noopCompatibilityFix() {
   // Intentionally left blank.
 })()

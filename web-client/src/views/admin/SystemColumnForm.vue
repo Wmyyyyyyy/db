@@ -1,23 +1,25 @@
 <template>
-  <div class="system-column-form min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-gray-100 p-6">
+  <div
+    class="system-column-form min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-gray-100 p-6"
+  >
     <div class="max-w-4xl mx-auto">
       <!-- 返回按钮 -->
       <div class="mb-6">
-        <el-button
-          type="text"
-          class="text-gray-400 hover:text-gray-300"
-          @click="handleCancel"
-        >
+        <el-button type="text" class="text-gray-400 hover:text-gray-300" @click="handleCancel">
           <el-icon class="mr-2"><ArrowLeft /></el-icon>
           返回列表
         </el-button>
       </div>
 
       <!-- 表单卡片 -->
-      <div class="bg-gray-800/20 backdrop-blur-sm rounded-2xl p-8 border border-gray-700/30 shadow-2xl">
+      <div
+        class="bg-gray-800/20 backdrop-blur-sm rounded-2xl p-8 border border-gray-700/30 shadow-2xl"
+      >
         <!-- 表单标题 -->
         <div class="mb-8">
-          <h1 class="text-3xl font-bold font-mono bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">
+          <h1
+            class="text-3xl font-bold font-mono bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500"
+          >
             {{ isEditMode ? '编辑系统专栏' : '创建系统专栏' }}
           </h1>
           <p class="text-gray-400 mt-2 font-light">
@@ -54,9 +56,7 @@
                 <el-icon class="text-gray-500"><Collection /></el-icon>
               </template>
             </el-input>
-            <div class="text-xs text-gray-500 mt-2">
-              名称应简洁明了，能准确反映专栏主题
-            </div>
+            <div class="text-xs text-gray-500 mt-2">名称应简洁明了，能准确反映专栏主题</div>
           </el-form-item>
 
           <!-- 专栏描述 -->
@@ -107,13 +107,17 @@
                     移除
                   </el-button>
                 </div>
-                <div class="relative w-full h-64 rounded-xl overflow-hidden border-2 border-gray-700/50 group">
+                <div
+                  class="relative w-full h-64 rounded-xl overflow-hidden border-2 border-gray-700/50 group"
+                >
                   <img
                     :src="coverPreview || currentCoverImage"
                     :alt="form.name || '专栏封面'"
                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
+                  <div
+                    class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4"
+                  >
                     <span class="text-white text-sm">点击下方按钮更换封面</span>
                   </div>
                 </div>
@@ -202,7 +206,9 @@
               </div>
               <div>
                 <div class="text-xs text-gray-500 mb-1">订阅用户</div>
-                <div class="text-lg font-mono text-blue-400">{{ columnStats.subscriber_count || 0 }}</div>
+                <div class="text-lg font-mono text-blue-400">
+                  {{ columnStats.subscriber_count || 0 }}
+                </div>
               </div>
               <div>
                 <div class="text-xs text-gray-500 mb-1">创建时间</div>
@@ -291,370 +297,365 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { adminColumnApi } from '@/api/admin-column'
-import {
-  ArrowLeft,
-  Collection,
-  UploadFilled,
-  Upload,
-  Delete,
-  Warning,
-  Check,
-  Loading,
-  DataAnalysis,
-  InfoFilled,
-} from '@element-plus/icons-vue'
+  import { ref, reactive, computed, onMounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import {
+    ArrowLeft,
+    Collection,
+    UploadFilled,
+    Upload,
+    Delete,
+    Warning,
+    Check,
+    Loading,
+    DataAnalysis,
+    InfoFilled,
+  } from '@element-plus/icons-vue'
 
-const route = useRoute()
-const router = useRouter()
-const formRef = ref(null)
-const uploadRef = ref(null)
+  const route = useRoute()
+  const router = useRouter()
+  const formRef = ref(null)
+  const uploadRef = ref(null)
 
-const isEditMode = computed(() => !!route.params.id)
+  const isEditMode = computed(() => !!route.params.id)
 
-// 表单数据
-const form = reactive({
-  name: '',
-  description: '',
-  cover_image: '',
-  is_recommended: true,
-})
+  // 表单数据
+  const form = reactive({
+    name: '',
+    description: '',
+    cover_image: '',
+    is_recommended: true,
+  })
 
-// 验证规则
-const rules = {
-  name: [
-    { required: true, message: '请输入专栏名称', trigger: 'blur' },
-    { min: 2, max: 100, message: '专栏名称长度在 2 到 100 个字符之间', trigger: 'blur' },
-  ],
-  description: [
-    { max: 500, message: '专栏描述不能超过 500 个字符', trigger: 'blur' },
-  ],
-}
-
-// 状态数据
-const submitting = ref(false)
-const coverPreview = ref('')
-const currentCoverImage = ref('')
-const uploadError = ref('')
-const columnStats = ref({})
-
-// 封面图处理
-const handleFileChange = (uploadFile) => {
-  uploadError.value = ''
-
-  const file = uploadFile.raw
-  if (!file) return
-
-  // 验证文件类型
-  const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-  if (!validTypes.includes(file.type)) {
-    uploadError.value = '仅支持 JPG、PNG、GIF、WebP 格式的图片'
-    return
+  // 验证规则
+  const rules = {
+    name: [
+      { required: true, message: '请输入专栏名称', trigger: 'blur' },
+      { min: 2, max: 100, message: '专栏名称长度在 2 到 100 个字符之间', trigger: 'blur' },
+    ],
+    description: [{ max: 500, message: '专栏描述不能超过 500 个字符', trigger: 'blur' }],
   }
 
-  // 验证文件大小
-  const maxSize = 5 * 1024 * 1024 // 5MB
-  if (file.size > maxSize) {
-    uploadError.value = '图片大小不能超过 5MB'
-    return
-  }
+  // 状态数据
+  const submitting = ref(false)
+  const coverPreview = ref('')
+  const currentCoverImage = ref('')
+  const uploadError = ref('')
+  const columnStats = ref({})
 
-  // 预览图片
-  const reader = new FileReader()
-  reader.onload = (event) => {
-    coverPreview.value = event.target?.result || ''
-  }
-  reader.readAsDataURL(file)
-}
+  // 封面图处理
+  const handleFileChange = uploadFile => {
+    uploadError.value = ''
 
-const removeCoverImage = () => {
-  coverPreview.value = ''
-  currentCoverImage.value = ''
-  form.cover_image = ''
-  if (uploadRef.value) {
-    uploadRef.value.clearFiles()
-  }
-}
+    const file = uploadFile.raw
+    if (!file) return
 
-// 加载专栏数据（编辑模式）
-const loadColumnData = async () => {
-  if (!isEditMode.value) return
-
-  try {
-    // TODO: 替换为实际的API调用
-    // const response = await columnApi.getSystemColumnDetail(route.params.id)
-    // const column = response.data
-
-    // 模拟数据
-    await new Promise(resolve => setTimeout(resolve, 500))
-    const mockColumn = {
-      id: parseInt(route.params.id),
-      name: '一阶班',
-      description: '一阶班学习专栏，适合初学者入门传统文化基础知识',
-      cover_image: '',
-      is_recommended: true,
-      post_count: 45,
-      subscriber_count: 320,
-      created_at: '2023-10-15T08:30:00Z',
-      updated_at: '2024-03-08T14:30:00Z',
+    // 验证文件类型
+    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+    if (!validTypes.includes(file.type)) {
+      uploadError.value = '仅支持 JPG、PNG、GIF、WebP 格式的图片'
+      return
     }
 
-    Object.assign(form, {
-      name: mockColumn.name,
-      description: mockColumn.description,
-      cover_image: mockColumn.cover_image,
-      is_recommended: mockColumn.is_recommended,
-    })
-
-    currentCoverImage.value = mockColumn.cover_image
-    columnStats.value = {
-      post_count: mockColumn.post_count,
-      subscriber_count: mockColumn.subscriber_count,
-      created_at: mockColumn.created_at,
-      updated_at: mockColumn.updated_at,
+    // 验证文件大小
+    const maxSize = 5 * 1024 * 1024 // 5MB
+    if (file.size > maxSize) {
+      uploadError.value = '图片大小不能超过 5MB'
+      return
     }
 
-  } catch (error) {
-    console.error('加载专栏数据失败:', error)
-    ElMessage.error('加载专栏信息失败')
-    router.push('/admin/columns')
-  }
-}
-
-// 提交表单
-const handleSubmit = async () => {
-  if (!formRef.value) return
-
-  try {
-    await formRef.value.validate()
-  } catch (error) {
-    console.error('表单验证失败:', error)
-    return
+    // 预览图片
+    const reader = new FileReader()
+    reader.onload = event => {
+      coverPreview.value = event.target?.result || ''
+    }
+    reader.readAsDataURL(file)
   }
 
-  submitting.value = true
-
-  try {
-    // TODO: 处理封面图上传
-    // if (coverPreview.value) {
-    //   const coverUrl = await uploadCoverImage()
-    //   form.cover_image = coverUrl
-    // }
-
-    // TODO: 替换为实际的API调用
-    // if (isEditMode.value) {
-    //   await columnApi.updateSystemColumn(route.params.id, form)
-    //   ElMessage.success('系统专栏更新成功')
-    // } else {
-    //   await columnApi.createSystemColumn(form)
-    //   ElMessage.success('系统专栏创建成功')
-    // }
-
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    ElMessage.success(isEditMode.value ? '系统专栏更新成功' : '系统专栏创建成功')
-
-    // 返回列表页
-    router.push('/admin/columns')
-
-  } catch (error) {
-    console.error('保存失败:', error)
-    ElMessage.error(error?.response?.data?.message || '保存失败，请稍后重试')
-  } finally {
-    submitting.value = false
+  const removeCoverImage = () => {
+    coverPreview.value = ''
+    currentCoverImage.value = ''
+    form.cover_image = ''
+    if (uploadRef.value) {
+      uploadRef.value.clearFiles()
+    }
   }
-}
 
-// 取消操作
-const handleCancel = async () => {
-  if (form.name || form.description || coverPreview.value) {
+  // 加载专栏数据（编辑模式）
+  const loadColumnData = async () => {
+    if (!isEditMode.value) return
+
     try {
-      await ElMessageBox.confirm(
-        '确定要取消吗？未保存的修改将丢失。',
-        '确认取消',
-        {
+      // TODO: 替换为实际的API调用
+      // const response = await columnApi.getSystemColumnDetail(route.params.id)
+      // const column = response.data
+
+      // 模拟数据
+      await new Promise(resolve => setTimeout(resolve, 500))
+      const mockColumn = {
+        id: parseInt(route.params.id),
+        name: '一阶班',
+        description: '一阶班学习专栏，适合初学者入门传统文化基础知识',
+        cover_image: '',
+        is_recommended: true,
+        post_count: 45,
+        subscriber_count: 320,
+        created_at: '2023-10-15T08:30:00Z',
+        updated_at: '2024-03-08T14:30:00Z',
+      }
+
+      Object.assign(form, {
+        name: mockColumn.name,
+        description: mockColumn.description,
+        cover_image: mockColumn.cover_image,
+        is_recommended: mockColumn.is_recommended,
+      })
+
+      currentCoverImage.value = mockColumn.cover_image
+      columnStats.value = {
+        post_count: mockColumn.post_count,
+        subscriber_count: mockColumn.subscriber_count,
+        created_at: mockColumn.created_at,
+        updated_at: mockColumn.updated_at,
+      }
+    } catch (error) {
+      console.error('加载专栏数据失败:', error)
+      ElMessage.error('加载专栏信息失败')
+      router.push('/admin/columns')
+    }
+  }
+
+  // 提交表单
+  const handleSubmit = async () => {
+    if (!formRef.value) return
+
+    try {
+      await formRef.value.validate()
+    } catch (error) {
+      console.error('表单验证失败:', error)
+      return
+    }
+
+    submitting.value = true
+
+    try {
+      // TODO: 处理封面图上传
+      // if (coverPreview.value) {
+      //   const coverUrl = await uploadCoverImage()
+      //   form.cover_image = coverUrl
+      // }
+
+      // TODO: 替换为实际的API调用
+      // if (isEditMode.value) {
+      //   await columnApi.updateSystemColumn(route.params.id, form)
+      //   ElMessage.success('系统专栏更新成功')
+      // } else {
+      //   await columnApi.createSystemColumn(form)
+      //   ElMessage.success('系统专栏创建成功')
+      // }
+
+      // 模拟API调用
+      await new Promise(resolve => setTimeout(resolve, 1000))
+
+      ElMessage.success(isEditMode.value ? '系统专栏更新成功' : '系统专栏创建成功')
+
+      // 返回列表页
+      router.push('/admin/columns')
+    } catch (error) {
+      console.error('保存失败:', error)
+      ElMessage.error(error?.response?.data?.message || '保存失败，请稍后重试')
+    } finally {
+      submitting.value = false
+    }
+  }
+
+  // 取消操作
+  const handleCancel = async () => {
+    if (form.name || form.description || coverPreview.value) {
+      try {
+        await ElMessageBox.confirm('确定要取消吗？未保存的修改将丢失。', '确认取消', {
           confirmButtonText: '确定',
           cancelButtonText: '继续编辑',
           type: 'warning',
-        },
-      )
+        })
+        router.push('/admin/columns')
+      } catch {
+        // 用户选择继续编辑
+      }
+    } else {
       router.push('/admin/columns')
-    } catch {
-      // 用户选择继续编辑
     }
-  } else {
-    router.push('/admin/columns')
   }
-}
 
-// 查看统计
-const handleViewStats = () => {
-  router.push(`/admin/columns/${route.params.id}/stats`)
-}
+  // 查看统计
+  const handleViewStats = () => {
+    router.push(`/admin/columns/${route.params.id}/stats`)
+  }
 
-// 工具函数
-const formatDate = (dateString) => {
-  if (!dateString) return '未知'
-  const date = new Date(dateString)
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
+  // 工具函数
+  const formatDate = dateString => {
+    if (!dateString) return '未知'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  // 生命周期
+  onMounted(() => {
+    if (isEditMode.value) {
+      loadColumnData()
+      document.title = '编辑系统专栏 - 管理员后台'
+    } else {
+      document.title = '创建系统专栏 - 管理员后台'
+    }
   })
-}
-
-// 生命周期
-onMounted(() => {
-  if (isEditMode.value) {
-    loadColumnData()
-    document.title = '编辑系统专栏 - 管理员后台'
-  } else {
-    document.title = '创建系统专栏 - 管理员后台'
-  }
-})
 </script>
 
 <style scoped>
-.system-column-form {
-  font-family: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
-}
-
-.form-item-custom :deep(.el-form-item__label) {
-  padding-bottom: 8px;
-}
-
-.form-input-custom :deep(.el-input__wrapper) {
-  background: rgba(30, 41, 59, 0.5);
-  border: 1px solid rgba(71, 85, 105, 0.3);
-  border-radius: 10px;
-  backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
-}
-
-.form-input-custom :deep(.el-input__wrapper:hover),
-.form-input-custom :deep(.el-input__wrapper.is-focus) {
-  border-color: rgba(56, 189, 248, 0.5);
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.1);
-}
-
-.form-input-custom :deep(.el-input__inner) {
-  color: #e2e8f0;
-}
-
-.form-textarea-custom :deep(.el-textarea__inner) {
-  background: rgba(30, 41, 59, 0.5);
-  border: 1px solid rgba(71, 85, 105, 0.3);
-  border-radius: 10px;
-  color: #e2e8f0;
-  backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
-  font-family: inherit;
-}
-
-.form-textarea-custom :deep(.el-textarea__inner:hover),
-.form-textarea-custom :deep(.el-textarea__inner:focus) {
-  border-color: rgba(56, 189, 248, 0.5);
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.1);
-}
-
-.cover-uploader :deep(.el-upload-dragger) {
-  background: rgba(30, 41, 59, 0.3);
-  border: 2px dashed rgba(71, 85, 105, 0.4);
-  border-radius: 16px;
-  backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
-  padding: 60px 20px;
-}
-
-.cover-uploader :deep(.el-upload-dragger:hover) {
-  border-color: rgba(56, 189, 248, 0.5);
-  background: rgba(30, 41, 59, 0.4);
-}
-
-.upload-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.upload-icon {
-  font-size: 48px;
-  color: rgba(148, 163, 184, 0.5);
-  margin-bottom: 16px;
-}
-
-.upload-text {
-  color: #94a3b8;
-}
-
-.recommend-switch :deep(.el-switch__core) {
-  background: rgba(71, 85, 105, 0.5);
-  border-color: rgba(100, 116, 139, 0.3);
-}
-
-.recommend-switch :deep(.is-checked .el-switch__core) {
-  background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-  border-color: transparent;
-}
-
-.submit-button {
-  background: linear-gradient(135deg, #0ea5e9, #3b82f6);
-  border: none;
-  padding: 0 32px;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.submit-button:hover {
-  background: linear-gradient(135deg, #38bdf8, #60a5fa);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(14, 165, 233, 0.3);
-}
-
-.submit-button:active {
-  transform: translateY(0);
-}
-
-/* 动画效果 */
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
+  .system-column-form {
+    font-family:
+      'Inter',
+      'SF Pro Text',
+      -apple-system,
+      sans-serif;
   }
-  to {
-    opacity: 1;
-    transform: translateX(0);
+
+  .form-item-custom :deep(.el-form-item__label) {
+    padding-bottom: 8px;
   }
-}
 
-.system-column-form > * {
-  animation: slideIn 0.5s ease-out;
-}
+  .form-input-custom :deep(.el-input__wrapper) {
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid rgba(71, 85, 105, 0.3);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
 
-/* 滚动条样式 */
-::-webkit-scrollbar {
-  width: 8px;
-}
+  .form-input-custom :deep(.el-input__wrapper:hover),
+  .form-input-custom :deep(.el-input__wrapper.is-focus) {
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.1);
+  }
 
-::-webkit-scrollbar-track {
-  background: rgba(30, 41, 59, 0.3);
-  border-radius: 4px;
-}
+  .form-input-custom :deep(.el-input__inner) {
+    color: #e2e8f0;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.5);
-  border-radius: 4px;
-}
+  .form-textarea-custom :deep(.el-textarea__inner) {
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid rgba(71, 85, 105, 0.3);
+    border-radius: 10px;
+    color: #e2e8f0;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.7);
-}
+  .form-textarea-custom :deep(.el-textarea__inner:hover),
+  .form-textarea-custom :deep(.el-textarea__inner:focus) {
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.1);
+  }
+
+  .cover-uploader :deep(.el-upload-dragger) {
+    background: rgba(30, 41, 59, 0.3);
+    border: 2px dashed rgba(71, 85, 105, 0.4);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    padding: 60px 20px;
+  }
+
+  .cover-uploader :deep(.el-upload-dragger:hover) {
+    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(30, 41, 59, 0.4);
+  }
+
+  .upload-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .upload-icon {
+    font-size: 48px;
+    color: rgba(148, 163, 184, 0.5);
+    margin-bottom: 16px;
+  }
+
+  .upload-text {
+    color: #94a3b8;
+  }
+
+  .recommend-switch :deep(.el-switch__core) {
+    background: rgba(71, 85, 105, 0.5);
+    border-color: rgba(100, 116, 139, 0.3);
+  }
+
+  .recommend-switch :deep(.is-checked .el-switch__core) {
+    background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+    border-color: transparent;
+  }
+
+  .submit-button {
+    background: linear-gradient(135deg, #0ea5e9, #3b82f6);
+    border: none;
+    padding: 0 32px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+
+  .submit-button:hover {
+    background: linear-gradient(135deg, #38bdf8, #60a5fa);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(14, 165, 233, 0.3);
+  }
+
+  .submit-button:active {
+    transform: translateY(0);
+  }
+
+  /* 动画效果 */
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .system-column-form > * {
+    animation: slideIn 0.5s ease-out;
+  }
+
+  /* 滚动条样式 */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: rgba(30, 41, 59, 0.3);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(71, 85, 105, 0.5);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.7);
+  }
 </style>

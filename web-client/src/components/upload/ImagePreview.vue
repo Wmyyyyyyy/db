@@ -1,11 +1,7 @@
 <template>
   <div class="image-preview-container">
     <!-- 图片预览网格 -->
-    <div
-      v-if="modelValue.length > 0"
-      class="image-preview-grid"
-      :class="gridClass"
-    >
+    <div v-if="modelValue.length > 0" class="image-preview-grid" :class="gridClass">
       <!-- 图片项 -->
       <TransitionGroup name="image-list">
         <div
@@ -22,9 +18,7 @@
               <el-icon class="animate-spin text-primary" :size="32">
                 <Loading />
               </el-icon>
-              <div class="text-xs text-muted-foreground mt-2">
-                {{ item.percentage || 0 }}%
-              </div>
+              <div class="text-xs text-muted-foreground mt-2">{{ item.percentage || 0 }}%</div>
             </div>
 
             <!-- 图片 -->
@@ -129,12 +123,8 @@
         <el-icon :size="32" class="add-icon">
           <Plus />
         </el-icon>
-        <div class="add-text">
-          添加图片
-        </div>
-        <div class="add-count">
-          {{ modelValue.length }}/{{ max }}
-        </div>
+        <div class="add-text">添加图片</div>
+        <div class="add-count">{{ modelValue.length }}/{{ max }}</div>
       </div>
     </div>
 
@@ -152,9 +142,7 @@
       <el-icon :size="48" class="empty-icon">
         <Picture />
       </el-icon>
-      <div class="empty-text">
-        点击或拖拽上传图片
-      </div>
+      <div class="empty-text">点击或拖拽上传图片</div>
       <div class="empty-hint">
         支持 JPG、PNG、GIF、WebP，最多 {{ max }} 张，单张最大 {{ maxSizeMB }}MB
       </div>
@@ -173,119 +161,115 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import {
-  Plus,
-  Picture,
-  ZoomIn,
-  Delete,
-  Loading,
-  CircleClose,
-  Rank,
-} from '@element-plus/icons-vue'
-import { ElImageViewer } from 'element-plus'
+  import { ref, computed } from 'vue'
+  import {
+    Plus,
+    Picture,
+    ZoomIn,
+    Delete,
+    Loading,
+    CircleClose,
+    Rank,
+  } from '@element-plus/icons-vue'
+  import { ElImageViewer } from 'element-plus'
 
-const props = defineProps({
-  // v-model 绑定的图片列表
-  modelValue: {
-    type: Array,
-    default: () => [],
-  },
-  // 最大上传数量
-  max: {
-    type: Number,
-    default: 9,
-  },
-  // 最大文件大小（MB）
-  maxSizeMB: {
-    type: Number,
-    default: 20,
-  },
-  // 是否显示文件大小
-  showSize: {
-    type: Boolean,
-    default: true,
-  },
-  // 是否可排序
-  sortable: {
-    type: Boolean,
-    default: false,
-  },
-  // 网格列数（响应式）
-  columns: {
-    type: Object,
-    default: () => ({
-      xs: 2,  // 移动端 2 列
-      sm: 3,  // 平板 3 列
-      md: 4,  // 桌面 4 列
-      lg: 4,   // 大屏 4 列
-    }),
-  },
-})
+  const props = defineProps({
+    // v-model 绑定的图片列表
+    modelValue: {
+      type: Array,
+      default: () => [],
+    },
+    // 最大上传数量
+    max: {
+      type: Number,
+      default: 9,
+    },
+    // 最大文件大小（MB）
+    maxSizeMB: {
+      type: Number,
+      default: 20,
+    },
+    // 是否显示文件大小
+    showSize: {
+      type: Boolean,
+      default: true,
+    },
+    // 是否可排序
+    sortable: {
+      type: Boolean,
+      default: false,
+    },
+    // 网格列数（响应式）
+    columns: {
+      type: Object,
+      default: () => ({
+        xs: 2, // 移动端 2 列
+        sm: 3, // 平板 3 列
+        md: 4, // 桌面 4 列
+        lg: 4, // 大屏 4 列
+      }),
+    },
+  })
 
-const emit = defineEmits(['update:modelValue', 'add', 'remove', 'preview', 'retry'])
+  const emit = defineEmits(['update:modelValue', 'add', 'remove', 'preview', 'retry'])
 
-// 图片查看器
-const showViewer = ref(false)
-const currentIndex = ref(0)
+  // 图片查看器
+  const showViewer = ref(false)
+  const currentIndex = ref(0)
 
-// 计算网格类名
-const gridClass = computed(() => {
-  const { xs, sm, md, lg } = props.columns
-  return `grid-cols-${xs} sm:grid-cols-${sm} md:grid-cols-${md} lg:grid-cols-${lg}`
-})
+  // 计算网格类名
+  const gridClass = computed(() => {
+    const { xs, sm, md, lg } = props.columns
+    return `grid-cols-${xs} sm:grid-cols-${sm} md:grid-cols-${md} lg:grid-cols-${lg}`
+  })
 
-// 图片 URL 列表（用于查看器）
-const imageUrls = computed(() => {
-  return props.modelValue
-    .filter(item => item.url && item.status !== 'fail')
-    .map(item => item.url)
-})
+  // 图片 URL 列表（用于查看器）
+  const imageUrls = computed(() => {
+    return props.modelValue.filter(item => item.url && item.status !== 'fail').map(item => item.url)
+  })
 
-// 格式化文件大小
-const formatFileSize = (bytes) => {
-  if (bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
-}
-
-// 添加图片
-const handleAdd = () => {
-  emit('add')
-}
-
-// 删除图片
-const handleRemove = (item, index) => {
-  emit('remove', item, index)
-}
-
-// 预览图片
-const handlePreview = (index) => {
-  // 过滤掉失败和上传中的图片
-  const validImages = props.modelValue.filter(
-    item => item.url && item.status !== 'fail' && item.status !== 'uploading',
-  )
-  
-  if (validImages.length === 0) return
-  
-  // 找到当前图片在有效图片列表中的索引
-  const validIndex = validImages.findIndex(
-    img => img.uid === props.modelValue[index].uid,
-  )
-  
-  if (validIndex !== -1) {
-    currentIndex.value = validIndex
-    showViewer.value = true
-    emit('preview', index)
+  // 格式化文件大小
+  const formatFileSize = bytes => {
+    if (bytes === 0) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i]
   }
-}
 
-// 重试上传
-const handleRetry = (item, index) => {
-  emit('retry', item, index)
-}
+  // 添加图片
+  const handleAdd = () => {
+    emit('add')
+  }
+
+  // 删除图片
+  const handleRemove = (item, index) => {
+    emit('remove', item, index)
+  }
+
+  // 预览图片
+  const handlePreview = index => {
+    // 过滤掉失败和上传中的图片
+    const validImages = props.modelValue.filter(
+      item => item.url && item.status !== 'fail' && item.status !== 'uploading'
+    )
+
+    if (validImages.length === 0) return
+
+    // 找到当前图片在有效图片列表中的索引
+    const validIndex = validImages.findIndex(img => img.uid === props.modelValue[index].uid)
+
+    if (validIndex !== -1) {
+      currentIndex.value = validIndex
+      showViewer.value = true
+      emit('preview', index)
+    }
+  }
+
+  // 重试上传
+  const handleRetry = (item, index) => {
+    emit('retry', item, index)
+  }
 </script>
 
 <style scoped src="./ImagePreview.css"></style>

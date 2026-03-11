@@ -98,9 +98,9 @@ class UserSyncManager {
       }
     } catch (error) {
       if (
-        error.name === 'CanceledError'
-        || error.code === 'ERR_CANCELED'
-        || error.message?.includes('ERR_ABORTED')
+        error.name === 'CanceledError' ||
+        error.code === 'ERR_CANCELED' ||
+        error.message?.includes('ERR_ABORTED')
       ) {
         return
       }
@@ -130,7 +130,7 @@ class UserSyncManager {
     window.dispatchEvent(
       new CustomEvent('user-updated', {
         detail: userData,
-      }),
+      })
     )
   }
 

@@ -55,9 +55,7 @@ function buildDetailPath(basePath, location) {
   if (!location?.params?.id) return basePath
 
   const id = encodeURIComponent(String(location.params.id))
-  const slug = location.params.slug
-    ? `/${encodeURIComponent(String(location.params.slug))}`
-    : ''
+  const slug = location.params.slug ? `/${encodeURIComponent(String(location.params.slug))}` : ''
   return `${basePath}/${id}${slug}`
 }
 

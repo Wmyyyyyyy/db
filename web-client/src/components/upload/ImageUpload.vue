@@ -10,15 +10,9 @@
       </div>
 
       <div class="upload-status-pill" :class="{ active: activeUploadCount > 0, full: !canAddMore }">
-        <template v-if="activeUploadCount > 0">
-          正在上传 {{ activeUploadCount }} 张
-        </template>
-        <template v-else-if="canAddMore">
-          还可添加 {{ remainingCount }} 张
-        </template>
-        <template v-else>
-          已达到上限
-        </template>
+        <template v-if="activeUploadCount > 0"> 正在上传 {{ activeUploadCount }} 张 </template>
+        <template v-else-if="canAddMore"> 还可添加 {{ remainingCount }} 张 </template>
+        <template v-else> 已达到上限 </template>
       </div>
     </div>
 
@@ -35,9 +29,7 @@
           <span class="progress-title">上传进度</span>
           <span class="progress-percentage">{{ overallProgress }}%</span>
         </div>
-        <span class="progress-description">
-          已完成 {{ completedCount }} 张
-        </span>
+        <span class="progress-description"> 已完成 {{ completedCount }} 张 </span>
       </div>
       <div class="progress-track">
         <div class="progress-track-bar" :style="{ width: `${overallProgress}%` }"></div>
@@ -58,10 +50,7 @@
             <div v-if="image.uploading" class="upload-progress">
               <div class="progress-ring">
                 <svg class="progress-svg" viewBox="0 0 50 50">
-                  <circle class="progress-circle-bg"
-cx="25"
-cy="25"
-r="20" />
+                  <circle class="progress-circle-bg" cx="25" cy="25" r="20" />
                   <circle
                     class="progress-circle"
                     cx="25"
@@ -150,92 +139,92 @@ r="20" />
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { Plus, ZoomIn, Delete, Picture, Files, Grid, Close } from '@element-plus/icons-vue'
-import ImagePreview from './ImagePreview.vue'
-import { useImageUploadState } from '@/composables/useImageUploadState'
+  import { computed } from 'vue'
+  import { Plus, ZoomIn, Delete, Picture, Files, Grid, Close } from '@element-plus/icons-vue'
+  import ImagePreview from './ImagePreview.vue'
+  import { useImageUploadState } from '@/composables/useImageUploadState'
 
-const props = defineProps({
-  modelValue: {
-    type: Array,
-    default: () => [],
-  },
-  maxCount: {
-    type: Number,
-    default: 9,
-  },
-  maxSize: {
-    type: Number,
-    default: 5,
-  },
-  compress: {
-    type: Boolean,
-    default: true,
-  },
-  compressOptions: {
-    type: Object,
-    default: () => ({
-      maxWidth: 1920,
-      maxHeight: 1080,
-      quality: 0.85,
-    }),
-  },
-})
+  const props = defineProps({
+    modelValue: {
+      type: Array,
+      default: () => [],
+    },
+    maxCount: {
+      type: Number,
+      default: 9,
+    },
+    maxSize: {
+      type: Number,
+      default: 5,
+    },
+    compress: {
+      type: Boolean,
+      default: true,
+    },
+    compressOptions: {
+      type: Object,
+      default: () => ({
+        maxWidth: 1920,
+        maxHeight: 1080,
+        quality: 0.85,
+      }),
+    },
+  })
 
-const emit = defineEmits([
-  'update:modelValue',
-  'upload-success',
-  'upload-error',
-  'upload-progress',
-])
+  const emit = defineEmits([
+    'update:modelValue',
+    'upload-success',
+    'upload-error',
+    'upload-progress',
+  ])
 
-const uploadTips = [
-  { icon: Picture, label: '支持 JPG、PNG、GIF、WebP' },
-  { icon: Files, label: `单张不超过 ${props.maxSize}MB` },
-  { icon: Grid, label: `最多上传 ${props.maxCount} 张` },
-]
+  const uploadTips = [
+    { icon: Picture, label: '支持 JPG、PNG、GIF、WebP' },
+    { icon: Files, label: `单张不超过 ${props.maxSize}MB` },
+    { icon: Grid, label: `最多上传 ${props.maxCount} 张` },
+  ]
 
-const {
-  fileInputRef,
-  imageList,
-  showPreview,
-  previewIndex,
-  uploading,
-  activeUploadCount,
-  completedCount,
-  remainingCount,
-  canAddMore,
-  overallProgress,
-  progressOffset,
-  handleSelectImage,
-  handleFileChange,
-  handleCancelUpload,
-  handlePreview,
-  handleRemove,
-} = useImageUploadState(props, emit)
+  const {
+    fileInputRef,
+    imageList,
+    showPreview,
+    previewIndex,
+    uploading,
+    activeUploadCount,
+    completedCount,
+    remainingCount,
+    canAddMore,
+    overallProgress,
+    progressOffset,
+    handleSelectImage,
+    handleFileChange,
+    handleCancelUpload,
+    handlePreview,
+    handleRemove,
+  } = useImageUploadState(props, emit)
 
-const uploadSubtitle = computed(() => {
-  if (activeUploadCount.value > 0) {
-    return '保持当前页面即可继续上传，完成后会自动加入发布区。'
-  }
+  const uploadSubtitle = computed(() => {
+    if (activeUploadCount.value > 0) {
+      return '保持当前页面即可继续上传，完成后会自动加入发布区。'
+    }
 
-  if (imageList.value.length > 0) {
-    return `已添加 ${completedCount.value} 张图片，可继续追加或直接发布。`
-  }
+    if (imageList.value.length > 0) {
+      return `已添加 ${completedCount.value} 张图片，可继续追加或直接发布。`
+    }
 
-  return '支持多次选择图片，移动端会优先展示删除和预览按钮。'
-})
+    return '支持多次选择图片，移动端会优先展示删除和预览按钮。'
+  })
 
-const uploadButtonText = computed(() => {
-  if (uploading.value) return '上传中...'
-  return imageList.value.length > 0 ? '继续添加' : '添加图片'
-})
+  const uploadButtonText = computed(() => {
+    if (uploading.value) return '上传中...'
+    return imageList.value.length > 0 ? '继续添加' : '添加图片'
+  })
 
-const uploadButtonHint = computed(() => {
-  if (!canAddMore.value) return '已达到数量上限'
-  if (uploading.value) return '请稍候'
-  return `还可上传 ${remainingCount.value} 张`
-})
+  const uploadButtonHint = computed(() => {
+    if (!canAddMore.value) return '已达到数量上限'
+    if (uploading.value) return '请稍候'
+    return `还可上传 ${remainingCount.value} 张`
+  })
 </script>
 
 <style scoped src="./ImageUpload.css"></style>

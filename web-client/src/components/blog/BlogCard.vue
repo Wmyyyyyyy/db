@@ -1,16 +1,8 @@
 <template>
-  <div
-    class="blog-card"
-    @click="handleClick"
-  >
+  <div class="blog-card" @click="handleClick">
     <!-- 响应式封面图 -->
     <div v-if="blog.cover_image" class="cover-container">
-      <img
-        :src="blog.cover_image"
-        :alt="blog.title"
-        class="cover-image"
-        loading="lazy"
-      />
+      <img :src="blog.cover_image" :alt="blog.title" class="cover-image" loading="lazy" />
     </div>
 
     <!-- 响应式内容区域 -->
@@ -96,109 +88,109 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { View, ChatDotRound } from '@element-plus/icons-vue'
-import UserInfo from '@/components/common/UserInfo.vue'
-import InteractionButton from '@/components/common/InteractionButton.vue'
-import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
+  import { ref, computed } from 'vue'
+  import { View, ChatDotRound } from '@element-plus/icons-vue'
+  import UserInfo from '@/components/common/UserInfo.vue'
+  import InteractionButton from '@/components/common/InteractionButton.vue'
+  import { useEnhancedInteraction } from '@/composables/useEnhancedInteraction'
 
-// Props
-const props = defineProps({
-  blog: {
-    type: Object,
-    required: true,
-  },
-})
-
-// Emits
-const emit = defineEmits(['click', 'update'])
-
-// 使用 enhanced interaction
-const enhancedInteraction = useEnhancedInteraction()
-const likeLoading = ref(false)
-const collectLoading = ref(false)
-
-// 处理点赞
-const handleLike = async () => {
-  if (!props.blog?.id) return
-  likeLoading.value = true
-  try {
-    await enhancedInteraction.like('blog', props.blog.id, {
-      is_liked: props.blog.is_liked,
-      like_id: props.blog.like_id,
-      like_count: props.blog.like_count,
-    })
-    // 通知父组件更新
-    emit('update', props.blog.id, 'like')
-  } finally {
-    likeLoading.value = false
-  }
-}
-
-// 处理收藏
-const handleCollect = async () => {
-  if (!props.blog?.id) return
-  collectLoading.value = true
-  try {
-    await enhancedInteraction.collect('blog', props.blog.id, {
-      is_collected: props.blog.is_collected,
-      collection_id: props.blog.collection_id,
-      collection_count: props.blog.collection_count,
-    })
-    // 通知父组件更新
-    emit('update', props.blog.id, 'collect')
-  } finally {
-    collectLoading.value = false
-  }
-}
-
-// 安全获取标签列表
-const displayTags = computed(() => {
-  if (!props.blog?.tags || !Array.isArray(props.blog.tags)) {
-    return []
-  }
-  return props.blog.tags.slice(0, 3).map((tag, index) => ({
-    id: tag?.id || `tag-${index}`,
-    name: tag?.name || tag || '',
-  }))
-})
-
-// 格式化日期
-const formatDate = dateString => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  const now = new Date()
-  const diff = now - date
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-
-  if (days === 0) return '今天'
-  if (days === 1) return '昨天'
-  if (days < 7) return `${days}天前`
-
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  // Props
+  const props = defineProps({
+    blog: {
+      type: Object,
+      required: true,
+    },
   })
-}
 
-// 格式化数字（移动端简化显示）
-const formatCount = count => {
-  if (count >= 10000) {
-    return `${(count / 10000).toFixed(1)}w`
-  }
-  if (count >= 1000) {
-    return `${(count / 1000).toFixed(1)}k`
-  }
-  return count
-}
+  // Emits
+  const emit = defineEmits(['click', 'update'])
 
-// 处理点击
-const handleClick = (event) => {
-  event.stopPropagation()
-  event.preventDefault()
-  emit('click', props.blog)
-}
+  // 使用 enhanced interaction
+  const enhancedInteraction = useEnhancedInteraction()
+  const likeLoading = ref(false)
+  const collectLoading = ref(false)
+
+  // 处理点赞
+  const handleLike = async () => {
+    if (!props.blog?.id) return
+    likeLoading.value = true
+    try {
+      await enhancedInteraction.like('blog', props.blog.id, {
+        is_liked: props.blog.is_liked,
+        like_id: props.blog.like_id,
+        like_count: props.blog.like_count,
+      })
+      // 通知父组件更新
+      emit('update', props.blog.id, 'like')
+    } finally {
+      likeLoading.value = false
+    }
+  }
+
+  // 处理收藏
+  const handleCollect = async () => {
+    if (!props.blog?.id) return
+    collectLoading.value = true
+    try {
+      await enhancedInteraction.collect('blog', props.blog.id, {
+        is_collected: props.blog.is_collected,
+        collection_id: props.blog.collection_id,
+        collection_count: props.blog.collection_count,
+      })
+      // 通知父组件更新
+      emit('update', props.blog.id, 'collect')
+    } finally {
+      collectLoading.value = false
+    }
+  }
+
+  // 安全获取标签列表
+  const displayTags = computed(() => {
+    if (!props.blog?.tags || !Array.isArray(props.blog.tags)) {
+      return []
+    }
+    return props.blog.tags.slice(0, 3).map((tag, index) => ({
+      id: tag?.id || `tag-${index}`,
+      name: tag?.name || tag || '',
+    }))
+  })
+
+  // 格式化日期
+  const formatDate = dateString => {
+    if (!dateString) return ''
+    const date = new Date(dateString)
+    const now = new Date()
+    const diff = now - date
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+
+    if (days === 0) return '今天'
+    if (days === 1) return '昨天'
+    if (days < 7) return `${days}天前`
+
+    return date.toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  }
+
+  // 格式化数字（移动端简化显示）
+  const formatCount = count => {
+    if (count >= 10000) {
+      return `${(count / 10000).toFixed(1)}w`
+    }
+    if (count >= 1000) {
+      return `${(count / 1000).toFixed(1)}k`
+    }
+    return count
+  }
+
+  // 处理点击
+  const handleClick = event => {
+    event.stopPropagation()
+    event.preventDefault()
+    emit('click', props.blog)
+  }
 </script>
 
 <style scoped>
@@ -245,7 +237,7 @@ const handleClick = (event) => {
   .blog-title {
     font-size: 1.125rem;
     font-weight: 600;
-    font-family: "Noto Serif TC", serif;
+    font-family: 'Noto Serif TC', serif;
     color: hsl(var(--foreground));
     margin: 0 0 0.75rem 0;
     line-height: 1.4;

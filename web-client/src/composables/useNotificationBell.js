@@ -57,7 +57,7 @@ export function useNotificationBell() {
     set: () => {},
   })
   const isIndeterminate = computed(
-    () => selectedIds.value.length > 0 && selectedIds.value.length < notifications.value.length,
+    () => selectedIds.value.length > 0 && selectedIds.value.length < notifications.value.length
   )
 
   let pollingTimer = null
@@ -146,7 +146,7 @@ export function useNotificationBell() {
         activeTab.value,
         currentPage.value,
         pageSize.value,
-        searchKeyword.value,
+        searchKeyword.value
       )
       const response = await getNotifications(params, abortController.signal)
       if (!isSuccess(response)) {
@@ -175,7 +175,7 @@ export function useNotificationBell() {
         activeTab.value,
         currentPage.value,
         pageSize.value,
-        searchKeyword.value,
+        searchKeyword.value
       )
       const response = await getNotifications(params, abortController.signal)
       if (!isSuccess(response)) {
@@ -237,7 +237,7 @@ export function useNotificationBell() {
         () => {
           stopPolling()
         },
-        NOTIFICATION_ENDPOINT,
+        NOTIFICATION_ENDPOINT
       )
       websocket.on('notification.new', handleNewNotification, NOTIFICATION_ENDPOINT)
       websocket.on('notification.count', handleCountUpdate, NOTIFICATION_ENDPOINT)
@@ -247,7 +247,7 @@ export function useNotificationBell() {
           console.warn('notification websocket error:', error)
           startPolling()
         },
-        NOTIFICATION_ENDPOINT,
+        NOTIFICATION_ENDPOINT
       )
     } catch (error) {
       console.warn('notification websocket init failed:', error)
@@ -304,9 +304,9 @@ export function useNotificationBell() {
     }
 
     if (
-      typeof Notification !== 'undefined'
-      && notificationSettings.value.desktop
-      && Notification.permission === 'default'
+      typeof Notification !== 'undefined' &&
+      notificationSettings.value.desktop &&
+      Notification.permission === 'default'
     ) {
       Notification.requestPermission()
     }

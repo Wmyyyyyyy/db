@@ -31,10 +31,10 @@ export function useColumnDetailPage() {
   const columnId = computed(() => Number.parseInt(route.params.id, 10) || 0)
   const isAuthor = computed(() => {
     return (
-      authStore.isAuthenticated
-      && column.value
-      && authStore.user
-      && column.value.author?.id === authStore.user.id
+      authStore.isAuthenticated &&
+      column.value &&
+      authStore.user &&
+      column.value.author?.id === authStore.user.id
     )
   })
 
@@ -46,7 +46,7 @@ export function useColumnDetailPage() {
       const name = newColumn?.name || '专栏'
       document.title = `${name} - ${baseTitle}`
     },
-    { immediate: true },
+    { immediate: true }
   )
 
   const isRequestActive = (key, version) => {
@@ -59,8 +59,8 @@ export function useColumnDetailPage() {
     } catch (error) {
       const message = String(error?.message || '')
       if (
-        error?.name === 'NavigationDuplicated'
-        || message.includes('Avoided redundant navigation')
+        error?.name === 'NavigationDuplicated' ||
+        message.includes('Avoided redundant navigation')
       ) {
         return
       }
@@ -165,7 +165,7 @@ export function useColumnDetailPage() {
     () => {
       fetchColumnDetail()
     },
-    { immediate: true },
+    { immediate: true }
   )
 
   const handleAvatarError = event => {

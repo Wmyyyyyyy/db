@@ -81,22 +81,26 @@ function parseServerError(error) {
   const serverMessage = data?.message || data?.error || ''
 
   switch (status) {
-  case 400:
-    return new UploadError(UploadErrorType.VALIDATION, serverMessage || '请求参数错误', error)
-  case 401:
-    return new UploadError(UploadErrorType.SERVER, '请先登录', error)
-  case 403:
-    return new UploadError(UploadErrorType.SERVER, '没有上传权限', error)
-  case 413:
-    return new UploadError(UploadErrorType.SIZE, '文件大小超过服务器限制', error)
-  case 429:
-    return new UploadError(UploadErrorType.SERVER, '上传请求过于频繁，请稍后再试', error)
-  case 500:
-  case 502:
-  case 503:
-    return new UploadError(UploadErrorType.SERVER, '服务器繁忙，请稍后再试', error)
-  default:
-    return new UploadError(UploadErrorType.SERVER, serverMessage || `服务器错误(${status})`, error)
+    case 400:
+      return new UploadError(UploadErrorType.VALIDATION, serverMessage || '请求参数错误', error)
+    case 401:
+      return new UploadError(UploadErrorType.SERVER, '请先登录', error)
+    case 403:
+      return new UploadError(UploadErrorType.SERVER, '没有上传权限', error)
+    case 413:
+      return new UploadError(UploadErrorType.SIZE, '文件大小超过服务器限制', error)
+    case 429:
+      return new UploadError(UploadErrorType.SERVER, '上传请求过于频繁，请稍后再试', error)
+    case 500:
+    case 502:
+    case 503:
+      return new UploadError(UploadErrorType.SERVER, '服务器繁忙，请稍后再试', error)
+    default:
+      return new UploadError(
+        UploadErrorType.SERVER,
+        serverMessage || `服务器错误(${status})`,
+        error
+      )
   }
 }
 
@@ -185,7 +189,13 @@ function normalizeSingleUploadOptions(options = {}) {
     maxDimensionWidth: options.maxDimensionWidth || 10000,
     maxDimensionHeight: options.maxDimensionHeight || 10000,
     maxSize: options.maxSize || 20 * MB,
-    allowedTypes: options.allowedTypes || ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'],
+    allowedTypes: options.allowedTypes || [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+    ],
   }
 }
 
@@ -209,12 +219,12 @@ export async function uploadImage(file, options = {}, signal = null) {
 
 function normalizeBatchUploadArgs(options, arg3, arg4, arg5) {
   const hasCallbacksObject =
-    arg3
-    && typeof arg3 === 'object'
-    && !('aborted' in arg3)
-    && (Object.prototype.hasOwnProperty.call(arg3, 'onProgress')
-      || Object.prototype.hasOwnProperty.call(arg3, 'onFileProgress')
-      || Object.prototype.hasOwnProperty.call(arg3, 'signal'))
+    arg3 &&
+    typeof arg3 === 'object' &&
+    !('aborted' in arg3) &&
+    (Object.prototype.hasOwnProperty.call(arg3, 'onProgress') ||
+      Object.prototype.hasOwnProperty.call(arg3, 'onFileProgress') ||
+      Object.prototype.hasOwnProperty.call(arg3, 'signal'))
 
   if (hasCallbacksObject) {
     return {
@@ -257,13 +267,7 @@ function getImageUrlFromResponse(response) {
   return response.data.compressed_image || response.data.original_image || response.data.url
 }
 
-function pushBatchSuccess({
-  results,
-  file,
-  response,
-  imageUrl,
-  attempts,
-}) {
+function pushBatchSuccess({ results, file, response, imageUrl, attempts }) {
   results.urls.push(imageUrl)
   results.details.push({
     success: true,
@@ -275,9 +279,8 @@ function pushBatchSuccess({
 }
 
 function pushBatchFailure(results, file, error, attempts) {
-  const errorMsg = error instanceof UploadError
-    ? error.message
-    : (error?.message || `图片 ${file.name} 上传失败`)
+  const errorMsg =
+    error instanceof UploadError ? error.message : error?.message || `图片 ${file.name} 上传失败`
   const errorType = error instanceof UploadError ? error.type : UploadErrorType.UNKNOWN
 
   results.errors.push(errorMsg)
@@ -318,15 +321,7 @@ function assertNotCancelled(signal) {
 }
 
 async function uploadFileWithRetry(file, context) {
-  const {
-    uploadOptions,
-    signal,
-    maxRetries,
-    handlers,
-    results,
-    totalCount,
-    state,
-  } = context
+  const { uploadOptions, signal, maxRetries, handlers, results, totalCount, state } = context
 
   let lastError = null
 

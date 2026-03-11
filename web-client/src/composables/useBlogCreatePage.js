@@ -400,13 +400,25 @@ export function useBlogCreatePage() {
     () => {
       hasUnsavedChanges.value = true
     },
-    { deep: true },
+    { deep: true }
   )
 
-  watch(() => form.value.title, () => clearFieldErrors(['title']))
-  watch(() => form.value.content_markdown, () => clearFieldErrors(['content_markdown']))
-  watch(() => form.value.column_id, () => clearFieldErrors(['column_id']))
-  watch(() => JSON.stringify(form.value.tags), () => clearFieldErrors(['tags']))
+  watch(
+    () => form.value.title,
+    () => clearFieldErrors(['title'])
+  )
+  watch(
+    () => form.value.content_markdown,
+    () => clearFieldErrors(['content_markdown'])
+  )
+  watch(
+    () => form.value.column_id,
+    () => clearFieldErrors(['column_id'])
+  )
+  watch(
+    () => JSON.stringify(form.value.tags),
+    () => clearFieldErrors(['tags'])
+  )
 
   onMounted(async () => {
     ensureAutosaveSessionId()

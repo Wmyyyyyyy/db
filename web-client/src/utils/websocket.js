@@ -62,7 +62,8 @@ class WebSocketClient {
     if (
       channel.isConnecting ||
       (channel.ws &&
-        (channel.ws.readyState === WebSocket.OPEN || channel.ws.readyState === WebSocket.CONNECTING))
+        (channel.ws.readyState === WebSocket.OPEN ||
+          channel.ws.readyState === WebSocket.CONNECTING))
     ) {
       return
     }
@@ -118,7 +119,9 @@ class WebSocketClient {
     if (!channel || channel.isManualClose) return
 
     if (channel.reconnectAttempts >= this.maxReconnectAttempts) {
-      ElMessage.warning('Real-time notification connection failed. Some features may be unavailable.')
+      ElMessage.warning(
+        'Real-time notification connection failed. Some features may be unavailable.'
+      )
       return
     }
 
@@ -152,7 +155,7 @@ class WebSocketClient {
             type: 'ping',
             data: { timestamp: Date.now() },
           },
-          endpoint,
+          endpoint
         )
       }
     }, this.heartbeatInterval)

@@ -60,15 +60,15 @@ function generateSitemap() {
         xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
 ${staticRoutes
-    .map(
-      route => `  <url>
+  .map(
+    route => `  <url>
     <loc>${baseUrl}${route.path}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
-  </url>`,
-    )
-    .join('\n')}
+  </url>`
+  )
+  .join('\n')}
 </urlset>`
 
   // 写入文件到 dist 目录

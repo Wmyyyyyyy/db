@@ -63,40 +63,40 @@
 </template>
 
 <script setup>
-import { useAuthStore } from '@/stores/auth'
-import PageHeading from '@/components/common/PageHeading.vue'
-import DynamicCard from '@/components/dynamic/DynamicCard.vue'
-import FeedToolbar from '@/components/dynamic/FeedToolbar.vue'
-import { useDynamicFeed } from '@/composables/useDynamicFeed'
+  import { useAuthStore } from '@/stores/auth'
+  import PageHeading from '@/components/common/PageHeading.vue'
+  import DynamicCard from '@/components/dynamic/DynamicCard.vue'
+  import FeedToolbar from '@/components/dynamic/FeedToolbar.vue'
+  import { useDynamicFeed } from '@/composables/useDynamicFeed'
 
-const authStore = useAuthStore()
+  const authStore = useAuthStore()
 
-const {
-  dynamics,
-  loading,
-  loadingMore,
-  hasMore,
-  filterType,
-  dynamicType,
-  sortBy,
-  activeFilterLabel,
-  activeTypeLabel,
-  activeSortLabel,
-  loadDynamics,
-  loadMore,
-  handleFilterChange,
-  handleTypeChange,
-  handleSortChange,
-  handleDelete,
-  goToLogin,
-  goToDiscoverUsers,
-  goToCreateDynamic,
-} = useDynamicFeed()
+  const {
+    dynamics,
+    loading,
+    loadingMore,
+    hasMore,
+    filterType,
+    dynamicType,
+    sortBy,
+    activeFilterLabel,
+    activeTypeLabel,
+    activeSortLabel,
+    loadDynamics,
+    loadMore,
+    handleFilterChange,
+    handleTypeChange,
+    handleSortChange,
+    handleDelete,
+    goToLogin,
+    goToDiscoverUsers,
+    goToCreateDynamic,
+  } = useDynamicFeed()
 </script>
 
 <style scoped>
-.dynamic-feed-page {
-  min-height: 100vh;
-  background: hsl(var(--background));
-}
+  .dynamic-feed-page {
+    min-height: 100vh;
+    background: hsl(var(--background));
+  }
 </style>

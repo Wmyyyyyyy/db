@@ -75,76 +75,76 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
-import { getUserAvatarUrl, getDefaultAvatar } from '@/utils/image.js'
-import InteractionButton from '@/components/common/InteractionButton.vue'
+  import { ref } from 'vue'
+  import { Loading } from '@element-plus/icons-vue'
+  import { getUserAvatarUrl, getDefaultAvatar } from '@/utils/image.js'
+  import InteractionButton from '@/components/common/InteractionButton.vue'
 
-// Props
-defineProps({
-  users: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  total: {
-    type: Number,
-    default: 0,
-  },
-  currentPage: {
-    type: Number,
-    default: 1,
-  },
-  pageSize: {
-    type: Number,
-    default: 20,
-  },
-  showFollowButton: {
-    type: Boolean,
-    default: false,
-  },
-})
+  // Props
+  defineProps({
+    users: {
+      type: Array,
+      default: () => [],
+    },
+    loading: {
+      type: Boolean,
+      default: false,
+    },
+    total: {
+      type: Number,
+      default: 0,
+    },
+    currentPage: {
+      type: Number,
+      default: 1,
+    },
+    pageSize: {
+      type: Number,
+      default: 20,
+    },
+    showFollowButton: {
+      type: Boolean,
+      default: false,
+    },
+  })
 
-// Emits
-const emit = defineEmits(['page-change', 'follow', 'unfollow', 'click', 'update:user'])
+  // Emits
+  const emit = defineEmits(['page-change', 'follow', 'unfollow', 'click', 'update:user'])
 
-const followLoading = ref(null)
+  const followLoading = ref(null)
 
-// 处理点击
-const handleClick = user => {
-  emit('click', user)
-}
-
-// 处理分页
-const handlePageChange = page => {
-  emit('page-change', page)
-}
-
-// 处理关注/取消关注
-const handleFollowToggle = async user => {
-  if (followLoading.value) return
-  
-  followLoading.value = user.id
-  try {
-    if (user.is_following) {
-      emit('unfollow', user)
-    } else {
-      emit('follow', user)
-    }
-  } finally {
-    followLoading.value = null
+  // 处理点击
+  const handleClick = user => {
+    emit('click', user)
   }
-}
 
-// 处理头像加载失败
-const handleAvatarError = (event, user) => {
-  const fallbackText = user?.username ? user.username.charAt(0).toUpperCase() : '用'
-  event.target.src = getDefaultAvatar(fallbackText)
-  event.target.onerror = null
-}
+  // 处理分页
+  const handlePageChange = page => {
+    emit('page-change', page)
+  }
+
+  // 处理关注/取消关注
+  const handleFollowToggle = async user => {
+    if (followLoading.value) return
+
+    followLoading.value = user.id
+    try {
+      if (user.is_following) {
+        emit('unfollow', user)
+      } else {
+        emit('follow', user)
+      }
+    } finally {
+      followLoading.value = null
+    }
+  }
+
+  // 处理头像加载失败
+  const handleAvatarError = (event, user) => {
+    const fallbackText = user?.username ? user.username.charAt(0).toUpperCase() : '用'
+    event.target.src = getDefaultAvatar(fallbackText)
+    event.target.onerror = null
+  }
 </script>
 
 <style scoped>

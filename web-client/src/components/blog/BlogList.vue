@@ -26,7 +26,10 @@
               <span v-if="isDraft" class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs">
                 草稿
               </span>
-              <span v-else-if="isPending" class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">
+              <span
+                v-else-if="isPending"
+                class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs"
+              >
                 待审核
               </span>
               <span v-else>
@@ -52,10 +55,7 @@
             <el-button size="small" @click="handleEdit(blog)">
               <el-icon><Edit /></el-icon>
             </el-button>
-            <el-button v-if="isDraft"
-size="small"
-type="primary"
-@click="handlePublish(blog)">
+            <el-button v-if="isDraft" size="small" type="primary" @click="handlePublish(blog)">
               发布
             </el-button>
             <el-button size="small" type="danger" @click="handleDelete(blog)">
@@ -78,87 +78,90 @@ type="primary"
     </div>
 
     <!-- 空状态 -->
-    <el-empty v-else :description="isDraft ? '暂无草稿' : isPending ? '暂无待审核文章' : '暂无文章'" />
+    <el-empty
+      v-else
+      :description="isDraft ? '暂无草稿' : isPending ? '暂无待审核文章' : '暂无文章'"
+    />
   </div>
 </template>
 
 <script setup>
-import { View, ChatDotRound, Star, Edit, Delete, Loading } from '@element-plus/icons-vue'
+  import { View, ChatDotRound, Star, Edit, Delete, Loading } from '@element-plus/icons-vue'
 
-// Props
-defineProps({
-  blogs: {
-    type: Array,
-    default: () => [],
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  total: {
-    type: Number,
-    default: 0,
-  },
-  currentPage: {
-    type: Number,
-    default: 1,
-  },
-  pageSize: {
-    type: Number,
-    default: 20,
-  },
-  showActions: {
-    type: Boolean,
-    default: false,
-  },
-  isDraft: {
-    type: Boolean,
-    default: false,
-  },
-  isPending: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-// Emits
-const emit = defineEmits(['page-change', 'edit', 'delete', 'publish', 'click'])
-
-// 格式化日期
-const formatDate = dateString => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  // Props
+  defineProps({
+    blogs: {
+      type: Array,
+      default: () => [],
+    },
+    loading: {
+      type: Boolean,
+      default: false,
+    },
+    total: {
+      type: Number,
+      default: 0,
+    },
+    currentPage: {
+      type: Number,
+      default: 1,
+    },
+    pageSize: {
+      type: Number,
+      default: 20,
+    },
+    showActions: {
+      type: Boolean,
+      default: false,
+    },
+    isDraft: {
+      type: Boolean,
+      default: false,
+    },
+    isPending: {
+      type: Boolean,
+      default: false,
+    },
   })
-}
 
-// 处理点击
-const handleClick = blog => {
-  emit('click', blog)
-}
+  // Emits
+  const emit = defineEmits(['page-change', 'edit', 'delete', 'publish', 'click'])
 
-// 处理分页
-const handlePageChange = page => {
-  emit('page-change', page)
-}
+  // 格式化日期
+  const formatDate = dateString => {
+    if (!dateString) return ''
+    const date = new Date(dateString)
+    return date.toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  }
 
-// 处理编辑
-const handleEdit = blog => {
-  emit('edit', blog)
-}
+  // 处理点击
+  const handleClick = blog => {
+    emit('click', blog)
+  }
 
-// 处理删除
-const handleDelete = blog => {
-  emit('delete', blog)
-}
+  // 处理分页
+  const handlePageChange = page => {
+    emit('page-change', page)
+  }
 
-// 处理发布
-const handlePublish = blog => {
-  emit('publish', blog)
-}
+  // 处理编辑
+  const handleEdit = blog => {
+    emit('edit', blog)
+  }
+
+  // 处理删除
+  const handleDelete = blog => {
+    emit('delete', blog)
+  }
+
+  // 处理发布
+  const handlePublish = blog => {
+    emit('publish', blog)
+  }
 </script>
 
 <style scoped>

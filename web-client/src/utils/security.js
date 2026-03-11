@@ -6,17 +6,18 @@
  * 设置Content Security Policy头部
  */
 export function setCSPHeaders() {
-  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-  
+  const isLocalhost =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+
   if (import.meta.env.MODE === 'production' && isLocalhost) {
     return
   }
 
   const isDevelopment = import.meta.env.MODE === 'development'
-  
+
   const cspPolicy = `
     default-src 'self';
-    script-src 'self' 'unsafe-inline' ${isDevelopment ? '\'unsafe-eval\'' : ''} https://www.googletagmanager.com https://www.google-analytics.com https://unpkg.com https://cdn.jsdelivr.net;
+    script-src 'self' 'unsafe-inline' ${isDevelopment ? "'unsafe-eval'" : ''} https://www.googletagmanager.com https://www.google-analytics.com https://unpkg.com https://cdn.jsdelivr.net;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net;
     img-src 'self' data: https: blob: ${isDevelopment ? 'http://localhost:8000' : ''};
     font-src 'self' https://fonts.gstatic.com https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net;

@@ -76,44 +76,44 @@
 </template>
 
 <script setup>
-import { getImageUrl } from '@/utils/image.js'
-import UserInfo from '@/components/common/UserInfo.vue'
+  import { getImageUrl } from '@/utils/image.js'
+  import UserInfo from '@/components/common/UserInfo.vue'
 
-// Props
-const props = defineProps({
-  column: {
-    type: Object,
-    required: true,
-  },
-  showActions: {
-    type: Boolean,
-    default: false,
-  },
-  isSubscribed: {
-    type: Boolean,
-    default: false,
-  },
-})
+  // Props
+  const props = defineProps({
+    column: {
+      type: Object,
+      required: true,
+    },
+    showActions: {
+      type: Boolean,
+      default: false,
+    },
+    isSubscribed: {
+      type: Boolean,
+      default: false,
+    },
+  })
 
-// Emits
-const emit = defineEmits(['click', 'subscribe', 'unsubscribe'])
+  // Emits
+  const emit = defineEmits(['click', 'subscribe', 'unsubscribe'])
 
-// 获取专栏封面URL
-const getColumnCoverUrl = column => {
-  if (!column) {
+  // 获取专栏封面URL
+  const getColumnCoverUrl = column => {
+    if (!column) {
+      return getDefaultColumnCover()
+    }
+
+    if (column.cover_image) {
+      return getImageUrl(column.cover_image)
+    }
+
     return getDefaultColumnCover()
   }
 
-  if (column.cover_image) {
-    return getImageUrl(column.cover_image)
-  }
-
-  return getDefaultColumnCover()
-}
-
-// 获取默认专栏封面
-const getDefaultColumnCover = () => {
-  const svg = `
+  // 获取默认专栏封面
+  const getDefaultColumnCover = () => {
+    const svg = `
     <svg width="100" height="100" xmlns="http://www.w3.org/2000/svg">
       <rect width="100" height="100" fill="#f1f5f9"/>
       <text 
@@ -127,33 +127,33 @@ const getDefaultColumnCover = () => {
       >专栏</text>
     </svg>
   `
-  const base64 = btoa(
-    encodeURIComponent(svg).replace(/%([0-9A-F]{2})/g, (match, p1) => {
-      return String.fromCharCode('0x' + p1)
-    }),
-  )
-  return `data:image/svg+xml;base64,${base64}`
-}
-
-// 处理点击
-const handleClick = () => {
-  emit('click', props.column)
-}
-
-// 处理订阅/取消订阅
-const handleSubscribeToggle = () => {
-  if (props.isSubscribed) {
-    emit('unsubscribe', props.column)
-  } else {
-    emit('subscribe', props.column)
+    const base64 = btoa(
+      encodeURIComponent(svg).replace(/%([0-9A-F]{2})/g, (match, p1) => {
+        return String.fromCharCode('0x' + p1)
+      })
+    )
+    return `data:image/svg+xml;base64,${base64}`
   }
-}
 
-// 处理图片加载失败
-const handleImageError = event => {
-  event.target.src = getDefaultColumnCover()
-  event.target.onerror = null // 防止无限循环
-}
+  // 处理点击
+  const handleClick = () => {
+    emit('click', props.column)
+  }
+
+  // 处理订阅/取消订阅
+  const handleSubscribeToggle = () => {
+    if (props.isSubscribed) {
+      emit('unsubscribe', props.column)
+    } else {
+      emit('subscribe', props.column)
+    }
+  }
+
+  // 处理图片加载失败
+  const handleImageError = event => {
+    event.target.src = getDefaultColumnCover()
+    event.target.onerror = null // 防止无限循环
+  }
 </script>
 
 <style scoped>

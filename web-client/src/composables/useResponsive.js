@@ -33,7 +33,9 @@ export function useResponsive() {
 
   // 是否为触摸设备
   const isTouchDevice = ref(
-    hasWindow && ('ontouchstart' in window || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)),
+    hasWindow &&
+      ('ontouchstart' in window ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0))
   )
 
   // 更新屏幕信息

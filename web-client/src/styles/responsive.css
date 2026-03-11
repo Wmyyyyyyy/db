@@ -88,11 +88,11 @@
     flex-direction: row;
     gap: 1.5rem;
   }
-  
+
   .content-main-tablet {
     flex: 3;
   }
-  
+
   .content-sidebar-tablet {
     flex: 1;
   }

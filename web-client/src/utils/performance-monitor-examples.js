@@ -1,6 +1,6 @@
 /**
  * 性能监控使用示例
- * 
+ *
  * 展示如何在应用中使用性能监控工具
  */
 
@@ -19,7 +19,7 @@ import {
 initPerformanceMonitor()
 
 // 2. 监听性能事件
-const unsubscribe = onPerformanceTrack(event => { // eslint-disable-line no-unused-vars
+const _unsubscribe = onPerformanceTrack(event => {
   console.log('性能事件:', event)
 
   if (event.important) {
@@ -28,7 +28,7 @@ const unsubscribe = onPerformanceTrack(event => { // eslint-disable-line no-unus
 })
 
 // 3. 跟踪自定义事件
-function trackAPIRequest(apiName, startTime, endTime) { // eslint-disable-line no-unused-vars
+function _trackAPIRequest(apiName, startTime, endTime) {
   trackPerformance('api-request', {
     api: apiName,
     duration: Math.round(endTime - startTime),

@@ -95,7 +95,7 @@
               @click="goToUserProfile(user.id)"
             >
               <template #extra>
-                <p class="user-stats">{{ user.blog_count }} 篇文章</p>
+                <p v-if="user.blog_count > 0" class="user-stats">{{ user.blog_count }} 篇文章</p>
               </template>
             </UserInfo>
             <el-empty
@@ -110,31 +110,29 @@
 </template>
 
 <script setup>
-import { ArrowRight, Collection } from '@element-plus/icons-vue'
-import BlogCard from '@/components/blog/BlogCard.vue'
-import UserInfo from '@/components/common/UserInfo.vue'
-import { useHomePage } from '@/composables/useHomePage'
+  import { ArrowRight, Collection } from '@element-plus/icons-vue'
+  import BlogCard from '@/components/blog/BlogCard.vue'
+  import UserInfo from '@/components/common/UserInfo.vue'
+  import { useHomePage } from '@/composables/useHomePage'
 
-const {
-  hotBlogs,
-  recommendedColumns,
-  hotTags,
-  activeUsers,
-  loadingBlogs,
-  loadingColumns,
-  loadingTags,
-  loadingActiveUsers,
-  goToBlogDetail,
-  goToColumnDetail,
-  goToTagSearch,
-  goToUserProfile,
-  handleColumnCoverError,
-  getImageUrl,
-} = useHomePage()
+  const {
+    hotBlogs,
+    recommendedColumns,
+    hotTags,
+    activeUsers,
+    loadingBlogs,
+    loadingColumns,
+    loadingTags,
+    loadingActiveUsers,
+    goToBlogDetail,
+    goToColumnDetail,
+    goToTagSearch,
+    goToUserProfile,
+    handleColumnCoverError,
+    getImageUrl,
+  } = useHomePage()
 </script>
 
 <style src="./Home.layout.css" scoped></style>
 <style src="./Home.sidebar.css" scoped></style>
 <style src="./Home.widgets.css" scoped></style>
-
-

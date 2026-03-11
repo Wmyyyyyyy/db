@@ -14,14 +14,13 @@
             @click="goBack"
             class="flex items-center gap-1 px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-md transition-all duration-200"
           >
-            <svg class="w-4 h-4"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-              <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M10 19l-7-7m0 0l7-7m-7 7h18"
+              />
             </svg>
             <span>返回</span>
           </button>
@@ -54,10 +53,7 @@ d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             @error="coverError = true"
           />
           <div v-else class="w-full h-full flex items-center justify-center text-muted-foreground">
-            <svg class="w-20 h-20"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+            <svg class="w-20 h-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -154,14 +150,13 @@ viewBox="0 0 24 24">
               @click="handleEdit"
               class="px-6 py-3 bg-muted text-foreground rounded-lg hover:bg-muted/80 active:bg-muted/60 transition-all duration-300 ease-in-out font-medium text-base flex items-center justify-center"
             >
-              <svg class="w-5 h-5 mr-2"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
-                <path stroke-linecap="round"
-stroke-linejoin="round"
-stroke-width="2"
-d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                />
               </svg>
               编辑专栏
             </button>
@@ -179,12 +174,8 @@ d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.
             />
 
             <!-- 举报按钮 -->
-            <InteractionButton
-              v-if="column && !isAuthor"
-              type="report"
-              @click="onReport"
-            />
-            
+            <InteractionButton v-if="column && !isAuthor" type="report" @click="onReport" />
+
             <ReportDialog
               v-model:visible="showReportDialog"
               content-type="column"
@@ -224,10 +215,7 @@ d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.
             <div class="flex items-center justify-between text-xs text-muted-foreground">
               <div class="flex items-center space-x-4">
                 <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -244,10 +232,7 @@ viewBox="0 0 24 24">
                   {{ blog.view_count || 0 }}
                 </span>
                 <span class="flex items-center">
-                  <svg class="w-4 h-4 mr-1"
-fill="none"
-stroke="currentColor"
-viewBox="0 0 24 24">
+                  <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -304,73 +289,74 @@ viewBox="0 0 24 24">
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import ReportButton from '@/components/common/ReportButton.vue'
-import InteractionButton from '@/components/common/InteractionButton.vue'
-import ReportDialog from '@/components/common/ReportDialog.vue'
-import OptimizedImage from '@/components/common/OptimizedImage.vue'
-import { useColumnDetailPage } from '@/composables/useColumnDetailPage'
-import { useInteraction } from '@/composables/useInteraction'
-import { interactionApi } from '@/api/interaction'
+  import { ref } from 'vue'
+  import InteractionButton from '@/components/common/InteractionButton.vue'
+  import ReportDialog from '@/components/common/ReportDialog.vue'
+  import OptimizedImage from '@/components/common/OptimizedImage.vue'
+  import { useColumnDetailPage } from '@/composables/useColumnDetailPage'
+  import { useInteraction } from '@/composables/useInteraction'
+  import { interactionApi } from '@/api/interaction'
 
-const {
-  column,
-  blogs,
-  loading,
-  loadingBlogs,
-  isSubscribed,
-  subscribing,
-  blogCount,
-  coverError,
-  isAuthenticated,
-  isAuthor,
-  getUserAvatarUrl,
-  getImageUrl,
-  formatDate,
-  handleAvatarError,
-  handleSubscribe,
-  handleUnsubscribe,
-  handleBlogClick,
-  goBack,
-  handleLogin,
-  handleEdit,
-} = useColumnDetailPage()
+  const {
+    column,
+    blogs,
+    loading,
+    loadingBlogs,
+    isSubscribed,
+    subscribing,
+    blogCount,
+    coverError,
+    isAuthor,
+    getUserAvatarUrl,
+    getImageUrl,
+    formatDate,
+    handleAvatarError,
+    handleBlogClick,
+    goBack,
+    handleEdit,
+  } = useColumnDetailPage()
 
-const { handleInteraction, handleShare } = useInteraction()
-const showReportDialog = ref(false)
+  const { handleInteraction } = useInteraction()
+  const showReportDialog = ref(false)
 
-const onReport = () => {
-  showReportDialog.value = true
-}
+  const onReport = () => {
+    showReportDialog.value = true
+  }
 
-const toggleSubscribe = async () => {
-  await handleInteraction(async () => {
-    if (isSubscribed.value) {
-      await interactionApi.unsubscribeByContent('column', column.value.id)
-    } else {
-      await interactionApi.subscribe({ content_type: 'column', content_id: column.value.id })
-    }
-  }, {
-    optimisticUpdate: () => {
-      isSubscribed.value = !isSubscribed.value
-      if (column.value) {
-        column.value.subscriber_count = (column.value.subscriber_count || 0) + (isSubscribed.value ? 1 : -1)
+  const toggleSubscribe = async () => {
+    await handleInteraction(
+      async () => {
+        if (isSubscribed.value) {
+          await interactionApi.unsubscribeByContent('column', column.value.id)
+        } else {
+          await interactionApi.subscribe({ content_type: 'column', content_id: column.value.id })
+        }
+      },
+      {
+        optimisticUpdate: () => {
+          isSubscribed.value = !isSubscribed.value
+          if (column.value) {
+            column.value.subscriber_count =
+              (column.value.subscriber_count || 0) + (isSubscribed.value ? 1 : -1)
+          }
+        },
+        rollbackUpdate: () => {
+          isSubscribed.value = !isSubscribed.value
+          if (column.value) {
+            column.value.subscriber_count =
+              (column.value.subscriber_count || 0) + (isSubscribed.value ? 1 : -1)
+          }
+        },
       }
-    },
-    rollbackUpdate: () => {
-      isSubscribed.value = !isSubscribed.value
-      if (column.value) {
-        column.value.subscriber_count = (column.value.subscriber_count || 0) + (isSubscribed.value ? 1 : -1)
-      }
-    },
-  })
-}
+    )
+  }
 </script>
 
 <style scoped>
   .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

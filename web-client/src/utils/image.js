@@ -15,7 +15,9 @@ export function getImageUrl(imageUrl, defaultImage = null) {
     return defaultImage || getDefaultAvatar()
   }
 
-  let cleanedUrl = String(imageUrl).trim().replace(/^[`'"\s]+|[`'"\s]+$/g, '')
+  let cleanedUrl = String(imageUrl)
+    .trim()
+    .replace(/^[`'"\s]+|[`'"\s]+$/g, '')
 
   // 已经是完整 URL
   if (cleanedUrl.startsWith('http://') || cleanedUrl.startsWith('https://')) {
@@ -99,7 +101,7 @@ export async function getAvailableImageUrl(imageObj, preferredSize = null) {
       } catch {
         return { url, valid: false }
       }
-    }),
+    })
   )
 
   // 返回第一个有效的 URL

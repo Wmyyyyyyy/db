@@ -194,7 +194,7 @@ export const interactionApi = {
    */
   unlike() {
     console.warn(
-      'unlike(likeId) is deprecated, use unlikeByContent(contentType, contentId) instead',
+      'unlike(likeId) is deprecated, use unlikeByContent(contentType, contentId) instead'
     )
     return request({
       url: '/interactions/likes/delete/',
@@ -224,7 +224,9 @@ export const interactionApi = {
    * @deprecated 使用 like 和 unlikeByContent 函数代替
    */
   likeComment(commentId) {
-    console.warn('likeComment(commentId) is deprecated, use like and unlikeByContent functions with content_type: "comment" instead')
+    console.warn(
+      'likeComment(commentId) is deprecated, use like and unlikeByContent functions with content_type: "comment" instead'
+    )
     // 为了向后兼容，仍然调用旧端点
     return request({
       url: `/comments/${commentId}/like/`,
@@ -239,7 +241,9 @@ export const interactionApi = {
  * @deprecated 使用 interactionApi.like({ content_type: 'dynamic', content_id: dynamicId }) 代替
  */
 export function likeDynamic(dynamicId) {
-  console.warn('likeDynamic(dynamicId) is deprecated, use interactionApi.like({ content_type: "dynamic", content_id: dynamicId }) instead')
+  console.warn(
+    'likeDynamic(dynamicId) is deprecated, use interactionApi.like({ content_type: "dynamic", content_id: dynamicId }) instead'
+  )
   return interactionApi.like({
     content_type: 'dynamic',
     content_id: dynamicId,

@@ -63,7 +63,7 @@ export function useHomeDataCache() {
     return null
   }
 
-  const setCache = (data) => {
+  const setCache = data => {
     const plainData = safeClone(data)
     cacheData.value = plainData
     cacheTime.value = Date.now()

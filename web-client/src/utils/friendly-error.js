@@ -1,6 +1,6 @@
 /**
  * 用户友好的错误处理工具
- * 
+ *
  * 提供易于理解的错误提示和解决方案建议
  */
 
@@ -10,35 +10,40 @@ const ERROR_CONFIG = {
   'init-failed': {
     title: '编辑器初始化失败',
     icon: '⚠️',
-    message: error => `编辑器加载遇到问题，可能是网络加载问题。\n\n建议您：\n1️⃣ 检查网络连接\n2️⃣ 清除浏览器缓存\n3️⃣ 刷新页面重试\n\n错误详情：${error?.message || '未知错误'}`,
+    message: error =>
+      `编辑器加载遇到问题，可能是网络加载问题。\n\n建议您：\n1️⃣ 检查网络连接\n2️⃣ 清除浏览器缓存\n3️⃣ 刷新页面重试\n\n错误详情：${error?.message || '未知错误'}`,
     type: 'warning',
     showRetry: true,
   },
   'upload-failed': {
     title: '图片上传失败',
     icon: '📷',
-    message: error => `图片上传遇到问题：${error?.message || '未知错误'}\n\n建议您：\n1️⃣ 检查图片大小（不超过 5MB）\n2️⃣ 确认图片格式（支持 JPG/PNG/GIF）\n3️⃣ 检查网络连接`,
+    message: error =>
+      `图片上传遇到问题：${error?.message || '未知错误'}\n\n建议您：\n1️⃣ 检查图片大小（不超过 5MB）\n2️⃣ 确认图片格式（支持 JPG/PNG/GIF）\n3️⃣ 检查网络连接`,
     type: 'error',
     showRetry: true,
   },
   'format-failed': {
     title: '排版失败',
     icon: '📝',
-    message: error => `排版过程中遇到错误：${error?.message || '未知错误'}\n\n建议您：\n1️⃣ 分段进行排版\n2️⃣ 检查是否包含特殊字符\n3️⃣ 刷新页面后重试`,
+    message: error =>
+      `排版过程中遇到错误：${error?.message || '未知错误'}\n\n建议您：\n1️⃣ 分段进行排版\n2️⃣ 检查是否包含特殊字符\n3️⃣ 刷新页面后重试`,
     type: 'warning',
     showRetry: true,
   },
   'content-too-large': {
     title: '内容超出限制',
     icon: '📄',
-    message: () => '内容已接近或超过最大字符限制（50000 字符）。\n\n建议您：\n1️⃣ 分段保存内容\n2️⃣ 删除不必要的部分\n3️⃣ 联系管理员提升限制',
+    message: () =>
+      '内容已接近或超过最大字符限制（50000 字符）。\n\n建议您：\n1️⃣ 分段保存内容\n2️⃣ 删除不必要的部分\n3️⃣ 联系管理员提升限制',
     type: 'warning',
     showRetry: false,
   },
   'network-error': {
     title: '网络连接失败',
     icon: '🌐',
-    message: error => `网络连接出现问题：${error?.message || '无法连接到服务器'}\n\n建议您：\n1️⃣ 检查网络连接\n2️⃣ 确认服务器状态\n3️⃣ 稍后重试`,
+    message: error =>
+      `网络连接出现问题：${error?.message || '无法连接到服务器'}\n\n建议您：\n1️⃣ 检查网络连接\n2️⃣ 确认服务器状态\n3️⃣ 稍后重试`,
     type: 'error',
     showRetry: true,
   },
@@ -180,9 +185,7 @@ export function withErrorHandling(errorType, options = {}) {
       } catch (error) {
         const type = options.errorType || errorType
         showFriendlyError(type, error, {
-          onRetry: options.onRetry
-            ? () => originalMethod.apply(this, args)
-            : undefined,
+          onRetry: options.onRetry ? () => originalMethod.apply(this, args) : undefined,
           onCancel: options.onCancel,
         })
         throw error

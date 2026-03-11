@@ -87,11 +87,7 @@
             </el-button>
 
             <!-- 举报按钮 -->
-            <InteractionButton
-              v-if="!isAuthor"
-              type="report"
-              @click="onReport"
-            />
+            <InteractionButton v-if="!isAuthor" type="report" @click="onReport" />
 
             <ReportDialog
               v-model:visible="showReportDialog"
@@ -145,257 +141,257 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onUnmounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft } from '@element-plus/icons-vue'
-import UserInfo from '@/components/common/UserInfo.vue'
-import InteractionButton from '@/components/common/InteractionButton.vue'
-import ReportDialog from '@/components/common/ReportDialog.vue'
-import DynamicCommentList from '@/components/dynamic/DynamicCommentList.vue'
-import OptimizedImage from '@/components/common/OptimizedImage.vue'
-import { getDynamicDetail, deleteDynamic } from '@/api/dynamic'
-import { interactionApi } from '@/api/interaction'
-import { useInteraction } from '@/composables/useInteraction'
-import { isSuccess, getData } from '@/utils/response'
-import { getImageUrl } from '@/utils/image'
+  import { ref, computed, watch, onUnmounted } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import { useAuthStore } from '@/stores/auth'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { ArrowLeft } from '@element-plus/icons-vue'
+  import UserInfo from '@/components/common/UserInfo.vue'
+  import InteractionButton from '@/components/common/InteractionButton.vue'
+  import ReportDialog from '@/components/common/ReportDialog.vue'
+  import DynamicCommentList from '@/components/dynamic/DynamicCommentList.vue'
+  import OptimizedImage from '@/components/common/OptimizedImage.vue'
+  import { getDynamicDetail, deleteDynamic } from '@/api/dynamic'
+  import { interactionApi } from '@/api/interaction'
+  import { useInteraction } from '@/composables/useInteraction'
+  import { isSuccess, getData } from '@/utils/response'
+  import { getImageUrl } from '@/utils/image'
 
-const route = useRoute()
-const router = useRouter()
-const authStore = useAuthStore()
-const { handleShare } = useInteraction()
-const showReportDialog = ref(false)
+  const route = useRoute()
+  const router = useRouter()
+  const authStore = useAuthStore()
+  const { handleShare } = useInteraction()
+  const showReportDialog = ref(false)
 
-const dynamic = ref(null)
-const loading = ref(false)
-const likeLoading = ref(false)
-const deleteLoading = ref(false)
+  const dynamic = ref(null)
+  const loading = ref(false)
+  const likeLoading = ref(false)
+  const deleteLoading = ref(false)
 
-const showImageViewer = ref(false)
-const currentImageIndex = ref(0)
+  const showImageViewer = ref(false)
+  const currentImageIndex = ref(0)
 
-const isPageActive = ref(true)
-const loadRequestVersion = ref(0)
+  const isPageActive = ref(true)
+  const loadRequestVersion = ref(0)
 
-const isRequestActive = version => {
-  return isPageActive.value && loadRequestVersion.value === version
-}
+  const isRequestActive = version => {
+    return isPageActive.value && loadRequestVersion.value === version
+  }
 
-const safePush = async target => {
-  try {
-    await router.push(target)
-  } catch (error) {
-    const message = String(error?.message || '')
-    if (
-      error?.name === 'NavigationDuplicated'
-      || message.includes('Avoided redundant navigation')
-    ) {
+  const safePush = async target => {
+    try {
+      await router.push(target)
+    } catch (error) {
+      const message = String(error?.message || '')
+      if (
+        error?.name === 'NavigationDuplicated' ||
+        message.includes('Avoided redundant navigation')
+      ) {
+        return
+      }
+      console.error('route navigation failed:', error)
+    }
+  }
+
+  const isAuthor = computed(() => {
+    return authStore.user && dynamic.value && authStore.user.id === dynamic.value.user?.id
+  })
+
+  const dynamicImages = computed(() => {
+    if (!dynamic.value || !dynamic.value.images) return []
+    return dynamic.value.images.map(img => getImageUrl(img))
+  })
+
+  const loadDynamic = async () => {
+    const dynamicId = Number(route.params.id)
+    if (!Number.isFinite(dynamicId) || dynamicId <= 0) {
+      dynamic.value = null
+      loading.value = false
       return
     }
-    console.error('route navigation failed:', error)
-  }
-}
 
-const isAuthor = computed(() => {
-  return authStore.user && dynamic.value && authStore.user.id === dynamic.value.user?.id
-})
+    const version = ++loadRequestVersion.value
+    loading.value = true
 
-const dynamicImages = computed(() => {
-  if (!dynamic.value || !dynamic.value.images) return []
-  return dynamic.value.images.map(img => getImageUrl(img))
-})
+    try {
+      const response = await getDynamicDetail(dynamicId)
+      if (!isRequestActive(version)) return
 
-const loadDynamic = async () => {
-  const dynamicId = Number(route.params.id)
-  if (!Number.isFinite(dynamicId) || dynamicId <= 0) {
-    dynamic.value = null
-    loading.value = false
-    return
-  }
-
-  const version = ++loadRequestVersion.value
-  loading.value = true
-
-  try {
-    const response = await getDynamicDetail(dynamicId)
-    if (!isRequestActive(version)) return
-
-    if (isSuccess(response)) {
-      dynamic.value = getData(response)
-    } else {
+      if (isSuccess(response)) {
+        dynamic.value = getData(response)
+      } else {
+        dynamic.value = null
+        ElMessage.error('动态不存在')
+      }
+    } catch (error) {
+      if (!isRequestActive(version)) return
       dynamic.value = null
-      ElMessage.error('动态不存在')
-    }
-  } catch (error) {
-    if (!isRequestActive(version)) return
-    dynamic.value = null
-    console.error('load dynamic failed:', error)
-    ElMessage.error('加载失败')
-  } finally {
-    if (isRequestActive(version)) {
-      loading.value = false
+      console.error('load dynamic failed:', error)
+      ElMessage.error('加载失败')
+    } finally {
+      if (isRequestActive(version)) {
+        loading.value = false
+      }
     }
   }
-}
 
-watch(
-  () => route.params.id,
-  () => {
-    showImageViewer.value = false
-    currentImageIndex.value = 0
-    loadDynamic()
-  },
-  { immediate: true },
-)
+  watch(
+    () => route.params.id,
+    () => {
+      showImageViewer.value = false
+      currentImageIndex.value = 0
+      loadDynamic()
+    },
+    { immediate: true }
+  )
 
-const handleCommentAdded = () => {
-  if (!dynamic.value) return
-  dynamic.value.comment_count = (dynamic.value.comment_count || 0) + 1
-}
-
-const handleCommentDeleted = () => {
-  if (!dynamic.value || dynamic.value.comment_count <= 0) return
-  dynamic.value.comment_count -= 1
-}
-
-const handleLike = async () => {
-  if (likeLoading.value || !dynamic.value) return
-
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    await safePush('/login')
-    return
+  const handleCommentAdded = () => {
+    if (!dynamic.value) return
+    dynamic.value.comment_count = (dynamic.value.comment_count || 0) + 1
   }
 
-  likeLoading.value = true
-  
-  // 乐观更新
-  const wasLiked = dynamic.value.is_liked
-  dynamic.value.is_liked = !wasLiked
-  dynamic.value.like_count += wasLiked ? -1 : 1
+  const handleCommentDeleted = () => {
+    if (!dynamic.value || dynamic.value.comment_count <= 0) return
+    dynamic.value.comment_count -= 1
+  }
 
-  try {
-    let response
-    if (wasLiked) {
-      response = await interactionApi.unlikeByContent('dynamic', dynamic.value.id)
-    } else {
-      response = await interactionApi.like({
-        content_type: 'dynamic',
-        content_id: dynamic.value.id,
-      })
+  const handleLike = async () => {
+    if (likeLoading.value || !dynamic.value) return
+
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      await safePush('/login')
+      return
     }
-    
-    if (!isSuccess(response)) {
+
+    likeLoading.value = true
+
+    // 乐观更新
+    const wasLiked = dynamic.value.is_liked
+    dynamic.value.is_liked = !wasLiked
+    dynamic.value.like_count += wasLiked ? -1 : 1
+
+    try {
+      let response
+      if (wasLiked) {
+        response = await interactionApi.unlikeByContent('dynamic', dynamic.value.id)
+      } else {
+        response = await interactionApi.like({
+          content_type: 'dynamic',
+          content_id: dynamic.value.id,
+        })
+      }
+
+      if (!isSuccess(response)) {
+        // 回滚
+        dynamic.value.is_liked = wasLiked
+        dynamic.value.like_count += wasLiked ? 1 : -1
+        ElMessage.error('操作失败')
+      }
+    } catch (error) {
+      console.error('like dynamic failed:', error)
       // 回滚
       dynamic.value.is_liked = wasLiked
       dynamic.value.like_count += wasLiked ? 1 : -1
       ElMessage.error('操作失败')
+    } finally {
+      likeLoading.value = false
     }
-  } catch (error) {
-    console.error('like dynamic failed:', error)
-    // 回滚
-    dynamic.value.is_liked = wasLiked
-    dynamic.value.like_count += wasLiked ? 1 : -1
-    ElMessage.error('操作失败')
-  } finally {
-    likeLoading.value = false
   }
-}
 
-const onShare = () => {
-  handleShare({
-    url: window.location.href,
-    title: dynamic.value?.content?.substring(0, 20),
-    text: dynamic.value?.content,
-  })
-}
-
-const onReport = () => {
-  if (!authStore.isAuthenticated) {
-    ElMessage.warning('请先登录')
-    return
-  }
-  showReportDialog.value = true
-}
-
-const handleDeleteDynamic = async () => {
-  if (!dynamic.value || deleteLoading.value) return
-
-  try {
-    await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
+  const onShare = () => {
+    handleShare({
+      url: window.location.href,
+      title: dynamic.value?.content?.substring(0, 20),
+      text: dynamic.value?.content,
     })
+  }
 
-    deleteLoading.value = true
-    const response = await deleteDynamic(dynamic.value.id)
-
-    if (!isPageActive.value) return
-
-    if (isSuccess(response)) {
-      ElMessage.success('删除成功')
-      await safePush('/dynamics')
+  const onReport = () => {
+    if (!authStore.isAuthenticated) {
+      ElMessage.warning('请先登录')
+      return
     }
-  } catch (error) {
-    const reason = String(error || '')
-    if (reason !== 'cancel' && reason !== 'close') {
-      console.error('delete dynamic failed:', error)
-      ElMessage.error('删除失败')
-    }
-  } finally {
-    if (isPageActive.value) {
-      deleteLoading.value = false
+    showReportDialog.value = true
+  }
+
+  const handleDeleteDynamic = async () => {
+    if (!dynamic.value || deleteLoading.value) return
+
+    try {
+      await ElMessageBox.confirm('确定要删除这条动态吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      })
+
+      deleteLoading.value = true
+      const response = await deleteDynamic(dynamic.value.id)
+
+      if (!isPageActive.value) return
+
+      if (isSuccess(response)) {
+        ElMessage.success('删除成功')
+        await safePush('/dynamics')
+      }
+    } catch (error) {
+      const reason = String(error || '')
+      if (reason !== 'cancel' && reason !== 'close') {
+        console.error('delete dynamic failed:', error)
+        ElMessage.error('删除失败')
+      }
+    } finally {
+      if (isPageActive.value) {
+        deleteLoading.value = false
+      }
     }
   }
-}
 
-const handleImagePreview = index => {
-  currentImageIndex.value = index
-  showImageViewer.value = true
-}
-
-const closeImageViewer = () => {
-  showImageViewer.value = false
-}
-
-const goBack = () => {
-  if (typeof window !== 'undefined' && window.history.length > 1) {
-    router.back()
-    return
+  const handleImagePreview = index => {
+    currentImageIndex.value = index
+    showImageViewer.value = true
   }
-  safePush('/dynamics')
-}
 
-const goToDynamics = () => {
-  safePush('/dynamics')
-}
+  const closeImageViewer = () => {
+    showImageViewer.value = false
+  }
 
-const formatDate = dateString => {
-  if (!dateString) return ''
-  const date = new Date(dateString)
-  const now = new Date()
-  const diff = now - date
+  const goBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back()
+      return
+    }
+    safePush('/dynamics')
+  }
 
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
+  const goToDynamics = () => {
+    safePush('/dynamics')
+  }
 
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+  const formatDate = dateString => {
+    if (!dateString) return ''
+    const date = new Date(dateString)
+    const now = new Date()
+    const diff = now - date
+
+    if (diff < 60000) return '刚刚'
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
+    if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
+
+    return date.toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  onUnmounted(() => {
+    isPageActive.value = false
+    loadRequestVersion.value += 1
   })
-}
-
-onUnmounted(() => {
-  isPageActive.value = false
-  loadRequestVersion.value += 1
-})
 </script>
 
 <style scoped>

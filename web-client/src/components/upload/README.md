@@ -11,6 +11,7 @@
 图片上传组件，支持多图上传、预览和删除。
 
 **功能特性**:
+
 - 多图上传（最多9张）
 - 图片压缩
 - 实时预览
@@ -27,25 +28,25 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import ImageUpload from '@/components/upload/ImageUpload.vue'
+  import { ref } from 'vue'
+  import ImageUpload from '@/components/upload/ImageUpload.vue'
 
-const images = ref([])
+  const images = ref([])
 </script>
 ```
 
 **Props**:
 
-| 参数 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| modelValue | Array | [] | 图片列表 |
-| maxCount | Number | 9 | 最大上传数量 |
-| maxSize | Number | 5 | 最大文件大小（MB） |
+| 参数       | 类型   | 默认值 | 说明               |
+| ---------- | ------ | ------ | ------------------ |
+| modelValue | Array  | []     | 图片列表           |
+| maxCount   | Number | 9      | 最大上传数量       |
+| maxSize    | Number | 5      | 最大文件大小（MB） |
 
 **Events**:
 
-| 事件名 | 参数 | 说明 |
-|--------|------|------|
+| 事件名            | 参数          | 说明         |
+| ----------------- | ------------- | ------------ |
 | update:modelValue | images: Array | 图片列表更新 |
 
 **图片对象格式**:
@@ -62,6 +63,7 @@ const images = ref([])
 图片预览组件，支持全屏查看、缩放、旋转等功能。
 
 **功能特性**:
+
 - 全屏预览
 - 左右切换
 - 缩放（放大/缩小）
@@ -74,12 +76,7 @@ const images = ref([])
 ```vue
 <template>
   <div>
-    <img
-      v-for="(image, index) in images"
-      :key="index"
-      :src="image"
-      @click="handlePreview(index)"
-    />
+    <img v-for="(image, index) in images" :key="index" :src="image" @click="handlePreview(index)" />
 
     <ImagePreview
       v-if="showPreview"
@@ -91,47 +88,44 @@ const images = ref([])
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import ImagePreview from '@/components/upload/ImagePreview.vue'
+  import { ref } from 'vue'
+  import ImagePreview from '@/components/upload/ImagePreview.vue'
 
-const images = ref([
-  'https://example.com/image1.jpg',
-  'https://example.com/image2.jpg',
-])
+  const images = ref(['https://example.com/image1.jpg', 'https://example.com/image2.jpg'])
 
-const showPreview = ref(false)
-const currentIndex = ref(0)
+  const showPreview = ref(false)
+  const currentIndex = ref(0)
 
-const handlePreview = (index) => {
-  currentIndex.value = index
-  showPreview.value = true
-}
+  const handlePreview = index => {
+    currentIndex.value = index
+    showPreview.value = true
+  }
 </script>
 ```
 
 **Props**:
 
-| 参数 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| images | Array | [] | 图片URL列表 |
-| initialIndex | Number | 0 | 初始显示的图片索引 |
+| 参数         | 类型   | 默认值 | 说明               |
+| ------------ | ------ | ------ | ------------------ |
+| images       | Array  | []     | 图片URL列表        |
+| initialIndex | Number | 0      | 初始显示的图片索引 |
 
 **Events**:
 
-| 事件名 | 参数 | 说明 |
-|--------|------|------|
-| close | - | 关闭预览 |
+| 事件名 | 参数 | 说明     |
+| ------ | ---- | -------- |
+| close  | -    | 关闭预览 |
 
 **键盘快捷键**:
 
-| 按键 | 功能 |
-|------|------|
-| Esc | 关闭预览 |
-| ← | 上一张 |
-| → | 下一张 |
-| + | 放大 |
-| - | 缩小 |
-| R | 旋转 |
+| 按键 | 功能     |
+| ---- | -------- |
+| Esc  | 关闭预览 |
+| ←    | 上一张   |
+| →    | 下一张   |
+| +    | 放大     |
+| -    | 缩小     |
+| R    | 旋转     |
 
 ### 3. ImagePreviewExample.vue
 

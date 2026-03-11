@@ -67,12 +67,10 @@ export function useBlogDetailPage(options = {}) {
     newBlog => {
       if (typeof document === 'undefined') return
       const baseTitle = '静心启慧'
-      const title = newBlog?.title
-        ? `${newBlog.title} - ${baseTitle}`
-        : `博客文章 - ${baseTitle}`
+      const title = newBlog?.title ? `${newBlog.title} - ${baseTitle}` : `博客文章 - ${baseTitle}`
       document.title = title
     },
-    { immediate: true },
+    { immediate: true }
   )
 
   const isLoadRequestActive = version => {
@@ -85,8 +83,8 @@ export function useBlogDetailPage(options = {}) {
     } catch (error) {
       const message = String(error?.message || '')
       if (
-        error?.name === 'NavigationDuplicated'
-        || message.includes('Avoided redundant navigation')
+        error?.name === 'NavigationDuplicated' ||
+        message.includes('Avoided redundant navigation')
       ) {
         return
       }
@@ -426,7 +424,7 @@ export function useBlogDetailPage(options = {}) {
       loadBlogDetail()
       setupWebSocket()
     },
-    { immediate: true },
+    { immediate: true }
   )
 
   watch(
@@ -434,7 +432,7 @@ export function useBlogDetailPage(options = {}) {
     () => {
       cleanupWebSocket()
       setupWebSocket()
-    },
+    }
   )
 
   onUnmounted(() => {

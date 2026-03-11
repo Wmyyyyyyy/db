@@ -1,284 +1,296 @@
 .blog-editor {
-    width: 100%;
-    position: relative;
-    box-sizing: border-box;
-  }
+  width: 100%;
+  position: relative;
+  box-sizing: border-box;
+}
 
-  .vditor-container {
-    border-radius: 8px;
-    overflow: visible;
-    width: 100%;
-    position: relative;
-    box-sizing: border-box;
-    /* 确保编辑器容器高度正确 */
-    height: var(--editor-height, 500px);
-  }
+.vditor-container {
+  border-radius: 8px;
+  overflow: visible;
+  width: 100%;
+  position: relative;
+  box-sizing: border-box;
+  /* 确保编辑器容器高度正确 */
+  height: var(--editor-height, 500px);
+}
 
-  /* 自定义 Vditor 样式 */
-  :deep(.vditor) {
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    width: 100%;
-    box-sizing: border-box;
-    position: relative;
-  }
+/* 自定义 Vditor 样式 */
+:deep(.vditor) {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+}
 
+:deep(.vditor-toolbar) {
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+:deep(.vditor-toolbar__item) {
+  color: #475569;
+}
+
+:deep(.vditor-toolbar__item:hover) {
+  background-color: #e2e8f0;
+}
+
+:deep(.vditor-ir) {
+  font-family:
+    "Noto Sans SC",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+:deep(.vditor-ir pre.vditor-reset) {
+  font-family:
+    "Noto Sans SC",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  line-height: 1.8;
+  color: #1e293b;
+  min-height: var(--editor-height, 320px);
+  max-height: calc(var(--editor-height, 500px) - 60px);
+  padding: 12px 20px !important;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  outline: none;
+  width: 100%;
+  margin: 0;
+  position: relative;
+  overflow-y: auto; /* 确保编辑器内容可以滚动 */
+}
+
+:deep(.vditor-ir pre.vditor-reset:focus),
+:deep(.vditor-ir pre.vditor-reset:focus-visible) {
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+}
+
+/* 确保编辑器内容区域宽度正确，并添加滚动支持 */
+:deep(.vditor-content) {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  max-height: calc(var(--editor-height, 500px) - 60px); /* 减去工具栏高度 */
+  -webkit-overflow-scrolling: touch; /* 平滑滚动 */
+  scrollbar-width: thin; /* Firefox 滚动条宽度 */
+  scrollbar-color: #cbd5e1 #f1f5f9; /* Firefox 滚动条颜色 */
+}
+
+/* 自定义滚动条样式 */
+:deep(.vditor-content::-webkit-scrollbar) {
+  width: 8px;
+  height: 8px;
+}
+
+:deep(.vditor-content::-webkit-scrollbar-track) {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+:deep(.vditor-content::-webkit-scrollbar-thumb) {
+  background: #cbd5e1;
+  border-radius: 4px;
+  border: 2px solid #f1f5f9;
+}
+
+:deep(.vditor-content::-webkit-scrollbar-thumb:hover) {
+  background: #94a3b8;
+}
+
+/* 自定义排版按钮样式 - 更醒目 */
+:deep(.vditor-toolbar__item--auto-format) {
+  color: #f97316; /* 使用橙色（点睛橙）更醒目 */
+  background-color: #fff7ed; /* 浅橙色背景 */
+  border-radius: 4px;
+  margin: 0 2px;
+  position: relative;
+}
+
+:deep(.vditor-toolbar__item--auto-format:hover) {
+  background-color: #ffedd5;
+  color: #ea580c;
+  transform: scale(1.05); /* 悬停时轻微放大 */
+  transition: all 0.2s ease;
+}
+
+:deep(.vditor-toolbar__item--auto-format:focus) {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+  background-color: #ffedd5;
+}
+
+:deep(.vditor-toolbar__item--auto-format svg) {
+  fill: currentColor;
+  width: 18px;
+  height: 18px;
+}
+
+/* 为所有工具栏按钮添加统一的 tooltip 样式 */
+:deep(.vditor-toolbar__item) {
+  position: relative;
+}
+
+/* 使用 Vditor 自带的 tooltip 机制，只需要确保样式统一 */
+:deep(.vditor-tooltipped) {
+  position: relative;
+}
+
+/* 自定义 Vditor tooltip 样式 */
+:deep(.vditor-tooltipped::after) {
+  background-color: #1e293b !important;
+  color: #fff !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  z-index: 1000 !important;
+}
+
+:deep(.vditor-tooltipped::before) {
+  border-bottom-color: #1e293b !important;
+  z-index: 1001 !important;
+}
+
+/* 撤销排版按钮样式 */
+:deep(.vditor-toolbar__item--undo-format) {
+  color: #64748b;
+}
+
+:deep(.vditor-toolbar__item--undo-format:hover:not(.vditor-toolbar__item--disabled)) {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+:deep(.vditor-toolbar__item--undo-format:focus:not(.vditor-toolbar__item--disabled)) {
+  outline: 2px solid #64748b;
+  outline-offset: 2px;
+  background-color: #f1f5f9;
+}
+
+:deep(.vditor-toolbar__item--undo-format.vditor-toolbar__item--disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 重做排版按钮样式 */
+:deep(.vditor-toolbar__item--redo-format) {
+  color: #64748b;
+}
+
+:deep(.vditor-toolbar__item--redo-format:hover:not(.vditor-toolbar__item--disabled)) {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+:deep(.vditor-toolbar__item--redo-format:focus:not(.vditor-toolbar__item--disabled)) {
+  outline: 2px solid #64748b;
+  outline-offset: 2px;
+  background-color: #f1f5f9;
+}
+
+:deep(.vditor-toolbar__item--redo-format.vditor-toolbar__item--disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ============================================
+     移动端工具栏优化
+     针对触控操作优化按钮尺寸和布局
+  ============================================ */
+@media (max-width: 767px) {
+  /* 工具栏允许换行 */
   :deep(.vditor-toolbar) {
-    background-color: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
-    width: 100%;
-    box-sizing: border-box;
-    display: flex;
     flex-wrap: wrap;
+    padding: 8px;
+    gap: 4px;
   }
 
+  /* 增大按钮触控区域（最小 44x44px） */
   :deep(.vditor-toolbar__item) {
-    color: #475569;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px;
+    margin: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  :deep(.vditor-toolbar__item:hover) {
-    background-color: #e2e8f0;
+  /* 优化按钮图标大小 */
+  :deep(.vditor-toolbar__item svg) {
+    width: 20px;
+    height: 20px;
   }
 
-  :deep(.vditor-ir) {
-    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  :deep(.vditor-ir pre.vditor-reset) {
-    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.8;
-    color: #1e293b;
-    min-height: var(--editor-height, 320px);
-    max-height: calc(var(--editor-height, 500px) - 60px);
-    padding: 12px 20px !important;
-    box-sizing: border-box;
-    background-color: #ffffff;
-    border-radius: 8px;
-    white-space: pre-wrap;
-    word-break: break-word;
-    outline: none;
-    width: 100%;
-    margin: 0;
-    position: relative;
-    overflow-y: auto; /* 确保编辑器内容可以滚动 */
-  }
-
-  :deep(.vditor-ir pre.vditor-reset:focus),
-  :deep(.vditor-ir pre.vditor-reset:focus-visible) {
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
-  }
-
-  /* 确保编辑器内容区域宽度正确，并添加滚动支持 */
-  :deep(.vditor-content) {
-    width: 100%;
-    box-sizing: border-box;
-    overflow-y: auto;
-    max-height: calc(var(--editor-height, 500px) - 60px); /* 减去工具栏高度 */
-    -webkit-overflow-scrolling: touch; /* 平滑滚动 */
-    scrollbar-width: thin; /* Firefox 滚动条宽度 */
-    scrollbar-color: #cbd5e1 #f1f5f9; /* Firefox 滚动条颜色 */
-  }
-
-  /* 自定义滚动条样式 */
-  :deep(.vditor-content::-webkit-scrollbar) {
-    width: 8px;
-    height: 8px;
-  }
-
-  :deep(.vditor-content::-webkit-scrollbar-track) {
-    background: #f1f5f9;
-    border-radius: 4px;
-  }
-
-  :deep(.vditor-content::-webkit-scrollbar-thumb) {
-    background: #cbd5e1;
-    border-radius: 4px;
-    border: 2px solid #f1f5f9;
-  }
-
-  :deep(.vditor-content::-webkit-scrollbar-thumb:hover) {
-    background: #94a3b8;
-  }
-
-  /* 自定义排版按钮样式 - 更醒目 */
+  /* 重要按钮前置并突出显示 */
   :deep(.vditor-toolbar__item--auto-format) {
-    color: #f97316; /* 使用橙色（点睛橙）更醒目 */
-    background-color: #fff7ed; /* 浅橙色背景 */
-    border-radius: 4px;
-    margin: 0 2px;
-    position: relative;
+    order: -1; /* 移到最前面 */
+    background-color: #fff7ed;
+    border-radius: 6px;
+    margin-left: 0;
   }
 
   :deep(.vditor-toolbar__item--auto-format:hover) {
     background-color: #ffedd5;
-    color: #ea580c;
-    transform: scale(1.05); /* 悬停时轻微放大 */
-    transition: all 0.2s ease;
+    transform: scale(1.08);
   }
 
-  :deep(.vditor-toolbar__item--auto-format:focus) {
-    outline: 2px solid #f97316;
-    outline-offset: 2px;
-    background-color: #ffedd5;
+  /* 分组分隔符优化 */
+  :deep(.vditor-toolbar .vditor-toolbar__divider) {
+    display: none; /* 移动端隐藏分隔符，节省空间 */
   }
 
-  :deep(.vditor-toolbar__item--auto-format svg) {
-    fill: currentColor;
+  /* 优化编辑器内边距 */
+  :deep(.vditor-ir pre.vditor-reset) {
+    padding: 12px !important;
+    font-size: 16px; /* 移动端使用稍大字体 */
+  }
+
+  /* 优化移动端滚动体验 */
+  :deep(.vditor-content) {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain; /* 防止滚动链 */
+    scrollbar-width: none; /* Firefox 隐藏滚动条 */
+  }
+
+  /* 移动端隐藏原生滚动条，使用自定义滚动 */
+  :deep(.vditor-content::-webkit-scrollbar) {
+    display: none;
+  }
+
+  /* 移动端编辑器内容区域优化 */
+  :deep(.vditor-ir pre.vditor-reset) {
+    max-height: calc(var(--editor-height, 500px) - 80px); /* 移动端更大的工具栏高度 */
+  }
+}
+
+/* 平板设备优化 */
+@media (min-width: 768px) and (max-width: 1024px) {
+  :deep(.vditor-toolbar__item) {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 6px;
+  }
+
+  :deep(.vditor-toolbar__item svg) {
     width: 18px;
     height: 18px;
   }
-
-  /* 为所有工具栏按钮添加统一的 tooltip 样式 */
-  :deep(.vditor-toolbar__item) {
-    position: relative;
-  }
-
-  /* 使用 Vditor 自带的 tooltip 机制，只需要确保样式统一 */
-  :deep(.vditor-tooltipped) {
-    position: relative;
-  }
-
-  /* 自定义 Vditor tooltip 样式 */
-  :deep(.vditor-tooltipped::after) {
-    background-color: #1e293b !important;
-    color: #fff !important;
-    padding: 4px 8px !important;
-    border-radius: 4px !important;
-    font-size: 12px !important;
-    white-space: nowrap !important;
-    z-index: 1000 !important;
-  }
-
-  :deep(.vditor-tooltipped::before) {
-    border-bottom-color: #1e293b !important;
-    z-index: 1001 !important;
-  }
-
-  /* 撤销排版按钮样式 */
-  :deep(.vditor-toolbar__item--undo-format) {
-    color: #64748b;
-  }
-
-  :deep(.vditor-toolbar__item--undo-format:hover:not(.vditor-toolbar__item--disabled)) {
-    background-color: #f1f5f9;
-    color: #475569;
-  }
-
-  :deep(.vditor-toolbar__item--undo-format:focus:not(.vditor-toolbar__item--disabled)) {
-    outline: 2px solid #64748b;
-    outline-offset: 2px;
-    background-color: #f1f5f9;
-  }
-
-  :deep(.vditor-toolbar__item--undo-format.vditor-toolbar__item--disabled) {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  /* 重做排版按钮样式 */
-  :deep(.vditor-toolbar__item--redo-format) {
-    color: #64748b;
-  }
-
-  :deep(.vditor-toolbar__item--redo-format:hover:not(.vditor-toolbar__item--disabled)) {
-    background-color: #f1f5f9;
-    color: #475569;
-  }
-
-  :deep(.vditor-toolbar__item--redo-format:focus:not(.vditor-toolbar__item--disabled)) {
-    outline: 2px solid #64748b;
-    outline-offset: 2px;
-    background-color: #f1f5f9;
-  }
-
-  :deep(.vditor-toolbar__item--redo-format.vditor-toolbar__item--disabled) {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  /* ============================================
-     移动端工具栏优化
-     针对触控操作优化按钮尺寸和布局
-  ============================================ */
-  @media (max-width: 767px) {
-    /* 工具栏允许换行 */
-    :deep(.vditor-toolbar) {
-      flex-wrap: wrap;
-      padding: 8px;
-      gap: 4px;
-    }
-
-    /* 增大按钮触控区域（最小 44x44px） */
-    :deep(.vditor-toolbar__item) {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 8px;
-      margin: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* 优化按钮图标大小 */
-    :deep(.vditor-toolbar__item svg) {
-      width: 20px;
-      height: 20px;
-    }
-
-    /* 重要按钮前置并突出显示 */
-    :deep(.vditor-toolbar__item--auto-format) {
-      order: -1; /* 移到最前面 */
-      background-color: #fff7ed;
-      border-radius: 6px;
-      margin-left: 0;
-    }
-
-    :deep(.vditor-toolbar__item--auto-format:hover) {
-      background-color: #ffedd5;
-      transform: scale(1.08);
-    }
-
-    /* 分组分隔符优化 */
-    :deep(.vditor-toolbar .vditor-toolbar__divider) {
-      display: none; /* 移动端隐藏分隔符，节省空间 */
-    }
-
-    /* 优化编辑器内边距 */
-    :deep(.vditor-ir pre.vditor-reset) {
-      padding: 12px !important;
-      font-size: 16px; /* 移动端使用稍大字体 */
-    }
-
-    /* 优化移动端滚动体验 */
-    :deep(.vditor-content) {
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain; /* 防止滚动链 */
-      scrollbar-width: none; /* Firefox 隐藏滚动条 */
-    }
-
-    /* 移动端隐藏原生滚动条，使用自定义滚动 */
-    :deep(.vditor-content::-webkit-scrollbar) {
-      display: none;
-    }
-
-    /* 移动端编辑器内容区域优化 */
-    :deep(.vditor-ir pre.vditor-reset) {
-      max-height: calc(var(--editor-height, 500px) - 80px); /* 移动端更大的工具栏高度 */
-    }
-  }
-
-  /* 平板设备优化 */
-  @media (min-width: 768px) and (max-width: 1024px) {
-    :deep(.vditor-toolbar__item) {
-      min-width: 40px;
-      min-height: 40px;
-      padding: 6px;
-    }
-
-    :deep(.vditor-toolbar__item svg) {
-      width: 18px;
-      height: 18px;
-    }
-  }
+}

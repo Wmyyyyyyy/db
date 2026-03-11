@@ -62,7 +62,7 @@ function getExifOrientation(file) {
           resolve(1)
           return
         }
-        
+
         const view = new DataView(buffer)
         resolve(parseExifOrientation(view))
       } catch {
@@ -84,7 +84,7 @@ export function getImageDimensions(file) {
     const img = new Image()
     const reader = new FileReader()
 
-    reader.onload = (e) => {
+    reader.onload = e => {
       img.src = e.target.result
     }
 
@@ -112,16 +112,11 @@ export function getImageDimensions(file) {
  * @returns {Promise<Object>} - 验证结果 {valid: boolean, error: string, width, height}
  */
 export async function validateImageDimensions(file, options = {}) {
-  const {
-    minWidth = 50,
-    minHeight = 50,
-    maxWidth = 10000,
-    maxHeight = 10000,
-  } = options
+  const { minWidth = 50, minHeight = 50, maxWidth = 10000, maxHeight = 10000 } = options
 
   try {
     const { width, height } = await getImageDimensions(file)
-    
+
     if (width < minWidth || height < minHeight) {
       return {
         valid: false,
@@ -130,7 +125,7 @@ export async function validateImageDimensions(file, options = {}) {
         height,
       }
     }
-    
+
     if (width > maxWidth || height > maxHeight) {
       return {
         valid: false,
@@ -139,7 +134,7 @@ export async function validateImageDimensions(file, options = {}) {
         height,
       }
     }
-    
+
     return { valid: true, width, height }
   } catch (error) {
     return {
@@ -173,7 +168,7 @@ export async function compressImage(file, options = {}) {
     const img = new Image()
     const reader = new FileReader()
 
-    reader.onload = (e) => {
+    reader.onload = e => {
       img.src = e.target.result
     }
 
@@ -182,11 +177,11 @@ export async function compressImage(file, options = {}) {
     img.onload = () => {
       try {
         let { width, height } = img
-        
+
         const isRotated = orientation >= 5 && orientation <= 8
         let naturalWidth = isRotated ? height : width
         let naturalHeight = isRotated ? width : height
-        
+
         if (naturalWidth > maxWidth || naturalHeight > maxHeight) {
           const ratio = Math.min(maxWidth / naturalWidth, maxHeight / naturalHeight)
           naturalWidth = Math.floor(naturalWidth * ratio)
@@ -195,58 +190,54 @@ export async function compressImage(file, options = {}) {
 
         const canvas = document.createElement('canvas')
         const ctx = canvas.getContext('2d')
-        
+
         canvas.width = naturalWidth
         canvas.height = naturalHeight
 
         if (fixOrientation && orientation !== 1) {
           switch (orientation) {
-          case 2:
-            ctx.transform(-1, 0, 0, 1, naturalWidth, 0)
-            break
-          case 3:
-            ctx.transform(-1, 0, 0, -1, naturalWidth, naturalHeight)
-            break
-          case 4:
-            ctx.transform(1, 0, 0, -1, 0, naturalHeight)
-            break
-          case 5:
-            ctx.transform(0, 1, 1, 0, 0, 0)
-            break
-          case 6:
-            ctx.transform(0, 1, -1, 0, naturalHeight, 0)
-            break
-          case 7:
-            ctx.transform(0, -1, -1, 0, naturalHeight, naturalWidth)
-            break
-          case 8:
-            ctx.transform(0, -1, 1, 0, 0, naturalWidth)
-            break
+            case 2:
+              ctx.transform(-1, 0, 0, 1, naturalWidth, 0)
+              break
+            case 3:
+              ctx.transform(-1, 0, 0, -1, naturalWidth, naturalHeight)
+              break
+            case 4:
+              ctx.transform(1, 0, 0, -1, 0, naturalHeight)
+              break
+            case 5:
+              ctx.transform(0, 1, 1, 0, 0, 0)
+              break
+            case 6:
+              ctx.transform(0, 1, -1, 0, naturalHeight, 0)
+              break
+            case 7:
+              ctx.transform(0, -1, -1, 0, naturalHeight, naturalWidth)
+              break
+            case 8:
+              ctx.transform(0, -1, 1, 0, 0, naturalWidth)
+              break
           }
         }
-        
+
         ctx.drawImage(img, 0, 0, naturalWidth, naturalHeight)
 
         canvas.toBlob(
-          (blob) => {
+          blob => {
             if (!blob) {
               reject(new Error('图片压缩失败'))
               return
             }
 
-            const compressedFile = new File(
-              [blob],
-              file.name.replace(/\.\w+$/, '.jpg'),
-              {
-                type: mimeType,
-                lastModified: Date.now(),
-              },
-            )
+            const compressedFile = new File([blob], file.name.replace(/\.\w+$/, '.jpg'), {
+              type: mimeType,
+              lastModified: Date.now(),
+            })
 
             resolve(compressedFile)
           },
           mimeType,
-          quality,
+          quality
         )
       } catch (error) {
         reject(error)
@@ -325,5 +316,5 @@ export function formatFileSize(bytes) {
   const k = 1024
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i]
+  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i]
 }

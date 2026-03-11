@@ -58,7 +58,9 @@ export function deleteDynamic(dynamicId) {
  * @deprecated 使用 interactionApi.like({ content_type: 'dynamic', content_id: dynamicId }) 代替
  */
 export function likeDynamic(dynamicId) {
-  console.warn('likeDynamic(dynamicId) is deprecated, use interactionApi.like({ content_type: "dynamic", content_id: dynamicId }) instead')
+  console.warn(
+    'likeDynamic(dynamicId) is deprecated, use interactionApi.like({ content_type: "dynamic", content_id: dynamicId }) instead'
+  )
   return request({
     url: '/interactions/likes/',
     method: 'post',

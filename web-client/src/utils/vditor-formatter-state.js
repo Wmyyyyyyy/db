@@ -1,6 +1,6 @@
 /**
  * 基于状态模式的 Markdown 排版引擎
- * 
+ *
  * 使用状态模式重构排版逻辑，提高可维护性和可扩展性
  * 每个状态类负责处理特定类型的 Markdown 元素
  */
@@ -15,7 +15,7 @@ class FormattingState {
    * @param {Object} context - 上下文信息
    * @returns {string|null} 下一个状态名称
    */
-  process(_line, _context) { // eslint-disable-line no-unused-vars
+  process(_, __) {
     throw new Error('Method must be implemented in subclass')
   }
 
@@ -243,7 +243,13 @@ class ImageState extends FormattingState {
 
     // 2-4 张图片使用网格布局
     if (this.imageBuffer.length >= 2 && this.imageBuffer.length <= 4) {
-      context.output.push('', '<!-- image-grid-start -->', ...this.imageBuffer, '<!-- image-grid-end -->', '')
+      context.output.push(
+        '',
+        '<!-- image-grid-start -->',
+        ...this.imageBuffer,
+        '<!-- image-grid-end -->',
+        ''
+      )
     } else {
       // 单张或过多图片，单独显示
       this.imageBuffer.forEach(imageLine => {
@@ -294,7 +300,10 @@ export class StateBasedFormatEngine {
       const line = lines[i]
 
       const nextState = this.currentState.process(line, context)
-      if (nextState && nextState !== this.currentState.constructor.name.replace('State', '').toLowerCase()) {
+      if (
+        nextState &&
+        nextState !== this.currentState.constructor.name.replace('State', '').toLowerCase()
+      ) {
         this.currentState.onExit?.(context)
         this.currentState = this.states[nextState]
         this.currentState.onEnter?.(context)
@@ -370,26 +379,28 @@ export class ChinesePunctuationOptimizer {
    * @returns {string} 优化后的 Markdown
    */
   static optimize(markdown) {
-    return markdown
-      // 统一省略号
-      .replace(/\.{3,}/g, '……')
-      // 统一破折号
-      .replace(/-{2,}/g, '——')
-      // 中英文之间添加空格
-      .replace(/([\u4e00-\u9fa5])([a-zA-Z])/g, '$1 $2')
-      .replace(/([a-zA-Z])([\u4e00-\u9fa5])/g, '$1 $2')
-      // 中文与数字之间添加空格
-      .replace(/([\u4e00-\u9fa5])(\d)/g, '$1 $2')
-      .replace(/(\d)([\u4e00-\u9fa5])/g, '$1 $2')
-      // 优化中文引号
-      .replace(/"([^"]+)"/g, '"$1"')
-      .replace(/'([^']+)'/g, '"$1"')
-      // 优化中文括号
-      .replace(/\(([^)]+)\)/g, '（$1）')
-      // 移除中文标点前的空格
-      .replace(/\s+([,.!?;:,,.!?])/g, '$1')
-      // 优化连续空格
-      .replace(/[ \t]+/g, ' ')
+    return (
+      markdown
+        // 统一省略号
+        .replace(/\.{3,}/g, '……')
+        // 统一破折号
+        .replace(/-{2,}/g, '——')
+        // 中英文之间添加空格
+        .replace(/([\u4e00-\u9fa5])([a-zA-Z])/g, '$1 $2')
+        .replace(/([a-zA-Z])([\u4e00-\u9fa5])/g, '$1 $2')
+        // 中文与数字之间添加空格
+        .replace(/([\u4e00-\u9fa5])(\d)/g, '$1 $2')
+        .replace(/(\d)([\u4e00-\u9fa5])/g, '$1 $2')
+        // 优化中文引号
+        .replace(/"([^"]+)"/g, '"$1"')
+        .replace(/'([^']+)'/g, '"$1"')
+        // 优化中文括号
+        .replace(/\(([^)]+)\)/g, '（$1）')
+        // 移除中文标点前的空格
+        .replace(/\s+([,.!?;:,,.!?])/g, '$1')
+        // 优化连续空格
+        .replace(/[ \t]+/g, ' ')
+    )
   }
 
   /**
@@ -408,7 +419,12 @@ export class ChinesePunctuationOptimizer {
       // 在中文字符段落后添加空行
       if (/[\u4e00-\u9fa5]$/.test(line.trim()) && i < lines.length - 1) {
         const nextLine = lines[i + 1].trim()
-        if (nextLine && !nextLine.startsWith('#') && !nextLine.startsWith('>') && !/^[-*+]/.test(nextLine)) {
+        if (
+          nextLine &&
+          !nextLine.startsWith('#') &&
+          !nextLine.startsWith('>') &&
+          !/^[-*+]/.test(nextLine)
+        ) {
           output.push('')
         }
       }

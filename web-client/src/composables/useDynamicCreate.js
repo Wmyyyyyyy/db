@@ -29,7 +29,9 @@ export function useDynamicCreate() {
   })
 
   const contentLength = computed(() => statusContent.value.trim().length)
-  const canPublish = computed(() => Boolean(statusContent.value.trim() || uploadedImages.value.length))
+  const canPublish = computed(() =>
+    Boolean(statusContent.value.trim() || uploadedImages.value.length)
+  )
   const publishHelperText = computed(() => {
     if (uploadState.value.active) return '图片还在上传中，请稍后再发布'
     if (!canPublish.value) return '输入文字或添加图片后即可发布'
@@ -43,7 +45,7 @@ export function useDynamicCreate() {
   ]
 
   const activeVisibilityLabel = computed(
-    () => visibilityOptions.find(option => option.value === visibility.value)?.label || '公开',
+    () => visibilityOptions.find(option => option.value === visibility.value)?.label || '公开'
   )
 
   const publishStatus = async () => {

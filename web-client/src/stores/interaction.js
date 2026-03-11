@@ -5,9 +5,9 @@ import { interactionApi } from '@/api/interaction'
 export const useInteractionStore = defineStore('interaction', () => {
   // 状态
   const interactions = ref({
-    likes: new Map(),      // key: `${type}-${id}`, value: { isLiked, likeId, count }
-    collects: new Map(),   // key: `${type}-${id}`, value: { isCollected, collectionId, count }
-    follows: new Map(),    // key: userId, value: { isFollowing, followId }
+    likes: new Map(), // key: `${type}-${id}`, value: { isLiked, likeId, count }
+    collects: new Map(), // key: `${type}-${id}`, value: { isCollected, collectionId, count }
+    follows: new Map(), // key: userId, value: { isFollowing, followId }
     subscriptions: new Map(), // key: `${type}-${id}`, value: { isSubscribed, subscriptionId, count }
   })
 
@@ -22,15 +22,23 @@ export const useInteractionStore = defineStore('interaction', () => {
 
   const getCollectState = computed(() => (contentType, contentId) => {
     const key = `${contentType}-${contentId}`
-    return interactions.value.collects.get(key) || { isCollected: false, collectionId: null, count: 0 }
-  })
-  
-  const getSubscriptionState = computed(() => (contentType, contentId) => {
-    const key = `${contentType}-${contentId}`
-    return interactions.value.subscriptions.get(key) || { isSubscribed: false, subscriptionId: null, count: 0 }
+    return (
+      interactions.value.collects.get(key) || { isCollected: false, collectionId: null, count: 0 }
+    )
   })
 
-  const getFollowState = computed(() => (userId) => {
+  const getSubscriptionState = computed(() => (contentType, contentId) => {
+    const key = `${contentType}-${contentId}`
+    return (
+      interactions.value.subscriptions.get(key) || {
+        isSubscribed: false,
+        subscriptionId: null,
+        count: 0,
+      }
+    )
+  })
+
+  const getFollowState = computed(() => userId => {
     return interactions.value.follows.get(userId) || { isFollowing: false, followId: null }
   })
 
@@ -64,7 +72,7 @@ export const useInteractionStore = defineStore('interaction', () => {
       // 乐观更新
       updateLocalState('likes', key, {
         isLiked: !state?.isLiked,
-        count: state?.isLiked ? (state.count - 1) : (state?.count || 0) + 1,
+        count: state?.isLiked ? state.count - 1 : (state?.count || 0) + 1,
       })
 
       // API调用
@@ -103,11 +111,14 @@ export const useInteractionStore = defineStore('interaction', () => {
 
     pendingRequests.value.add(key)
 
+    let previousState = null
     try {
-      const previousState = { ...(state || { isCollected: false, collectionId: null, count: state?.count || 0 }) }
+      previousState = {
+        ...(state || { isCollected: false, collectionId: null, count: state?.count || 0 }),
+      }
       updateLocalState('collects', key, {
         isCollected: !state?.isCollected,
-        count: state?.isCollected ? (state.count - 1) : (state?.count || 0) + 1,
+        count: state?.isCollected ? state.count - 1 : (state?.count || 0) + 1,
       })
 
       if (state?.isCollected) {
@@ -123,7 +134,9 @@ export const useInteractionStore = defineStore('interaction', () => {
 
       return { success: true }
     } catch (error) {
-      updateLocalState('collects', key, previousState)
+      if (previousState) {
+        updateLocalState('collects', key, previousState)
+      }
       console.error('收藏操作失败:', error)
       throw error
     } finally {
@@ -141,8 +154,9 @@ export const useInteractionStore = defineStore('interaction', () => {
 
     pendingRequests.value.add(userId)
 
+    let previousState = null
     try {
-      const previousState = { ...(state || { isFollowing: false, followId: null }) }
+      previousState = { ...(state || { isFollowing: false, followId: null }) }
       interactions.value.follows.set(userId, {
         ...previousState,
         isFollowing: !state?.isFollowing,
@@ -160,7 +174,9 @@ export const useInteractionStore = defineStore('interaction', () => {
 
       return { success: true }
     } catch (error) {
-      interactions.value.follows.set(userId, previousState)
+      if (previousState) {
+        interactions.value.follows.set(userId, previousState)
+      }
       console.error('关注操作失败:', error)
       throw error
     } finally {
@@ -181,10 +197,12 @@ export const useInteractionStore = defineStore('interaction', () => {
     let previousState = null
 
     try {
-      previousState = { ...(state || { isSubscribed: false, subscriptionId: null, count: state?.count || 0 }) }
+      previousState = {
+        ...(state || { isSubscribed: false, subscriptionId: null, count: state?.count || 0 }),
+      }
       updateLocalState('subscriptions', key, {
         isSubscribed: !state?.isSubscribed,
-        count: state?.isSubscribed ? (state.count - 1) : (state?.count || 0) + 1,
+        count: state?.isSubscribed ? state.count - 1 : (state?.count || 0) + 1,
       })
 
       if (state?.isSubscribed) {

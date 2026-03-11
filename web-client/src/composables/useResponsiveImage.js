@@ -13,30 +13,30 @@ import { useResponsive } from './useResponsive'
 const SIZE_CONFIG = {
   // 头像尺寸映射
   avatar: {
-    xs: 'thumbnail',    // <640px: 50x50
-    sm: 'thumbnail',    // 640-767px: 50x50
-    md: 'small',        // 768-1023px: 100x100
-    lg: 'medium',       // 1024-1279px: 200x200
-    xl: 'large',        // 1280-1535px: 300x300
-    '2xl': 'large',     // >=1536px: 300x300
+    xs: 'thumbnail', // <640px: 50x50
+    sm: 'thumbnail', // 640-767px: 50x50
+    md: 'small', // 768-1023px: 100x100
+    lg: 'medium', // 1024-1279px: 200x200
+    xl: 'large', // 1280-1535px: 300x300
+    '2xl': 'large', // >=1536px: 300x300
   },
   // 封面图尺寸映射
   cover: {
-    xs: 'small',        // <640px: 600x315
-    sm: 'small',        // 640-767px: 600x315
-    md: 'medium',       // 768-1023px: 1200x630
-    lg: 'large',        // 1024-1279px: 1600x840
-    xl: 'xlarge',       // 1280-1535px: 2000x1050
-    '2xl': 'xlarge',    // >=1536px: 2000x1050
+    xs: 'small', // <640px: 600x315
+    sm: 'small', // 640-767px: 600x315
+    md: 'medium', // 768-1023px: 1200x630
+    lg: 'large', // 1024-1279px: 1600x840
+    xl: 'xlarge', // 1280-1535px: 2000x1050
+    '2xl': 'xlarge', // >=1536px: 2000x1050
   },
   // 内容图片尺寸映射
   content: {
-    xs: 'thumbnail',    // <640px: 300px 宽
-    sm: 'small',        // 640-767px: 600px 宽
-    md: 'medium',       // 768-1023px: 900px 宽
-    lg: 'large',        // 1024-1279px: 1200px 宽
-    xl: 'xlarge',       // 1280-1535px: 1600px 宽
-    '2xl': 'xlarge',    // >=1536px: 1600px 宽
+    xs: 'thumbnail', // <640px: 300px 宽
+    sm: 'small', // 640-767px: 600px 宽
+    md: 'medium', // 768-1023px: 900px 宽
+    lg: 'large', // 1024-1279px: 1200px 宽
+    xl: 'xlarge', // 1280-1535px: 1600px 宽
+    '2xl': 'xlarge', // >=1536px: 1600px 宽
   },
   // 通用图片尺寸映射
   general: {
@@ -128,9 +128,9 @@ export function useResponsiveImage() {
     // 如果是用户对象，提取 avatar_url
     const imageObj = userOrImageObj.avatar_url
       ? {
-        compressed_url: userOrImageObj.avatar_url,
-        size_variants: userOrImageObj.size_variants,
-      }
+          compressed_url: userOrImageObj.avatar_url,
+          size_variants: userOrImageObj.size_variants,
+        }
       : userOrImageObj
 
     return getBestImageUrl(imageObj, getImageSizeName(uiSize, 'avatar'), 'avatar') || ''
@@ -180,14 +180,14 @@ export function useResponsiveImage() {
    */
   const getSizes = (imageType = 'general') => {
     switch (imageType) {
-    case 'avatar':
-      return '(max-width: 640px) 50px, (max-width: 1024px) 100px, 200px'
-    case 'cover':
-      return '(max-width: 640px) 600px, (max-width: 1024px) 1200px, 1600px'
-    case 'content':
-      return '(max-width: 640px) 300px, (max-width: 1024px) 900px, (max-width: 1280px) 1200px, 1600px'
-    default:
-      return '(max-width: 640px) 300px, (max-width: 1024px) 600px, 1200px'
+      case 'avatar':
+        return '(max-width: 640px) 50px, (max-width: 1024px) 100px, 200px'
+      case 'cover':
+        return '(max-width: 640px) 600px, (max-width: 1024px) 1200px, 1600px'
+      case 'content':
+        return '(max-width: 640px) 300px, (max-width: 1024px) 900px, (max-width: 1280px) 1200px, 1600px'
+      default:
+        return '(max-width: 640px) 300px, (max-width: 1024px) 600px, 1200px'
     }
   }
 

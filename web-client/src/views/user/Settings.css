@@ -1,0 +1,35 @@
+.settings-form :deep(.el-form-item__label) {
+  font-weight: 500;
+  color: #64748b;
+}
+
+.settings-form :deep(.el-input__inner),
+.settings-form :deep(.el-textarea__inner) {
+  border-color: #e2e8f0;
+  transition: border-color 0.3s ease-in-out;
+}
+
+.settings-form :deep(.el-input__inner:focus),
+.settings-form :deep(.el-textarea__inner:focus) {
+  border-color: var(--color-primary);
+}
+
+.settings-form :deep(.el-input.is-disabled .el-input__inner) {
+  background-color: #f1f5f9;
+  color: #94a3b8;
+}
+
+.settings-form :deep(.el-form-item) {
+  margin-bottom: 20px;
+}
+
+.settings-form :deep(.el-button--primary) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.settings-form :deep(.el-button--primary:hover) {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  opacity: 0.9;
+}

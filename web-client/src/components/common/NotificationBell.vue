@@ -34,19 +34,13 @@
         <div class="drawer-header">
           <div class="header-left">
             <h3 class="drawer-title">通知中心</h3>
-            <el-tag v-if="unreadCount > 0"
-type="danger"
-size="small"
-effect="dark">
+            <el-tag v-if="unreadCount > 0" type="danger" size="small" effect="dark">
               {{ unreadCount }} 条未读
             </el-tag>
           </div>
           <div class="header-actions" role="toolbar" aria-label="通知中心操作">
             <el-tooltip content="通知设置" placement="bottom">
-              <el-button circle
-size="small"
-@click="showSettings = true"
-aria-label="通知设置">
+              <el-button circle size="small" @click="showSettings = true" aria-label="通知设置">
                 <el-icon><Setting /></el-icon>
               </el-button>
             </el-tooltip>
@@ -112,10 +106,12 @@ aria-label="通知设置">
           </div>
         </div>
 
-        <el-tabs v-model="activeTab"
-class="notification-tabs"
-@tab-change="handleTabChange"
-aria-label="通知类型筛选">
+        <el-tabs
+          v-model="activeTab"
+          class="notification-tabs"
+          @tab-change="handleTabChange"
+          aria-label="通知类型筛选"
+        >
           <el-tab-pane label="全部" name="all" />
           <el-tab-pane name="unread">
             <template #label>
@@ -228,10 +224,9 @@ aria-label="通知类型筛选">
             </div>
 
             <div v-if="hasMore" class="load-more" ref="loadMoreRef">
-              <el-button v-if="!loadingMore"
-text
-@click="loadMore"
-aria-label="加载更多通知">加载更多</el-button>
+              <el-button v-if="!loadingMore" text @click="loadMore" aria-label="加载更多通知"
+                >加载更多</el-button
+              >
               <el-icon v-else class="is-loading" aria-label="正在加载通知"><Loading /></el-icon>
             </div>
           </template>
@@ -335,16 +330,10 @@ aria-label="加载更多通知">加载更多</el-button>
       </div>
     </el-drawer>
 
-    <el-dialog v-model="showSettings"
-title="通知设置"
-width="400px"
-append-to-body>
+    <el-dialog v-model="showSettings" title="通知设置" width="400px" append-to-body>
       <el-form label-width="100px">
         <el-form-item label="通知类型">
-          <el-checkbox-group
-            v-model="notificationSettings.types"
-            aria-label="通知类型设置"
-          >
+          <el-checkbox-group v-model="notificationSettings.types" aria-label="通知类型设置">
             <el-checkbox label="like">点赞通知</el-checkbox>
             <el-checkbox label="comment">评论通知</el-checkbox>
             <el-checkbox label="follow">关注通知</el-checkbox>
@@ -352,22 +341,13 @@ append-to-body>
           </el-checkbox-group>
         </el-form-item>
         <el-form-item label="声音提示">
-          <el-switch
-            v-model="notificationSettings.sound"
-            aria-label="声音提示开关"
-          />
+          <el-switch v-model="notificationSettings.sound" aria-label="声音提示开关" />
         </el-form-item>
         <el-form-item label="桌面通知">
-          <el-switch
-            v-model="notificationSettings.desktop"
-            aria-label="桌面通知开关"
-          />
+          <el-switch v-model="notificationSettings.desktop" aria-label="桌面通知开关" />
         </el-form-item>
         <el-form-item label="通知频率">
-          <el-radio-group
-            v-model="notificationSettings.frequency"
-            aria-label="通知频率设置"
-          >
+          <el-radio-group v-model="notificationSettings.frequency" aria-label="通知频率设置">
             <el-radio label="realtime">实时</el-radio>
             <el-radio label="hourly">每小时汇总</el-radio>
             <el-radio label="daily">每日汇总</el-radio>
@@ -376,82 +356,83 @@ append-to-body>
       </el-form>
       <template #footer>
         <el-button @click="showSettings = false" aria-label="取消设置">取消</el-button>
-        <el-button type="primary" @click="saveSettings" aria-label="保存通知设置">保存设置</el-button>
+        <el-button type="primary" @click="saveSettings" aria-label="保存通知设置"
+          >保存设置</el-button
+        >
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { Bell, Delete, Setting, Refresh, List, Loading, Search } from '@element-plus/icons-vue'
-import VirtualScroll from './VirtualScroll.vue'
-import { useNotificationBell } from '@/composables/useNotificationBell'
-import { computed } from 'vue'
+  import { useNotificationBell } from '@/composables/useNotificationBell'
+  import { Bell, Delete, List, Loading, Refresh, Search, Setting } from '@element-plus/icons-vue'
+  import { computed } from 'vue'
+  import VirtualScroll from './VirtualScroll.vue'
 
-const {
-  drawerVisible,
-  notifications,
-  unreadCount,
-  loading,
-  loadingMore,
-  activeTab,
-  hasMore,
-  useVirtualScroll,
-  virtualScrollRef,
-  selectedIds,
-  focusedIndex,
-  notificationListRef,
-  loadMoreRef,
-  drawerContent,
-  searchKeyword,
-  showSettings,
-  notificationSettings,
-  isAllSelected,
-  isIndeterminate,
-  loadUnreadCount,
-  loadNotifications,
-  loadMore,
-  handleVirtualScrollEnd,
-  toggleNotifications,
-  handleDrawerOpen,
-  handleDrawerClose,
-  handleTabChange,
-  handleSearchDebounced,
-  handleSelectAll,
-  isSelected,
-  toggleSelection,
-  handleNotificationClick,
-  handleMarkRead,
-  handleMarkAllRead,
-  handleBatchMarkRead,
-  handleDelete,
-  handleBatchDelete,
-  handleClearAll,
-  handleKeydown,
-  goToNotificationCenter,
-  getNotificationIcon,
-  getNotificationColor,
-  getTypeTagType,
-  getTypeLabel,
-  formatTime,
-  saveSettings,
-} = useNotificationBell()
+  const {
+    drawerVisible,
+    notifications,
+    unreadCount,
+    loading,
+    loadingMore,
+    activeTab,
+    hasMore,
+    useVirtualScroll,
+    virtualScrollRef,
+    selectedIds,
+    focusedIndex,
+    notificationListRef,
+    loadMoreRef,
+    drawerContent,
+    searchKeyword,
+    showSettings,
+    notificationSettings,
+    isAllSelected,
+    isIndeterminate,
+    loadUnreadCount,
+    loadNotifications,
+    loadMore,
+    handleVirtualScrollEnd,
+    toggleNotifications,
+    handleDrawerOpen,
+    handleDrawerClose,
+    handleTabChange,
+    handleSearchDebounced,
+    handleSelectAll,
+    isSelected,
+    toggleSelection,
+    handleNotificationClick,
+    handleMarkRead,
+    handleMarkAllRead,
+    handleBatchMarkRead,
+    handleDelete,
+    handleBatchDelete,
+    handleClearAll,
+    handleKeydown,
+    goToNotificationCenter,
+    getNotificationIcon,
+    getNotificationColor,
+    getTypeTagType,
+    getTypeLabel,
+    formatTime,
+    saveSettings,
+  } = useNotificationBell()
 
-// 响应式抽屉尺寸
-const drawerSize = computed(() => {
-  if (typeof window === 'undefined') return '420px'
-  const width = window.innerWidth
-  if (width < 480) return '100%'
-  if (width < 640) return '90%'
-  if (width < 768) return '85%'
-  if (width < 1024) return '75%'
-  return '420px'
-})
+  // 响应式抽屉尺寸
+  const drawerSize = computed(() => {
+    if (typeof window === 'undefined') return '420px'
+    const width = window.innerWidth
+    if (width < 480) return '100%'
+    if (width < 640) return '90%'
+    if (width < 768) return '85%'
+    if (width < 1024) return '75%'
+    return '420px'
+  })
 
-defineExpose({
-  refresh: loadUnreadCount,
-})
+  defineExpose({
+    refresh: loadUnreadCount,
+  })
 </script>
 
 <style scoped lang="scss" src="./NotificationBell.scss"></style>
-

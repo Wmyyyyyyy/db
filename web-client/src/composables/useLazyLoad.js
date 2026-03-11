@@ -90,7 +90,7 @@ export function useLazyLoad(options = {}) {
       {
         rootMargin,
         threshold,
-      },
+      }
     )
   }
 
@@ -240,7 +240,7 @@ export const lazyLoadDirective = {
       {
         rootMargin: '100px',
         threshold: 0.1,
-      },
+      }
     )
 
     observer.observe(el)
@@ -305,7 +305,7 @@ export const lazyBgDirective = {
       {
         rootMargin: '50px',
         threshold: 0.01,
-      },
+      }
     )
 
     observer.observe(el)

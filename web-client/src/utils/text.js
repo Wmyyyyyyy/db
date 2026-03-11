@@ -88,8 +88,8 @@ const CHINESE_TO_ENGLISH_SYMBOLS = {
   '：': ':',
   '“': '"',
   '”': '"',
-  '‘': '\'',
-  '’': '\'',
+  '‘': "'",
+  '’': "'",
   '（': '(',
   '）': ')',
   '【': '[',
@@ -114,14 +114,16 @@ export function convertChineseToEnglishSymbols(text) {
 }
 
 function getPasswordPolicy(policy) {
-  return policy || {
-    min_length: 6,
-    max_length: 50,
-    require_letter: true,
-    require_number: true,
-    require_symbol: false,
-    min_types: 2,
-  }
+  return (
+    policy || {
+      min_length: 6,
+      max_length: 50,
+      require_letter: true,
+      require_number: true,
+      require_symbol: false,
+      min_types: 2,
+    }
+  )
 }
 
 function validatePasswordLength(password, config, result) {

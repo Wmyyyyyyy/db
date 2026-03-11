@@ -16,8 +16,16 @@ export function useAutoFormat(vditorRef) {
     canUndoFormat.value = formatHistory.canUndo()
     canRedoFormat.value = formatHistory.canRedo()
     if (rootElement && updateToolbarButtonState) {
-      updateToolbarButtonState(rootElement, '.vditor-toolbar__item--undo-format', canUndoFormat.value)
-      updateToolbarButtonState(rootElement, '.vditor-toolbar__item--redo-format', canRedoFormat.value)
+      updateToolbarButtonState(
+        rootElement,
+        '.vditor-toolbar__item--undo-format',
+        canUndoFormat.value
+      )
+      updateToolbarButtonState(
+        rootElement,
+        '.vditor-toolbar__item--redo-format',
+        canRedoFormat.value
+      )
     }
   }
 
@@ -35,7 +43,7 @@ export function useAutoFormat(vditorRef) {
 
     try {
       const result = fullFormat(content)
-      
+
       trackPerformance('editor-format', {
         duration: Math.round(performance.now() - startTime),
         originalLength: content.length,
@@ -46,7 +54,7 @@ export function useAutoFormat(vditorRef) {
       originalContent.value = content
       formattedResult.value = result
       showFormatPreview.value = true
-      
+
       loading?.close?.()
     } catch (error) {
       loading?.close?.()
@@ -89,7 +97,7 @@ export function useAutoFormat(vditorRef) {
     formattedResult.value = null
   }
 
-  const handleUndoFormat = (updateUI) => {
+  const handleUndoFormat = updateUI => {
     const vditor = vditorRef.value
     if (!vditor) return
     if (!formatHistory.canUndo()) {
@@ -111,7 +119,7 @@ export function useAutoFormat(vditorRef) {
     showSuccess('已撤销排版')
   }
 
-  const handleRedoFormat = (updateUI) => {
+  const handleRedoFormat = updateUI => {
     const vditor = vditorRef.value
     if (!vditor) return
     if (!formatHistory.canRedo()) {

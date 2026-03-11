@@ -30,184 +30,154 @@
 </template>
 
 <script setup>
-defineProps({
-  isReady: {
-    type: Boolean,
-    default: false,
-  },
-})
+  defineProps({
+    isReady: {
+      type: Boolean,
+      default: false,
+    },
+  })
 </script>
 
 <style scoped>
-.editor-skeleton {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: opacity 0.3s ease;
-  z-index: 10;
-}
-
-.editor-skeleton.is-ready {
-  opacity: 0;
-  pointer-events: none;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
+  .editor-skeleton {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, #fafafa 0%, #ffffff 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: opacity 0.3s ease;
+    z-index: 10;
   }
-  100% {
-    background-position: 1000px 0;
+
+  .editor-skeleton.is-ready {
+    opacity: 0;
+    pointer-events: none;
   }
-}
 
-.editor-skeleton__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px;
-  border-bottom: 1px solid #e8e8e8;
-  background: #ffffff;
-}
+  @keyframes shimmer {
+    0% {
+      background-position: -1000px 0;
+    }
+    100% {
+      background-position: 1000px 0;
+    }
+  }
 
-.editor-skeleton__button {
-  width: 36px;
-  height: 36px;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    #f0f0f0 0%,
-    #f5f5f5 20%,
-    #e8e8e8 40%,
-    #f0f0f0 100%
-  );
-  background-size: 1000px 100%;
-  animation: shimmer 2s infinite linear;
-}
-
-.editor-skeleton__content {
-  flex: 1;
-  padding: 20px 24px;
-  overflow: hidden;
-}
-
-.editor-skeleton__line {
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    #f0f0f0 0%,
-    #f5f5f5 20%,
-    #e8e8e8 40%,
-    #f0f0f0 100%
-  );
-  background-size: 1000px 100%;
-  animation: shimmer 2s infinite linear;
-  margin-bottom: 12px;
-}
-
-.editor-skeleton__line--title {
-  height: 24px;
-  width: 40%;
-  margin-bottom: 20px;
-}
-
-.editor-skeleton__line--short {
-  width: 60%;
-}
-
-.editor-skeleton__footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 16px;
-  border-top: 1px solid #e8e8e8;
-  background: #ffffff;
-}
-
-.editor-skeleton__status {
-  width: 100px;
-  height: 14px;
-  border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    #f0f0f0 0%,
-    #f5f5f5 20%,
-    #e8e8e8 40%,
-    #f0f0f0 100%
-  );
-  background-size: 1000px 100%;
-  animation: shimmer 2s infinite linear;
-}
-
-.editor-skeleton__counter {
-  width: 60px;
-  height: 14px;
-  border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    #f0f0f0 0%,
-    #f5f5f5 20%,
-    #e8e8e8 40%,
-    #f0f0f0 100%
-  );
-  background-size: 1000px 100%;
-  animation: shimmer 2s infinite linear;
-}
-
-@media (max-width: 767px) {
   .editor-skeleton__toolbar {
-    padding: 8px;
-    gap: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid #e8e8e8;
+    background: #ffffff;
   }
 
   .editor-skeleton__button {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #f0f0f0 0%, #f5f5f5 20%, #e8e8e8 40%, #f0f0f0 100%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
   }
 
   .editor-skeleton__content {
-    padding: 16px;
+    flex: 1;
+    padding: 20px 24px;
+    overflow: hidden;
   }
 
   .editor-skeleton__line {
-    height: 14px;
-    margin-bottom: 10px;
+    height: 16px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #f0f0f0 0%, #f5f5f5 20%, #e8e8e8 40%, #f0f0f0 100%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
+    margin-bottom: 12px;
   }
 
   .editor-skeleton__line--title {
-    height: 20px;
-    width: 50%;
+    height: 24px;
+    width: 40%;
+    margin-bottom: 20px;
   }
-}
 
-.dark .editor-skeleton {
-  background: linear-gradient(180deg, #1a1a1a 0%, #242424 100%);
-}
+  .editor-skeleton__line--short {
+    width: 60%;
+  }
 
-.dark .editor-skeleton__toolbar,
-.dark .editor-skeleton__footer {
-  background: #242424;
-  border-color: #383838;
-}
+  .editor-skeleton__footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    border-top: 1px solid #e8e8e8;
+    background: #ffffff;
+  }
 
-.dark .editor-skeleton__button,
-.dark .editor-skeleton__line,
-.dark .editor-skeleton__status,
-.dark .editor-skeleton__counter {
-  background: linear-gradient(
-    90deg,
-    #2a2a2a 0%,
-    #333333 20%,
-    #222222 40%,
-    #2a2a2a 100%
-  );
-  background-size: 1000px 100%;
-}
+  .editor-skeleton__status {
+    width: 100px;
+    height: 14px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #f0f0f0 0%, #f5f5f5 20%, #e8e8e8 40%, #f0f0f0 100%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
+  }
+
+  .editor-skeleton__counter {
+    width: 60px;
+    height: 14px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #f0f0f0 0%, #f5f5f5 20%, #e8e8e8 40%, #f0f0f0 100%);
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
+  }
+
+  @media (max-width: 767px) {
+    .editor-skeleton__toolbar {
+      padding: 8px;
+      gap: 4px;
+    }
+
+    .editor-skeleton__button {
+      width: 44px;
+      height: 44px;
+    }
+
+    .editor-skeleton__content {
+      padding: 16px;
+    }
+
+    .editor-skeleton__line {
+      height: 14px;
+      margin-bottom: 10px;
+    }
+
+    .editor-skeleton__line--title {
+      height: 20px;
+      width: 50%;
+    }
+  }
+
+  .dark .editor-skeleton {
+    background: linear-gradient(180deg, #1a1a1a 0%, #242424 100%);
+  }
+
+  .dark .editor-skeleton__toolbar,
+  .dark .editor-skeleton__footer {
+    background: #242424;
+    border-color: #383838;
+  }
+
+  .dark .editor-skeleton__button,
+  .dark .editor-skeleton__line,
+  .dark .editor-skeleton__status,
+  .dark .editor-skeleton__counter {
+    background: linear-gradient(90deg, #2a2a2a 0%, #333333 20%, #222222 40%, #2a2a2a 100%);
+    background-size: 1000px 100%;
+  }
 </style>

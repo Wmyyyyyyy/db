@@ -93,7 +93,8 @@ export function getWebSocketURL() {
     return `wss://${wsHost}/ws/`
   }
 
-  const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  const protocol =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${typeof window !== 'undefined' ? window.location.host : ''}/ws/`
 }
 
@@ -122,14 +123,17 @@ export function getSiteDomain() {
     return 'http://localhost:5173'
   }
 
-  return import.meta.env.VITE_SITE_DOMAIN || (typeof window !== 'undefined' ? window.location.origin : '')
+  return (
+    import.meta.env.VITE_SITE_DOMAIN ||
+    (typeof window !== 'undefined' ? window.location.origin : '')
+  )
 }
 
 /**
  * 验证环境配置
  * @returns {Object} 验证结果
  */
-export function validateEnvironmentConfig() { // eslint-disable-line complexity
+export function validateEnvironmentConfig() {
   const warnings = []
   const errors = []
   const isProd = isProduction()
@@ -154,7 +158,10 @@ export function validateEnvironmentConfig() { // eslint-disable-line complexity
 
   // 开发环境检查
   if (isDev) {
-    if (import.meta.env.VITE_API_BASE_URL && !import.meta.env.VITE_API_BASE_URL.includes('localhost')) {
+    if (
+      import.meta.env.VITE_API_BASE_URL &&
+      !import.meta.env.VITE_API_BASE_URL.includes('localhost')
+    ) {
       warnings.push('开发环境建议使用 localhost 作为 API 地址')
     }
   }
@@ -167,15 +174,15 @@ export function validateEnvironmentConfig() { // eslint-disable-line complexity
   // 输出日志
   if (warnings.length > 0 || errors.length > 0) {
     console.groupCollapsed?.('[EnvConfig] 环境配置检查')
-    
+
     if (errors.length > 0) {
       console.error('[EnvConfig] 错误:', errors)
     }
-    
+
     if (warnings.length > 0) {
       console.warn('[EnvConfig] 警告:', warnings)
     }
-    
+
     console.log('[EnvConfig] 当前配置:', {
       NODE_ENV: import.meta.env.MODE,
       VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL ? '✓ 已配置' : '✗ 未配置',
@@ -183,7 +190,7 @@ export function validateEnvironmentConfig() { // eslint-disable-line complexity
       VITE_SITE_DOMAIN: import.meta.env.VITE_SITE_DOMAIN ? '✓ 已配置' : '✗ 未配置',
       VITE_WS_HOST: import.meta.env.VITE_WS_HOST ? '✓ 已配置' : '✗ 未配置',
     })
-    
+
     console.groupEnd?.()
   }
 
@@ -199,11 +206,11 @@ export function validateEnvironmentConfig() { // eslint-disable-line complexity
  */
 export function initEnvConfig() {
   const result = validateEnvironmentConfig()
-  
+
   if (!result.valid) {
     console.error('[EnvConfig] 环境配置验证失败，请检查控制台错误信息')
   }
-  
+
   return result
 }
 

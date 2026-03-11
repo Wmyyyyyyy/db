@@ -19,76 +19,76 @@
       </div>
     </slot>
   </div>
-  <slot v-else ></slot>
+  <slot v-else></slot>
 </template>
 
 <script setup>
-import { ref, onErrorCaptured, computed } from 'vue'
-import { useRouter } from 'vue-router'
-import { Warning } from '@element-plus/icons-vue'
+  import { ref, onErrorCaptured, computed } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { Warning } from '@element-plus/icons-vue'
 
-const props = defineProps({
-  fallback: {
-    type: [String, Object, Function],
-    default: null,
-  },
-  stopPropagation: {
-    type: Boolean,
-    default: true,
-  },
-})
-
-const emit = defineEmits(['error'])
-
-const router = useRouter()
-const error = ref(null)
-const showDetails = ref(false)
-
-const errorMessage = computed(() => {
-  if (!error.value) return ''
-
-  if (error.value.message) {
-    return error.value.message
-  }
-
-  return '发生未知错误'
-})
-
-// 捕获子组件错误
-onErrorCaptured((err, instance, info) => {
-  error.value = err
-
-  // 记录错误信息
-  console.error('Error Boundary caught an error:', {
-    error: err,
-    component: instance?.$options.__name || 'Unknown',
-    info: info,
+  const props = defineProps({
+    fallback: {
+      type: [String, Object, Function],
+      default: null,
+    },
+    stopPropagation: {
+      type: Boolean,
+      default: true,
+    },
   })
 
-  // 触发error事件
-  emit('error', { error: err, component: instance, info })
+  const emit = defineEmits(['error'])
 
-  // 是否阻止错误继续传播
-  return !props.stopPropagation
-})
+  const router = useRouter()
+  const error = ref(null)
+  const showDetails = ref(false)
 
-// 重置错误状态
-function resetError() {
-  error.value = null
-  showDetails.value = false
-}
+  const errorMessage = computed(() => {
+    if (!error.value) return ''
 
-// 返回首页
-function goHome() {
-  router.push('/')
-  resetError()
-}
+    if (error.value.message) {
+      return error.value.message
+    }
 
-// 提供给父组件的方法
-defineExpose({
-  resetError,
-  hasError: () => !!error.value,
-})
+    return '发生未知错误'
+  })
+
+  // 捕获子组件错误
+  onErrorCaptured((err, instance, info) => {
+    error.value = err
+
+    // 记录错误信息
+    console.error('Error Boundary caught an error:', {
+      error: err,
+      component: instance?.$options.__name || 'Unknown',
+      info: info,
+    })
+
+    // 触发error事件
+    emit('error', { error: err, component: instance, info })
+
+    // 是否阻止错误继续传播
+    return !props.stopPropagation
+  })
+
+  // 重置错误状态
+  function resetError() {
+    error.value = null
+    showDetails.value = false
+  }
+
+  // 返回首页
+  function goHome() {
+    router.push('/')
+    resetError()
+  }
+
+  // 提供给父组件的方法
+  defineExpose({
+    resetError,
+    hasError: () => !!error.value,
+  })
 </script>
 
 <style scoped>

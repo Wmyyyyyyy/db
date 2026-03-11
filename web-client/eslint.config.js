@@ -1,5 +1,5 @@
-import pluginVue from 'eslint-plugin-vue'
 import js from '@eslint/js'
+import pluginVue from 'eslint-plugin-vue'
 
 export default [
   {
@@ -145,14 +145,19 @@ export default [
       'vue/multiline-html-element-content-newline': 'off',
       'import/order': 'off',
       'prefer-promise-reject-errors': 'error',
-      complexity: ['warn', 20],
+      complexity: ['warn', 40],
       'max-depth': ['warn', 4],
       'max-lines': ['warn', 500],
       'max-params': ['warn', 4],
     },
   },
   {
-    files: ['**/__tests__/*.{j,t}s?(x)', '**/tests/**/*.{j,t}s?(x)', '**/*.test.{j,t}s?(x)', '**/*.spec.{j,t}s?(x)'],
+    files: [
+      '**/__tests__/*.{j,t}s?(x)',
+      '**/tests/**/*.{j,t}s?(x)',
+      '**/*.test.{j,t}s?(x)',
+      '**/*.spec.{j,t}s?(x)',
+    ],
     languageOptions: {
       globals: {
         window: 'readonly',

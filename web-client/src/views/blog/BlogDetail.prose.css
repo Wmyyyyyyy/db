@@ -9,7 +9,7 @@
 .prose :deep(h4),
 .prose :deep(h5),
 .prose :deep(h6) {
-  font-family: 'Noto Serif TC', serif;
+  font-family: "Noto Serif TC", serif;
   font-weight: 600;
   margin-top: 2em;
   margin-bottom: 1em;
@@ -59,7 +59,7 @@
   padding: 0.2em 0.4em;
   border-radius: var(--radius-sm);
   font-size: 0.9em;
-  font-family: 'Consolas', 'Monaco', monospace;
+  font-family: "Consolas", "Monaco", monospace;
 }
 
 .prose :deep(pre) {
