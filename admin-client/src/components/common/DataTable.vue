@@ -32,142 +32,143 @@
 </template>
 
 <script setup>
-/**
- * 通用数据表格组件
- * 封装了 el-table 和 el-pagination，提供统一的样式和分页处理
- */
-import { ref, watch } from "vue";
+  /**
+   * 通用数据表格组件
+   * 封装了 el-table 和 el-pagination，提供统一的样式和分页处理
+   */
+  import { ref, watch } from 'vue'
 
-// 表格样式配置
-const headerCellStyle = {
-  backgroundColor: "var(--color-bg-muted)",
-  color: "var(--color-text-primary)",
-  fontWeight: 600,
-  fontSize: "14px",
-};
+  // 表格样式配置
+  const headerCellStyle = {
+    backgroundColor: 'var(--color-bg-muted)',
+    color: 'var(--color-text-primary)',
+    fontWeight: 600,
+    fontSize: '14px',
+  }
 
-const cellStyle = {
-  padding: "10px 0",
-  fontSize: "14px",
-};
+  const cellStyle = {
+    padding: '10px 0',
+    fontSize: '14px',
+  }
 
-const props = defineProps({
-  data: {
-    type: Array,
-    required: true,
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  total: {
-    type: Number,
-    default: 0,
-  },
-  pageSizes: {
-    type: Array,
-    default: () => [10, 20, 50, 100],
-  },
-  layout: {
-    type: String,
-    default: "total, sizes, prev, pager, next, jumper",
-  },
-});
+  // eslint-disable-next-line no-unused-vars
+  const props = defineProps({
+    data: {
+      type: Array,
+      required: true,
+    },
+    loading: {
+      type: Boolean,
+      default: false,
+    },
+    total: {
+      type: Number,
+      default: 0,
+    },
+    pageSizes: {
+      type: Array,
+      default: () => [10, 20, 50, 100],
+    },
+    layout: {
+      type: String,
+      default: 'total, sizes, prev, pager, next, jumper',
+    },
+  })
 
-const page = defineModel("page", { type: Number, default: 1 });
-const limit = defineModel("limit", { type: Number, default: 10 });
+  const page = defineModel('page', { type: Number, default: 1 })
+  const limit = defineModel('limit', { type: Number, default: 10 })
 
-const internalPage = ref(page.value);
-const internalLimit = ref(limit.value);
+  const internalPage = ref(page.value)
+  const internalLimit = ref(limit.value)
 
-watch(
-  () => page.value,
-  (val) => {
-    internalPage.value = val;
-  },
-);
+  watch(
+    () => page.value,
+    val => {
+      internalPage.value = val
+    }
+  )
 
-watch(
-  () => limit.value,
-  (val) => {
-    internalLimit.value = val;
-  },
-);
+  watch(
+    () => limit.value,
+    val => {
+      internalLimit.value = val
+    }
+  )
 
-const emit = defineEmits(["change", "page-change"]);
+  const emit = defineEmits(['change', 'page-change'])
 
-const handlePageChange = (val) => {
-  page.value = val;
-  emit("change");
-  emit("page-change");
-};
+  const handlePageChange = val => {
+    page.value = val
+    emit('change')
+    emit('page-change')
+  }
 
-const handleSizeChange = (val) => {
-  limit.value = val;
-  page.value = 1;
-  internalPage.value = 1;
-  emit("change");
-  emit("page-change");
-};
+  const handleSizeChange = val => {
+    limit.value = val
+    page.value = 1
+    internalPage.value = 1
+    emit('change')
+    emit('page-change')
+  }
 </script>
 
 <style scoped>
-.data-table-card {
-  border: none;
-  border-radius: 8px;
-}
-
-:deep(.el-card__body) {
-  padding: 0;
-}
-
-/* 表格样式优化 */
-:deep(.el-table) {
-  font-size: 14px;
-
-  .el-table__header th.el-table__cell {
-    background-color: var(--color-bg-muted);
-    color: var(--color-text-primary);
-    font-weight: 600;
-    font-size: 14px;
-    border-bottom: 1px solid var(--color-border-light);
+  .data-table-card {
+    border: none;
+    border-radius: 8px;
   }
 
-  .el-table__body td.el-table__cell {
-    padding: 10px 0;
-    font-size: 14px;
-    color: var(--color-text-regular);
-    border-bottom: 1px solid var(--color-border-lighter);
+  :deep(.el-card__body) {
+    padding: 0;
   }
 
-  /* 悬停效果 */
-  .el-table__body tr:hover > td {
-    background-color: var(--color-bg-subtle);
-  }
-
-  /* 条纹样式 */
-  &.el-table--striped .el-table__body tr.el-table__row--striped td {
-    background-color: var(--color-bg-subtle);
-  }
-}
-
-/* 分页区域 */
-.pagination-container {
-  margin-top: 16px;
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 0 16px;
-}
-
-/* 响应式设计 */
-@media (max-width: 767px) {
-  .pagination-container {
-    justify-content: center;
-    padding-bottom: 12px;
-  }
-
+  /* 表格样式优化 */
   :deep(.el-table) {
-    font-size: 13px;
+    font-size: 14px;
+
+    .el-table__header th.el-table__cell {
+      background-color: var(--color-bg-muted);
+      color: var(--color-text-primary);
+      font-weight: 600;
+      font-size: 14px;
+      border-bottom: 1px solid var(--color-border-light);
+    }
+
+    .el-table__body td.el-table__cell {
+      padding: 10px 0;
+      font-size: 14px;
+      color: var(--color-text-regular);
+      border-bottom: 1px solid var(--color-border-lighter);
+    }
+
+    /* 悬停效果 */
+    .el-table__body tr:hover > td {
+      background-color: var(--color-bg-subtle);
+    }
+
+    /* 条纹样式 */
+    &.el-table--striped .el-table__body tr.el-table__row--striped td {
+      background-color: var(--color-bg-subtle);
+    }
   }
-}
+
+  /* 分页区域 */
+  .pagination-container {
+    margin-top: 16px;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 0 16px;
+  }
+
+  /* 响应式设计 */
+  @media (max-width: 767px) {
+    .pagination-container {
+      justify-content: center;
+      padding-bottom: 12px;
+    }
+
+    :deep(.el-table) {
+      font-size: 13px;
+    }
+  }
 </style>

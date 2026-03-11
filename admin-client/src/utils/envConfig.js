@@ -9,18 +9,16 @@
  */
 export function getBackendBaseURL() {
   if (import.meta.env.DEV) {
-    return "http://localhost:8000";
+    return 'http://localhost:8000'
   }
 
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
   if (!apiBaseUrl) {
-    console.warn(
-      "[Config] VITE_API_BASE_URL is not configured, using current origin",
-    );
-    return typeof window !== "undefined" ? window.location.origin : "";
+    console.warn('[Config] VITE_API_BASE_URL is not configured, using current origin')
+    return typeof window !== 'undefined' ? window.location.origin : ''
   }
 
-  return apiBaseUrl.replace(/\/api\/v?1?\/?$/, "").replace(/\/api\/?$/, "");
+  return apiBaseUrl.replace(/\/api\/v?1?\/?$/, '').replace(/\/api\/?$/, '')
 }
 
 /**
@@ -29,15 +27,15 @@ export function getBackendBaseURL() {
  */
 export function getAPIBaseURL() {
   if (import.meta.env.DEV) {
-    return "/api/v1/";
+    return '/api/v1/'
   }
 
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
   if (apiBaseUrl) {
-    return apiBaseUrl.endsWith("/") ? apiBaseUrl : `${apiBaseUrl}/`;
+    return apiBaseUrl.endsWith('/') ? apiBaseUrl : `${apiBaseUrl}/`
   }
 
-  return "/api/v1/";
+  return '/api/v1/'
 }
 
 /**
@@ -46,15 +44,15 @@ export function getAPIBaseURL() {
  */
 export function getMediaBaseURL() {
   if (import.meta.env.DEV) {
-    return "/media/";
+    return '/media/'
   }
 
-  const mediaBaseUrl = import.meta.env.VITE_MEDIA_BASE_URL;
+  const mediaBaseUrl = import.meta.env.VITE_MEDIA_BASE_URL
   if (mediaBaseUrl) {
-    return mediaBaseUrl.endsWith("/") ? mediaBaseUrl : `${mediaBaseUrl}/`;
+    return mediaBaseUrl.endsWith('/') ? mediaBaseUrl : `${mediaBaseUrl}/`
   }
 
-  return "/media/";
+  return '/media/'
 }
 
 /**
@@ -64,27 +62,27 @@ export function getMediaBaseURL() {
  */
 export function toAbsoluteImageURL(imageUrl) {
   if (!imageUrl) {
-    return "";
+    return ''
   }
 
-  const cleanedUrl = String(imageUrl).trim();
+  const cleanedUrl = String(imageUrl).trim()
 
-  if (cleanedUrl.startsWith("http://") || cleanedUrl.startsWith("https://")) {
-    return cleanedUrl;
+  if (cleanedUrl.startsWith('http://') || cleanedUrl.startsWith('https://')) {
+    return cleanedUrl
   }
 
-  if (cleanedUrl.startsWith("data:")) {
-    return cleanedUrl;
+  if (cleanedUrl.startsWith('data:')) {
+    return cleanedUrl
   }
 
-  const path = cleanedUrl.startsWith("/") ? cleanedUrl : `/${cleanedUrl}`;
+  const path = cleanedUrl.startsWith('/') ? cleanedUrl : `/${cleanedUrl}`
 
   if (import.meta.env.DEV) {
-    return path;
+    return path
   }
 
-  const backendBaseURL = getBackendBaseURL();
-  return `${backendBaseURL}${path}`;
+  const backendBaseURL = getBackendBaseURL()
+  return `${backendBaseURL}${path}`
 }
 
 /**
@@ -93,19 +91,17 @@ export function toAbsoluteImageURL(imageUrl) {
  */
 export function getWebSocketURL() {
   if (import.meta.env.DEV) {
-    return "ws://localhost:8000/ws/";
+    return 'ws://localhost:8000/ws/'
   }
 
-  const wsHost = import.meta.env.VITE_WS_HOST;
+  const wsHost = import.meta.env.VITE_WS_HOST
   if (wsHost) {
-    return `wss://${wsHost}/ws/`;
+    return `wss://${wsHost}/ws/`
   }
 
   const protocol =
-    typeof window !== "undefined" && window.location.protocol === "https:"
-      ? "wss:"
-      : "ws:";
-  return `${protocol}//${typeof window !== "undefined" ? window.location.host : ""}/ws/`;
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return `${protocol}//${typeof window !== 'undefined' ? window.location.host : ''}/ws/`
 }
 
 /**
@@ -113,7 +109,7 @@ export function getWebSocketURL() {
  * @returns {boolean}
  */
 export function isDevelopment() {
-  return import.meta.env.DEV;
+  return import.meta.env.DEV
 }
 
 /**
@@ -121,7 +117,7 @@ export function isDevelopment() {
  * @returns {boolean}
  */
 export function isProduction() {
-  return import.meta.env.PROD;
+  return import.meta.env.PROD
 }
 
 /**
@@ -130,13 +126,13 @@ export function isProduction() {
  */
 export function getSiteDomain() {
   if (import.meta.env.DEV) {
-    return "http://localhost:5174";
+    return 'http://localhost:5174'
   }
 
   return (
     import.meta.env.VITE_SITE_DOMAIN ||
-    (typeof window !== "undefined" ? window.location.origin : "")
-  );
+    (typeof window !== 'undefined' ? window.location.origin : '')
+  )
 }
 
 /**
@@ -144,7 +140,7 @@ export function getSiteDomain() {
  * @returns {string}
  */
 export function getAuthMode() {
-  return import.meta.env.VITE_AUTH_MODE || "token";
+  return import.meta.env.VITE_AUTH_MODE || 'token'
 }
 
 export const envConfig = {
@@ -157,4 +153,4 @@ export const envConfig = {
   isProduction,
   getSiteDomain,
   getAuthMode,
-};
+}

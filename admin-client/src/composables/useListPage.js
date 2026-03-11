@@ -4,8 +4,8 @@
  * @module composables/useListPage
  */
 
-import { ref, reactive, onMounted } from "vue";
-import { ElMessage } from "element-plus";
+import { ref, reactive } from 'vue'
+import { ElMessage } from 'element-plus'
 
 /**
  * @typedef {Object} ListPageOptions
@@ -41,129 +41,125 @@ export function useListPage(options) {
     transformData,
     defaultPageSize = 20,
     loadingMessage,
-  } = options;
+  } = options
 
   if (!api) {
-    throw new Error("useListPage: api parameter is required");
+    throw new Error('useListPage: api parameter is required')
   }
 
   // 状态管理
-  const loading = ref(false);
-  const data = ref([]);
+  const loading = ref(false)
+  const data = ref([])
   const pagination = reactive({
     page: 1,
     page_size: defaultPageSize,
     total: 0,
-  });
-  const filter = reactive({ ...defaultFilter });
+  })
+  const filter = reactive({ ...defaultFilter })
 
   /**
    * 加载列表数据
    * @param {Object} [extraParams] - 额外的查询参数
    * @returns {Promise<Array>} 列表数据
    */
-  const loadData = async (extraParams) => {
-    loading.value = true;
+  const loadData = async extraParams => {
+    loading.value = true
     try {
       const params = {
         page: pagination.page,
         page_size: pagination.page_size,
         ...filter,
         ...extraParams,
-      };
+      }
 
       // 移除空值参数
-      Object.keys(params).forEach((key) => {
-        if (
-          params[key] === "" ||
-          params[key] === null ||
-          params[key] === undefined
-        ) {
-          delete params[key];
+      Object.keys(params).forEach(key => {
+        if (params[key] === '' || params[key] === null || params[key] === undefined) {
+          delete params[key]
         }
-      });
+      })
 
-      const response = await api(params);
+      const response = await api(params)
 
       // 数据转换
-      if (transformData && typeof transformData === "function") {
-        data.value = transformData(response.items || []);
+      if (transformData && typeof transformData === 'function') {
+        data.value = transformData(response.items || [])
       } else {
-        data.value = response.items || [];
+        data.value = response.items || []
       }
 
-      pagination.total = response.total || 0;
+      pagination.total = response.total || 0
 
-      return data.value;
+      return data.value
     } catch (error) {
-      console.error("Load data error:", error);
+      console.error('Load data error:', error)
 
       // 错误处理
-      if (onLoadError && typeof onLoadError === "function") {
-        onLoadError(error);
+      if (onLoadError && typeof onLoadError === 'function') {
+        onLoadError(error)
       } else {
-        ElMessage.error(loadingMessage || "加载列表失败");
+        ElMessage.error(loadingMessage || '加载列表失败')
       }
 
-      data.value = [];
-      pagination.total = 0;
-      throw error;
+      data.value = []
+      pagination.total = 0
+      throw error
     } finally {
-      loading.value = false;
+      loading.value = false
     }
-  };
+  }
 
   /**
    * 处理搜索
    * @param {Object} [newFilter] - 新的筛选条件
    */
-  const handleSearch = (newFilter) => {
+  const handleSearch = newFilter => {
     if (newFilter) {
-      Object.assign(filter, newFilter);
+      Object.assign(filter, newFilter)
     }
-    pagination.page = 1;
-    loadData();
-  };
+    pagination.page = 1
+    loadData()
+  }
 
   /**
    * 处理重置
    * @param {Object} [newFilter] - 重置后的筛选条件
    */
-  const handleReset = (newFilter) => {
-    Object.assign(filter, newFilter || { ...defaultFilter });
-    pagination.page = 1;
-    loadData();
-  };
+  const handleReset = newFilter => {
+    Object.assign(filter, newFilter || { ...defaultFilter })
+    pagination.page = 1
+    loadData()
+  }
 
   /**
    * 处理分页变化
    * @param {Object} newPagination - 新的分页信息
    */
-  const handlePageChange = (newPagination) => {
+  const handlePageChange = newPagination => {
     if (newPagination.page) {
-      pagination.page = newPagination.page;
+      pagination.page = newPagination.page
     }
     if (newPagination.page_size) {
-      pagination.page_size = newPagination.page_size;
-      pagination.page = 1;
+      pagination.page_size = newPagination.page_size
+      pagination.page = 1
     }
-    loadData();
-  };
+    loadData()
+  }
 
   /**
    * 刷新列表
    */
   const refresh = () => {
-    loadData();
-  };
+    loadData()
+  }
 
   /**
    * 更新筛选条件
    * @param {Object} newFilter - 新的筛选条件
    */
-  const updateFilter = (newFilter) => {
-    Object.assign(filter, newFilter);
-  };
+  const updateFilter = newFilter => {
+    Object.assign(filter, newFilter)
+  }
 
   return {
     // 状态
@@ -179,7 +175,7 @@ export function useListPage(options) {
     handlePageChange,
     refresh,
     updateFilter,
-  };
+  }
 }
 
-export default useListPage;
+export default useListPage

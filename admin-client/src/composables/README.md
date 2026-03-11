@@ -17,31 +17,23 @@
 
 ```vue
 <script setup>
-import { useListPage } from "@/composables/useListPage";
-import userAPI from "@/api/admin/user";
+  import { useListPage } from '@/composables/useListPage'
+  import userAPI from '@/api/admin/user'
 
-const {
-  loading,
-  data,
-  pagination,
-  filter,
-  loadData,
-  handleSearch,
-  handleReset,
-  refresh,
-} = useListPage({
-  api: userAPI.getUserList,
-  defaultFilter: {
-    status: "",
-    search: "",
-  },
-  loadingMessage: "加载用户列表失败",
-});
+  const { loading, data, pagination, filter, loadData, handleSearch, handleReset, refresh } =
+    useListPage({
+      api: userAPI.getUserList,
+      defaultFilter: {
+        status: '',
+        search: '',
+      },
+      loadingMessage: '加载用户列表失败',
+    })
 
-// 页面加载时获取数据
-onMounted(() => {
-  loadData();
-});
+  // 页面加载时获取数据
+  onMounted(() => {
+    loadData()
+  })
 </script>
 ```
 
@@ -78,32 +70,24 @@ onMounted(() => {
 </template>
 
 <script setup>
-import { onMounted } from "vue";
-import { useListPage } from "@/composables/useListPage";
-import userAPI from "@/api/admin/user";
-import PageContainer from "@/components/common/PageContainer.vue";
-import SearchFilter from "@/components/common/SearchFilter.vue";
-import DataTable from "@/components/common/DataTable.vue";
+  import { onMounted } from 'vue'
+  import { useListPage } from '@/composables/useListPage'
+  import userAPI from '@/api/admin/user'
+  import PageContainer from '@/components/common/PageContainer.vue'
+  import SearchFilter from '@/components/common/SearchFilter.vue'
+  import DataTable from '@/components/common/DataTable.vue'
 
-const {
-  loading,
-  data,
-  pagination,
-  filter,
-  loadData,
-  handleSearch,
-  handleReset,
-} = useListPage({
-  api: userAPI.getUserList,
-  defaultFilter: {
-    search: "",
-    status: "",
-  },
-});
+  const { loading, data, pagination, filter, loadData, handleSearch, handleReset } = useListPage({
+    api: userAPI.getUserList,
+    defaultFilter: {
+      search: '',
+      status: '',
+    },
+  })
 
-onMounted(() => {
-  loadData();
-});
+  onMounted(() => {
+    loadData()
+  })
 </script>
 ```
 
@@ -113,33 +97,33 @@ onMounted(() => {
 useListPage({
   // 必需：API 函数
   api: userAPI.getUserList,
-  
+
   // 可选：默认筛选条件
   defaultFilter: {
-    status: "active",
-    type: "blog",
+    status: 'active',
+    type: 'blog',
   },
-  
+
   // 可选：加载错误提示消息
-  loadingMessage: "加载失败",
-  
+  loadingMessage: '加载失败',
+
   // 可选：默认每页数量（默认 20）
   defaultPageSize: 50,
-  
+
   // 可选：数据转换函数
-  transformData: (items) => {
+  transformData: items => {
     return items.map(item => ({
       ...item,
-      fullName: `${item.first_name} ${item.last_name}`
-    }));
+      fullName: `${item.first_name} ${item.last_name}`,
+    }))
   },
-  
+
   // 可选：自定义错误处理
-  onLoadError: (error) => {
-    console.error("自定义错误处理:", error);
+  onLoadError: error => {
+    console.error('自定义错误处理:', error)
     // 可以显示自定义的错误提示
   },
-});
+})
 ```
 
 ### 返回的响应式状态
@@ -171,68 +155,68 @@ const {
 ### createListLoader - 创建列表加载器
 
 ```javascript
-import { createListLoader } from "@/utils/listBuilder";
+import { createListLoader } from '@/utils/listBuilder'
 
 const loadUsers = createListLoader({
   api: userAPI.getUserList,
-  onSuccess: (response) => {
-    console.log("加载成功:", response);
+  onSuccess: response => {
+    console.log('加载成功:', response)
   },
-  errorMessage: "加载用户列表失败",
-});
+  errorMessage: '加载用户列表失败',
+})
 
 // 使用
-await loadUsers({ page: 1, page_size: 20 });
+await loadUsers({ page: 1, page_size: 20 })
 ```
 
 ### createItemAction - 创建单项操作
 
 ```javascript
-import { createItemAction } from "@/utils/listBuilder";
+import { createItemAction } from '@/utils/listBuilder'
 
 const deleteUser = createItemAction({
   api: userAPI.deleteUser,
-  confirmMessage: "确定要删除用户 {name} 吗？",
-  successMessage: "删除成功",
-  errorMessage: "删除失败",
+  confirmMessage: '确定要删除用户 {name} 吗？',
+  successMessage: '删除成功',
+  errorMessage: '删除失败',
   requireConfirm: true,
-  onSuccess: (user) => {
-    console.log("删除了用户:", user);
-    refresh(); // 刷新列表
+  onSuccess: user => {
+    console.log('删除了用户:', user)
+    refresh() // 刷新列表
   },
-});
+})
 
 // 使用
-await deleteUser(userRow);
+await deleteUser(userRow)
 ```
 
 ### createBatchAction - 创建批量操作
 
 ```javascript
-import { createBatchAction } from "@/utils/listBuilder";
+import { createBatchAction } from '@/utils/listBuilder'
 
 const batchDeleteUsers = createBatchAction({
   api: userAPI.batchDeleteUsers,
-  confirmMessage: "确定要删除选中的用户吗？",
-  successMessage: "批量删除成功",
-  onSuccess: (ids) => {
-    console.log("删除了用户 IDs:", ids);
-    refresh();
+  confirmMessage: '确定要删除选中的用户吗？',
+  successMessage: '批量删除成功',
+  onSuccess: ids => {
+    console.log('删除了用户 IDs:', ids)
+    refresh()
   },
-});
+})
 
 // 使用
-await batchDeleteUsers(selectedIds);
+await batchDeleteUsers(selectedIds)
 ```
 
 ### formatPageParams - 格式化分页参数
 
 ```javascript
-import { formatPageParams } from "@/utils/listBuilder";
+import { formatPageParams } from '@/utils/listBuilder'
 
 const params = formatPageParams(pagination, filter, {
-  extra_param: "value",
-});
+  extra_param: 'value',
+})
 
 // 输出：{ page: 1, page_size: 20, search: "test", extra_param: "value" }
 ```
@@ -242,75 +226,86 @@ const params = formatPageParams(pagination, filter, {
 ### 迁移步骤
 
 1. **导入 useListPage**
+
    ```javascript
-   import { useListPage } from "@/composables/useListPage";
+   import { useListPage } from '@/composables/useListPage'
    ```
 
 2. **替换状态定义**
+
    ```javascript
    // 原来
-   const loading = ref(false);
-   const userList = ref([]);
-   const pagination = reactive({ page: 1, page_size: 20, total: 0 });
-   const filterForm = reactive({ search: "", status: "" });
-   
+   const loading = ref(false)
+   const userList = ref([])
+   const pagination = reactive({ page: 1, page_size: 20, total: 0 })
+   const filterForm = reactive({ search: '', status: '' })
+
    // 现在
-   const { loading, data: userList, pagination, filter: filterForm } = useListPage({
+   const {
+     loading,
+     data: userList,
+     pagination,
+     filter: filterForm,
+   } = useListPage({
      api: userAPI.getUserList,
-     defaultFilter: { search: "", status: "" },
-   });
+     defaultFilter: { search: '', status: '' },
+   })
    ```
 
 3. **替换加载函数**
+
    ```javascript
    // 原来
    const loadUserList = async () => {
-     loading.value = true;
+     loading.value = true
      try {
-       const params = { page: pagination.page, page_size: pagination.page_size, ...filterForm };
-       const response = await userAPI.getUserList(params);
-       userList.value = response.items;
-       pagination.total = response.total;
+       const params = { page: pagination.page, page_size: pagination.page_size, ...filterForm }
+       const response = await userAPI.getUserList(params)
+       userList.value = response.items
+       pagination.total = response.total
      } catch (error) {
-       ElMessage.error("加载失败");
+       ElMessage.error('加载失败')
      } finally {
-       loading.value = false;
+       loading.value = false
      }
-   };
-   
+   }
+
    // 现在（自动提供）
-   const { loadData } = useListPage({ api: userAPI.getUserList });
+   const { loadData } = useListPage({ api: userAPI.getUserList })
    ```
 
 4. **更新模板引用**
+
    ```vue
    <!-- 原来 -->
    <DataTable :data="userList" ... />
-   
+
    <!-- 现在 -->
    <DataTable :data="data" ... />
    ```
 
 ### 迁移前后对比
 
-| 项目 | 迁移前 | 迁移后 | 减少代码 |
-|------|--------|--------|----------|
-| 状态定义 | ~15 行 | ~5 行 | 10 行 |
-| 加载函数 | ~20 行 | 0 行（自动提供） | 20 行 |
-| 搜索/重置 | ~15 行 | 0 行（自动提供） | 15 行 |
-| **总计** | **~50 行** | **~5 行** | **~45 行 (90%)** |
+| 项目      | 迁移前     | 迁移后           | 减少代码         |
+| --------- | ---------- | ---------------- | ---------------- |
+| 状态定义  | ~15 行     | ~5 行            | 10 行            |
+| 加载函数  | ~20 行     | 0 行（自动提供） | 20 行            |
+| 搜索/重置 | ~15 行     | 0 行（自动提供） | 15 行            |
+| **总计**  | **~50 行** | **~5 行**        | **~45 行 (90%)** |
 
 ## 4. 最佳实践
 
 ### ✅ 推荐做法
 
 1. **统一使用 useListPage**
+
    ```javascript
    // 所有列表页面都使用相同的模式
    const { loading, data, pagination, filter, loadData } = useListPage({...});
    ```
 
 2. **定义清晰的 defaultFilter**
+
    ```javascript
    defaultFilter: {
      search: "",
@@ -320,52 +315,56 @@ const params = formatPageParams(pagination, filter, {
    ```
 
 3. **使用 refresh() 而不是 loadData()**
+
    ```javascript
    // 操作成功后刷新列表
-   await deleteUser(userId);
-   refresh(); // ✅ 推荐
+   await deleteUser(userId)
+   refresh() // ✅ 推荐
    ```
 
 4. **添加数据转换**
    ```javascript
-   transformData: (items) => {
+   transformData: items => {
      return items.map(item => ({
        ...item,
-       display_name: item.nickname || item.username
-     }));
+       display_name: item.nickname || item.username,
+     }))
    }
    ```
 
 ### ❌ 避免做法
 
 1. **不要手动修改 pagination.total**
+
    ```javascript
    // ❌ 不推荐
-   pagination.total = 100;
-   
+   pagination.total = 100
+
    // ✅ 推荐（由 loadData 自动处理）
-   loadData();
+   loadData()
    ```
 
 2. **不要在 filter 中保留空字符串**
+
    ```javascript
    // ❌ 不推荐
-   filter.search = "";
-   
+   filter.search = ''
+
    // ✅ 推荐（loadData 会自动移除空值）
-   updateFilter({ search: "" });
+   updateFilter({ search: '' })
    ```
 
 3. **不要忘记错误处理**
+
    ```javascript
    // ❌ 不推荐
-   useListPage({ api: someAPI });
-   
+   useListPage({ api: someAPI })
+
    // ✅ 推荐
    useListPage({
      api: someAPI,
-     loadingMessage: "加载失败，请稍后重试",
-   });
+     loadingMessage: '加载失败，请稍后重试',
+   })
    ```
 
 ## 5. 常见问题
@@ -390,8 +389,8 @@ A: 使用 `loadData` 的 `extraParams` 参数：
 ```javascript
 loadData({
   include_deleted: true,
-  sort_by: "created_at",
-});
+  sort_by: 'created_at',
+})
 ```
 
 ### Q: 如何处理复杂的筛选条件？
@@ -403,14 +402,14 @@ const { filter, updateFilter } = useListPage({
   defaultFilter: {
     date_range: [],
     categories: [],
-    status: "",
+    status: '',
   },
-});
+})
 
 // 更新部分字段
 updateFilter({
   date_range: [startDate, endDate],
-});
+})
 ```
 
 ## 6. API 参考
@@ -418,6 +417,7 @@ updateFilter({
 ### useListPage(options)
 
 **参数：**
+
 - `options` (Object): 配置选项
   - `api` (Function): API 函数，必需
   - `defaultFilter` (Object): 默认筛选条件
@@ -427,6 +427,7 @@ updateFilter({
   - `onLoadError` (Function): 自定义错误处理
 
 **返回：**
+
 - `loading` (ref<boolean>): 加载状态
 - `data` (ref<Array>): 列表数据
 - `pagination` (reactive<Object>): 分页信息
@@ -441,6 +442,7 @@ updateFilter({
 ## 7. 更新日志
 
 ### v1.0.0 (2026-03-04)
+
 - ✨ 初始版本发布
 - ✨ 添加 useListPage 组合式函数
 - ✨ 添加 listBuilder 工具函数

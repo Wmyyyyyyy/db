@@ -16,24 +16,24 @@
 </template>
 
 <script setup>
-import { Menu } from "@element-plus/icons-vue";
-import * as ElementPlusIconsVue from "@element-plus/icons-vue";
+  import { Menu } from '@element-plus/icons-vue'
+  import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
-defineOptions({
-  name: "SidebarMenuItems",
-});
+  defineOptions({
+    name: 'SidebarMenuItems',
+  })
 
-defineProps({
-  menuItems: {
-    type: Array,
-    default: () => [],
-  },
-});
+  defineProps({
+    menuItems: {
+      type: Array,
+      default: () => [],
+    },
+  })
 
-const resolveIcon = (iconName) => {
-  if (!iconName) {
-    return Menu;
+  const resolveIcon = iconName => {
+    if (!iconName) {
+      return Menu
+    }
+    return ElementPlusIconsVue[iconName] || Menu
   }
-  return ElementPlusIconsVue[iconName] || Menu;
-};
 </script>

@@ -11,12 +11,12 @@
  */
 export function formatUserStats(user) {
   if (!user) {
-    return null;
+    return null
   }
 
   // 如果已经有 stats 对象，直接返回
   if (user.stats) {
-    return user;
+    return user
   }
 
   // 将扁平的统计字段转换为 stats 对象
@@ -28,7 +28,7 @@ export function formatUserStats(user) {
       follower_count: user.follower_count || 0,
       following_count: user.following_count || 0,
     },
-  };
+  }
 }
 
 /**
@@ -39,9 +39,9 @@ export function formatUserStats(user) {
  */
 export function formatUsersStats(users) {
   if (!Array.isArray(users)) {
-    return [];
+    return []
   }
-  return users.map(formatUserStats);
+  return users.map(formatUserStats)
 }
 
 /**
@@ -58,13 +58,13 @@ export function getStatsSummary(stats) {
       comments: 0,
       followers: 0,
       following: 0,
-    };
+    }
   }
 
-  const posts = stats.post_count || 0;
-  const comments = stats.comment_count || 0;
-  const followers = stats.follower_count || 0;
-  const following = stats.following_count || 0;
+  const posts = stats.post_count || 0
+  const comments = stats.comment_count || 0
+  const followers = stats.follower_count || 0
+  const following = stats.following_count || 0
 
   return {
     total: posts + comments,
@@ -72,7 +72,7 @@ export function getStatsSummary(stats) {
     comments,
     followers,
     following,
-  };
+  }
 }
 
 /**
@@ -84,24 +84,24 @@ export function getStatsSummary(stats) {
  */
 export function formatNumber(num) {
   if (num === null || num === undefined) {
-    return "0";
+    return '0'
   }
 
-  const n = Number(num);
+  const n = Number(num)
 
   if (isNaN(n)) {
-    return "0";
+    return '0'
   }
 
   if (n >= 1000000) {
-    return (n / 1000000).toFixed(1) + "M";
+    return (n / 1000000).toFixed(1) + 'M'
   }
 
   if (n >= 1000) {
-    return (n / 1000).toFixed(1) + "K";
+    return (n / 1000).toFixed(1) + 'K'
   }
 
-  return n.toString();
+  return n.toString()
 }
 
 /**
@@ -113,7 +113,7 @@ export function formatNumber(num) {
  */
 export function calculateActivityScore(stats) {
   if (!stats) {
-    return 0;
+    return 0
   }
 
   const weights = {
@@ -121,17 +121,17 @@ export function calculateActivityScore(stats) {
     comment_count: 1,
     follower_count: 2,
     following_count: 1,
-  };
+  }
 
-  let score = 0;
+  let score = 0
 
-  score += (stats.post_count || 0) * weights.post_count;
-  score += (stats.comment_count || 0) * weights.comment_count;
-  score += (stats.follower_count || 0) * weights.follower_count;
-  score += (stats.following_count || 0) * weights.following_count;
+  score += (stats.post_count || 0) * weights.post_count
+  score += (stats.comment_count || 0) * weights.comment_count
+  score += (stats.follower_count || 0) * weights.follower_count
+  score += (stats.following_count || 0) * weights.following_count
 
   // 归一化到 0-100
-  return Math.min(100, Math.round(score / 10));
+  return Math.min(100, Math.round(score / 10))
 }
 
 /**
@@ -142,16 +142,16 @@ export function calculateActivityScore(stats) {
  */
 export function getActivityLevel(score) {
   if (score >= 80) {
-    return { level: "非常活跃", color: "#10b981", icon: "🔥" };
+    return { level: '非常活跃', color: '#10b981', icon: '🔥' }
   }
   if (score >= 60) {
-    return { level: "活跃", color: "#3b82f6", icon: "⭐" };
+    return { level: '活跃', color: '#3b82f6', icon: '⭐' }
   }
   if (score >= 40) {
-    return { level: "一般", color: "#f59e0b", icon: "👍" };
+    return { level: '一般', color: '#f59e0b', icon: '👍' }
   }
   if (score >= 20) {
-    return { level: "较少", color: "#94a3b8", icon: "💤" };
+    return { level: '较少', color: '#94a3b8', icon: '💤' }
   }
-  return { level: "新用户", color: "#cbd5e1", icon: "🌱" };
+  return { level: '新用户', color: '#cbd5e1', icon: '🌱' }
 }

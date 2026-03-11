@@ -93,13 +93,7 @@
     </el-row>
 
     <el-card class="table-card">
-      <el-table
-        v-loading="tableLoading"
-        :data="logs"
-        stripe
-        border
-        style="width: 100%"
-      >
+      <el-table v-loading="tableLoading" :data="logs" stripe border style="width: 100%">
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column label="内容类型" width="100">
           <template #default="{ row }">
@@ -116,7 +110,7 @@
         />
         <el-table-column label="用户" width="120">
           <template #default="{ row }">
-            {{ row.user?.username || "-" }}
+            {{ row.user?.username || '-' }}
           </template>
         </el-table-column>
         <el-table-column label="风险等级" width="100">
@@ -135,9 +129,7 @@
         </el-table-column>
         <el-table-column label="敏感词" width="150">
           <template #default="{ row }">
-            <template
-              v-if="row.detected_words && row.detected_words.length > 0"
-            >
+            <template v-if="row.detected_words && row.detected_words.length > 0">
               <el-tag
                 v-for="(word, index) in row.detected_words.slice(0, 3)"
                 :key="index"
@@ -175,197 +167,197 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from "vue";
-import { ElMessage } from "element-plus";
-import { Search, Refresh } from "@element-plus/icons-vue";
-import { sensitiveWordAPI } from "@/api/admin/sensitiveWord";
+  import { ref, reactive, onMounted } from 'vue'
+  import { ElMessage } from 'element-plus'
+  import { Search, Refresh } from '@element-plus/icons-vue'
+  import { sensitiveWordAPI } from '@/api/admin/sensitiveWord'
 
-const filterForm = reactive({
-  content_type: "",
-  result: "",
-  risk_level: "",
-});
+  const filterForm = reactive({
+    content_type: '',
+    result: '',
+    risk_level: '',
+  })
 
-const tableLoading = ref(false);
-const logs = ref([]);
-const total = ref(0);
-const page = ref(1);
-const pageSize = ref(20);
+  const tableLoading = ref(false)
+  const logs = ref([])
+  const total = ref(0)
+  const page = ref(1)
+  const pageSize = ref(20)
 
-const stats = reactive({
-  total: 0,
-  reviewing: 0,
-  rejected: 0,
-  approved: 0,
-});
+  const stats = reactive({
+    total: 0,
+    reviewing: 0,
+    rejected: 0,
+    approved: 0,
+  })
 
-const contentTypeLabel = {
-  blog: "博客",
-  dynamic: "动态",
-  comment: "评论",
-};
-
-const contentTypeTag = {
-  blog: "primary",
-  dynamic: "success",
-  comment: "warning",
-};
-
-const riskLevelTag = {
-  LOW: "success",
-  MEDIUM: "warning",
-  HIGH: "danger",
-  CRITICAL: "danger",
-};
-
-const resultLabel = {
-  approved: "通过",
-  rejected: "拒绝",
-  reviewing: "待审核",
-};
-
-const resultTag = {
-  approved: "success",
-  rejected: "danger",
-  reviewing: "warning",
-};
-
-const formatDate = (dateStr) => {
-  if (!dateStr) {
-    return "-";
+  const contentTypeLabel = {
+    blog: '博客',
+    dynamic: '动态',
+    comment: '评论',
   }
-  const date = new Date(dateStr);
-  return date.toLocaleString("zh-CN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-};
 
-const loadLogs = async () => {
-  tableLoading.value = true;
-  try {
-    const params = {
-      page: page.value,
-      page_size: pageSize.value,
-      ...filterForm,
-    };
-    const response = await sensitiveWordAPI.getModerationLogs(params);
-    logs.value = response.items || [];
-    total.value = response.total || 0;
-    updateStats();
-  } catch (error) {
-    console.error("Load logs error:", error);
-    ElMessage.error("加载审核日志失败");
-  } finally {
-    tableLoading.value = false;
+  const contentTypeTag = {
+    blog: 'primary',
+    dynamic: 'success',
+    comment: 'warning',
   }
-};
 
-const updateStats = () => {
-  stats.total = total.value;
-  stats.reviewing = logs.value.filter((l) => l.result === "reviewing").length;
-  stats.rejected = logs.value.filter((l) => l.result === "rejected").length;
-  stats.approved = logs.value.filter((l) => l.result === "approved").length;
-};
+  const riskLevelTag = {
+    LOW: 'success',
+    MEDIUM: 'warning',
+    HIGH: 'danger',
+    CRITICAL: 'danger',
+  }
 
-const handleSearch = () => {
-  page.value = 1;
-  loadLogs();
-};
+  const resultLabel = {
+    approved: '通过',
+    rejected: '拒绝',
+    reviewing: '待审核',
+  }
 
-const handleReset = () => {
-  filterForm.content_type = "";
-  filterForm.result = "";
-  filterForm.risk_level = "";
-  handleSearch();
-};
+  const resultTag = {
+    approved: 'success',
+    rejected: 'danger',
+    reviewing: 'warning',
+  }
 
-const handlePageChange = (newPage) => {
-  page.value = newPage;
-  loadLogs();
-};
+  const formatDate = dateStr => {
+    if (!dateStr) {
+      return '-'
+    }
+    const date = new Date(dateStr)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+  }
 
-const handleSizeChange = (newSize) => {
-  pageSize.value = newSize;
-  page.value = 1;
-  loadLogs();
-};
+  const loadLogs = async () => {
+    tableLoading.value = true
+    try {
+      const params = {
+        page: page.value,
+        page_size: pageSize.value,
+        ...filterForm,
+      }
+      const response = await sensitiveWordAPI.getModerationLogs(params)
+      logs.value = response.items || []
+      total.value = response.total || 0
+      updateStats()
+    } catch (error) {
+      console.error('Load logs error:', error)
+      ElMessage.error('加载审核日志失败')
+    } finally {
+      tableLoading.value = false
+    }
+  }
 
-onMounted(() => {
-  loadLogs();
-});
+  const updateStats = () => {
+    stats.total = total.value
+    stats.reviewing = logs.value.filter(l => l.result === 'reviewing').length
+    stats.rejected = logs.value.filter(l => l.result === 'rejected').length
+    stats.approved = logs.value.filter(l => l.result === 'approved').length
+  }
+
+  const handleSearch = () => {
+    page.value = 1
+    loadLogs()
+  }
+
+  const handleReset = () => {
+    filterForm.content_type = ''
+    filterForm.result = ''
+    filterForm.risk_level = ''
+    handleSearch()
+  }
+
+  const handlePageChange = newPage => {
+    page.value = newPage
+    loadLogs()
+  }
+
+  const handleSizeChange = newSize => {
+    pageSize.value = newSize
+    page.value = 1
+    loadLogs()
+  }
+
+  onMounted(() => {
+    loadLogs()
+  })
 </script>
 
 <style scoped>
-.moderation-log-list {
-  padding: 20px;
-}
+  .moderation-log-list {
+    padding: 20px;
+  }
 
-.search-card {
-  margin-bottom: 20px;
-}
+  .search-card {
+    margin-bottom: 20px;
+  }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
 
-.stats-row {
-  margin-bottom: 20px;
-}
+  .stats-row {
+    margin-bottom: 20px;
+  }
 
-.stat-card {
-  height: 100px;
-}
+  .stat-card {
+    height: 100px;
+  }
 
-.stat-content {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-}
+  .stat-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+  }
 
-.stat-value {
-  font-size: 28px;
-  font-weight: bold;
-  color: #409eff;
-}
+  .stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #409eff;
+  }
 
-.stat-value.text-warning {
-  color: #e6a23c;
-}
+  .stat-value.text-warning {
+    color: #e6a23c;
+  }
 
-.stat-value.text-danger {
-  color: #f56c6c;
-}
+  .stat-value.text-danger {
+    color: #f56c6c;
+  }
 
-.stat-value.text-success {
-  color: #67c23a;
-}
+  .stat-value.text-success {
+    color: #67c23a;
+  }
 
-.stat-label {
-  font-size: 14px;
-  color: #909399;
-  margin-top: 8px;
-}
+  .stat-label {
+    font-size: 14px;
+    color: #909399;
+    margin-top: 8px;
+  }
 
-.table-card {
-  margin-bottom: 20px;
-}
+  .table-card {
+    margin-bottom: 20px;
+  }
 
-.word-tag {
-  margin-right: 4px;
-  margin-bottom: 2px;
-}
+  .word-tag {
+    margin-right: 4px;
+    margin-bottom: 2px;
+  }
 
-.more-words {
-  color: #909399;
-  font-size: 12px;
-}
+  .more-words {
+    color: #909399;
+    font-size: 12px;
+  }
 </style>

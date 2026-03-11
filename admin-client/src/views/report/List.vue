@@ -157,9 +157,7 @@
 
       <el-table-column label="操作" width="150" fixed="right">
         <template #default="{ row }">
-          <el-button type="primary" size="small" @click="handleView(row)">
-            查看详情
-          </el-button>
+          <el-button type="primary" size="small" @click="handleView(row)"> 查看详情 </el-button>
         </template>
       </el-table-column>
     </DataTable>
@@ -174,239 +172,237 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import { ElMessage } from "element-plus";
-import { Clock, Check, Close, Document } from "@element-plus/icons-vue";
-import { reportApi } from "@/api/report";
-import ReportDetailDialog from "./ReportDetailDialog.vue";
-// 导入通用组件
-import PageContainer from "@/components/common/PageContainer.vue";
-import DataTable from "@/components/common/DataTable.vue";
-import SearchFilter from "@/components/common/SearchFilter.vue";
+  import { reportApi } from '@/api/report'
+  import { Check, Clock, Close, Document } from '@element-plus/icons-vue'
+  import { ElMessage } from 'element-plus'
+  import { onMounted, ref } from 'vue'
+  import ReportDetailDialog from './ReportDetailDialog.vue'
+  // 导入通用组件
+  import DataTable from '@/components/common/DataTable.vue'
+  import PageContainer from '@/components/common/PageContainer.vue'
+  import SearchFilter from '@/components/common/SearchFilter.vue'
 
-// 状态
-const loading = ref(false);
-const reports = ref([]);
-const stats = ref({
-  total: 0,
-  pending: 0,
-  reviewing: 0,
-  resolved: 0,
-  rejected: 0,
-});
+  // 状态
+  const loading = ref(false)
+  const reports = ref([])
+  const stats = ref({
+    total: 0,
+    pending: 0,
+    reviewing: 0,
+    resolved: 0,
+    rejected: 0,
+  })
 
-// 筛选条件
-const filters = ref({
-  status: "",
-  content_type: "",
-});
+  // 筛选条件
+  const filters = ref({
+    status: '',
+    content_type: '',
+  })
 
-// 分页
-const currentPage = ref(1);
-const pageSize = ref(20);
-const total = ref(0);
+  // 分页
+  const currentPage = ref(1)
+  const pageSize = ref(20)
+  const total = ref(0)
 
-// 详情对话框
-const detailDialogVisible = ref(false);
-const selectedReportId = ref(null);
-let latestReportRequestId = 0;
+  // 详情对话框
+  const detailDialogVisible = ref(false)
+  const selectedReportId = ref(null)
+  let latestReportRequestId = 0
 
-const normalizeStatsPayload = (payload) => {
-  const byStatus = payload?.by_status || {};
-  return {
-    total: Number(payload?.total || 0),
-    pending: Number(payload?.pending ?? byStatus.pending ?? 0),
-    reviewing: Number(payload?.reviewing ?? byStatus.reviewing ?? 0),
-    resolved: Number(
-      payload?.resolved ?? byStatus.resolved ?? byStatus.processed ?? 0,
-    ),
-    rejected: Number(payload?.rejected ?? byStatus.rejected ?? 0),
-  };
-};
-
-/**
- * 加载统计数据
- */
-const loadStats = async () => {
-  try {
-    const response = await reportApi.getReportStats();
-    stats.value = normalizeStatsPayload(response);
-  } catch (error) {
-    console.error("加载统计数据失败:", error);
-  }
-};
-
-/**
- * 加载举报列表
- */
-const loadReports = async () => {
-  const requestId = ++latestReportRequestId;
-  loading.value = true;
-  try {
-    const response = await reportApi.getReports({
-      status: filters.value.status,
-      content_type: filters.value.content_type,
-      page: currentPage.value,
-      page_size: pageSize.value,
-    });
-
-    if (requestId !== latestReportRequestId) {
-      return;
-    }
-    reports.value = response.items || [];
-    total.value = response.total || 0;
-  } catch (error) {
-    console.error("加载举报列表失败:", error);
-    ElMessage.error("加载举报列表失败");
-  } finally {
-    if (requestId === latestReportRequestId) {
-      loading.value = false;
+  const normalizeStatsPayload = payload => {
+    const byStatus = payload?.by_status || {}
+    return {
+      total: Number(payload?.total || 0),
+      pending: Number(payload?.pending ?? byStatus.pending ?? 0),
+      reviewing: Number(payload?.reviewing ?? byStatus.reviewing ?? 0),
+      resolved: Number(payload?.resolved ?? byStatus.resolved ?? byStatus.processed ?? 0),
+      rejected: Number(payload?.rejected ?? byStatus.rejected ?? 0),
     }
   }
-};
 
-/**
- * 筛选条件变化
- */
-const handleFilterChange = () => {
-  currentPage.value = 1;
-  loadReports();
-};
-
-/**
- * 重置筛选条件
- */
-const handleReset = () => {
-  filters.value = {
-    status: "",
-    content_type: "",
-  };
-  currentPage.value = 1;
-  loadReports();
-};
-
-/**
- * 查看举报详情
- */
-const handleView = (report) => {
-  selectedReportId.value = report.id;
-  detailDialogVisible.value = true;
-};
-
-/**
- * 举报处理完成回调
- */
-const handleReportHandled = () => {
-  loadReports();
-  loadStats();
-};
-
-/**
- * 获取状态标签类型
- */
-const getStatusType = (status) => {
-  const typeMap = {
-    pending: "warning",
-    reviewing: "info",
-    resolved: "success",
-    processed: "success",
-    rejected: "danger",
-    ignored: "danger",
-  };
-  return typeMap[status] || "info";
-};
-
-/**
- * 格式化日期时间
- */
-const formatDateTime = (dateString) => {
-  if (!dateString) {
-    return "-";
+  /**
+   * 加载统计数据
+   */
+  const loadStats = async () => {
+    try {
+      const response = await reportApi.getReportStats()
+      stats.value = normalizeStatsPayload(response)
+    } catch (error) {
+      console.error('加载统计数据失败:', error)
+    }
   }
-  const date = new Date(dateString);
-  return date.toLocaleString("zh-CN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
 
-// 初始化
-onMounted(() => {
-  loadStats();
-  loadReports();
-});
+  /**
+   * 加载举报列表
+   */
+  const loadReports = async () => {
+    const requestId = ++latestReportRequestId
+    loading.value = true
+    try {
+      const response = await reportApi.getReports({
+        status: filters.value.status,
+        content_type: filters.value.content_type,
+        page: currentPage.value,
+        page_size: pageSize.value,
+      })
+
+      if (requestId !== latestReportRequestId) {
+        return
+      }
+      reports.value = response.items || []
+      total.value = response.total || 0
+    } catch (error) {
+      console.error('加载举报列表失败:', error)
+      ElMessage.error('加载举报列表失败')
+    } finally {
+      if (requestId === latestReportRequestId) {
+        loading.value = false
+      }
+    }
+  }
+
+  /**
+   * 筛选条件变化
+   */
+  const handleFilterChange = () => {
+    currentPage.value = 1
+    loadReports()
+  }
+
+  /**
+   * 重置筛选条件
+   */
+  const handleReset = () => {
+    filters.value = {
+      status: '',
+      content_type: '',
+    }
+    currentPage.value = 1
+    loadReports()
+  }
+
+  /**
+   * 查看举报详情
+   */
+  const handleView = report => {
+    selectedReportId.value = report.id
+    detailDialogVisible.value = true
+  }
+
+  /**
+   * 举报处理完成回调
+   */
+  const handleReportHandled = () => {
+    loadReports()
+    loadStats()
+  }
+
+  /**
+   * 获取状态标签类型
+   */
+  const getStatusType = status => {
+    const typeMap = {
+      pending: 'warning',
+      reviewing: 'info',
+      resolved: 'success',
+      processed: 'success',
+      rejected: 'danger',
+      ignored: 'danger',
+    }
+    return typeMap[status] || 'info'
+  }
+
+  /**
+   * 格式化日期时间
+   */
+  const formatDateTime = dateString => {
+    if (!dateString) {
+      return '-'
+    }
+    const date = new Date(dateString)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  // 初始化
+  onMounted(() => {
+    loadStats()
+    loadReports()
+  })
 </script>
 
 <style scoped>
-.stats-row {
-  margin-bottom: 24px;
-}
-
-.stat-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-}
-
-.stat-icon.pending {
-  background: #fef0c7;
-  color: #f79009;
-}
-
-.stat-icon.resolved {
-  background: #d1fae5;
-  color: #10b981;
-}
-
-.stat-icon.rejected {
-  background: #fee2e2;
-  color: #ef4444;
-}
-
-.stat-icon.total {
-  background: #dbeafe;
-  color: #3b82f6;
-}
-
-.stat-content {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 600;
-  color: #303133;
-  line-height: 1;
-  margin-bottom: 4px;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: #909399;
-}
-
-.user-cell {
-  display: flex;
-  align-items: center;
-}
-
-/* 响应式调整 */
-@media (max-width: 768px) {
-  .stats-row .el-col {
-    margin-bottom: 16px;
+  .stats-row {
+    margin-bottom: 24px;
   }
-}
+
+  .stat-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+
+  .stat-icon.pending {
+    background: #fef0c7;
+    color: #f79009;
+  }
+
+  .stat-icon.resolved {
+    background: #d1fae5;
+    color: #10b981;
+  }
+
+  .stat-icon.rejected {
+    background: #fee2e2;
+    color: #ef4444;
+  }
+
+  .stat-icon.total {
+    background: #dbeafe;
+    color: #3b82f6;
+  }
+
+  .stat-content {
+    flex: 1;
+  }
+
+  .stat-value {
+    font-size: 24px;
+    font-weight: 600;
+    color: #303133;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 14px;
+    color: #909399;
+  }
+
+  .user-cell {
+    display: flex;
+    align-items: center;
+  }
+
+  /* 响应式调整 */
+  @media (max-width: 768px) {
+    .stats-row .el-col {
+      margin-bottom: 16px;
+    }
+  }
 </style>

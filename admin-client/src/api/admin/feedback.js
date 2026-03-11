@@ -4,7 +4,7 @@
  * Handles feedback management operations for admins
  */
 
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 export default {
   /**
@@ -18,10 +18,10 @@ export default {
    */
   getFeedbackList(params) {
     return request({
-      url: "admin/feedbacks/",
-      method: "get",
+      url: 'admin/feedbacks/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -32,8 +32,8 @@ export default {
   getFeedbackDetail(feedbackId) {
     return request({
       url: `admin/feedbacks/${feedbackId}/`,
-      method: "get",
-    });
+      method: 'get',
+    })
   },
 
   /**
@@ -47,8 +47,8 @@ export default {
   handleFeedback(feedbackId, data) {
     return request({
       url: `admin/feedbacks/${feedbackId}/handle/`,
-      method: "post",
+      method: 'post',
       data,
-    });
+    })
   },
-};
+}

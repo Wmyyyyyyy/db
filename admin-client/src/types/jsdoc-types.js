@@ -223,28 +223,4 @@
  * @property {string} order - 排序方向：asc | desc
  */
 
-/**
- * 导出所有类型
- */
-export {
-  ApiResponse,
-  PaginatedResponse,
-  User,
-  BlogPost,
-  Column,
-  Tag,
-  Announcement,
-  Report,
-  Feedback,
-  SensitiveWord,
-  Notification,
-  SystemLog,
-  Statistics,
-  BaseFilter,
-  ListLoadOptions,
-  ActionResult,
-  FormRule,
-  TableColumn,
-  PaginationConfig,
-  SortConfig,
-};
+// 类型定义仅供 JSDoc 使用，无需导出

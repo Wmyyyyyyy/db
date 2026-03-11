@@ -4,7 +4,7 @@
  * @module utils/listBuilder
  */
 
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 /**
  * 创建标准的列表加载函数
@@ -16,29 +16,29 @@ import { ElMessage, ElMessageBox } from "element-plus";
  * @returns {Function} 加载函数
  */
 export function createListLoader(options) {
-  const { api, onSuccess, onError, errorMessage = "加载列表失败" } = options;
+  const { api, onSuccess, onError, errorMessage = '加载列表失败' } = options
 
-  return async (params) => {
+  return async params => {
     try {
-      const response = await api(params);
+      const response = await api(params)
 
       if (onSuccess) {
-        onSuccess(response);
+        onSuccess(response)
       }
 
-      return response;
+      return response
     } catch (error) {
-      console.error("List loader error:", error);
+      console.error('List loader error:', error)
 
       if (onError) {
-        onError(error);
+        onError(error)
       } else {
-        ElMessage.error(errorMessage);
+        ElMessage.error(errorMessage)
       }
 
-      throw error;
+      throw error
     }
-  };
+  }
 }
 
 /**
@@ -56,41 +56,41 @@ export function createBatchAction(options) {
     api,
     onSuccess,
     confirmMessage,
-    successMessage = "操作成功",
-    errorMessage = "操作失败",
-  } = options;
+    successMessage = '操作成功',
+    errorMessage = '操作失败',
+  } = options
 
   return async (ids, skipConfirm = false) => {
     if (!ids || ids.length === 0) {
-      ElMessage.warning("请选择要操作的项目");
-      return;
+      ElMessage.warning('请选择要操作的项目')
+      return
     }
 
     try {
       if (!skipConfirm && confirmMessage) {
-        await ElMessageBox.confirm(confirmMessage, "确认操作", {
-          confirmButtonText: "确定",
-          cancelButtonText: "取消",
-          type: "warning",
-        });
+        await ElMessageBox.confirm(confirmMessage, '确认操作', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning',
+        })
       }
 
-      await api(ids);
-      ElMessage.success(successMessage);
+      await api(ids)
+      ElMessage.success(successMessage)
 
       if (onSuccess) {
-        onSuccess(ids);
+        onSuccess(ids)
       }
 
-      return true;
+      return true
     } catch (error) {
-      if (error !== "cancel") {
-        console.error("Batch action error:", error);
-        ElMessage.error(errorMessage);
+      if (error !== 'cancel') {
+        console.error('Batch action error:', error)
+        ElMessage.error(errorMessage)
       }
-      throw error;
+      throw error
     }
-  };
+  }
 }
 
 /**
@@ -109,48 +109,43 @@ export function createItemAction(options) {
     api,
     onSuccess,
     confirmMessage,
-    successMessage = "操作成功",
-    errorMessage = "操作失败",
+    successMessage = '操作成功',
+    errorMessage = '操作失败',
     requireConfirm = false,
-  } = options;
+  } = options
 
-  return async (item, idField = "id") => {
+  return async (item, idField = 'id') => {
     if (!item) {
-      ElMessage.warning("请选择要操作的项目");
-      return;
+      ElMessage.warning('请选择要操作的项目')
+      return
     }
 
     try {
       if (requireConfirm && confirmMessage) {
-        const itemName =
-          item.name || item.title || item.username || `ID: ${item[idField]}`;
-        await ElMessageBox.confirm(
-          confirmMessage.replace("{name}", itemName),
-          "确认操作",
-          {
-            confirmButtonText: "确定",
-            cancelButtonText: "取消",
-            type: "warning",
-          },
-        );
+        const itemName = item.name || item.title || item.username || `ID: ${item[idField]}`
+        await ElMessageBox.confirm(confirmMessage.replace('{name}', itemName), '确认操作', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning',
+        })
       }
 
-      await api(item[idField]);
-      ElMessage.success(successMessage);
+      await api(item[idField])
+      ElMessage.success(successMessage)
 
       if (onSuccess) {
-        onSuccess(item);
+        onSuccess(item)
       }
 
-      return true;
+      return true
     } catch (error) {
-      if (error !== "cancel") {
-        console.error("Item action error:", error);
-        ElMessage.error(errorMessage);
+      if (error !== 'cancel') {
+        console.error('Item action error:', error)
+        ElMessage.error(errorMessage)
       }
-      throw error;
+      throw error
     }
-  };
+  }
 }
 
 /**
@@ -161,7 +156,7 @@ export function createItemAction(options) {
  * @returns {Object} 搜索处理方法
  */
 export function createSearchHandler(options) {
-  const { onSearch, defaultFilter = {} } = options;
+  const { onSearch, defaultFilter = {} } = options
 
   return {
     /**
@@ -171,10 +166,10 @@ export function createSearchHandler(options) {
      */
     handleSearch: (filter, resetPagination) => {
       if (resetPagination) {
-        resetPagination();
+        resetPagination()
       }
       if (onSearch) {
-        onSearch(filter);
+        onSearch(filter)
       }
     },
 
@@ -185,19 +180,19 @@ export function createSearchHandler(options) {
      */
     handleReset: (filter, resetPagination) => {
       // 重置为默认值
-      Object.keys(filter).forEach((key) => {
-        filter[key] = defaultFilter[key] || "";
-      });
+      Object.keys(filter).forEach(key => {
+        filter[key] = defaultFilter[key] || ''
+      })
 
       if (resetPagination) {
-        resetPagination();
+        resetPagination()
       }
 
       if (onSearch) {
-        onSearch(filter);
+        onSearch(filter)
       }
     },
-  };
+  }
 }
 
 /**
@@ -213,20 +208,16 @@ export function formatPageParams(pagination, filter, extraParams = {}) {
     page_size: pagination.page_size,
     ...filter,
     ...extraParams,
-  };
+  }
 
   // 移除空值
-  Object.keys(params).forEach((key) => {
-    if (
-      params[key] === "" ||
-      params[key] === null ||
-      params[key] === undefined
-    ) {
-      delete params[key];
+  Object.keys(params).forEach(key => {
+    if (params[key] === '' || params[key] === null || params[key] === undefined) {
+      delete params[key]
     }
-  });
+  })
 
-  return params;
+  return params
 }
 
 export default {
@@ -235,4 +226,4 @@ export default {
   createItemAction,
   createSearchHandler,
   formatPageParams,
-};
+}

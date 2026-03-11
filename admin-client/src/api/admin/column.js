@@ -5,7 +5,7 @@
  * Requirements: 24.1-24.5
  */
 
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 export default {
   /**
@@ -15,10 +15,10 @@ export default {
    */
   getColumnList(params) {
     return request({
-      url: "/admin/columns/",
-      method: "get",
+      url: '/admin/columns/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -29,8 +29,8 @@ export default {
   getColumnDetail(columnId) {
     return request({
       url: `/admin/columns/${columnId}/`,
-      method: "get",
-    });
+      method: 'get',
+    })
   },
 
   /**
@@ -41,8 +41,8 @@ export default {
   recommendColumn(columnId) {
     return request({
       url: `/admin/columns/${columnId}/recommend/`,
-      method: "post",
-    });
+      method: 'post',
+    })
   },
 
   /**
@@ -53,8 +53,8 @@ export default {
   unrecommendColumn(columnId) {
     return request({
       url: `/admin/columns/${columnId}/unrecommend/`,
-      method: "post",
-    });
+      method: 'post',
+    })
   },
 
   /**
@@ -65,7 +65,7 @@ export default {
   deleteColumn(columnId) {
     return request({
       url: `/admin/columns/${columnId}/`,
-      method: "delete",
-    });
+      method: 'delete',
+    })
   },
-};
+}

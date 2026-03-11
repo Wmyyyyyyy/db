@@ -6,7 +6,7 @@
  * @module api/admin/backup
  */
 
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 /**
  * Backup list query parameters
@@ -31,10 +31,10 @@ export default {
    */
   getBackupList(params) {
     return request({
-      url: "/admin/backups/",
-      method: "get",
+      url: '/admin/backups/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -44,10 +44,10 @@ export default {
    */
   createBackup(data) {
     return request({
-      url: "/admin/backups/create/",
-      method: "post",
+      url: '/admin/backups/create/',
+      method: 'post',
       data,
-    });
+    })
   },
 
   /**
@@ -58,8 +58,8 @@ export default {
   getBackupDetail(backupId) {
     return request({
       url: `/admin/backups/${backupId}/`,
-      method: "get",
-    });
+      method: 'get',
+    })
   },
 
   /**
@@ -70,10 +70,10 @@ export default {
   downloadBackup(backupId) {
     return request({
       url: `/admin/backups/${backupId}/download/`,
-      method: "get",
-      responseType: "blob",
+      method: 'get',
+      responseType: 'blob',
       timeout: 0,
-    });
+    })
   },
 
   /**
@@ -84,8 +84,8 @@ export default {
   deleteBackup(backupId) {
     return request({
       url: `/admin/backups/${backupId}/delete/`,
-      method: "delete",
-    });
+      method: 'delete',
+    })
   },
 
   /**
@@ -94,29 +94,25 @@ export default {
    */
   getBackupStats() {
     return request({
-      url: "/admin/backups/stats/",
-      method: "get",
-    });
+      url: '/admin/backups/stats/',
+      method: 'get',
+    })
   },
-};
+}
 
 // Export as named export for consistency
 export const backupApi = {
-  getBackupList: (params) =>
-    request({ url: "/admin/backups/", method: "get", params }),
-  createBackup: (data) =>
-    request({ url: "/admin/backups/create/", method: "post", data }),
-  getBackupDetail: (backupId) =>
-    request({ url: `/admin/backups/${backupId}/`, method: "get" }),
-  downloadBackup: (backupId) =>
+  getBackupList: params => request({ url: '/admin/backups/', method: 'get', params }),
+  createBackup: data => request({ url: '/admin/backups/create/', method: 'post', data }),
+  getBackupDetail: backupId => request({ url: `/admin/backups/${backupId}/`, method: 'get' }),
+  downloadBackup: backupId =>
     request({
       url: `/admin/backups/${backupId}/download/`,
-      method: "get",
-      responseType: "blob",
+      method: 'get',
+      responseType: 'blob',
       timeout: 0,
     }),
-  deleteBackup: (backupId) =>
-    request({ url: `/admin/backups/${backupId}/delete/`, method: "delete" }),
-  getBackupStats: () =>
-    request({ url: "/admin/backups/stats/", method: "get" }),
-};
+  deleteBackup: backupId =>
+    request({ url: `/admin/backups/${backupId}/delete/`, method: 'delete' }),
+  getBackupStats: () => request({ url: '/admin/backups/stats/', method: 'get' }),
+}

@@ -3,16 +3,16 @@
  * Each endpoint keeps its own socket, handlers and reconnect state.
  */
 
-import { ElMessage } from "element-plus";
-import { getWebSocketURL } from "./envConfig";
+import { ElMessage } from 'element-plus'
+import { getWebSocketURL } from './envConfig'
 
 class WebSocketClient {
   constructor() {
-    this.channels = new Map();
-    this.defaultEndpoint = "notifications";
-    this.maxReconnectAttempts = 5;
-    this.reconnectDelay = 3000;
-    this.heartbeatInterval = 30000;
+    this.channels = new Map()
+    this.defaultEndpoint = 'notifications'
+    this.maxReconnectAttempts = 5
+    this.reconnectDelay = 3000
+    this.heartbeatInterval = 30000
   }
 
   getChannel(endpoint = this.defaultEndpoint) {
@@ -27,269 +27,260 @@ class WebSocketClient {
         reconnectTimer: null,
         heartbeatTimer: null,
         handlers: new Map(),
-      });
+      })
     }
 
-    return this.channels.get(endpoint);
+    return this.channels.get(endpoint)
   }
 
   buildWsUrl(token, endpoint) {
-    const wsBaseUrl = getWebSocketURL();
-    const baseUrl = wsBaseUrl.replace(/\/ws\/$/, "");
-    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : "";
-    return `${baseUrl}/ws/${endpoint}/${tokenQuery}`;
+    const wsBaseUrl = getWebSocketURL()
+    const baseUrl = wsBaseUrl.replace(/\/ws\/$/, '')
+    const tokenQuery = token ? `?token=${encodeURIComponent(token)}` : ''
+    return `${baseUrl}/ws/${endpoint}/${tokenQuery}`
   }
 
   connect(token, endpoint = this.defaultEndpoint) {
-    const channel = this.getChannel(endpoint);
+    const channel = this.getChannel(endpoint)
     if (
       channel.isConnecting ||
       (channel.ws &&
         (channel.ws.readyState === WebSocket.OPEN ||
           channel.ws.readyState === WebSocket.CONNECTING))
     ) {
-      return true;
+      return true
     }
 
-    channel.isConnecting = true;
-    channel.isManualClose = false;
-    channel.token = token || null;
+    channel.isConnecting = true
+    channel.isManualClose = false
+    channel.token = token || null
 
     try {
-      channel.ws = new WebSocket(this.buildWsUrl(token, endpoint));
+      channel.ws = new WebSocket(this.buildWsUrl(token, endpoint))
 
       channel.ws.onopen = () => {
-        channel.isConnecting = false;
-        channel.reconnectAttempts = 0;
-        this.startHeartbeat(endpoint);
-        this.trigger("connection.success", {}, endpoint);
-      };
+        channel.isConnecting = false
+        channel.reconnectAttempts = 0
+        this.startHeartbeat(endpoint)
+        this.trigger('connection.success', {}, endpoint)
+      }
 
-      channel.ws.onmessage = (event) => {
+      channel.ws.onmessage = event => {
         try {
-          const message = JSON.parse(event.data);
-          this.handleMessage(message, endpoint);
+          const message = JSON.parse(event.data)
+          this.handleMessage(message, endpoint)
         } catch (error) {
-          console.error("Failed to parse websocket message:", error);
+          console.error('Failed to parse websocket message:', error)
         }
-      };
+      }
 
-      channel.ws.onerror = (error) => {
-        channel.isConnecting = false;
-        this.trigger("error", error, endpoint);
-      };
+      channel.ws.onerror = error => {
+        channel.isConnecting = false
+        this.trigger('error', error, endpoint)
+      }
 
       channel.ws.onclose = () => {
-        channel.isConnecting = false;
-        channel.ws = null;
-        this.stopHeartbeat(endpoint);
+        channel.isConnecting = false
+        channel.ws = null
+        this.stopHeartbeat(endpoint)
 
         if (!channel.isManualClose) {
-          this.reconnect(endpoint);
+          this.reconnect(endpoint)
         }
-      };
+      }
 
-      return true;
+      return true
     } catch (error) {
-      channel.isConnecting = false;
-      this.trigger("error", error, endpoint);
-      this.reconnect(endpoint);
-      return false;
+      channel.isConnecting = false
+      this.trigger('error', error, endpoint)
+      this.reconnect(endpoint)
+      return false
     }
   }
 
   reconnect(endpoint = this.defaultEndpoint) {
-    const channel = this.channels.get(endpoint);
+    const channel = this.channels.get(endpoint)
     if (!channel || channel.isManualClose) {
-      return;
+      return
     }
 
     if (channel.reconnectAttempts >= this.maxReconnectAttempts) {
-      ElMessage.warning(
-        "Real-time connection failed. Some live features may be unavailable.",
-      );
-      return;
+      ElMessage.warning('Real-time connection failed. Some live features may be unavailable.')
+      return
     }
 
-    channel.reconnectAttempts += 1;
-    const delay = Math.min(
-      this.reconnectDelay * 2 ** (channel.reconnectAttempts - 1),
-      30000,
-    );
+    channel.reconnectAttempts += 1
+    const delay = Math.min(this.reconnectDelay * 2 ** (channel.reconnectAttempts - 1), 30000)
 
     if (channel.reconnectTimer) {
-      clearTimeout(channel.reconnectTimer);
-      channel.reconnectTimer = null;
+      clearTimeout(channel.reconnectTimer)
+      channel.reconnectTimer = null
     }
 
     channel.reconnectTimer = setTimeout(() => {
-      channel.reconnectTimer = null;
+      channel.reconnectTimer = null
       if (!channel.isManualClose) {
-        this.connect(channel.token, endpoint);
+        this.connect(channel.token, endpoint)
       }
-    }, delay);
+    }, delay)
   }
 
   startHeartbeat(endpoint = this.defaultEndpoint) {
-    const channel = this.channels.get(endpoint);
+    const channel = this.channels.get(endpoint)
     if (!channel) {
-      return;
+      return
     }
 
-    this.stopHeartbeat(endpoint);
+    this.stopHeartbeat(endpoint)
     channel.heartbeatTimer = setInterval(() => {
       if (channel.ws && channel.ws.readyState === WebSocket.OPEN) {
         this.send(
           {
-            type: "ping",
+            type: 'ping',
             data: { timestamp: Date.now() },
           },
-          endpoint,
-        );
+          endpoint
+        )
       }
-    }, this.heartbeatInterval);
+    }, this.heartbeatInterval)
   }
 
   stopHeartbeat(endpoint = this.defaultEndpoint) {
-    const channel = this.channels.get(endpoint);
+    const channel = this.channels.get(endpoint)
     if (!channel || !channel.heartbeatTimer) {
-      return;
+      return
     }
 
-    clearInterval(channel.heartbeatTimer);
-    channel.heartbeatTimer = null;
+    clearInterval(channel.heartbeatTimer)
+    channel.heartbeatTimer = null
   }
 
   handleMessage(message, endpoint = this.defaultEndpoint) {
-    const { type, data } = message || {};
+    const { type, data } = message || {}
     if (!type) {
-      return;
+      return
     }
-    this.trigger(type, data, endpoint);
+    this.trigger(type, data, endpoint)
   }
 
   trigger(type, data, endpoint = this.defaultEndpoint) {
-    const channel = this.channels.get(endpoint);
+    const channel = this.channels.get(endpoint)
     if (!channel) {
-      return;
+      return
     }
 
-    const handlers = channel.handlers.get(type);
+    const handlers = channel.handlers.get(type)
     if (!handlers || handlers.size === 0) {
-      return;
+      return
     }
 
-    handlers.forEach((handler) => {
+    handlers.forEach(handler => {
       try {
-        handler(data);
+        handler(data)
       } catch (error) {
-        console.error(`Failed to process websocket event ${type}:`, error);
+        console.error(`Failed to process websocket event ${type}:`, error)
       }
-    });
+    })
   }
 
   on(type, handler, endpoint = this.defaultEndpoint) {
-    if (!type || typeof handler !== "function") {
-      return;
+    if (!type || typeof handler !== 'function') {
+      return
     }
 
-    const channel = this.getChannel(endpoint);
+    const channel = this.getChannel(endpoint)
     if (!channel.handlers.has(type)) {
-      channel.handlers.set(type, new Set());
+      channel.handlers.set(type, new Set())
     }
-    channel.handlers.get(type).add(handler);
+    channel.handlers.get(type).add(handler)
   }
 
   off(type, handler = null, endpoint = this.defaultEndpoint) {
-    const channel = this.channels.get(endpoint);
+    const channel = this.channels.get(endpoint)
     if (!channel) {
-      return;
+      return
     }
 
     if (!type) {
-      channel.handlers.clear();
-      return;
+      channel.handlers.clear()
+      return
     }
 
-    const handlers = channel.handlers.get(type);
+    const handlers = channel.handlers.get(type)
     if (!handlers) {
-      return;
+      return
     }
 
     if (handler) {
-      handlers.delete(handler);
+      handlers.delete(handler)
       if (handlers.size === 0) {
-        channel.handlers.delete(type);
+        channel.handlers.delete(type)
       }
-      return;
+      return
     }
 
-    channel.handlers.delete(type);
+    channel.handlers.delete(type)
   }
 
   send(message, endpoint = this.defaultEndpoint) {
-    const channel = this.channels.get(endpoint);
+    const channel = this.channels.get(endpoint)
     if (!channel || !channel.ws || channel.ws.readyState !== WebSocket.OPEN) {
-      return;
+      return
     }
 
     try {
-      channel.ws.send(JSON.stringify(message));
+      channel.ws.send(JSON.stringify(message))
     } catch (error) {
-      console.error("Failed to send websocket message:", error);
+      console.error('Failed to send websocket message:', error)
     }
   }
 
   cleanupChannel(endpoint, { clearHandlers = true } = {}) {
-    const channel = this.channels.get(endpoint);
+    const channel = this.channels.get(endpoint)
     if (!channel) {
-      return;
+      return
     }
 
-    channel.isManualClose = true;
+    channel.isManualClose = true
 
     if (channel.reconnectTimer) {
-      clearTimeout(channel.reconnectTimer);
-      channel.reconnectTimer = null;
+      clearTimeout(channel.reconnectTimer)
+      channel.reconnectTimer = null
     }
 
-    this.stopHeartbeat(endpoint);
+    this.stopHeartbeat(endpoint)
 
     if (channel.ws) {
       try {
-        channel.ws.close();
+        channel.ws.close()
       } catch (error) {
-        console.warn("Failed to close websocket channel:", error);
+        console.warn('Failed to close websocket channel:', error)
       }
-      channel.ws = null;
+      channel.ws = null
     }
 
     if (clearHandlers) {
-      channel.handlers.clear();
+      channel.handlers.clear()
     }
 
-    this.channels.delete(endpoint);
+    this.channels.delete(endpoint)
   }
 
   disconnect(endpoint = null) {
     if (endpoint) {
-      this.cleanupChannel(endpoint, { clearHandlers: true });
-      return;
+      this.cleanupChannel(endpoint, { clearHandlers: true })
+      return
     }
 
-    Array.from(this.channels.keys()).forEach((channelKey) => {
-      this.cleanupChannel(channelKey, { clearHandlers: true });
-    });
+    Array.from(this.channels.keys()).forEach(channelKey => {
+      this.cleanupChannel(channelKey, { clearHandlers: true })
+    })
   }
 
   isConnected(endpoint = this.defaultEndpoint) {
-    const channel = this.channels.get(endpoint);
-    return !!(
-      channel &&
-      channel.ws &&
-      channel.ws.readyState === WebSocket.OPEN
-    );
+    const channel = this.channels.get(endpoint)
+    return !!(channel && channel.ws && channel.ws.readyState === WebSocket.OPEN)
   }
 }
 
-export default new WebSocketClient();
+export default new WebSocketClient()

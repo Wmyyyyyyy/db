@@ -77,7 +77,7 @@ src/
 ### 1. 函数参数和返回值
 
 ```javascript
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 /**
  * @typedef {Object} UserListParams
@@ -93,10 +93,10 @@ import request from "@/utils/request";
  */
 export function getUserList(params) {
   return request({
-    url: "/admin/users/",
-    method: "get",
+    url: '/admin/users/',
+    method: 'get',
     params,
-  });
+  })
 }
 ```
 
@@ -104,47 +104,47 @@ export function getUserList(params) {
 
 ```vue
 <script setup>
-import { ref } from "vue";
-import { useListPage } from "@/composables/useListPage";
-import userAPI from "@/api/admin/user";
+  import { ref } from 'vue'
+  import { useListPage } from '@/composables/useListPage'
+  import userAPI from '@/api/admin/user'
 
-/**
- * @typedef {import('@/types/jsdoc-types').User} User
- */
+  /**
+   * @typedef {import('@/types/jsdoc-types').User} User
+   */
 
-const {
-  data: userList,
-  loading,
-  pagination,
-} = useListPage({
-  api: userAPI.getUserList,
-  loadingMessage: "加载用户列表失败",
-});
+  const {
+    data: userList,
+    loading,
+    pagination,
+  } = useListPage({
+    api: userAPI.getUserList,
+    loadingMessage: '加载用户列表失败',
+  })
 
-/**
- * 处理用户删除
- * @param {User} user - 用户对象
- */
-const handleDelete = async (user) => {
-  await userAPI.deleteUser(user.id);
-};
+  /**
+   * 处理用户删除
+   * @param {User} user - 用户对象
+   */
+  const handleDelete = async user => {
+    await userAPI.deleteUser(user.id)
+  }
 </script>
 ```
 
 ### 3. 响应式数据的类型
 
 ```javascript
-import { ref } from "vue";
+import { ref } from 'vue'
 
 /** @type {import('@/types/jsdoc-types').User[]} */
-const userList = ref([]);
+const userList = ref([])
 
 /** @type {import('@/types/jsdoc-types').PaginationConfig} */
 const pagination = ref({
   page: 1,
   page_size: 20,
   total: 0,
-});
+})
 ```
 
 ### 4. 组合式函数的类型
@@ -175,7 +175,7 @@ export function useListPage(options) {
 
 ```javascript
 /** @type {import('@/types/jsdoc-types').User} */
-const user = { id: 1, username: "test" };
+const user = { id: 1, username: 'test' }
 ```
 
 ### 2. 导入多个类型
@@ -187,10 +187,10 @@ const user = { id: 1, username: "test" };
  */
 
 /** @type {User} */
-const user = { id: 1 };
+const user = { id: 1 }
 
 /** @type {BlogPost} */
-const post = { id: 1, title: "Test" };
+const post = { id: 1, title: 'Test' }
 ```
 
 ### 3. 使用泛型
@@ -200,7 +200,7 @@ const post = { id: 1, title: "Test" };
  * @returns {Promise<import('@/types/jsdoc-types').PaginatedResponse<import('@/types/jsdoc-types').User>>}
  */
 async function getUsers() {
-  return await userAPI.getUserList({ page: 1, page_size: 20 });
+  return await userAPI.getUserList({ page: 1, page_size: 20 })
 }
 ```
 
@@ -225,7 +225,7 @@ function updateProfile(data) {
  * @module api/admin/blog
  */
 
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 /**
  * @typedef {Object} BlogListParams
@@ -252,10 +252,10 @@ export default {
    */
   getBlogList(params) {
     return request({
-      url: "/admin/blogs/",
-      method: "get",
+      url: '/admin/blogs/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -265,12 +265,12 @@ export default {
    */
   createBlog(data) {
     return request({
-      url: "/admin/blogs/",
-      method: "post",
+      url: '/admin/blogs/',
+      method: 'post',
       data,
-    });
+    })
   },
-};
+}
 ```
 
 ### 示例 2: Vue 组件类型定义
@@ -284,27 +284,27 @@ export default {
 </template>
 
 <script setup>
-import { computed } from "vue";
+  import { computed } from 'vue'
 
-/**
- * @typedef {import('@/types/jsdoc-types').User} User
- */
+  /**
+   * @typedef {import('@/types/jsdoc-types').User} User
+   */
 
-const props = defineProps({
-  /** @type {User} */
-  user: {
-    type: Object,
-    required: true,
-  },
-});
+  const props = defineProps({
+    /** @type {User} */
+    user: {
+      type: Object,
+      required: true,
+    },
+  })
 
-/**
- * 计算用户显示名称
- * @type {import('vue').ComputedRef<string>}
- */
-const displayName = computed(() => {
-  return props.user.real_name || props.user.username;
-});
+  /**
+   * 计算用户显示名称
+   * @type {import('vue').ComputedRef<string>}
+   */
+  const displayName = computed(() => {
+    return props.user.real_name || props.user.username
+  })
 </script>
 ```
 
@@ -316,7 +316,7 @@ const displayName = computed(() => {
  * @module utils/formatters
  */
 
-import dayjs from "dayjs";
+import dayjs from 'dayjs'
 
 /**
  * 格式化日期
@@ -324,9 +324,9 @@ import dayjs from "dayjs";
  * @param {string} [format="YYYY-MM-DD HH:mm:ss"] - 格式
  * @returns {string} 格式化后的日期字符串
  */
-export function formatDate(date, format = "YYYY-MM-DD HH:mm:ss") {
-  if (!date) return "-";
-  return dayjs(date).format(format);
+export function formatDate(date, format = 'YYYY-MM-DD HH:mm:ss') {
+  if (!date) return '-'
+  return dayjs(date).format(format)
 }
 
 /**
@@ -336,8 +336,10 @@ export function formatDate(date, format = "YYYY-MM-DD HH:mm:ss") {
  * @returns {string} 格式化后的数字字符串
  */
 export function formatNumber(num, decimals = 0) {
-  if (num === null || num === undefined) return "0";
-  return Number(num).toFixed(decimals).replace(/\d(?=(\d{3})+$)/g, "$&,");
+  if (num === null || num === undefined) return '0'
+  return Number(num)
+    .toFixed(decimals)
+    .replace(/\d(?=(\d{3})+$)/g, '$&,')
 }
 
 /**
@@ -346,16 +348,16 @@ export function formatNumber(num, decimals = 0) {
  * @returns {string} 格式化后的大小（B, KB, MB, GB）
  */
 export function formatFileSize(bytes) {
-  const units = ["B", "KB", "MB", "GB"];
-  let i = 0;
-  let size = bytes;
-  
+  const units = ['B', 'KB', 'MB', 'GB']
+  let i = 0
+  let size = bytes
+
   while (size >= 1024 && i < units.length - 1) {
-    size /= 1024;
-    i++;
+    size /= 1024
+    i++
   }
-  
-  return `${size.toFixed(1)} ${units[i]}`;
+
+  return `${size.toFixed(1)} ${units[i]}`
 }
 ```
 
@@ -364,6 +366,7 @@ export function formatFileSize(bytes) {
 ### ✅ 推荐做法
 
 1. **为所有导出的函数添加类型**
+
    ```javascript
    /**
     * @param {UserListParams} params
@@ -373,16 +376,18 @@ export function formatFileSize(bytes) {
    ```
 
 2. **使用 JSDoc 类型定义代替注释**
+
    ```javascript
    // ❌ 不推荐
    // params: { page: number, page_size: number }
-   
+
    // ✅ 推荐
    /** @type {UserListParams} */
-   const params = { page: 1, page_size: 20 };
+   const params = { page: 1, page_size: 20 }
    ```
 
 3. **为复杂对象定义 typedef**
+
    ```javascript
    /**
     * @typedef {Object} ComplexConfig
@@ -405,23 +410,25 @@ export function formatFileSize(bytes) {
 ### ❌ 避免做法
 
 1. **不要使用 @any 类型**
+
    ```javascript
    // ❌ 不推荐
    /** @param {any} data */
-   
+
    // ✅ 推荐
    /** @param {unknown} data */
    /** @param {*} data */
    ```
 
 2. **不要遗漏返回值类型**
+
    ```javascript
    // ❌ 不完整
    /**
     * @param {number} id
     */
    function getUser(id) { ... }
-   
+
    // ✅ 完整
    /**
     * @param {number} id
@@ -431,11 +438,12 @@ export function formatFileSize(bytes) {
    ```
 
 3. **不要混用 TypeScript 和 JSDoc 语法**
+
    ```javascript
    // ❌ 错误
    /** @type {User | null} */
    const user: User | null = null;
-   
+
    // ✅ 正确
    /** @type {User | null} */
    const user = null;
@@ -545,6 +553,7 @@ npx tsc --allowJs --checkJs --noEmit src/**/*.js
 ## 更新日志
 
 ### v1.0.0 (2026-03-04)
+
 - ✨ 创建基础类型定义
 - ✨ 增强 API 层类型定义
 - ✨ 添加完整文档

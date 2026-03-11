@@ -15,21 +15,18 @@
  */
 export function isSuccess(response) {
   if (response === undefined || response === null) {
-    return false;
+    return false
   }
   if (response instanceof Error) {
-    return false;
+    return false
   }
 
-  if (
-    typeof response === "object" &&
-    Object.prototype.hasOwnProperty.call(response, "code")
-  ) {
-    const code = Number(response.code);
-    return code >= 200 && code < 300;
+  if (typeof response === 'object' && Object.prototype.hasOwnProperty.call(response, 'code')) {
+    const code = Number(response.code)
+    return code >= 200 && code < 300
   }
 
-  return true;
+  return true
 }
 
 /**
@@ -38,12 +35,12 @@ export function isSuccess(response) {
 export function getData(response) {
   if (
     response &&
-    typeof response === "object" &&
-    Object.prototype.hasOwnProperty.call(response, "data")
+    typeof response === 'object' &&
+    Object.prototype.hasOwnProperty.call(response, 'data')
   ) {
-    return response.data;
+    return response.data
   }
-  return response;
+  return response
 }
 
 /**
@@ -53,12 +50,12 @@ export function getData(response) {
  */
 export function getErrorMessage(error) {
   if (!error) {
-    return "请求失败";
+    return '请求失败'
   }
-  if (typeof error === "string") {
-    return error;
+  if (typeof error === 'string') {
+    return error
   }
-  return error.message || "操作失败";
+  return error.message || '操作失败'
 }
 
 /**
@@ -74,7 +71,7 @@ export function getPaginatedData(data) {
       page: 1,
       pageSize: 20,
       totalPages: 0,
-    };
+    }
   }
 
   // 兼容直接返回数组的情况
@@ -85,7 +82,7 @@ export function getPaginatedData(data) {
       page: 1,
       pageSize: data.length,
       totalPages: 1,
-    };
+    }
   }
 
   return {
@@ -94,7 +91,7 @@ export function getPaginatedData(data) {
     page: data.page || 1,
     pageSize: data.page_size || 20,
     totalPages: data.total_pages || 0,
-  };
+  }
 }
 
 /**
@@ -103,7 +100,7 @@ export function getPaginatedData(data) {
  * @returns {number|string|null}
  */
 export function getCreatedId(data) {
-  return data?.id || null;
+  return data?.id || null
 }
 
 /**
@@ -114,13 +111,13 @@ export function getCreatedId(data) {
  */
 export function handleListResponse(data, state, onError) {
   try {
-    const { items, total } = getPaginatedData(data);
-    state.items = items;
-    state.total = total;
+    const { items, total } = getPaginatedData(data)
+    state.items = items
+    state.total = total
   } catch (err) {
-    console.error("Handle list response error:", err);
+    console.error('Handle list response error:', err)
     if (onError) {
-      onError(err.message);
+      onError(err.message)
     }
   }
 }
@@ -133,8 +130,8 @@ export function handleListResponse(data, state, onError) {
  */
 export function handleDetailResponse(data, state, onError) {
   if (data) {
-    Object.assign(state, data);
+    Object.assign(state, data)
   } else if (onError) {
-    onError("No data received");
+    onError('No data received')
   }
 }

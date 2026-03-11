@@ -5,7 +5,7 @@
  * Requirements: 23.1-23.9
  */
 
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 export default {
   // Blog Management
@@ -16,10 +16,10 @@ export default {
    */
   getBlogList(params) {
     return request({
-      url: "/admin/blogs/",
-      method: "get",
+      url: '/admin/blogs/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -30,8 +30,8 @@ export default {
   deleteBlog(blogId) {
     return request({
       url: `/admin/blogs/${blogId}/`,
-      method: "delete",
-    });
+      method: 'delete',
+    })
   },
 
   /**
@@ -42,8 +42,8 @@ export default {
   restoreBlog(blogId) {
     return request({
       url: `/admin/blogs/${blogId}/restore/`,
-      method: "post",
-    });
+      method: 'post',
+    })
   },
 
   // Comment Management
@@ -54,10 +54,10 @@ export default {
    */
   getCommentList(params) {
     return request({
-      url: "/admin/comments/",
-      method: "get",
+      url: '/admin/comments/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -68,7 +68,7 @@ export default {
   deleteComment(commentId) {
     return request({
       url: `/admin/comments/${commentId}/`,
-      method: "delete",
-    });
+      method: 'delete',
+    })
   },
-};
+}

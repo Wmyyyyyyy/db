@@ -10,15 +10,15 @@
 
 #### Props
 
-| 属性 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| data | Object | { dates: [], series: [] } | 图表数据 |
-| title | String | '' | 图表标题 |
-| width | String | '100%' | 图表宽度 |
-| height | String | '300px' | 图表高度 |
-| smooth | Boolean | true | 是否平滑曲线 |
-| showArea | Boolean | true | 是否显示面积 |
-| showLegend | Boolean | true | 是否显示图例 |
+| 属性       | 类型    | 默认值                    | 说明         |
+| ---------- | ------- | ------------------------- | ------------ |
+| data       | Object  | { dates: [], series: [] } | 图表数据     |
+| title      | String  | ''                        | 图表标题     |
+| width      | String  | '100%'                    | 图表宽度     |
+| height     | String  | '300px'                   | 图表高度     |
+| smooth     | Boolean | true                      | 是否平滑曲线 |
+| showArea   | Boolean | true                      | 是否显示面积 |
+| showLegend | Boolean | true                      | 是否显示图例 |
 
 #### 数据格式
 
@@ -54,18 +54,18 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import LineChart from '@/components/charts/LineChart.vue'
+  import { ref } from 'vue'
+  import LineChart from '@/components/charts/LineChart.vue'
 
-const userGrowthData = ref({
-  dates: ['2024-01-01', '2024-01-02', '2024-01-03'],
-  series: [
-    {
-      name: '新增用户',
-      data: [10, 15, 20]
-    }
-  ]
-})
+  const userGrowthData = ref({
+    dates: ['2024-01-01', '2024-01-02', '2024-01-03'],
+    series: [
+      {
+        name: '新增用户',
+        data: [10, 15, 20],
+      },
+    ],
+  })
 </script>
 ```
 
@@ -75,15 +75,15 @@ const userGrowthData = ref({
 
 #### Props
 
-| 属性 | 类型 | 默认值 | 说明 |
-|------|------|--------|------|
-| data | Object | { categories: [], series: [] } | 图表数据 |
-| title | String | '' | 图表标题 |
-| width | String | '100%' | 图表宽度 |
-| height | String | '300px' | 图表高度 |
-| horizontal | Boolean | false | 是否横向显示 |
-| showLegend | Boolean | true | 是否显示图例 |
-| stack | Boolean | false | 是否堆叠显示 |
+| 属性       | 类型    | 默认值                         | 说明         |
+| ---------- | ------- | ------------------------------ | ------------ |
+| data       | Object  | { categories: [], series: [] } | 图表数据     |
+| title      | String  | ''                             | 图表标题     |
+| width      | String  | '100%'                         | 图表宽度     |
+| height     | String  | '300px'                        | 图表高度     |
+| horizontal | Boolean | false                          | 是否横向显示 |
+| showLegend | Boolean | true                           | 是否显示图例 |
+| stack      | Boolean | false                          | 是否堆叠显示 |
 
 #### 数据格式
 
@@ -111,30 +111,26 @@ const userGrowthData = ref({
 
 ```vue
 <template>
-  <BarChart
-    :data="contentData"
-    title="内容统计"
-    height="400px"
-  />
+  <BarChart :data="contentData" title="内容统计" height="400px" />
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import BarChart from '@/components/charts/BarChart.vue'
+  import { ref } from 'vue'
+  import BarChart from '@/components/charts/BarChart.vue'
 
-const contentData = ref({
-  categories: ['周一', '周二', '周三', '周四', '周五'],
-  series: [
-    {
-      name: '博客',
-      data: [120, 132, 101, 134, 90]
-    },
-    {
-      name: '问题',
-      data: [220, 182, 191, 234, 290]
-    }
-  ]
-})
+  const contentData = ref({
+    categories: ['周一', '周二', '周三', '周四', '周五'],
+    series: [
+      {
+        name: '博客',
+        data: [120, 132, 101, 134, 90],
+      },
+      {
+        name: '问题',
+        data: [220, 182, 191, 234, 290],
+      },
+    ],
+  })
 </script>
 ```
 
@@ -142,27 +138,22 @@ const contentData = ref({
 
 ```vue
 <template>
-  <BarChart
-    :data="rankingData"
-    title="用户排行"
-    height="400px"
-    :horizontal="true"
-  />
+  <BarChart :data="rankingData" title="用户排行" height="400px" :horizontal="true" />
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import BarChart from '@/components/charts/BarChart.vue'
+  import { ref } from 'vue'
+  import BarChart from '@/components/charts/BarChart.vue'
 
-const rankingData = ref({
-  categories: ['用户A', '用户B', '用户C', '用户D', '用户E'],
-  series: [
-    {
-      name: '发帖数',
-      data: [320, 280, 250, 220, 200]
-    }
-  ]
-})
+  const rankingData = ref({
+    categories: ['用户A', '用户B', '用户C', '用户D', '用户E'],
+    series: [
+      {
+        name: '发帖数',
+        data: [320, 280, 250, 220, 200],
+      },
+    ],
+  })
 </script>
 ```
 
@@ -170,35 +161,30 @@ const rankingData = ref({
 
 ```vue
 <template>
-  <BarChart
-    :data="stackData"
-    title="内容分类统计"
-    height="400px"
-    :stack="true"
-  />
+  <BarChart :data="stackData" title="内容分类统计" height="400px" :stack="true" />
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import BarChart from '@/components/charts/BarChart.vue'
+  import { ref } from 'vue'
+  import BarChart from '@/components/charts/BarChart.vue'
 
-const stackData = ref({
-  categories: ['1月', '2月', '3月', '4月', '5月'],
-  series: [
-    {
-      name: '技术',
-      data: [120, 132, 101, 134, 90]
-    },
-    {
-      name: '生活',
-      data: [220, 182, 191, 234, 290]
-    },
-    {
-      name: '其他',
-      data: [150, 232, 201, 154, 190]
-    }
-  ]
-})
+  const stackData = ref({
+    categories: ['1月', '2月', '3月', '4月', '5月'],
+    series: [
+      {
+        name: '技术',
+        data: [120, 132, 101, 134, 90],
+      },
+      {
+        name: '生活',
+        data: [220, 182, 191, 234, 290],
+      },
+      {
+        name: '其他',
+        data: [150, 232, 201, 154, 190],
+      },
+    ],
+  })
 </script>
 ```
 
@@ -214,102 +200,91 @@ const stackData = ref({
       <template #header>
         <span>用户增长趋势</span>
       </template>
-      <LineChart
-        :data="userGrowthData"
-        height="300px"
-      />
+      <LineChart :data="userGrowthData" height="300px" />
     </el-card>
-    
+
     <!-- 内容增长趋势 -->
     <el-card>
       <template #header>
         <span>内容增长趋势</span>
       </template>
-      <LineChart
-        :data="contentGrowthData"
-        height="300px"
-      />
+      <LineChart :data="contentGrowthData" height="300px" />
     </el-card>
-    
+
     <!-- 活跃用户排行 -->
     <el-card>
       <template #header>
         <span>活跃用户排行</span>
       </template>
-      <BarChart
-        :data="activeUsersData"
-        height="300px"
-        :horizontal="true"
-        :show-legend="false"
-      />
+      <BarChart :data="activeUsersData" height="300px" :horizontal="true" :show-legend="false" />
     </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import LineChart from '@/components/charts/LineChart.vue'
-import BarChart from '@/components/charts/BarChart.vue'
-import statisticsAPI from '@/api/admin/statistics'
+  import { ref, onMounted } from 'vue'
+  import LineChart from '@/components/charts/LineChart.vue'
+  import BarChart from '@/components/charts/BarChart.vue'
+  import statisticsAPI from '@/api/admin/statistics'
 
-const userGrowthData = ref({ dates: [], series: [] })
-const contentGrowthData = ref({ dates: [], series: [] })
-const activeUsersData = ref({ categories: [], series: [] })
+  const userGrowthData = ref({ dates: [], series: [] })
+  const contentGrowthData = ref({ dates: [], series: [] })
+  const activeUsersData = ref({ categories: [], series: [] })
 
-const loadUserGrowth = async () => {
-  const response = await statisticsAPI.getUserGrowth({ days: 30 })
-  if (response.code === 200) {
-    userGrowthData.value = {
-      dates: response.data.dates,
-      series: [
-        {
-          name: '新增用户',
-          data: response.data.counts
-        }
-      ]
+  const loadUserGrowth = async () => {
+    const response = await statisticsAPI.getUserGrowth({ days: 30 })
+    if (response.code === 200) {
+      userGrowthData.value = {
+        dates: response.data.dates,
+        series: [
+          {
+            name: '新增用户',
+            data: response.data.counts,
+          },
+        ],
+      }
     }
   }
-}
 
-const loadContentGrowth = async () => {
-  const response = await statisticsAPI.getContentGrowth({ days: 30 })
-  if (response.code === 200) {
-    contentGrowthData.value = {
-      dates: response.data.dates,
-      series: [
-        {
-          name: '博客',
-          data: response.data.blog_counts
-        },
-        {
-          name: '问题',
-          data: response.data.question_counts
-        }
-      ]
+  const loadContentGrowth = async () => {
+    const response = await statisticsAPI.getContentGrowth({ days: 30 })
+    if (response.code === 200) {
+      contentGrowthData.value = {
+        dates: response.data.dates,
+        series: [
+          {
+            name: '博客',
+            data: response.data.blog_counts,
+          },
+          {
+            name: '问题',
+            data: response.data.question_counts,
+          },
+        ],
+      }
     }
   }
-}
 
-const loadActiveUsers = async () => {
-  const response = await statisticsAPI.getActiveUsers({ limit: 10 })
-  if (response.code === 200) {
-    activeUsersData.value = {
-      categories: response.data.map(u => u.username),
-      series: [
-        {
-          name: '发帖数',
-          data: response.data.map(u => u.post_count)
-        }
-      ]
+  const loadActiveUsers = async () => {
+    const response = await statisticsAPI.getActiveUsers({ limit: 10 })
+    if (response.code === 200) {
+      activeUsersData.value = {
+        categories: response.data.map(u => u.username),
+        series: [
+          {
+            name: '发帖数',
+            data: response.data.map(u => u.post_count),
+          },
+        ],
+      }
     }
   }
-}
 
-onMounted(() => {
-  loadUserGrowth()
-  loadContentGrowth()
-  loadActiveUsers()
-})
+  onMounted(() => {
+    loadUserGrowth()
+    loadContentGrowth()
+    loadActiveUsers()
+  })
 </script>
 ```
 
@@ -325,20 +300,20 @@ onMounted(() => {
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import LineChart from '@/components/charts/LineChart.vue'
+  import { ref } from 'vue'
+  import LineChart from '@/components/charts/LineChart.vue'
 
-const chartRef = ref(null)
+  const chartRef = ref(null)
 
-// 手动触发图表大小调整
-const resizeChart = () => {
-  chartRef.value?.resize()
-}
+  // 手动触发图表大小调整
+  const resizeChart = () => {
+    chartRef.value?.resize()
+  }
 
-// 获取 ECharts 实例
-const getChartInstance = () => {
-  return chartRef.value?.getInstance()
-}
+  // 获取 ECharts 实例
+  const getChartInstance = () => {
+    return chartRef.value?.getInstance()
+  }
 </script>
 ```
 
@@ -353,14 +328,14 @@ const data = {
     {
       name: '系列1',
       data: [10, 20],
-      color: '#ff6b6b' // 自定义红色
+      color: '#ff6b6b', // 自定义红色
     },
     {
       name: '系列2',
       data: [15, 25],
-      color: '#4ecdc4' // 自定义青色
-    }
-  ]
+      color: '#4ecdc4', // 自定义青色
+    },
+  ],
 }
 ```
 

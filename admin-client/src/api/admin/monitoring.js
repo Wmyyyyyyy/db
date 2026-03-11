@@ -1,20 +1,20 @@
-import request from "@/utils/request";
+import request from '@/utils/request'
 
-let inflightSnapshot = null;
+let inflightSnapshot = null
 
 export default {
   getSnapshot({ force = false } = {}) {
     if (!force && inflightSnapshot) {
-      return inflightSnapshot;
+      return inflightSnapshot
     }
 
     inflightSnapshot = request({
-      url: "realtime/monitoring/snapshot/",
-      method: "get",
+      url: 'realtime/monitoring/snapshot/',
+      method: 'get',
     }).finally(() => {
-      inflightSnapshot = null;
-    });
+      inflightSnapshot = null
+    })
 
-    return inflightSnapshot;
+    return inflightSnapshot
   },
-};
+}

@@ -4,7 +4,7 @@
  * 处理待审核内容的管理操作
  */
 
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 export default {
   /**
@@ -14,10 +14,10 @@ export default {
    */
   getPendingList(params = {}) {
     return request({
-      url: "/admin/moderation/pending/",
-      method: "get",
+      url: '/admin/moderation/pending/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -27,10 +27,10 @@ export default {
    */
   performAction(data) {
     return request({
-      url: "/admin/moderation/action/",
-      method: "post",
+      url: '/admin/moderation/action/',
+      method: 'post',
       data,
-    });
+    })
   },
 
   /**
@@ -40,8 +40,8 @@ export default {
    * @param {string} reason - 拒绝理由 (可选)
    * @returns {Promise} Response
    */
-  async performBatchAction(items, action, reason = "") {
-    const results = [];
+  async performBatchAction(items, action, reason = '') {
+    const results = []
 
     for (const item of items) {
       try {
@@ -50,21 +50,21 @@ export default {
           content_id: item.id,
           action,
           reason,
-        });
+        })
         results.push({
           success: response.code === 200,
           item,
           response,
-        });
+        })
       } catch (error) {
         results.push({
           success: false,
           item,
           error,
-        });
+        })
       }
     }
 
-    return results;
+    return results
   },
-};
+}

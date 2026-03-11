@@ -1,5 +1,5 @@
-import { createApp } from "vue";
-import { createPinia } from "pinia";
+import { createPinia } from 'pinia'
+import { createApp } from 'vue'
 
 /**
  * Element Plus 按需引入优化
@@ -10,34 +10,30 @@ import { createPinia } from "pinia";
  * @see https://github.com/element-plus/element-plus
  * @see https://github.com/unplugin/unplugin-vue-components
  */
-// ❌ 已移除完整引入
-// import ElementPlus from "element-plus";
-// import "element-plus/dist/index.css";
-
 /**
  * 图标按需引入
  * 只引入实际使用的图标，减少包体积
  */
 import {
-  Search,
-  User,
+  ArrowDown,
   Delete,
   Edit,
-  Refresh,
   Plus,
-  ArrowDown,
+  Refresh,
+  Search,
+  User,
   WarningFilled,
-} from "@element-plus/icons-vue";
+} from '@element-plus/icons-vue'
 
-import "@/styles/tokens.css";
-import router from "./router";
-import App from "./App.vue";
+import '@/styles/tokens.css'
+import App from './App.vue'
+import router from './router'
 
 // 引入用户同步管理器
-import { UserSyncManager } from "./utils/user-sync";
+import { UserSyncManager } from './utils/user-sync'
 
-const app = createApp(App);
-const pinia = createPinia();
+const app = createApp(App)
+const pinia = createPinia()
 
 /**
  * 注册全局图标
@@ -52,10 +48,10 @@ const globalIcons = {
   Plus,
   ArrowDown,
   WarningFilled,
-};
+}
 
 for (const [key, component] of Object.entries(globalIcons)) {
-  app.component(key, component);
+  app.component(key, component)
 }
 
 /**
@@ -64,10 +60,10 @@ for (const [key, component] of Object.entries(globalIcons)) {
  * 无需 app.use(ElementPlus)
  */
 
-app.use(pinia);
-app.use(router);
+app.use(pinia)
+app.use(router)
 
-app.mount("#app");
+app.mount('#app')
 
 // 启动用户同步管理器（在应用挂载后）
-UserSyncManager.start();
+UserSyncManager.start()

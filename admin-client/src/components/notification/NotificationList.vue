@@ -17,40 +17,41 @@
 </template>
 
 <script setup>
-import { defineProps, defineEmits } from "vue";
-import NotificationItem from "./NotificationItem.vue";
+  import { defineProps, defineEmits } from 'vue'
+  import NotificationItem from './NotificationItem.vue'
 
-// Props
-const props = defineProps({
-  notifications: {
-    type: Array,
-    required: true,
-    default: () => [],
-  },
-});
+  // Props
+  // eslint-disable-next-line no-unused-vars
+  const props = defineProps({
+    notifications: {
+      type: Array,
+      required: true,
+      default: () => [],
+    },
+  })
 
-// Emits
-const emit = defineEmits(["mark-read", "delete"]);
+  // Emits
+  const emit = defineEmits(['mark-read', 'delete'])
 
-// 标记已读
-function handleMarkRead(notificationId) {
-  emit("mark-read", notificationId);
-}
+  // 标记已读
+  function handleMarkRead(notificationId) {
+    emit('mark-read', notificationId)
+  }
 
-// 删除通知
-function handleDelete(notificationId) {
-  emit("delete", notificationId);
-}
+  // 删除通知
+  function handleDelete(notificationId) {
+    emit('delete', notificationId)
+  }
 </script>
 
 <style scoped>
-.notification-list {
-  min-height: 200px;
-}
+  .notification-list {
+    min-height: 200px;
+  }
 
-.notification-items {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+  .notification-items {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
 </style>

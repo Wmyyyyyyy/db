@@ -5,7 +5,7 @@
  * Requirements: 29.1-29.6
  */
 
-import request from "@/utils/request";
+import request from '@/utils/request'
 
 export default {
   /**
@@ -15,10 +15,10 @@ export default {
    */
   getAnnouncementList(params) {
     return request({
-      url: "/admin/announcements/",
-      method: "get",
+      url: '/admin/announcements/',
+      method: 'get',
       params,
-    });
+    })
   },
 
   /**
@@ -29,8 +29,8 @@ export default {
   getAnnouncementDetail(announcementId) {
     return request({
       url: `/admin/announcements/${announcementId}/`,
-      method: "get",
-    });
+      method: 'get',
+    })
   },
 
   /**
@@ -40,10 +40,10 @@ export default {
    */
   createAnnouncement(data) {
     return request({
-      url: "/admin/announcements/",
-      method: "post",
+      url: '/admin/announcements/',
+      method: 'post',
       data,
-    });
+    })
   },
 
   /**
@@ -55,9 +55,9 @@ export default {
   updateAnnouncement(announcementId, data) {
     return request({
       url: `/admin/announcements/${announcementId}/`,
-      method: "put",
+      method: 'put',
       data,
-    });
+    })
   },
 
   /**
@@ -68,8 +68,8 @@ export default {
   deleteAnnouncement(announcementId) {
     return request({
       url: `/admin/announcements/${announcementId}/`,
-      method: "delete",
-    });
+      method: 'delete',
+    })
   },
 
   /**
@@ -80,7 +80,7 @@ export default {
   publishAnnouncement(announcementId) {
     return request({
       url: `/admin/announcements/${announcementId}/publish/`,
-      method: "post",
-    });
+      method: 'post',
+    })
   },
-};
+}

@@ -89,12 +89,7 @@
               <el-option label="动态" value="dynamic" />
             </el-select>
 
-            <el-button
-              type="primary"
-              :loading="loading"
-              class="refresh-btn"
-              @click="refreshList"
-            >
+            <el-button type="primary" :loading="loading" class="refresh-btn" @click="refreshList">
               <template #icon>
                 <svg viewBox="0 0 24 24" width="16" height="16">
                   <path
@@ -117,10 +112,7 @@
             >
               <template #icon>
                 <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path
-                    fill="currentColor"
-                    d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
-                  />
+                  <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                 </svg>
               </template>
               批量批准 ({{ selectedItems.length }})
@@ -152,20 +144,14 @@
             :class="{ selected: selectedItems.includes(item.id) }"
           >
             <div class="item-checkbox" @click="toggleSelect(item.id)">
-              <div
-                class="checkbox"
-                :class="{ checked: selectedItems.includes(item.id) }"
-              >
+              <div class="checkbox" :class="{ checked: selectedItems.includes(item.id) }">
                 <svg
                   v-if="selectedItems.includes(item.id)"
                   viewBox="0 0 24 24"
                   width="16"
                   height="16"
                 >
-                  <path
-                    fill="currentColor"
-                    d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
-                  />
+                  <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                 </svg>
               </div>
             </div>
@@ -184,16 +170,10 @@
 
               <div class="item-footer">
                 <div class="item-author">
-                  <el-avatar
-                    :size="24"
-                    :src="item.author?.avatar"
-                    class="author-avatar"
-                  >
-                    {{ item.author?.username?.charAt(0) || "?" }}
+                  <el-avatar :size="24" :src="item.author?.avatar" class="author-avatar">
+                    {{ item.author?.username?.charAt(0) || '?' }}
                   </el-avatar>
-                  <span class="author-name">{{
-                    item.author?.username || "未知用户"
-                  }}</span>
+                  <span class="author-name">{{ item.author?.username || '未知用户' }}</span>
                 </div>
                 <div class="item-time">
                   <el-icon>
@@ -285,11 +265,7 @@
         <template #footer>
           <span class="dialog-footer">
             <el-button @click="rejectDialog.visible = false">取消</el-button>
-            <el-button
-              type="danger"
-              :loading="rejectDialog.loading"
-              @click="confirmReject"
-            >
+            <el-button type="danger" :loading="rejectDialog.loading" @click="confirmReject">
               确认拒绝
             </el-button>
           </span>
@@ -307,11 +283,7 @@
         <template #footer>
           <span class="dialog-footer">
             <el-button @click="batchDialog.visible = false">取消</el-button>
-            <el-button
-              type="success"
-              :loading="batchDialog.loading"
-              @click="confirmBatchApprove"
-            >
+            <el-button type="success" :loading="batchDialog.loading" @click="confirmBatchApprove">
               确认批准
             </el-button>
           </span>
@@ -322,680 +294,676 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
-import PageContainer from "@/components/common/PageContainer.vue";
-import moderationAPI from "@/api/admin/moderation.js";
+  import { ref, reactive, onMounted, computed } from 'vue'
+  import { ElMessage } from 'element-plus'
+  import PageContainer from '@/components/common/PageContainer.vue'
+  import moderationAPI from '@/api/admin/moderation.js'
 
-// 数据状态
-const loading = ref(false);
-const items = ref([]);
-const selectedItems = ref([]);
-const processingItems = ref({});
-const batchProcessing = ref(false);
+  // 数据状态
+  const loading = ref(false)
+  const items = ref([])
+  const selectedItems = ref([])
+  const processingItems = ref({})
+  const batchProcessing = ref(false)
 
-// 分页和过滤
-const pagination = reactive({
-  page: 1,
-  pageSize: 20,
-  total: 0,
-});
+  // 分页和过滤
+  const pagination = reactive({
+    page: 1,
+    pageSize: 20,
+    total: 0,
+  })
 
-const filters = reactive({
-  contentType: "",
-});
+  const filters = reactive({
+    contentType: '',
+  })
 
-// 对话框状态
-const rejectDialog = reactive({
-  visible: false,
-  loading: false,
-  reason: "",
-  currentItem: null,
-});
+  // 对话框状态
+  const rejectDialog = reactive({
+    visible: false,
+    loading: false,
+    reason: '',
+    currentItem: null,
+  })
 
-const batchDialog = reactive({
-  visible: false,
-  loading: false,
-});
+  const batchDialog = reactive({
+    visible: false,
+    loading: false,
+  })
 
-// 计算统计信息
-const stats = computed(() => {
-  const result = { blogs: 0, comments: 0, dynamics: 0, total: 0 };
-  items.value.forEach((item) => {
-    if (item.content_type === "blog") {
-      result.blogs++;
-    } else if (item.content_type === "comment") {
-      result.comments++;
-    } else if (item.content_type === "dynamic") {
-      result.dynamics++;
-    }
-    result.total++;
-  });
-  return result;
-});
-
-// 工具函数
-const getTypeLabel = (type) => {
-  const map = {
-    blog: "博客",
-    comment: "评论",
-    dynamic: "动态",
-  };
-  return map[type] || type;
-};
-
-const formatTime = (timeStr) => {
-  if (!timeStr) {
-    return "";
-  }
-  const date = new Date(timeStr);
-  return date.toLocaleString("zh-CN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
-// 数据获取
-const fetchPendingList = async () => {
-  loading.value = true;
-  try {
-    const params = {
-      page: pagination.page,
-      page_size: pagination.pageSize,
-    };
-    if (filters.contentType) {
-      params.content_type = filters.contentType;
-    }
-
-    const response = await moderationAPI.getPendingList(params);
-    if (response.code === 200) {
-      items.value = response.data.items || [];
-      pagination.total = response.data.total || 0;
-    } else {
-      ElMessage.error(response.message || "获取待审核列表失败");
-    }
-  } catch (error) {
-    console.error("获取待审核列表失败:", error);
-    ElMessage.error("获取待审核列表失败，请检查网络连接");
-  } finally {
-    loading.value = false;
-  }
-};
-
-// 刷新列表
-const refreshList = () => {
-  pagination.page = 1;
-  fetchPendingList();
-};
-
-// 过滤变更处理
-const handleFilterChange = () => {
-  pagination.page = 1;
-  fetchPendingList();
-};
-
-// 分页处理
-const handlePageSizeChange = (size) => {
-  pagination.pageSize = size;
-  pagination.page = 1;
-  fetchPendingList();
-};
-
-const handlePageChange = (page) => {
-  pagination.page = page;
-  fetchPendingList();
-};
-
-// 选择项处理
-const toggleSelect = (itemId) => {
-  const index = selectedItems.value.indexOf(itemId);
-  if (index > -1) {
-    selectedItems.value.splice(index, 1);
-  } else {
-    selectedItems.value.push(itemId);
-  }
-};
-
-// 单个操作
-const handleApprove = async (item) => {
-  try {
-    processingItems.value[item.id] = "approve";
-    const response = await moderationAPI.performAction({
-      content_type: item.content_type,
-      content_id: item.id,
-      action: "approve",
-    });
-
-    if (response.code === 200) {
-      ElMessage.success("内容已批准");
-      // 从列表中移除
-      items.value = items.value.filter(
-        (i) => !(i.id === item.id && i.content_type === item.content_type),
-      );
-      // 从选择中移除
-      const selectedIndex = selectedItems.value.indexOf(item.id);
-      if (selectedIndex > -1) {
-        selectedItems.value.splice(selectedIndex, 1);
+  // 计算统计信息
+  const stats = computed(() => {
+    const result = { blogs: 0, comments: 0, dynamics: 0, total: 0 }
+    items.value.forEach(item => {
+      if (item.content_type === 'blog') {
+        result.blogs++
+      } else if (item.content_type === 'comment') {
+        result.comments++
+      } else if (item.content_type === 'dynamic') {
+        result.dynamics++
       }
-    } else {
-      ElMessage.error(response.message || "批准失败");
+      result.total++
+    })
+    return result
+  })
+
+  // 工具函数
+  const getTypeLabel = type => {
+    const map = {
+      blog: '博客',
+      comment: '评论',
+      dynamic: '动态',
     }
-  } catch (error) {
-    console.error("批准操作失败:", error);
-    ElMessage.error("批准失败，请重试");
-  } finally {
-    delete processingItems.value[item.id];
-  }
-};
-
-const handleReject = (item) => {
-  rejectDialog.currentItem = item;
-  rejectDialog.reason = "";
-  rejectDialog.visible = true;
-};
-
-const confirmReject = async () => {
-  if (!rejectDialog.currentItem) {
-    return;
+    return map[type] || type
   }
 
-  rejectDialog.loading = true;
-  try {
-    const response = await moderationAPI.performAction({
-      content_type: rejectDialog.currentItem.content_type,
-      content_id: rejectDialog.currentItem.id,
-      action: "reject",
-      reason: rejectDialog.reason,
-    });
+  const formatTime = timeStr => {
+    if (!timeStr) {
+      return ''
+    }
+    const date = new Date(timeStr)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
 
-    if (response.code === 200) {
-      ElMessage.success("内容已拒绝");
-      // 从列表中移除
-      items.value = items.value.filter(
-        (i) =>
-          !(
-            i.id === rejectDialog.currentItem.id &&
-            i.content_type === rejectDialog.currentItem.content_type
-          ),
-      );
-      // 从选择中移除
-      const selectedIndex = selectedItems.value.indexOf(
-        rejectDialog.currentItem.id,
-      );
-      if (selectedIndex > -1) {
-        selectedItems.value.splice(selectedIndex, 1);
+  // 数据获取
+  const fetchPendingList = async () => {
+    loading.value = true
+    try {
+      const params = {
+        page: pagination.page,
+        page_size: pagination.pageSize,
       }
-      rejectDialog.visible = false;
-    } else {
-      ElMessage.error(response.message || "拒绝失败");
-    }
-  } catch (error) {
-    console.error("拒绝操作失败:", error);
-    ElMessage.error("拒绝失败，请重试");
-  } finally {
-    rejectDialog.loading = false;
-  }
-};
-
-// 批量操作
-const handleBatchApprove = () => {
-  if (selectedItems.value.length === 0) {
-    ElMessage.warning("请先选择要批准的内容");
-    return;
-  }
-  batchDialog.visible = true;
-};
-
-const confirmBatchApprove = async () => {
-  batchDialog.loading = true;
-  batchProcessing.value = true;
-
-  const failedItems = [];
-
-  try {
-    // 逐个处理选中的项目
-    for (const itemId of selectedItems.value) {
-      const item = items.value.find((i) => i.id === itemId);
-      if (!item) {
-        continue;
+      if (filters.contentType) {
+        params.content_type = filters.contentType
       }
 
-      try {
-        const response = await moderationAPI.performAction({
-          content_type: item.content_type,
-          content_id: item.id,
-          action: "approve",
-        });
+      const response = await moderationAPI.getPendingList(params)
+      if (response.code === 200) {
+        items.value = response.data.items || []
+        pagination.total = response.data.total || 0
+      } else {
+        ElMessage.error(response.message || '获取待审核列表失败')
+      }
+    } catch (error) {
+      console.error('获取待审核列表失败:', error)
+      ElMessage.error('获取待审核列表失败，请检查网络连接')
+    } finally {
+      loading.value = false
+    }
+  }
 
-        if (response.code !== 200) {
-          failedItems.push({
-            id: itemId,
-            reason: response.message || "未知错误",
-          });
+  // 刷新列表
+  const refreshList = () => {
+    pagination.page = 1
+    fetchPendingList()
+  }
+
+  // 过滤变更处理
+  const handleFilterChange = () => {
+    pagination.page = 1
+    fetchPendingList()
+  }
+
+  // 分页处理
+  const handlePageSizeChange = size => {
+    pagination.pageSize = size
+    pagination.page = 1
+    fetchPendingList()
+  }
+
+  const handlePageChange = page => {
+    pagination.page = page
+    fetchPendingList()
+  }
+
+  // 选择项处理
+  const toggleSelect = itemId => {
+    const index = selectedItems.value.indexOf(itemId)
+    if (index > -1) {
+      selectedItems.value.splice(index, 1)
+    } else {
+      selectedItems.value.push(itemId)
+    }
+  }
+
+  // 单个操作
+  const handleApprove = async item => {
+    try {
+      processingItems.value[item.id] = 'approve'
+      const response = await moderationAPI.performAction({
+        content_type: item.content_type,
+        content_id: item.id,
+        action: 'approve',
+      })
+
+      if (response.code === 200) {
+        ElMessage.success('内容已批准')
+        // 从列表中移除
+        items.value = items.value.filter(
+          i => !(i.id === item.id && i.content_type === item.content_type)
+        )
+        // 从选择中移除
+        const selectedIndex = selectedItems.value.indexOf(item.id)
+        if (selectedIndex > -1) {
+          selectedItems.value.splice(selectedIndex, 1)
         }
-      } catch (error) {
-        failedItems.push({ id: itemId, reason: "网络错误" });
+      } else {
+        ElMessage.error(response.message || '批准失败')
       }
+    } catch (error) {
+      console.error('批准操作失败:', error)
+      ElMessage.error('批准失败，请重试')
+    } finally {
+      delete processingItems.value[item.id]
     }
-
-    // 更新列表（移除成功的项目）
-    items.value = items.value.filter(
-      (item) => !selectedItems.value.includes(item.id),
-    );
-
-    // 清空选择
-    selectedItems.value = [];
-
-    if (failedItems.length === 0) {
-      ElMessage.success(
-        `批量批准完成，成功处理了${selectedItems.value.length - failedItems.length}个内容`,
-      );
-    } else {
-      ElMessage.warning(
-        `批量批准完成，成功${selectedItems.value.length - failedItems.length}个，失败${failedItems.length}个`,
-      );
-    }
-
-    batchDialog.visible = false;
-  } catch (error) {
-    console.error("批量批准失败:", error);
-    ElMessage.error("批量批准失败");
-  } finally {
-    batchDialog.loading = false;
-    batchProcessing.value = false;
   }
-};
 
-// 初始化
-onMounted(() => {
-  fetchPendingList();
-});
+  const handleReject = item => {
+    rejectDialog.currentItem = item
+    rejectDialog.reason = ''
+    rejectDialog.visible = true
+  }
+
+  const confirmReject = async () => {
+    if (!rejectDialog.currentItem) {
+      return
+    }
+
+    rejectDialog.loading = true
+    try {
+      const response = await moderationAPI.performAction({
+        content_type: rejectDialog.currentItem.content_type,
+        content_id: rejectDialog.currentItem.id,
+        action: 'reject',
+        reason: rejectDialog.reason,
+      })
+
+      if (response.code === 200) {
+        ElMessage.success('内容已拒绝')
+        // 从列表中移除
+        items.value = items.value.filter(
+          i =>
+            !(
+              i.id === rejectDialog.currentItem.id &&
+              i.content_type === rejectDialog.currentItem.content_type
+            )
+        )
+        // 从选择中移除
+        const selectedIndex = selectedItems.value.indexOf(rejectDialog.currentItem.id)
+        if (selectedIndex > -1) {
+          selectedItems.value.splice(selectedIndex, 1)
+        }
+        rejectDialog.visible = false
+      } else {
+        ElMessage.error(response.message || '拒绝失败')
+      }
+    } catch (error) {
+      console.error('拒绝操作失败:', error)
+      ElMessage.error('拒绝失败，请重试')
+    } finally {
+      rejectDialog.loading = false
+    }
+  }
+
+  // 批量操作
+  const handleBatchApprove = () => {
+    if (selectedItems.value.length === 0) {
+      ElMessage.warning('请先选择要批准的内容')
+      return
+    }
+    batchDialog.visible = true
+  }
+
+  const confirmBatchApprove = async () => {
+    batchDialog.loading = true
+    batchProcessing.value = true
+
+    const failedItems = []
+
+    try {
+      // 逐个处理选中的项目
+      for (const itemId of selectedItems.value) {
+        const item = items.value.find(i => i.id === itemId)
+        if (!item) {
+          continue
+        }
+
+        try {
+          const response = await moderationAPI.performAction({
+            content_type: item.content_type,
+            content_id: item.id,
+            action: 'approve',
+          })
+
+          if (response.code !== 200) {
+            failedItems.push({
+              id: itemId,
+              reason: response.message || '未知错误',
+            })
+          }
+        } catch (error) {
+          failedItems.push({ id: itemId, reason: '网络错误' })
+        }
+      }
+
+      // 更新列表（移除成功的项目）
+      items.value = items.value.filter(item => !selectedItems.value.includes(item.id))
+
+      // 清空选择
+      selectedItems.value = []
+
+      if (failedItems.length === 0) {
+        ElMessage.success(
+          `批量批准完成，成功处理了${selectedItems.value.length - failedItems.length}个内容`
+        )
+      } else {
+        ElMessage.warning(
+          `批量批准完成，成功${selectedItems.value.length - failedItems.length}个，失败${failedItems.length}个`
+        )
+      }
+
+      batchDialog.visible = false
+    } catch (error) {
+      console.error('批量批准失败:', error)
+      ElMessage.error('批量批准失败')
+    } finally {
+      batchDialog.loading = false
+      batchProcessing.value = false
+    }
+  }
+
+  // 初始化
+  onMounted(() => {
+    fetchPendingList()
+  })
 </script>
 
 <style scoped>
-.moderation-container {
-  padding: 20px;
-}
+  .moderation-container {
+    padding: 20px;
+  }
 
-/* 统计卡片样式 */
-.stats-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.stat-card {
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  transition: all 0.3s ease;
-}
-
-.stat-card:hover {
-  border-color: #409eff;
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.1);
-}
-
-.stat-content {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-}
-
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 16px;
-}
-
-.blog-icon {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-}
-
-.comment-icon {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  color: white;
-}
-
-.dynamic-icon {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  color: white;
-}
-
-.total-icon {
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-  color: white;
-}
-
-.stat-info {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 700;
-  color: #303133;
-  margin-bottom: 4px;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: #909399;
-}
-
-/* 过滤卡片样式 */
-.filter-card {
-  margin-bottom: 24px;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-}
-
-.filter-container {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.filter-left {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.type-select {
-  width: 180px;
-}
-
-.refresh-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.batch-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* 内容卡片样式 */
-.content-card {
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  min-height: 400px;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  text-align: center;
-}
-
-.empty-icon {
-  color: #dcdfe6;
-  margin-bottom: 20px;
-}
-
-.empty-state h3 {
-  font-size: 18px;
-  color: #303133;
-  margin-bottom: 8px;
-}
-
-.empty-state p {
-  font-size: 14px;
-  color: #909399;
-}
-
-/* 内容列表样式 */
-.content-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.content-item {
-  display: flex;
-  align-items: flex-start;
-  padding: 16px;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  transition: all 0.3s ease;
-  background: white;
-}
-
-.content-item:hover {
-  border-color: #409eff;
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.1);
-}
-
-.content-item.selected {
-  border-color: #67c23a;
-  background-color: rgba(103, 194, 58, 0.05);
-}
-
-.item-checkbox {
-  margin-right: 12px;
-  cursor: pointer;
-}
-
-.checkbox {
-  width: 20px;
-  height: 20px;
-  border: 2px solid #dcdfe6;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-}
-
-.checkbox.checked {
-  border-color: #67c23a;
-  background-color: #67c23a;
-  color: white;
-}
-
-.item-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.item-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-  gap: 8px;
-}
-
-.item-type {
-  flex-shrink: 0;
-}
-
-.type-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  font-size: 12px;
-  border-radius: 12px;
-  font-weight: 500;
-}
-
-.type-badge.blog {
-  background-color: rgba(102, 126, 234, 0.1);
-  color: #667eea;
-  border: 1px solid rgba(102, 126, 234, 0.2);
-}
-
-.type-badge.comment {
-  background-color: rgba(240, 147, 251, 0.1);
-  color: #f093fb;
-  border: 1px solid rgba(240, 147, 251, 0.2);
-}
-
-.type-badge.dynamic {
-  background-color: rgba(79, 172, 254, 0.1);
-  color: #4facfe;
-  border: 1px solid rgba(79, 172, 254, 0.2);
-}
-
-.item-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.item-preview {
-  font-size: 14px;
-  color: #606266;
-  line-height: 1.5;
-  margin-bottom: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.item-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  color: #909399;
-}
-
-.item-author {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.author-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.author-name {
-  font-size: 13px;
-}
-
-.item-time {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.item-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: 12px;
-  flex-shrink: 0;
-}
-
-.approve-btn {
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-  border: none;
-  color: white;
-}
-
-.approve-btn:hover {
-  background: linear-gradient(135deg, #36d46a 0%, #2ce0c4 100%);
-}
-
-.reject-btn {
-  background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
-  border: none;
-  color: white;
-}
-
-.reject-btn:hover {
-  background: linear-gradient(135deg, #ff7b81 0%, #f8b8a8 100%);
-}
-
-/* 分页样式 */
-.pagination-container {
-  margin-top: 24px;
-  display: flex;
-  justify-content: center;
-}
-
-.pagination {
-  margin: 0 auto;
-}
-
-/* 对话框样式 */
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-/* 响应式设计 */
-@media (max-width: 768px) {
+  /* 统计卡片样式 */
   .stats-cards {
-    grid-template-columns: repeat(2, 1fr);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    border: 1px solid #e4e7ed;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+  }
+
+  .stat-card:hover {
+    border-color: #409eff;
+    box-shadow: 0 4px 12px rgba(64, 158, 255, 0.1);
+  }
+
+  .stat-content {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+  }
+
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16px;
+  }
+
+  .blog-icon {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  .comment-icon {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+  }
+
+  .dynamic-icon {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+  }
+
+  .total-icon {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    color: white;
+  }
+
+  .stat-info {
+    flex: 1;
+  }
+
+  .stat-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #303133;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 14px;
+    color: #909399;
+  }
+
+  /* 过滤卡片样式 */
+  .filter-card {
+    margin-bottom: 24px;
+    border: 1px solid #e4e7ed;
+    border-radius: 8px;
   }
 
   .filter-container {
-    flex-direction: column;
-    gap: 12px;
-    align-items: stretch;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
 
-  .filter-left,
-  .filter-right {
-    width: 100%;
+  .filter-left {
+    display: flex;
+    gap: 12px;
+    align-items: center;
   }
 
   .type-select {
-    width: 100%;
+    width: 180px;
+  }
+
+  .refresh-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .batch-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 内容卡片样式 */
+  .content-card {
+    border: 1px solid #e4e7ed;
+    border-radius: 8px;
+    min-height: 400px;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+  }
+
+  .empty-icon {
+    color: #dcdfe6;
+    margin-bottom: 20px;
+  }
+
+  .empty-state h3 {
+    font-size: 18px;
+    color: #303133;
+    margin-bottom: 8px;
+  }
+
+  .empty-state p {
+    font-size: 14px;
+    color: #909399;
+  }
+
+  /* 内容列表样式 */
+  .content-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .content-item {
-    flex-direction: column;
+    display: flex;
+    align-items: flex-start;
+    padding: 16px;
+    border: 1px solid #e4e7ed;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    background: white;
+  }
+
+  .content-item:hover {
+    border-color: #409eff;
+    box-shadow: 0 4px 12px rgba(64, 158, 255, 0.1);
+  }
+
+  .content-item.selected {
+    border-color: #67c23a;
+    background-color: rgba(103, 194, 58, 0.05);
   }
 
   .item-checkbox {
-    margin-right: 0;
-    margin-bottom: 12px;
-    align-self: flex-start;
+    margin-right: 12px;
+    cursor: pointer;
   }
 
-  .item-actions {
-    margin-left: 0;
-    margin-top: 12px;
-    width: 100%;
-    justify-content: flex-end;
+  .checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #dcdfe6;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+  }
+
+  .checkbox.checked {
+    border-color: #67c23a;
+    background-color: #67c23a;
+    color: white;
+  }
+
+  .item-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .item-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  .item-type {
+    flex-shrink: 0;
+  }
+
+  .type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+
+  .type-badge.blog {
+    background-color: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+    border: 1px solid rgba(102, 126, 234, 0.2);
+  }
+
+  .type-badge.comment {
+    background-color: rgba(240, 147, 251, 0.1);
+    color: #f093fb;
+    border: 1px solid rgba(240, 147, 251, 0.2);
+  }
+
+  .type-badge.dynamic {
+    background-color: rgba(79, 172, 254, 0.1);
+    color: #4facfe;
+    border: 1px solid rgba(79, 172, 254, 0.2);
+  }
+
+  .item-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #303133;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item-preview {
+    font-size: 14px;
+    color: #606266;
+    line-height: 1.5;
+    margin-bottom: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 
   .item-footer {
-    flex-direction: column;
-    align-items: flex-start;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #909399;
+  }
+
+  .item-author {
+    display: flex;
+    align-items: center;
     gap: 8px;
   }
-}
 
-@media (max-width: 480px) {
-  .stats-cards {
-    grid-template-columns: 1fr;
+  .author-avatar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   }
 
-  .moderation-container {
-    padding: 12px;
+  .author-name {
+    font-size: 13px;
   }
-}
+
+  .item-time {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .item-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: 12px;
+    flex-shrink: 0;
+  }
+
+  .approve-btn {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    border: none;
+    color: white;
+  }
+
+  .approve-btn:hover {
+    background: linear-gradient(135deg, #36d46a 0%, #2ce0c4 100%);
+  }
+
+  .reject-btn {
+    background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+    border: none;
+    color: white;
+  }
+
+  .reject-btn:hover {
+    background: linear-gradient(135deg, #ff7b81 0%, #f8b8a8 100%);
+  }
+
+  /* 分页样式 */
+  .pagination-container {
+    margin-top: 24px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .pagination {
+    margin: 0 auto;
+  }
+
+  /* 对话框样式 */
+  .dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  /* 响应式设计 */
+  @media (max-width: 768px) {
+    .stats-cards {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .filter-container {
+      flex-direction: column;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .filter-left,
+    .filter-right {
+      width: 100%;
+    }
+
+    .type-select {
+      width: 100%;
+    }
+
+    .content-item {
+      flex-direction: column;
+    }
+
+    .item-checkbox {
+      margin-right: 0;
+      margin-bottom: 12px;
+      align-self: flex-start;
+    }
+
+    .item-actions {
+      margin-left: 0;
+      margin-top: 12px;
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .item-footer {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .stats-cards {
+      grid-template-columns: 1fr;
+    }
+
+    .moderation-container {
+      padding: 12px;
+    }
+  }
 </style>
