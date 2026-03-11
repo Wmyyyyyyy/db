@@ -72,7 +72,7 @@ export default {
       url: `/admin/backups/${backupId}/download/`,
       method: "get",
       responseType: "blob",
-      returnOriginalResponse: true,
+      timeout: 0,
     });
   },
 
@@ -113,7 +113,7 @@ export const backupApi = {
       url: `/admin/backups/${backupId}/download/`,
       method: "get",
       responseType: "blob",
-      returnOriginalResponse: true,
+      timeout: 0,
     }),
   deleteBackup: (backupId) =>
     request({ url: `/admin/backups/${backupId}/delete/`, method: "delete" }),

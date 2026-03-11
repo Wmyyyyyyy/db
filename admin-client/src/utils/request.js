@@ -33,6 +33,13 @@ service.interceptors.request.use(
 
 service.interceptors.response.use(
   (response) => {
+    const responseType = response.config?.responseType;
+
+    // File downloads (e.g. backups) don't use the { code, message, data } envelope.
+    if (responseType === "blob" || responseType === "arraybuffer") {
+      return response.data;
+    }
+
     const res = response.data;
     const successCodes = new Set([200, 201, 202, 204]);
 
