@@ -1,6 +1,6 @@
 /**
  * Main.js - Element Plus 按需引入优化版本
- * 
+ *
  * 使用说明：
  * 1. 备份当前 main.js
  * 2. 使用此文件替换 main.js
@@ -15,7 +15,7 @@ import { createPinia } from "pinia";
 // import "element-plus/dist/index.css";
 
 // 图标按需引入 - 只引入需要的图标
-import { 
+import {
   Search,
   User,
   Delete,
@@ -24,7 +24,7 @@ import {
   Plus,
   ArrowDown,
   WarningFilled,
-} from '@element-plus/icons-vue';
+} from "@element-plus/icons-vue";
 
 // 基础样式（可选，如果需要自定义主题）
 // import 'element-plus/theme-chalk/src/message.scss'

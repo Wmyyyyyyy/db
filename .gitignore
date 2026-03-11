@@ -252,6 +252,7 @@ monitor-*.sh
 
 # 备份目录
 backups/
+!admin-client/src/views/backups/
 
 # 敏感词数据（可选，如需公开仓库）
 # backend/data/sensitive_words/
