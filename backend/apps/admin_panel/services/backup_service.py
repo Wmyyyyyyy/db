@@ -7,6 +7,7 @@ import tarfile
 import hashlib
 import subprocess
 import shutil
+import sqlite3
 from datetime import datetime
 from django.conf import settings
 from django.utils import timezone
@@ -105,7 +106,10 @@ class BackupService:
         sql_file = backup_path.with_suffix('.sqlite')
         
         try:
-            shutil.copy2(db_name, sql_file)
+            # Use SQLite online backup API for a consistent snapshot (WAL-safe).
+            with sqlite3.connect(str(db_name), timeout=30) as source_connection:
+                with sqlite3.connect(str(sql_file), timeout=30) as destination_connection:
+                    source_connection.backup(destination_connection)
             logger.info(f'SQLite backup completed: {sql_file}')
             return sql_file
         except Exception as e:

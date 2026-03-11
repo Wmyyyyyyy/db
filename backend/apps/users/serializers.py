@@ -253,10 +253,11 @@ class UserPublicSerializer(serializers.ModelSerializer):
     """用户公开信息序列化器（不包含邮箱等私密信息）- 用于列表嵌套"""
 
     avatar_url = serializers.SerializerMethodField()
+    blog_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'nickname', 'bio', 'avatar_url', 'created_at']
+        fields = ['id', 'username', 'nickname', 'bio', 'avatar_url', 'created_at', 'blog_count']
         read_only_fields = fields
 
     def get_avatar_url(self, obj):

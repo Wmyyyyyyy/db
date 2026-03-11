@@ -727,11 +727,17 @@ class SensitiveWordService:
         """
         try:
             from apps.admin_panel.models import AIVerificationCache
+            from django.utils import timezone
 
             content_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()
 
             try:
                 cache_entry = AIVerificationCache.objects.get(content_hash=content_hash)
+                
+                if cache_entry.is_expired():
+                    cache_entry.delete()
+                    return None
+                
                 return {
                     'result': cache_entry.verification_result,
                     'confidence': cache_entry.confidence_score
@@ -743,7 +749,7 @@ class SensitiveWordService:
             logger.warning(f"Failed to get AI verification cache: {str(e)}")
             return None
 
-    def cache_ai_verification(self, content: str, result: Dict, confidence: float) -> bool:
+    def cache_ai_verification(self, content: str, result: Dict, confidence: float, expiry_hours: int = 24) -> bool:
         """
         缓存AI验证结果
 
@@ -751,6 +757,7 @@ class SensitiveWordService:
             content: 文本内容
             result: 验证结果
             confidence: 置信度
+            expiry_hours: 过期时间（小时），默认24小时
 
         Returns:
             bool: 是否成功缓存
@@ -760,15 +767,14 @@ class SensitiveWordService:
 
             content_hash = hashlib.sha256(content.encode('utf-8')).hexdigest()
 
-            AIVerificationCache.objects.update_or_create(
+            AIVerificationCache.create_with_expiry(
                 content_hash=content_hash,
-                defaults={
-                    'verification_result': result,
-                    'confidence_score': confidence
-                }
+                verification_result=result,
+                confidence_score=confidence,
+                expiry_hours=expiry_hours
             )
 
-            logger.debug(f"Cached AI verification for hash {content_hash[:16]}...")
+            logger.debug(f"Cached AI verification for hash {content_hash[:16]}... (expires in {expiry_hours}h)")
             return True
 
         except Exception as e:

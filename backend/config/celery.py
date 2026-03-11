@@ -3,8 +3,18 @@ Celery configuration for community blog system.
 """
 
 import os
+from pathlib import Path
 from celery import Celery
 from celery.schedules import crontab
+
+# Load .env files so Celery worker/beat shares the same config as Django.
+try:
+    from dotenv import load_dotenv
+    base_dir = Path(__file__).resolve().parent.parent
+    load_dotenv(base_dir / '.env')
+    load_dotenv(base_dir / '.env.local', override=True)
+except ImportError:
+    pass
 
 # Set the default Django settings module for the 'celery' program.
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.production')

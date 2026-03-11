@@ -633,6 +633,7 @@ class AIVerificationCache(models.Model):
     verification_result = models.JSONField(verbose_name='验证结果')
     confidence_score = models.FloatField(verbose_name='置信度分数')
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='创建时间')
+    expires_at = models.DateTimeField(null=True, blank=True, verbose_name='过期时间')
 
     class Meta:
         db_table = 'ai_verification_cache'
@@ -641,10 +642,32 @@ class AIVerificationCache(models.Model):
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['created_at']),
+            models.Index(fields=['expires_at']),
         ]
 
     def __str__(self):
         return f'{self.content_hash[:16]}... - {self.confidence_score:.2f}'
+
+    def is_expired(self):
+        """检查缓存是否过期"""
+        if self.expires_at is None:
+            return False
+        from django.utils import timezone
+        return timezone.now() > self.expires_at
+
+    @classmethod
+    def create_with_expiry(cls, content_hash, verification_result, confidence_score, expiry_hours=24):
+        """创建带过期时间的缓存"""
+        from django.utils import timezone
+        from datetime import timedelta
+
+        expires_at = timezone.now() + timedelta(hours=expiry_hours)
+        return cls.objects.create(
+            content_hash=content_hash,
+            verification_result=verification_result,
+            confidence_score=confidence_score,
+            expires_at=expires_at
+        )
 
 
 class Backup(models.Model):

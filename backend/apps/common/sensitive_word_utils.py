@@ -1189,11 +1189,14 @@ def collect_statistics(target_date=None) -> Dict[str, Any]:
     return sensitive_word_service.collect_daily_statistics(target_date)
 
 
-def update_sensitive_word_weights() -> Dict[str, Any]:
+def update_sensitive_word_weights(auto_apply: bool = False) -> Dict[str, Any]:
     """
     根据统计数据更新敏感词权重（机器学习反馈循环）
 
     分析申诉通过率和误判率，调整敏感词的风险等级
+
+    Args:
+        auto_apply: 是否自动应用建议的等级调整（默认为False，仅生成建议）
 
     Returns:
         更新结果
@@ -1237,39 +1240,49 @@ def update_sensitive_word_weights() -> Dict[str, Any]:
                 try:
                     word_obj = SensitiveWord.objects.get(word=word)
                     current_level = word_obj.level
+                    suggested_level = None
 
                     if current_level == 'critical' and approval_rate >= 0.7:
-                        suggestions.append({
-                            'word': word,
-                            'current_level': current_level,
-                            'suggested_level': 'high',
-                            'reason': f'申诉通过率{approval_rate:.1%}，建议降低风险等级'
-                        })
+                        suggested_level = 'high'
                     elif current_level == 'high' and approval_rate >= 0.7:
-                        suggestions.append({
+                        suggested_level = 'medium'
+                    elif current_level == 'medium' and approval_rate >= 0.8:
+                        suggested_level = 'low'
+
+                    if suggested_level and suggested_level != current_level:
+                        suggestion = {
                             'word': word,
                             'current_level': current_level,
-                            'suggested_level': 'medium',
-                            'reason': f'申诉通过率{approval_rate:.1%}，建议降低风险等级'
-                        })
+                            'suggested_level': suggested_level,
+                            'reason': f'申诉通过率{approval_rate:.1%}，命中{total_hits}次，建议调整风险等级'
+                        }
+                        suggestions.append(suggestion)
+
+                        if auto_apply:
+                            word_obj.level = suggested_level
+                            word_obj.save(update_fields=['level'])
+                            updated_count += 1
+                            logger.info(f"Auto-updated word '{word}' level: {current_level} -> {suggested_level}")
 
                 except SensitiveWord.DoesNotExist:
                     pass
 
-        logger.info(f"Weight update analysis complete: {len(suggestions)} suggestions")
+        logger.info(f"Weight update analysis complete: {len(suggestions)} suggestions, {updated_count} applied")
 
         return {
             'success': True,
             'updated_count': updated_count,
             'suggestions': suggestions,
-            'analyzed_words': len(stats)
+            'analyzed_words': len(stats),
+            'auto_applied': auto_apply
         }
 
     except Exception as e:
         logger.error(f"Failed to update sensitive word weights: {str(e)}")
         return {
             'success': False,
-            'error': str(e)
+            'error': str(e),
+            'updated_count': 0
         }
 
 

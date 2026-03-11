@@ -6666,19 +6666,31 @@ def admin_batch_review_appeals(request):
                 'data': None
             }, status=status.HTTP_400_BAD_REQUEST)
 
-        appeals = SensitiveWordAppeal.objects.filter(
+        appeals = list(SensitiveWordAppeal.objects.filter(
             id__in=appeal_ids,
             status__in=['pending', 'reviewing']
-        )
+        ).select_related('user'))
 
-        updated_count = appeals.update(
-            status=new_status,
-            reviewed_by=request.user,
-            reviewed_at=timezone.now(),
-            review_note=review_note
-        )
+        if not appeals:
+            return Response({
+                'code': 400,
+                'message': '没有符合条件的申诉需要处理',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        updated_count = 0
+        processed_appeals = []
 
         for appeal in appeals:
+            appeal.status = new_status
+            appeal.reviewed_by = request.user
+            appeal.reviewed_at = timezone.now()
+            appeal.review_note = review_note
+            appeal.save(update_fields=['status', 'reviewed_by', 'reviewed_at', 'review_note', 'updated_at'])
+            updated_count += 1
+            processed_appeals.append(appeal)
+
+        for appeal in processed_appeals:
             from apps.notifications.utils import create_appeal_processed_notification
             create_appeal_processed_notification(
                 recipient=appeal.user,

@@ -186,6 +186,7 @@ class Migration(migrations.Migration):
                 ('verification_result', models.JSONField(verbose_name='验证结果')),
                 ('confidence_score', models.FloatField(verbose_name='置信度分数')),
                 ('created_at', models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='创建时间')),
+                ('expires_at', models.DateTimeField(blank=True, null=True, verbose_name='过期时间')),
             ],
             options={
                 'verbose_name': 'AI验证缓存',
@@ -197,5 +198,9 @@ class Migration(migrations.Migration):
         migrations.AddIndex(
             model_name='aiverificationcache',
             index=models.Index(fields=['created_at'], name='ai_ver_cache_created_idx'),
+        ),
+        migrations.AddIndex(
+            model_name='aiverificationcache',
+            index=models.Index(fields=['expires_at'], name='ai_ver_cache_expires_idx'),
         ),
     ]
