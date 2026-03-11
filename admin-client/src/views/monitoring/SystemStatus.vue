@@ -92,8 +92,12 @@ const authModeText = computed(() => {
 });
 
 const runtimeTagType = computed(() => {
-  if (systemInfo.value.runtimeMode === "Production") return "success";
-  if (systemInfo.value.runtimeMode === "Development") return "info";
+  if (systemInfo.value.runtimeMode === "Production") {
+    return "success";
+  }
+  if (systemInfo.value.runtimeMode === "Development") {
+    return "info";
+  }
   return "warning";
 });
 
@@ -113,7 +117,9 @@ const handleSystemInfoUpdate = (data) => {
 const loadSystemInfoFallback = async () => {
   try {
     const snapshot = await monitoringAPI.getSnapshot();
-    if (!snapshot) return;
+    if (!snapshot) {
+      return;
+    }
     applySystemInfo(snapshot.system_info || {});
   } catch {
     // Keep default values when fallback request fails.
@@ -122,10 +128,14 @@ const loadSystemInfoFallback = async () => {
 
 const setupSystemInfoWebSocket = () => {
   const token = adminStore.token;
-  if (!token && adminStore.authMode !== "cookie") return;
+  if (!token && adminStore.authMode !== "cookie") {
+    return;
+  }
 
   const connected = websocket.connect(token, WS_ENDPOINT);
-  if (!connected) return;
+  if (!connected) {
+    return;
+  }
 
   websocket.on("admin.system_info", handleSystemInfoUpdate, WS_ENDPOINT);
 };

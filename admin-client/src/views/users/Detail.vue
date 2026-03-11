@@ -9,7 +9,8 @@
       <section class="detail-section">
         <div class="section-header">
           <h3 class="section-title">基本信息</h3>
-          <el-button type="primary" :icon="Edit" @click="handleEdit"
+          <el-button type="primary"
+:icon="Edit" @click="handleEdit"
             >编辑</el-button
           >
         </div>
@@ -30,16 +31,19 @@
             userDetail.nickname || "-"
           }}</el-descriptions-item>
           <el-descriptions-item label="角色">
-            <el-tag v-if="userDetail.role === 'admin'" type="danger"
+            <el-tag
+v-if="userDetail.role === 'admin'" type="danger"
               >管理员</el-tag
             >
             <el-tag v-else type="info">普通用户</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag v-if="userDetail.status === 'active'" type="success"
+            <el-tag
+v-if="userDetail.status === 'active'" type="success"
               >正常</el-tag
             >
-            <el-tag v-else-if="userDetail.status === 'disabled'" type="warning"
+            <el-tag
+v-else-if="userDetail.status === 'disabled'" type="warning"
               >禁用</el-tag
             >
             <el-tag v-else type="info">已删除</el-tag>
@@ -89,7 +93,8 @@
         </el-form>
         <template #footer>
           <el-button @click="editDialogVisible = false">取消</el-button>
-          <el-button type="primary" :loading="editLoading" @click="handleSave"
+          <el-button type="primary"
+:loading="editLoading" @click="handleSave"
             >保存</el-button
           >
         </template>
@@ -357,7 +362,9 @@ const handleEdit = () => {
 const handleSave = async () => {
   // Validate form
   const valid = await editFormRef.value.validate().catch(() => false);
-  if (!valid) return;
+  if (!valid) {
+    return;
+  }
 
   editLoading.value = true;
   try {
@@ -378,7 +385,9 @@ const handleSave = async () => {
  * Format date
  */
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN");
 };

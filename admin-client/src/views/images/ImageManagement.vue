@@ -190,10 +190,12 @@
 
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" @click="previewImage(row)"
+          <el-button link
+type="primary" @click="previewImage(row)"
             >预览</el-button
           >
-          <el-button link type="primary" @click="downloadImage(row)"
+          <el-button link
+type="primary" @click="downloadImage(row)"
             >下载</el-button
           >
           <el-button link type="danger" @click="deleteImage(row)">
@@ -515,7 +517,9 @@ const handleUploadDialogClose = () => {
  * 格式化文件大小
  */
 const formatFileSize = (bytes) => {
-  if (!bytes) return "0 B";
+  if (!bytes) {
+    return "0 B";
+  }
 
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
@@ -528,7 +532,9 @@ const formatFileSize = (bytes) => {
  * 格式化时间
  */
 const formatDateTime = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   return new Date(dateString).toLocaleString("zh-CN");
 };
 
@@ -588,8 +594,12 @@ const getStatusTagType = (status) => {
  * 获取压缩率颜色
  */
 const getCompressionColor = (percentage) => {
-  if (percentage >= 50) return "#67c23a";
-  if (percentage >= 30) return "#e6a23c";
+  if (percentage >= 50) {
+    return "#67c23a";
+  }
+  if (percentage >= 30) {
+    return "#e6a23c";
+  }
   return "#f56c6c";
 };
 

@@ -46,7 +46,8 @@
       <el-table-column prop="email" label="邮箱" min-width="180" />
       <el-table-column prop="role" label="角色" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.role === 'admin'" type="danger" size="small"
+          <el-tag v-if="row.role === 'admin'"
+type="danger" size="small"
             >管理员</el-tag
           >
           <el-tag v-else type="info" size="small">普通用户</el-tag>
@@ -54,7 +55,8 @@
       </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.status === 'active'" type="success" size="small"
+          <el-tag v-if="row.status === 'active'"
+type="success" size="small"
             >正常</el-tag
           >
           <el-tag
@@ -333,7 +335,9 @@ const handleRowCommand = (command, row) => {
  * 格式化日期显示
  */
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN");
 };

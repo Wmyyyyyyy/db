@@ -251,7 +251,9 @@ const triggerShake = () => {
  * Handle login
  */
 const handleLogin = async () => {
-  if (!loginFormRef.value) return;
+  if (!loginFormRef.value) {
+    return;
+  }
 
   try {
     // Validate form

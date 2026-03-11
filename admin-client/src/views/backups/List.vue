@@ -1,5 +1,8 @@
 <template>
-  <PageContainer title="备份管理" description="管理数据库、媒体文件和图片的备份">
+  <PageContainer
+    title="备份管理"
+    description="管理数据库、媒体文件和图片的备份"
+  >
     <!-- 统计卡片 -->
     <div class="stats-cards">
       <el-row :gutter="20">
@@ -15,7 +18,9 @@
           <el-card class="stat-card">
             <div class="stat-content">
               <div class="stat-label">已完成</div>
-              <div class="stat-value success">{{ stats.completed_count || 0 }}</div>
+              <div class="stat-value success">
+                {{ stats.completed_count || 0 }}
+              </div>
             </div>
           </el-card>
         </el-col>
@@ -23,7 +28,9 @@
           <el-card class="stat-card">
             <div class="stat-content">
               <div class="stat-label">进行中</div>
-              <div class="stat-value warning">{{ stats.running_count || 0 }}</div>
+              <div class="stat-value warning">
+                {{ stats.running_count || 0 }}
+              </div>
             </div>
           </el-card>
         </el-col>
@@ -36,12 +43,14 @@
           </el-card>
         </el-col>
       </el-row>
-      <el-row :gutter="20" style="margin-top: 20px;">
+      <el-row :gutter="20" style="margin-top: 20px">
         <el-col :span="12">
           <el-card class="stat-card">
             <div class="stat-content">
               <div class="stat-label">总存储空间</div>
-              <div class="stat-value">{{ formatFileSize(stats.total_size || 0) }}</div>
+              <div class="stat-value">
+                {{ formatFileSize(stats.total_size || 0) }}
+              </div>
             </div>
           </el-card>
         </el-col>
@@ -49,8 +58,12 @@
           <el-card class="stat-card">
             <div class="stat-content">
               <div class="stat-label">最后备份时间</div>
-              <div class="stat-value" style="font-size: 16px;">
-                {{ stats.last_backup_time ? formatDate(stats.last_backup_time) : '-' }}
+              <div class="stat-value" style="font-size: 16px">
+                {{
+                  stats.last_backup_time
+                    ? formatDate(stats.last_backup_time)
+                    : "-"
+                }}
               </div>
             </div>
           </el-card>
@@ -114,7 +127,12 @@
       @change="loadBackupList"
     >
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="file_name" label="备份名称" min-width="200" show-overflow-tooltip />
+      <el-table-column
+        prop="file_name"
+        label="备份名称"
+        min-width="200"
+        show-overflow-tooltip
+      />
       <el-table-column prop="backup_type" label="备份类型" width="120">
         <template #default="{ row }">
           <el-tag :type="getBackupTypeTagType(row.backup_type)">
@@ -151,11 +169,7 @@
             <el-icon><Download /></el-icon>
             下载
           </el-button>
-          <el-button
-            type="info"
-            size="small"
-            @click="handleViewDetail(row)"
-          >
+          <el-button type="info" size="small" @click="handleViewDetail(row)">
             <el-icon><View /></el-icon>
             详情
           </el-button>
@@ -189,11 +203,9 @@
         </el-form-item>
         <el-form-item>
           <el-alert
-            title="提示"
-            type="info"
-            :closable="false"
-            show-icon
-          >
+title="提示"
+type="info" :closable="false"
+show-icon>
             <template #default>
               <p>完整备份将包含数据库和所有媒体文件。</p>
               <p>备份过程可能需要一些时间，请耐心等待。</p>
@@ -203,21 +215,25 @@
       </el-form>
       <template #footer>
         <el-button @click="showCreateDialog = false">取消</el-button>
-        <el-button type="primary" :loading="creating" @click="handleCreateBackup">
+        <el-button
+          type="primary"
+          :loading="creating"
+          @click="handleCreateBackup"
+        >
           创建备份
         </el-button>
       </template>
     </el-dialog>
 
     <!-- 备份详情对话框 -->
-    <el-dialog
-      v-model="showDetailDialog"
-      title="备份详情"
-      width="600px"
-    >
-      <el-descriptions :column="1" border v-if="currentBackup">
-        <el-descriptions-item label="备份ID">{{ currentBackup.id }}</el-descriptions-item>
-        <el-descriptions-item label="备份名称">{{ currentBackup.file_name }}</el-descriptions-item>
+    <el-dialog v-model="showDetailDialog" title="备份详情" width="600px">
+      <el-descriptions v-if="currentBackup" :column="1" border>
+        <el-descriptions-item label="备份ID">{{
+          currentBackup.id
+        }}</el-descriptions-item>
+        <el-descriptions-item label="备份名称">{{
+          currentBackup.file_name
+        }}</el-descriptions-item>
         <el-descriptions-item label="备份类型">
           <el-tag :type="getBackupTypeTagType(currentBackup.backup_type)">
             {{ getBackupTypeLabel(currentBackup.backup_type) }}
@@ -228,11 +244,21 @@
             {{ getStatusLabel(currentBackup.status) }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="文件大小">{{ currentBackup.file_size_display || "-" }}</el-descriptions-item>
-        <el-descriptions-item label="校验码">{{ currentBackup.checksum || "-" }}</el-descriptions-item>
-        <el-descriptions-item label="创建者">{{ currentBackup.created_by?.username || "-" }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ formatDate(currentBackup.created_at) }}</el-descriptions-item>
-        <el-descriptions-item label="完成时间">{{ formatDate(currentBackup.completed_at) }}</el-descriptions-item>
+        <el-descriptions-item label="文件大小">{{
+          currentBackup.file_size_display || "-"
+        }}</el-descriptions-item>
+        <el-descriptions-item label="校验码">{{
+          currentBackup.checksum || "-"
+        }}</el-descriptions-item>
+        <el-descriptions-item label="创建者">{{
+          currentBackup.created_by?.username || "-"
+        }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{
+          formatDate(currentBackup.created_at)
+        }}</el-descriptions-item>
+        <el-descriptions-item label="完成时间">{{
+          formatDate(currentBackup.completed_at)
+        }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
         <el-button
@@ -416,7 +442,7 @@ const handleDelete = async (backup) => {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
         type: "warning",
-      }
+      },
     );
 
     await backupAPI.deleteBackup(backup.id);
@@ -485,7 +511,9 @@ const getStatusLabel = (status) => {
  * 格式化日期
  */
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN");
 };
@@ -494,7 +522,9 @@ const formatDate = (dateString) => {
  * 格式化文件大小
  */
 const formatFileSize = (bytes) => {
-  if (!bytes) return "0 B";
+  if (!bytes) {
+    return "0 B";
+  }
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));

@@ -42,7 +42,8 @@
       </el-table-column>
       <el-table-column prop="content_type" label="类型" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.content_type === 'blog'" type="primary" size="small"
+          <el-tag v-if="row.content_type === 'blog'"
+type="primary" size="small"
             >博客</el-tag
           >
           <el-tag v-else type="info" size="small">其他</el-tag>
@@ -154,7 +155,9 @@ const handleDelete = async (comment) => {
  * 格式化日期
  */
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN");
 };

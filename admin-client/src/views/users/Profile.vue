@@ -283,7 +283,9 @@ const initData = async () => {
  * 处理个人资料更新
  */
 const handleUpdateProfile = async () => {
-  if (!profileFormRef.value) return;
+  if (!profileFormRef.value) {
+    return;
+  }
 
   await profileFormRef.value.validate(async (valid) => {
     if (valid) {
@@ -314,7 +316,9 @@ const handleUpdateProfile = async () => {
  * 处理密码修改
  */
 const handleChangePassword = async () => {
-  if (!passwordFormRef.value) return;
+  if (!passwordFormRef.value) {
+    return;
+  }
 
   await passwordFormRef.value.validate(async (valid) => {
     if (valid) {
@@ -384,7 +388,9 @@ const handleAvatarChange = async (file) => {
  * 格式化日期
  */
 const formatDate = (date) => {
-  if (!date) return "-";
+  if (!date) {
+    return "-";
+  }
   return dayjs(date).format("YYYY-MM-DD HH:mm:ss");
 };
 

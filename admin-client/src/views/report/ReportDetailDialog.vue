@@ -246,7 +246,9 @@ const getResultType = (result) => {
 
 // 格式化日期时间
 const formatDateTime = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN", {
     year: "numeric",

@@ -7,7 +7,10 @@
           <div class="stat-content">
             <div class="stat-icon blog-icon">
               <svg viewBox="0 0 24 24" width="24" height="24">
-                <path fill="currentColor" d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
+                <path
+                  fill="currentColor"
+                  d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"
+                />
               </svg>
             </div>
             <div class="stat-info">
@@ -21,7 +24,10 @@
           <div class="stat-content">
             <div class="stat-icon comment-icon">
               <svg viewBox="0 0 24 24" width="24" height="24">
-                <path fill="currentColor" d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>
+                <path
+                  fill="currentColor"
+                  d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"
+                />
               </svg>
             </div>
             <div class="stat-info">
@@ -35,7 +41,10 @@
           <div class="stat-content">
             <div class="stat-icon dynamic-icon">
               <svg viewBox="0 0 24 24" width="24" height="24">
-                <path fill="currentColor" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                <path
+                  fill="currentColor"
+                  d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
+                />
               </svg>
             </div>
             <div class="stat-info">
@@ -49,7 +58,10 @@
           <div class="stat-content">
             <div class="stat-icon total-icon">
               <svg viewBox="0 0 24 24" width="24" height="24">
-                <path fill="currentColor" d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                <path
+                  fill="currentColor"
+                  d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"
+                />
               </svg>
             </div>
             <div class="stat-info">
@@ -68,8 +80,8 @@
               v-model="filters.contentType"
               placeholder="全部内容类型"
               clearable
-              @change="handleFilterChange"
               class="type-select"
+              @change="handleFilterChange"
             >
               <el-option label="全部类型" value="" />
               <el-option label="博客" value="blog" />
@@ -80,12 +92,15 @@
             <el-button
               type="primary"
               :loading="loading"
-              @click="refreshList"
               class="refresh-btn"
+              @click="refreshList"
             >
               <template #icon>
                 <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="currentColor" d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                  <path
+                    fill="currentColor"
+                    d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"
+                  />
                 </svg>
               </template>
               刷新
@@ -96,13 +111,16 @@
             <el-button
               v-if="selectedItems.length > 0"
               type="success"
-              @click="handleBatchApprove"
               :loading="batchProcessing"
               class="batch-btn"
+              @click="handleBatchApprove"
             >
               <template #icon>
                 <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                  <path
+                    fill="currentColor"
+                    d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                  />
                 </svg>
               </template>
               批量批准 ({{ selectedItems.length }})
@@ -112,11 +130,14 @@
       </el-card>
 
       <!-- 内容列表 -->
-      <el-card class="content-card" shadow="never" v-loading="loading">
+      <el-card v-loading="loading" class="content-card" shadow="never">
         <div v-if="items.length === 0" class="empty-state">
           <div class="empty-icon">
             <svg viewBox="0 0 24 24" width="64" height="64">
-              <path fill="currentColor" d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"/>
+              <path
+                fill="currentColor"
+                d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z"
+              />
             </svg>
           </div>
           <h3>暂无待审核内容</h3>
@@ -131,9 +152,20 @@
             :class="{ selected: selectedItems.includes(item.id) }"
           >
             <div class="item-checkbox" @click="toggleSelect(item.id)">
-              <div class="checkbox" :class="{ checked: selectedItems.includes(item.id) }">
-                <svg v-if="selectedItems.includes(item.id)" viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+              <div
+                class="checkbox"
+                :class="{ checked: selectedItems.includes(item.id) }"
+              >
+                <svg
+                  v-if="selectedItems.includes(item.id)"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                  />
                 </svg>
               </div>
             </div>
@@ -152,15 +184,24 @@
 
               <div class="item-footer">
                 <div class="item-author">
-                  <el-avatar :size="24" :src="item.author?.avatar" class="author-avatar">
-                    {{ item.author?.username?.charAt(0) || '?' }}
+                  <el-avatar
+                    :size="24"
+                    :src="item.author?.avatar"
+                    class="author-avatar"
+                  >
+                    {{ item.author?.username?.charAt(0) || "?" }}
                   </el-avatar>
-                  <span class="author-name">{{ item.author?.username || '未知用户' }}</span>
+                  <span class="author-name">{{
+                    item.author?.username || "未知用户"
+                  }}</span>
                 </div>
                 <div class="item-time">
                   <el-icon>
                     <svg viewBox="0 0 24 24" width="14" height="14">
-                      <path fill="currentColor" d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
+                      <path
+                        fill="currentColor"
+                        d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"
+                      />
                     </svg>
                   </el-icon>
                   <span>{{ formatTime(item.created_at) }}</span>
@@ -172,13 +213,16 @@
               <el-button
                 type="success"
                 size="small"
-                @click="handleApprove(item)"
                 :loading="processingItems[item.id] === 'approve'"
                 class="approve-btn"
+                @click="handleApprove(item)"
               >
                 <template #icon>
                   <svg viewBox="0 0 24 24" width="14" height="14">
-                    <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                    <path
+                      fill="currentColor"
+                      d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                    />
                   </svg>
                 </template>
                 批准
@@ -186,13 +230,16 @@
               <el-button
                 type="danger"
                 size="small"
-                @click="handleReject(item)"
                 :loading="processingItems[item.id] === 'reject'"
                 class="reject-btn"
+                @click="handleReject(item)"
               >
                 <template #icon>
                   <svg viewBox="0 0 24 24" width="14" height="14">
-                    <path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                    <path
+                      fill="currentColor"
+                      d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                    />
                   </svg>
                 </template>
                 拒绝
@@ -202,16 +249,16 @@
         </div>
 
         <!-- 分页 -->
-        <div class="pagination-container" v-if="items.length > 0">
+        <div v-if="items.length > 0" class="pagination-container">
           <el-pagination
             v-model:current-page="pagination.page"
             v-model:page-size="pagination.pageSize"
             :page-sizes="[10, 20, 50, 100]"
             :total="pagination.total"
             layout="total, sizes, prev, pager, next, jumper"
+            class="pagination"
             @size-change="handlePageSizeChange"
             @current-change="handlePageChange"
-            class="pagination"
           />
         </div>
       </el-card>
@@ -240,8 +287,8 @@
             <el-button @click="rejectDialog.visible = false">取消</el-button>
             <el-button
               type="danger"
-              @click="confirmReject"
               :loading="rejectDialog.loading"
+              @click="confirmReject"
             >
               确认拒绝
             </el-button>
@@ -262,8 +309,8 @@
             <el-button @click="batchDialog.visible = false">取消</el-button>
             <el-button
               type="success"
-              @click="confirmBatchApprove"
               :loading="batchDialog.loading"
+              @click="confirmBatchApprove"
             >
               确认批准
             </el-button>
@@ -275,268 +322,297 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import PageContainer from '@/components/common/PageContainer.vue'
-import moderationAPI from '@/api/admin/moderation.js'
+import { ref, reactive, onMounted, computed } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import PageContainer from "@/components/common/PageContainer.vue";
+import moderationAPI from "@/api/admin/moderation.js";
 
 // 数据状态
-const loading = ref(false)
-const items = ref([])
-const selectedItems = ref([])
-const processingItems = ref({})
-const batchProcessing = ref(false)
+const loading = ref(false);
+const items = ref([]);
+const selectedItems = ref([]);
+const processingItems = ref({});
+const batchProcessing = ref(false);
 
 // 分页和过滤
 const pagination = reactive({
   page: 1,
   pageSize: 20,
-  total: 0
-})
+  total: 0,
+});
 
 const filters = reactive({
-  contentType: ''
-})
+  contentType: "",
+});
 
 // 对话框状态
 const rejectDialog = reactive({
   visible: false,
   loading: false,
-  reason: '',
-  currentItem: null
-})
+  reason: "",
+  currentItem: null,
+});
 
 const batchDialog = reactive({
   visible: false,
-  loading: false
-})
+  loading: false,
+});
 
 // 计算统计信息
 const stats = computed(() => {
-  const result = { blogs: 0, comments: 0, dynamics: 0, total: 0 }
-  items.value.forEach(item => {
-    if (item.content_type === 'blog') result.blogs++
-    else if (item.content_type === 'comment') result.comments++
-    else if (item.content_type === 'dynamic') result.dynamics++
-    result.total++
-  })
-  return result
-})
+  const result = { blogs: 0, comments: 0, dynamics: 0, total: 0 };
+  items.value.forEach((item) => {
+    if (item.content_type === "blog") {
+      result.blogs++;
+    } else if (item.content_type === "comment") {
+      result.comments++;
+    } else if (item.content_type === "dynamic") {
+      result.dynamics++;
+    }
+    result.total++;
+  });
+  return result;
+});
 
 // 工具函数
 const getTypeLabel = (type) => {
   const map = {
-    blog: '博客',
-    comment: '评论',
-    dynamic: '动态'
-  }
-  return map[type] || type
-}
+    blog: "博客",
+    comment: "评论",
+    dynamic: "动态",
+  };
+  return map[type] || type;
+};
 
 const formatTime = (timeStr) => {
-  if (!timeStr) return ''
-  const date = new Date(timeStr)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
+  if (!timeStr) {
+    return "";
+  }
+  const date = new Date(timeStr);
+  return date.toLocaleString("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 // 数据获取
 const fetchPendingList = async () => {
-  loading.value = true
+  loading.value = true;
   try {
     const params = {
       page: pagination.page,
-      page_size: pagination.pageSize
-    }
+      page_size: pagination.pageSize,
+    };
     if (filters.contentType) {
-      params.content_type = filters.contentType
+      params.content_type = filters.contentType;
     }
 
-    const response = await moderationAPI.getPendingList(params)
+    const response = await moderationAPI.getPendingList(params);
     if (response.code === 200) {
-      items.value = response.data.items || []
-      pagination.total = response.data.total || 0
+      items.value = response.data.items || [];
+      pagination.total = response.data.total || 0;
     } else {
-      ElMessage.error(response.message || '获取待审核列表失败')
+      ElMessage.error(response.message || "获取待审核列表失败");
     }
   } catch (error) {
-    console.error('获取待审核列表失败:', error)
-    ElMessage.error('获取待审核列表失败，请检查网络连接')
+    console.error("获取待审核列表失败:", error);
+    ElMessage.error("获取待审核列表失败，请检查网络连接");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
 // 刷新列表
 const refreshList = () => {
-  pagination.page = 1
-  fetchPendingList()
-}
+  pagination.page = 1;
+  fetchPendingList();
+};
 
 // 过滤变更处理
 const handleFilterChange = () => {
-  pagination.page = 1
-  fetchPendingList()
-}
+  pagination.page = 1;
+  fetchPendingList();
+};
 
 // 分页处理
 const handlePageSizeChange = (size) => {
-  pagination.pageSize = size
-  pagination.page = 1
-  fetchPendingList()
-}
+  pagination.pageSize = size;
+  pagination.page = 1;
+  fetchPendingList();
+};
 
 const handlePageChange = (page) => {
-  pagination.page = page
-  fetchPendingList()
-}
+  pagination.page = page;
+  fetchPendingList();
+};
 
 // 选择项处理
 const toggleSelect = (itemId) => {
-  const index = selectedItems.value.indexOf(itemId)
+  const index = selectedItems.value.indexOf(itemId);
   if (index > -1) {
-    selectedItems.value.splice(index, 1)
+    selectedItems.value.splice(index, 1);
   } else {
-    selectedItems.value.push(itemId)
+    selectedItems.value.push(itemId);
   }
-}
+};
 
 // 单个操作
 const handleApprove = async (item) => {
   try {
-    processingItems.value[item.id] = 'approve'
+    processingItems.value[item.id] = "approve";
     const response = await moderationAPI.performAction({
       content_type: item.content_type,
       content_id: item.id,
-      action: 'approve'
-    })
+      action: "approve",
+    });
 
     if (response.code === 200) {
-      ElMessage.success('内容已批准')
+      ElMessage.success("内容已批准");
       // 从列表中移除
-      items.value = items.value.filter(i => !(i.id === item.id && i.content_type === item.content_type))
+      items.value = items.value.filter(
+        (i) => !(i.id === item.id && i.content_type === item.content_type),
+      );
       // 从选择中移除
-      const selectedIndex = selectedItems.value.indexOf(item.id)
+      const selectedIndex = selectedItems.value.indexOf(item.id);
       if (selectedIndex > -1) {
-        selectedItems.value.splice(selectedIndex, 1)
+        selectedItems.value.splice(selectedIndex, 1);
       }
     } else {
-      ElMessage.error(response.message || '批准失败')
+      ElMessage.error(response.message || "批准失败");
     }
   } catch (error) {
-    console.error('批准操作失败:', error)
-    ElMessage.error('批准失败，请重试')
+    console.error("批准操作失败:", error);
+    ElMessage.error("批准失败，请重试");
   } finally {
-    delete processingItems.value[item.id]
+    delete processingItems.value[item.id];
   }
-}
+};
 
 const handleReject = (item) => {
-  rejectDialog.currentItem = item
-  rejectDialog.reason = ''
-  rejectDialog.visible = true
-}
+  rejectDialog.currentItem = item;
+  rejectDialog.reason = "";
+  rejectDialog.visible = true;
+};
 
 const confirmReject = async () => {
-  if (!rejectDialog.currentItem) return
+  if (!rejectDialog.currentItem) {
+    return;
+  }
 
-  rejectDialog.loading = true
+  rejectDialog.loading = true;
   try {
     const response = await moderationAPI.performAction({
       content_type: rejectDialog.currentItem.content_type,
       content_id: rejectDialog.currentItem.id,
-      action: 'reject',
-      reason: rejectDialog.reason
-    })
+      action: "reject",
+      reason: rejectDialog.reason,
+    });
 
     if (response.code === 200) {
-      ElMessage.success('内容已拒绝')
+      ElMessage.success("内容已拒绝");
       // 从列表中移除
-      items.value = items.value.filter(i => !(i.id === rejectDialog.currentItem.id && i.content_type === rejectDialog.currentItem.content_type))
+      items.value = items.value.filter(
+        (i) =>
+          !(
+            i.id === rejectDialog.currentItem.id &&
+            i.content_type === rejectDialog.currentItem.content_type
+          ),
+      );
       // 从选择中移除
-      const selectedIndex = selectedItems.value.indexOf(rejectDialog.currentItem.id)
+      const selectedIndex = selectedItems.value.indexOf(
+        rejectDialog.currentItem.id,
+      );
       if (selectedIndex > -1) {
-        selectedItems.value.splice(selectedIndex, 1)
+        selectedItems.value.splice(selectedIndex, 1);
       }
-      rejectDialog.visible = false
+      rejectDialog.visible = false;
     } else {
-      ElMessage.error(response.message || '拒绝失败')
+      ElMessage.error(response.message || "拒绝失败");
     }
   } catch (error) {
-    console.error('拒绝操作失败:', error)
-    ElMessage.error('拒绝失败，请重试')
+    console.error("拒绝操作失败:", error);
+    ElMessage.error("拒绝失败，请重试");
   } finally {
-    rejectDialog.loading = false
+    rejectDialog.loading = false;
   }
-}
+};
 
 // 批量操作
 const handleBatchApprove = () => {
   if (selectedItems.value.length === 0) {
-    ElMessage.warning('请先选择要批准的内容')
-    return
+    ElMessage.warning("请先选择要批准的内容");
+    return;
   }
-  batchDialog.visible = true
-}
+  batchDialog.visible = true;
+};
 
 const confirmBatchApprove = async () => {
-  batchDialog.loading = true
-  batchProcessing.value = true
+  batchDialog.loading = true;
+  batchProcessing.value = true;
 
-  const failedItems = []
+  const failedItems = [];
 
   try {
     // 逐个处理选中的项目
     for (const itemId of selectedItems.value) {
-      const item = items.value.find(i => i.id === itemId)
-      if (!item) continue
+      const item = items.value.find((i) => i.id === itemId);
+      if (!item) {
+        continue;
+      }
 
       try {
         const response = await moderationAPI.performAction({
           content_type: item.content_type,
           content_id: item.id,
-          action: 'approve'
-        })
+          action: "approve",
+        });
 
         if (response.code !== 200) {
-          failedItems.push({ id: itemId, reason: response.message || '未知错误' })
+          failedItems.push({
+            id: itemId,
+            reason: response.message || "未知错误",
+          });
         }
       } catch (error) {
-        failedItems.push({ id: itemId, reason: '网络错误' })
+        failedItems.push({ id: itemId, reason: "网络错误" });
       }
     }
 
     // 更新列表（移除成功的项目）
-    items.value = items.value.filter(item => !selectedItems.value.includes(item.id))
+    items.value = items.value.filter(
+      (item) => !selectedItems.value.includes(item.id),
+    );
 
     // 清空选择
-    selectedItems.value = []
+    selectedItems.value = [];
 
     if (failedItems.length === 0) {
-      ElMessage.success(`批量批准完成，成功处理了${selectedItems.value.length - failedItems.length}个内容`)
+      ElMessage.success(
+        `批量批准完成，成功处理了${selectedItems.value.length - failedItems.length}个内容`,
+      );
     } else {
-      ElMessage.warning(`批量批准完成，成功${selectedItems.value.length - failedItems.length}个，失败${failedItems.length}个`)
+      ElMessage.warning(
+        `批量批准完成，成功${selectedItems.value.length - failedItems.length}个，失败${failedItems.length}个`,
+      );
     }
 
-    batchDialog.visible = false
+    batchDialog.visible = false;
   } catch (error) {
-    console.error('批量批准失败:', error)
-    ElMessage.error('批量批准失败')
+    console.error("批量批准失败:", error);
+    ElMessage.error("批量批准失败");
   } finally {
-    batchDialog.loading = false
-    batchProcessing.value = false
+    batchDialog.loading = false;
+    batchProcessing.value = false;
   }
-}
+};
 
 // 初始化
 onMounted(() => {
-  fetchPendingList()
-})
+  fetchPendingList();
+});
 </script>
 
 <style scoped>
@@ -880,7 +956,8 @@ onMounted(() => {
     align-items: stretch;
   }
 
-  .filter-left, .filter-right {
+  .filter-left,
+  .filter-right {
     width: 100%;
   }
 

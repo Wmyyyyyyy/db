@@ -270,7 +270,9 @@ const handleView = async (row) => {
  * 提交处理
  */
 const submitHandle = async () => {
-  if (!selectedFeedback.value) return;
+  if (!selectedFeedback.value) {
+    return;
+  }
 
   submitting.value = true;
   try {

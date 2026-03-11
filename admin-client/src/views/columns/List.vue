@@ -30,7 +30,8 @@
       />
       <el-table-column prop="is_recommended" label="推荐" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.is_recommended" type="success" size="small"
+          <el-tag v-if="row.is_recommended"
+type="success" size="small"
             >已推荐</el-tag
           >
           <el-tag v-else type="info" size="small">未推荐</el-tag>

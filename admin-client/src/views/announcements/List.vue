@@ -1,7 +1,8 @@
 <template>
   <PageContainer title="公告管理">
     <template #actions>
-      <el-button type="primary" :icon="Plus" @click="handleCreate"
+      <el-button type="primary"
+:icon="Plus" @click="handleCreate"
         >创建公告</el-button
       >
     </template>
@@ -19,10 +20,12 @@
       <el-table-column prop="title" label="标题" min-width="150" />
       <el-table-column prop="type" label="类型" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.type === 'notice'" type="info" size="small"
+          <el-tag v-if="row.type === 'notice'"
+type="info" size="small"
             >通知</el-tag
           >
-          <el-tag v-else-if="row.type === 'warning'" type="warning" size="small"
+          <el-tag v-else-if="row.type === 'warning'"
+type="warning" size="small"
             >警告</el-tag
           >
           <el-tag v-else type="danger" size="small">重要</el-tag>
@@ -30,7 +33,8 @@
       </el-table-column>
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.status === 'published'" type="success" size="small"
+          <el-tag v-if="row.status === 'published'"
+type="success" size="small"
             >已发布</el-tag
           >
           <el-tag v-else type="info" size="small">草稿</el-tag>
@@ -204,7 +208,9 @@ const handleEdit = (announcement) => {
  * 处理提交操作
  */
 const handleSubmit = async () => {
-  if (!formRef.value) return;
+  if (!formRef.value) {
+    return;
+  }
 
   try {
     await formRef.value.validate();
@@ -292,7 +298,9 @@ const handleDelete = async (announcement) => {
  * 格式化日期
  */
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN");
 };

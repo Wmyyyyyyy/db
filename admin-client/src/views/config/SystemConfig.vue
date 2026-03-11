@@ -147,7 +147,8 @@
 
         <!-- Actions -->
         <el-form-item class="form-actions">
-          <el-button type="primary" :loading="saving" @click="handleSave"
+          <el-button type="primary"
+:loading="saving" @click="handleSave"
             >保存配置</el-button
           >
           <el-button @click="loadConfig">重置</el-button>

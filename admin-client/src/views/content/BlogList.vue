@@ -66,10 +66,12 @@
       />
       <el-table-column prop="status" label="状态" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.status === 'published'" type="success" size="small"
+          <el-tag v-if="row.status === 'published'"
+type="success" size="small"
             >已发布</el-tag
           >
-          <el-tag v-else-if="row.status === 'draft'" type="info" size="small"
+          <el-tag v-else-if="row.status === 'draft'"
+type="info" size="small"
             >草稿</el-tag
           >
           <el-tag v-else type="warning" size="small">已删除</el-tag>
@@ -236,7 +238,9 @@ const handleRestore = async (blog) => {
  * 格式化日期
  */
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN");
 };
@@ -251,17 +255,17 @@ onMounted(() => {
 :deep(.delete-confirm-box) {
   .el-message-box__header {
     padding: 20px 20px 0;
-    
+
     .el-message-box__title {
       font-size: 18px;
       font-weight: 600;
       color: #303133;
     }
   }
-  
+
   .el-message-box__content {
     padding: 20px;
-    
+
     .delete-confirmation {
       .warning-text {
         color: #f56c6c;
@@ -269,45 +273,45 @@ onMounted(() => {
         margin-bottom: 12px;
         font-size: 15px;
       }
-      
+
       p {
         margin: 0;
         color: #606266;
         line-height: 1.6;
       }
-      
+
       strong {
         color: #303133;
         font-weight: 600;
       }
     }
   }
-  
+
   .el-message-box__footer {
     padding: 10px 20px 20px;
     gap: 12px;
-    
+
     .delete-confirm-btn {
       background-color: #f56c6c;
       border-color: #f56c6c;
       color: #fff;
-      
+
       &:hover {
         background-color: #f78989;
         border-color: #f78989;
       }
-      
+
       &:active {
         background-color: #dd6161;
         border-color: #dd6161;
       }
     }
-    
+
     .delete-cancel-btn {
       background-color: #fff;
       border-color: #dcdfe6;
       color: #606266;
-      
+
       &:hover {
         background-color: #f5f7fa;
         border-color: #c0c4cc;

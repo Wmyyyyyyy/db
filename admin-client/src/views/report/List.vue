@@ -250,7 +250,9 @@ const loadReports = async () => {
       page_size: pageSize.value,
     });
 
-    if (requestId !== latestReportRequestId) return;
+    if (requestId !== latestReportRequestId) {
+      return;
+    }
     reports.value = response.items || [];
     total.value = response.total || 0;
   } catch (error) {
@@ -318,7 +320,9 @@ const getStatusType = (status) => {
  * 格式化日期时间
  */
 const formatDateTime = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString("zh-CN", {
     year: "numeric",

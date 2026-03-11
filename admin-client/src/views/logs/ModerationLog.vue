@@ -8,21 +8,36 @@
       </template>
       <el-form :inline="true" :model="filterForm">
         <el-form-item label="内容类型">
-          <el-select v-model="filterForm.content_type" placeholder="全部类型" clearable @change="handleSearch">
+          <el-select
+            v-model="filterForm.content_type"
+            placeholder="全部类型"
+            clearable
+            @change="handleSearch"
+          >
             <el-option label="博客" value="blog" />
             <el-option label="动态" value="dynamic" />
             <el-option label="评论" value="comment" />
           </el-select>
         </el-form-item>
         <el-form-item label="处理结果">
-          <el-select v-model="filterForm.result" placeholder="全部结果" clearable @change="handleSearch">
+          <el-select
+            v-model="filterForm.result"
+            placeholder="全部结果"
+            clearable
+            @change="handleSearch"
+          >
             <el-option label="通过" value="approved" />
             <el-option label="拒绝" value="rejected" />
             <el-option label="待审核" value="reviewing" />
           </el-select>
         </el-form-item>
         <el-form-item label="风险等级">
-          <el-select v-model="filterForm.risk_level" placeholder="全部等级" clearable @change="handleSearch">
+          <el-select
+            v-model="filterForm.risk_level"
+            placeholder="全部等级"
+            clearable
+            @change="handleSearch"
+          >
             <el-option label="低风险" value="LOW" />
             <el-option label="中风险" value="MEDIUM" />
             <el-option label="高风险" value="HIGH" />
@@ -78,7 +93,13 @@
     </el-row>
 
     <el-card class="table-card">
-      <el-table :data="logs" v-loading="tableLoading" stripe border style="width: 100%">
+      <el-table
+        v-loading="tableLoading"
+        :data="logs"
+        stripe
+        border
+        style="width: 100%"
+      >
         <el-table-column prop="id" label="ID" width="80" />
         <el-table-column label="内容类型" width="100">
           <template #default="{ row }">
@@ -87,10 +108,15 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="content_preview" label="内容预览" min-width="200" show-overflow-tooltip />
+        <el-table-column
+          prop="content_preview"
+          label="内容预览"
+          min-width="200"
+          show-overflow-tooltip
+        />
         <el-table-column label="用户" width="120">
           <template #default="{ row }">
-            {{ row.user?.username || '-' }}
+            {{ row.user?.username || "-" }}
           </template>
         </el-table-column>
         <el-table-column label="风险等级" width="100">
@@ -109,8 +135,16 @@
         </el-table-column>
         <el-table-column label="敏感词" width="150">
           <template #default="{ row }">
-            <template v-if="row.detected_words && row.detected_words.length > 0">
-              <el-tag v-for="(word, index) in row.detected_words.slice(0, 3)" :key="index" size="small" type="warning" class="word-tag">
+            <template
+              v-if="row.detected_words && row.detected_words.length > 0"
+            >
+              <el-tag
+                v-for="(word, index) in row.detected_words.slice(0, 3)"
+                :key="index"
+                size="small"
+                type="warning"
+                class="word-tag"
+              >
                 {{ word }}
               </el-tag>
               <span v-if="row.detected_words.length > 3" class="more-words">
@@ -197,7 +231,9 @@ const resultTag = {
 };
 
 const formatDate = (dateStr) => {
-  if (!dateStr) return "-";
+  if (!dateStr) {
+    return "-";
+  }
   const date = new Date(dateStr);
   return date.toLocaleString("zh-CN", {
     year: "numeric",

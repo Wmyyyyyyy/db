@@ -1,7 +1,8 @@
 <template>
   <PageContainer title="标签管理">
     <template #actions>
-      <el-button type="primary" :icon="Plus" @click="handleCreate"
+      <el-button type="primary"
+:icon="Plus" @click="handleCreate"
         >创建标签</el-button
       >
     </template>
@@ -87,7 +88,8 @@
 
       <template #footer>
         <el-button @click="mergeDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleMergeSubmit"
+        <el-button
+type="primary" @click="handleMergeSubmit"
           >确定合并</el-button
         >
       </template>
@@ -192,7 +194,9 @@ const handleEdit = (tag) => {
  * 处理表单提交
  */
 const handleSubmit = async () => {
-  if (!formRef.value) return;
+  if (!formRef.value) {
+    return;
+  }
 
   try {
     await formRef.value.validate();
@@ -290,7 +294,9 @@ const handleDelete = async (tag) => {
  * 格式化日期
  */
 const formatDate = (dateString) => {
-  if (!dateString) return "-";
+  if (!dateString) {
+    return "-";
+  }
   const date = new Date(dateString);
   return date.toLocaleString();
 };

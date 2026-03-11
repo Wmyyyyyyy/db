@@ -199,7 +199,9 @@ const notificationListRef = ref(null);
 let latestListRequestSeq = 0;
 
 function chunkArray(items, chunkSize = 100) {
-  if (!Array.isArray(items) || items.length === 0) return [];
+  if (!Array.isArray(items) || items.length === 0) {
+    return [];
+  }
   const chunks = [];
   for (let i = 0; i < items.length; i += chunkSize) {
     chunks.push(items.slice(i, i + chunkSize));
@@ -266,7 +268,9 @@ async function loadNotifications() {
     }
 
     const response = await getNotifications(params);
-    if (requestSeq !== latestListRequestSeq) return;
+    if (requestSeq !== latestListRequestSeq) {
+      return;
+    }
     notifications.value = response.items || [];
     total.value = response.total || 0;
     unreadCount.value = response.unread_count || 0;
@@ -279,7 +283,9 @@ async function loadNotifications() {
 }
 
 async function loadMore() {
-  if (loadingMore.value || !hasMore.value) return;
+  if (loadingMore.value || !hasMore.value) {
+    return;
+  }
 
   loadingMore.value = true;
   currentPage.value++;
@@ -300,7 +306,9 @@ async function loadMore() {
     }
 
     const response = await getNotifications(params);
-    if (requestSeq !== latestListRequestSeq) return;
+    if (requestSeq !== latestListRequestSeq) {
+      return;
+    }
     notifications.value = [...notifications.value, ...(response.items || [])];
   } catch (error) {
     console.error("加载更多失败:", error);
@@ -335,7 +343,9 @@ async function handleNotificationClick(notification) {
   }
 
   const target = resolveAdminNotificationTarget(notification);
-  if (!target) return;
+  if (!target) {
+    return;
+  }
 
   if (/^https?:\/\//i.test(target)) {
     window.open(target, "_blank", "noopener");
@@ -369,7 +379,9 @@ async function handleMarkAsRead(notificationId) {
 }
 
 async function handleMarkAllAsRead() {
-  if (unreadCount.value === 0) return;
+  if (unreadCount.value === 0) {
+    return;
+  }
 
   try {
     await ElMessageBox.confirm(
@@ -407,7 +419,9 @@ async function handleMarkAllAsRead() {
 }
 
 async function handleBatchMarkRead() {
-  if (selectedIds.value.length === 0) return;
+  if (selectedIds.value.length === 0) {
+    return;
+  }
 
   try {
     const idsToMark = [...selectedIds.value];
@@ -470,7 +484,9 @@ async function handleDelete(notificationId) {
 }
 
 async function handleBatchDelete() {
-  if (selectedIds.value.length === 0) return;
+  if (selectedIds.value.length === 0) {
+    return;
+  }
 
   try {
     await ElMessageBox.confirm(
@@ -620,16 +636,26 @@ function getTypeLabel(type) {
 }
 
 function formatTime(time) {
-  if (!time) return "";
+  if (!time) {
+    return "";
+  }
 
   const date = new Date(time);
   const now = new Date();
   const diff = now - date;
 
-  if (diff < 60000) return "刚刚";
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`;
+  if (diff < 60000) {
+    return "刚刚";
+  }
+  if (diff < 3600000) {
+    return `${Math.floor(diff / 60000)}分钟前`;
+  }
+  if (diff < 86400000) {
+    return `${Math.floor(diff / 3600000)}小时前`;
+  }
+  if (diff < 604800000) {
+    return `${Math.floor(diff / 86400000)}天前`;
+  }
 
   return date.toLocaleDateString("zh-CN", {
     month: "2-digit",

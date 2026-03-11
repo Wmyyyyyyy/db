@@ -175,7 +175,9 @@ async function handleRevokeAll() {
  * 格式化时间
  */
 function formatTime(dateStr) {
-  if (!dateStr) return "";
+  if (!dateStr) {
+    return "";
+  }
   const date = new Date(dateStr);
   const now = new Date();
   const diff = now - date;

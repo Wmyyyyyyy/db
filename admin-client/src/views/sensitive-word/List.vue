@@ -465,7 +465,8 @@
       </el-form>
       <template #footer>
         <el-button @click="wordDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSaveWord"
+        <el-button type="primary"
+:loading="saving" @click="handleSaveWord"
           >保存</el-button
         >
       </template>
@@ -544,7 +545,8 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="testing" @click="handleTest"
+          <el-button type="primary"
+:loading="testing" @click="handleTest"
             >开始检测</el-button
           >
         </el-form-item>
@@ -651,7 +653,8 @@
       </el-form>
       <template #footer>
         <el-button @click="categoryDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSaveCategory"
+        <el-button type="primary"
+:loading="saving" @click="handleSaveCategory"
           >保存</el-button
         >
       </template>
@@ -685,7 +688,8 @@
       </el-form>
       <template #footer>
         <el-button @click="whitelistDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSaveWhitelist"
+        <el-button type="primary"
+:loading="saving" @click="handleSaveWhitelist"
           >保存</el-button
         >
       </template>
@@ -828,7 +832,9 @@ const getLevelType = (level) => {
 };
 
 const formatDate = (dateStr) => {
-  if (!dateStr) return "";
+  if (!dateStr) {
+    return "";
+  }
   return new Date(dateStr).toLocaleString("zh-CN");
 };
 
@@ -933,7 +939,9 @@ const showEditDialog = (row) => {
 
 const handleSaveWord = async () => {
   const valid = await wordFormRef.value?.validate();
-  if (!valid) return;
+  if (!valid) {
+    return;
+  }
 
   saving.value = true;
   try {
@@ -986,7 +994,9 @@ const showBatchImportDialog = () => {
 
 const handleBatchImport = async () => {
   const valid = await batchFormRef.value?.validate();
-  if (!valid) return;
+  if (!valid) {
+    return;
+  }
 
   const words = batchForm.wordsText
     .split(/[\n,，]/)
@@ -1078,7 +1088,9 @@ const showEditCategoryDialog = (row) => {
 
 const handleSaveCategory = async () => {
   const valid = await categoryFormRef.value?.validate();
-  if (!valid) return;
+  if (!valid) {
+    return;
+  }
 
   saving.value = true;
   try {
@@ -1129,7 +1141,9 @@ const showAddWhitelistDialog = () => {
 
 const handleSaveWhitelist = async () => {
   const valid = await whitelistFormRef.value?.validate();
-  if (!valid) return;
+  if (!valid) {
+    return;
+  }
 
   saving.value = true;
   try {
