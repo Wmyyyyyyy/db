@@ -376,6 +376,7 @@ class SensitiveWord(models.Model):
         ('replace', '替换处理'),
         ('auto_replace', '自动替换为****'),
         ('block', '直接拦截'),
+        ('ai_verify', 'AI辅助验证'),
     ]
     
     word = models.CharField(max_length=100, unique=True, db_index=True, verbose_name='敏感词')
@@ -498,6 +499,13 @@ class TextModerationLog(models.Model):
 class ContentReplacementLog(models.Model):
     """内容替换日志模型"""
 
+    FEEDBACK_CHOICES = [
+        ('none', '无反馈'),
+        ('agree', '认可替换'),
+        ('disagree', '不认可替换'),
+        ('report', '举报误判'),
+    ]
+
     content_type = models.CharField(max_length=50, verbose_name='内容类型')
     content_id = models.BigIntegerField(verbose_name='内容ID')
     original_content = models.TextField(verbose_name='原始内容')
@@ -512,6 +520,12 @@ class ContentReplacementLog(models.Model):
         verbose_name='用户'
     )
     ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name='IP地址')
+    user_feedback = models.CharField(
+        max_length=20,
+        choices=FEEDBACK_CHOICES,
+        default='none',
+        verbose_name='用户反馈'
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='创建时间')
 
     class Meta:
@@ -522,6 +536,7 @@ class ContentReplacementLog(models.Model):
         indexes = [
             models.Index(fields=['user', 'created_at']),
             models.Index(fields=['content_type', 'content_id']),
+            models.Index(fields=['user_feedback', 'created_at']),
             models.Index(fields=['risk_level', 'created_at']),
         ]
 
@@ -581,6 +596,55 @@ class SensitiveWordAppeal(models.Model):
 
     def __str__(self):
         return f'申诉 #{self.id} - {self.get_status_display()}'
+
+
+class SensitiveWordStatistics(models.Model):
+    """敏感词统计模型"""
+
+    date = models.DateField(verbose_name='统计日期')
+    word = models.CharField(max_length=100, verbose_name='敏感词')
+    category = models.CharField(max_length=50, verbose_name='分类')
+    hit_count = models.IntegerField(default=0, verbose_name='命中次数')
+    replace_count = models.IntegerField(default=0, verbose_name='替换次数')
+    block_count = models.IntegerField(default=0, verbose_name='拦截次数')
+    appeal_count = models.IntegerField(default=0, verbose_name='申诉次数')
+    appeal_approved_count = models.IntegerField(default=0, verbose_name='申诉通过次数')
+    false_positive_count = models.IntegerField(default=0, verbose_name='误判次数')
+
+    class Meta:
+        db_table = 'sensitive_word_statistics'
+        verbose_name = '敏感词统计'
+        verbose_name_plural = '敏感词统计'
+        unique_together = ['date', 'word']
+        ordering = ['-date', '-hit_count']
+        indexes = [
+            models.Index(fields=['date', 'category']),
+            models.Index(fields=['hit_count', 'date']),
+        ]
+
+    def __str__(self):
+        return f'{self.word} - {self.date}'
+
+
+class AIVerificationCache(models.Model):
+    """AI验证结果缓存"""
+
+    content_hash = models.CharField(max_length=64, unique=True, verbose_name='内容哈希')
+    verification_result = models.JSONField(verbose_name='验证结果')
+    confidence_score = models.FloatField(verbose_name='置信度分数')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='创建时间')
+
+    class Meta:
+        db_table = 'ai_verification_cache'
+        verbose_name = 'AI验证缓存'
+        verbose_name_plural = 'AI验证缓存'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['created_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.content_hash[:16]}... - {self.confidence_score:.2f}'
 
 
 class Backup(models.Model):

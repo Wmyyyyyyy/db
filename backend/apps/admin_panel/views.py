@@ -3,7 +3,8 @@
 """
 from apps.common.sensitive_word_service import sensitive_word_service
 from .models import (
-    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog, Backup
+    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog,
+    ContentReplacementLog, SensitiveWordAppeal, Backup
 )
 from .serializers import (
     AdminLoginSerializer, AdminUserListSerializer, AdminUserDetailSerializer,
@@ -21,7 +22,10 @@ from .serializers import (
     SensitiveWordBatchImportSerializer, SensitiveWordWhitelistSerializer,
     SensitiveWordWhitelistCreateSerializer, SensitiveWordTestSerializer,
     TextModerationLogSerializer, BackupSerializer, BackupDetailSerializer,
-    BackupCreateSerializer, BackupStatsSerializer
+    BackupCreateSerializer, BackupStatsSerializer,
+    ContentReplacementLogSerializer, SensitiveWordAppealListSerializer,
+    SensitiveWordAppealDetailSerializer, SensitiveWordAppealCreateSerializer,
+    SensitiveWordAppealReviewSerializer
 )
 from .notifications import notify_reporter_about_result, notify_admin_about_feedback
 from .models import OperationLog, SystemConfig, Announcement, Report, Feedback
@@ -35,7 +39,7 @@ from apps.blogs.models import BlogPost
 from apps.users.models import User
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny, BasePermission
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
 from django.contrib.auth import authenticate
 from django.db.models import Q, Count
@@ -6055,5 +6059,1036 @@ def admin_backup_stats(request):
         return Response({
             'code': 500,
             'message': f'获取备份统计失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# ========== 敏感词申诉相关接口 ==========
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def create_sensitive_word_appeal(request):
+    """
+    创建敏感词申诉
+
+    POST /api/v1/appeals/
+
+    请求体:
+    - replacement_log: 替换日志ID
+    - appeal_reason: 申诉理由
+    - original_word: 被替换的原始词
+    - suggested_word: 建议替换词（可选）
+    """
+    try:
+        serializer = SensitiveWordAppealCreateSerializer(
+            data=request.data,
+            context={'request': request}
+        )
+
+        if serializer.is_valid():
+            appeal = serializer.save(user=request.user)
+
+            # 发送通知
+            from apps.notifications.utils import create_appeal_submitted_notification
+            create_appeal_submitted_notification(
+                recipient=request.user,
+                appeal_id=appeal.id,
+                original_word=appeal.original_word
+            )
+
+            # 发送管理员通知
+            from apps.notifications.utils import create_system_notification
+            from apps.users.models import User
+            admin_users = User.objects.filter(role='admin', status='active')
+            for admin in admin_users:
+                create_system_notification(
+                    recipient=admin,
+                    title='新申诉待处理',
+                    content=f'用户 {request.user.username} 提交了敏感词申诉，请及时处理。',
+                    link=f'/admin/appeals/{appeal.id}'
+                )
+
+            log_admin_operation(
+                operator=request.user,
+                action_type='create_appeal',
+                target_type='appeal',
+                target_id=appeal.id,
+                description=f'提交敏感词申诉：{appeal.original_word}',
+                ip_address=get_client_ip(request)
+            )
+
+            return Response({
+                'code': 201,
+                'message': '申诉提交成功',
+                'data': SensitiveWordAppealDetailSerializer(appeal).data
+            }, status=status.HTTP_201_CREATED)
+
+        return Response({
+            'code': 400,
+            'message': '申诉提交失败',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'提交申诉失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_my_appeals(request):
+    """
+    获取我的申诉列表
+
+    GET /api/v1/appeals/my-appeals/
+
+    查询参数:
+    - status: 状态过滤（可选）
+    - page: 页码（可选）
+    - page_size: 每页数量（可选）
+    """
+    try:
+        status_filter = request.GET.get('status')
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+
+        appeals = SensitiveWordAppeal.objects.filter(user=request.user)
+
+        if status_filter:
+            appeals = appeals.filter(status=status_filter)
+
+        appeals = appeals.select_related('replacement_log', 'reviewed_by')
+        appeals = appeals.order_by('-created_at')
+
+        # 分页
+        paginator = Paginator(appeals, page_size)
+        page_obj = paginator.get_page(page)
+
+        serializer = SensitiveWordAppealListSerializer(page_obj, many=True)
+
+        return Response({
+            'code': 200,
+            'message': '获取申诉列表成功',
+            'data': {
+                'appeals': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取申诉列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_appeal_detail(request, appeal_id):
+    """
+    获取申诉详情
+
+    GET /api/v1/appeals/{appeal_id}/
+    """
+    try:
+        appeal = SensitiveWordAppeal.objects.select_related(
+            'replacement_log', 'reviewed_by'
+        ).get(id=appeal_id, user=request.user)
+
+        serializer = SensitiveWordAppealDetailSerializer(appeal)
+
+        return Response({
+            'code': 200,
+            'message': '获取申诉详情成功',
+            'data': serializer.data
+        })
+
+    except SensitiveWordAppeal.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '申诉不存在或无权访问',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取申诉详情失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated])
+def withdraw_appeal(request, appeal_id):
+    """
+    撤回申诉
+
+    PUT /api/v1/appeals/{appeal_id}/withdraw/
+    """
+    try:
+        appeal = SensitiveWordAppeal.objects.get(id=appeal_id, user=request.user)
+
+        if appeal.status != 'pending':
+            return Response({
+                'code': 400,
+                'message': '只能撤回待处理的申诉',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        appeal.status = 'withdrawn'
+        appeal.save(update_fields=['status', 'updated_at'])
+
+        log_admin_operation(
+            operator=request.user,
+            action_type='withdraw_appeal',
+            target_type='appeal',
+            target_id=appeal_id,
+            description='撤回敏感词申诉',
+            ip_address=get_client_ip(request)
+        )
+
+        return Response({
+            'code': 200,
+            'message': '申诉撤回成功',
+            'data': SensitiveWordAppealDetailSerializer(appeal).data
+        })
+
+    except SensitiveWordAppeal.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '申诉不存在或无权访问',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'撤回申诉失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_get_appeals(request):
+    """
+    管理员获取申诉列表
+
+    GET /api/v1/admin/appeals/
+
+    查询参数:
+    - status: 状态过滤（可选）
+    - user_id: 用户ID过滤（可选）
+    - page: 页码（可选）
+    - page_size: 每页数量（可选）
+    """
+    try:
+        status_filter = request.GET.get('status')
+        user_id = request.GET.get('user_id')
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+
+        appeals = SensitiveWordAppeal.objects.all()
+
+        if status_filter:
+            appeals = appeals.filter(status=status_filter)
+        if user_id:
+            appeals = appeals.filter(user_id=user_id)
+
+        appeals = appeals.select_related('user', 'replacement_log', 'reviewed_by')
+        appeals = appeals.order_by('-created_at')
+
+        # 分页
+        paginator = Paginator(appeals, page_size)
+        page_obj = paginator.get_page(page)
+
+        serializer = SensitiveWordAppealListSerializer(page_obj, many=True)
+
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_appeals',
+            description=f'查看申诉列表，过滤条件：status={status_filter}, user_id={user_id}',
+            ip_address=get_client_ip(request)
+        )
+
+        return Response({
+            'code': 200,
+            'message': '获取申诉列表成功',
+            'data': {
+                'appeals': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取申诉列表失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['PUT'])
+@permission_classes([IsAdminUser])
+def admin_review_appeal(request, appeal_id):
+    """
+    管理员处理申诉
+
+    PUT /api/v1/admin/appeals/{appeal_id}/review/
+
+    请求体:
+    - status: 处理状态（approved/rejected）
+    - review_note: 审核意见
+    """
+    try:
+        appeal = SensitiveWordAppeal.objects.select_related(
+            'user', 'replacement_log'
+        ).get(id=appeal_id)
+
+        if appeal.status not in ['pending', 'reviewing']:
+            return Response({
+                'code': 400,
+                'message': '该申诉已处理，无法重复处理',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = SensitiveWordAppealReviewSerializer(
+            appeal,
+            data=request.data,
+            partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save(
+                reviewed_by=request.user,
+                reviewed_at=timezone.now()
+            )
+
+            # 发送通知给用户
+            from apps.notifications.utils import create_appeal_processed_notification
+            create_appeal_processed_notification(
+                recipient=appeal.user,
+                appeal_id=appeal.id,
+                original_word=appeal.original_word,
+                status=appeal.status,
+                review_note=appeal.review_note
+            )
+
+            # 如果申诉通过，可以更新相关内容
+            if appeal.status == 'approved':
+                # 这里可以添加更新内容的逻辑
+                # 例如：恢复原始词，更新替换日志等
+                pass
+
+            log_admin_operation(
+                operator=request.user,
+                action_type='review_appeal',
+                target_type='appeal',
+                target_id=appeal_id,
+                description=f'处理敏感词申诉，结果：{appeal.get_status_display()}',
+                ip_address=get_client_ip(request)
+            )
+
+            return Response({
+                'code': 200,
+                'message': '申诉处理成功',
+                'data': SensitiveWordAppealDetailSerializer(appeal).data
+            })
+
+        return Response({
+            'code': 400,
+            'message': '申诉处理失败',
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    except SensitiveWordAppeal.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '申诉不存在',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'处理申诉失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_my_replacement_logs(request):
+    """
+    获取我的内容替换日志
+
+    GET /api/v1/content-replacements/my-logs/
+
+    查询参数:
+    - content_type: 内容类型过滤（可选）
+    - page: 页码（可选）
+    - page_size: 每页数量（可选）
+    """
+    try:
+        content_type_filter = request.GET.get('content_type')
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+
+        logs = ContentReplacementLog.objects.filter(user=request.user)
+
+        if content_type_filter:
+            logs = logs.filter(content_type=content_type_filter)
+
+        logs = logs.order_by('-created_at')
+
+        # 分页
+        paginator = Paginator(logs, page_size)
+        page_obj = paginator.get_page(page)
+
+        serializer = ContentReplacementLogSerializer(page_obj, many=True)
+
+        return Response({
+            'code': 200,
+            'message': '获取替换日志成功',
+            'data': {
+                'logs': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取替换日志失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_replacement_log_detail(request, log_id):
+    """
+    获取替换日志详情
+
+    GET /api/v1/content-replacements/{log_id}/
+    """
+    try:
+        log = ContentReplacementLog.objects.get(id=log_id, user=request.user)
+        serializer = ContentReplacementLogSerializer(log)
+
+        return Response({
+            'code': 200,
+            'message': '获取替换日志详情成功',
+            'data': serializer.data
+        })
+
+    except ContentReplacementLog.DoesNotExist:
+        return Response({
+            'code': 404,
+            'message': '替换日志不存在或无权访问',
+            'data': None
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取替换日志详情失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def submit_replacement_feedback(request, log_id):
+    """
+    提交替换日志反馈
+
+    POST /api/v1/content-replacements/{log_id}/feedback/
+
+    请求体:
+    - feedback: 反馈类型 (agree, disagree, report)
+    - appeal_reason: 申诉理由（如果feedback是disagree或report）
+    """
+    try:
+        from apps.common.sensitive_word_utils import submit_replacement_feedback as submit_feedback
+
+        feedback = request.data.get('feedback')
+        appeal_reason = request.data.get('appeal_reason')
+
+        if not feedback:
+            return Response({
+                'code': 400,
+                'message': '反馈类型不能为空',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        result = submit_feedback(
+            replacement_log_id=log_id,
+            user=request.user,
+            feedback=feedback,
+            appeal_reason=appeal_reason
+        )
+
+        if result['success']:
+            log_admin_operation(
+                operator=request.user,
+                action_type='submit_replacement_feedback',
+                target_type='replacement_log',
+                target_id=log_id,
+                description=f'提交替换反馈：{feedback}',
+                ip_address=get_client_ip(request)
+            )
+
+            return Response({
+                'code': 200,
+                'message': '反馈提交成功',
+                'data': result
+            })
+        else:
+            return Response({
+                'code': 400,
+                'message': result.get('error', '反馈提交失败'),
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'提交反馈失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_get_pending_appeals(request):
+    """
+    管理员获取待处理申诉列表
+
+    GET /api/v1/admin/appeals/pending/
+    """
+    try:
+        appeals = SensitiveWordAppeal.objects.filter(status='pending')
+        appeals = appeals.select_related('user', 'replacement_log')
+        appeals = appeals.order_by('-created_at')
+
+        serializer = SensitiveWordAppealListSerializer(appeals[:50], many=True)
+
+        return Response({
+            'code': 200,
+            'message': '获取待处理申诉成功',
+            'data': {
+                'appeals': serializer.data,
+                'total': appeals.count()
+            }
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取待处理申诉失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_appeal_stats(request):
+    """
+    管理员获取申诉统计
+
+    GET /api/v1/admin/appeals/stats/
+    """
+    try:
+        from django.db.models import Count
+
+        stats = SensitiveWordAppeal.objects.aggregate(
+            total=Count('id'),
+            pending=Count('id', filter=Q(status='pending')),
+            reviewing=Count('id', filter=Q(status='reviewing')),
+            approved=Count('id', filter=Q(status='approved')),
+            rejected=Count('id', filter=Q(status='rejected'))
+        )
+
+        return Response({
+            'code': 200,
+            'message': '获取申诉统计成功',
+            'data': stats
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取申诉统计失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_batch_review_appeals(request):
+    """
+    管理员批量处理申诉
+
+    POST /api/v1/admin/appeals/batch-review/
+
+    请求体:
+    - appeal_ids: 申诉ID列表
+    - status: 处理状态（approved/rejected）
+    - review_note: 审核意见
+    """
+    try:
+        appeal_ids = request.data.get('appeal_ids', [])
+        new_status = request.data.get('status')
+        review_note = request.data.get('review_note', '')
+
+        if not appeal_ids:
+            return Response({
+                'code': 400,
+                'message': '申诉ID列表不能为空',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if new_status not in ['approved', 'rejected']:
+            return Response({
+                'code': 400,
+                'message': '处理状态无效',
+                'data': None
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        appeals = SensitiveWordAppeal.objects.filter(
+            id__in=appeal_ids,
+            status__in=['pending', 'reviewing']
+        )
+
+        updated_count = appeals.update(
+            status=new_status,
+            reviewed_by=request.user,
+            reviewed_at=timezone.now(),
+            review_note=review_note
+        )
+
+        for appeal in appeals:
+            from apps.notifications.utils import create_appeal_processed_notification
+            create_appeal_processed_notification(
+                recipient=appeal.user,
+                appeal_id=appeal.id,
+                original_word=appeal.original_word,
+                status=new_status,
+                review_note=review_note
+            )
+
+        log_admin_operation(
+            operator=request.user,
+            action_type='batch_review_appeals',
+            target_type='appeal',
+            description=f'批量处理申诉，共{updated_count}条，结果：{new_status}',
+            ip_address=get_client_ip(request)
+        )
+
+        return Response({
+            'code': 200,
+            'message': f'成功处理{updated_count}条申诉',
+            'data': {'updated_count': updated_count}
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'批量处理申诉失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_replacement_stats(request):
+    """
+    管理员获取替换统计
+
+    GET /api/v1/admin/content-replacements/stats/
+    """
+    try:
+        from django.db.models import Count
+        from datetime import timedelta
+
+        today = timezone.now().date()
+        week_ago = today - timedelta(days=7)
+
+        stats = {
+            'total': ContentReplacementLog.objects.count(),
+            'today': ContentReplacementLog.objects.filter(created_at__date=today).count(),
+            'week': ContentReplacementLog.objects.filter(created_at__date__gte=week_ago).count(),
+            'by_risk_level': {},
+            'by_content_type': {}
+        }
+
+        for level in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']:
+            stats['by_risk_level'][level] = ContentReplacementLog.objects.filter(risk_level=level).count()
+
+        for ct in ['blog', 'comment', 'dynamic']:
+            stats['by_content_type'][ct] = ContentReplacementLog.objects.filter(content_type=ct).count()
+
+        return Response({
+            'code': 200,
+            'message': '获取替换统计成功',
+            'data': stats
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取替换统计失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_statistics(request):
+    """
+    管理员获取敏感词统计
+
+    GET /api/v1/admin/sensitive-words/statistics/
+
+    查询参数:
+    - start_date: 开始日期
+    - end_date: 结束日期
+    - category: 分类过滤
+    """
+    try:
+        from apps.admin_panel.models import SensitiveWordStatistics
+        from datetime import timedelta
+
+        end_date = request.GET.get('end_date')
+        start_date = request.GET.get('start_date')
+        category = request.GET.get('category')
+
+        if end_date:
+            from datetime import datetime
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+        else:
+            end_date = timezone.now().date()
+
+        if start_date:
+            from datetime import datetime
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        else:
+            start_date = end_date - timedelta(days=30)
+
+        queryset = SensitiveWordStatistics.objects.filter(
+            date__gte=start_date,
+            date__lte=end_date
+        )
+
+        if category:
+            queryset = queryset.filter(category=category)
+
+        from django.db.models import Sum
+        aggregated = queryset.aggregate(
+            total_hits=Sum('hit_count'),
+            total_replaces=Sum('replace_count'),
+            total_blocks=Sum('block_count'),
+            total_appeals=Sum('appeal_count'),
+            total_false_positives=Sum('false_positive_count')
+        )
+
+        top_words = queryset.values('word').annotate(
+            total_hits=Sum('hit_count')
+        ).order_by('-total_hits')[:20]
+
+        return Response({
+            'code': 200,
+            'message': '获取敏感词统计成功',
+            'data': {
+                'summary': aggregated,
+                'top_words': list(top_words),
+                'date_range': {
+                    'start': str(start_date),
+                    'end': str(end_date)
+                }
+            }
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取敏感词统计失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_sensitive_word_trends(request):
+    """
+    管理员获取敏感词趋势
+
+    GET /api/v1/admin/sensitive-words/statistics/trends/
+
+    查询参数:
+    - start_date: 开始日期
+    - end_date: 结束日期
+    - category: 分类过滤
+    - limit: 返回数量限制
+    """
+    try:
+        from apps.common.sensitive_word_utils import get_sensitive_word_trends
+
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+        category = request.GET.get('category')
+        limit = int(request.GET.get('limit', 20))
+
+        if start_date:
+            from datetime import datetime
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        if end_date:
+            from datetime import datetime
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+
+        trends = get_sensitive_word_trends(
+            start_date=start_date,
+            end_date=end_date,
+            category=category,
+            limit=limit
+        )
+
+        return Response({
+            'code': 200,
+            'message': '获取敏感词趋势成功',
+            'data': trends
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取敏感词趋势失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_false_positives_analysis(request):
+    """
+    管理员获取误判分析
+
+    GET /api/v1/admin/sensitive-words/false-positives/
+
+    查询参数:
+    - days: 分析天数，默认30天
+    """
+    try:
+        from apps.admin_panel.models import SensitiveWordStatistics
+        from datetime import timedelta
+        from django.db.models import Sum
+
+        days = int(request.GET.get('days', 30))
+        end_date = timezone.now().date()
+        start_date = end_date - timedelta(days=days)
+
+        queryset = SensitiveWordStatistics.objects.filter(
+            date__gte=start_date,
+            date__lte=end_date
+        )
+
+        false_positives = queryset.filter(false_positive_count__gt=0).values('word', 'category').annotate(
+            total_hits=Sum('hit_count'),
+            total_false_positives=Sum('false_positive_count'),
+            total_appeals=Sum('appeal_count'),
+            total_approved=Sum('appeal_approved_count')
+        ).order_by('-total_false_positives')[:50]
+
+        for item in false_positives:
+            if item['total_hits'] > 0:
+                item['false_positive_rate'] = item['total_false_positives'] / item['total_hits']
+            else:
+                item['false_positive_rate'] = 0
+
+        return Response({
+            'code': 200,
+            'message': '获取误判分析成功',
+            'data': {
+                'false_positives': list(false_positives),
+                'date_range': {
+                    'start': str(start_date),
+                    'end': str(end_date),
+                    'days': days
+                }
+            }
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取误判分析失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAdminUser])
+def admin_update_sensitive_word_weights(request):
+    """
+    管理员更新敏感词权重
+
+    POST /api/v1/admin/sensitive-words/update-weights/
+
+    根据统计数据自动调整敏感词权重
+    """
+    try:
+        from apps.common.sensitive_word_utils import update_sensitive_word_weights
+
+        result = update_sensitive_word_weights()
+
+        if result['success']:
+            log_admin_operation(
+                operator=request.user,
+                action_type='update_sensitive_word_weights',
+                description=f'更新敏感词权重，分析了{result.get("analyzed_words", 0)}个词',
+                ip_address=get_client_ip(request)
+            )
+
+            return Response({
+                'code': 200,
+                'message': '更新敏感词权重成功',
+                'data': result
+            })
+        else:
+            return Response({
+                'code': 500,
+                'message': result.get('error', '更新失败'),
+                'data': None
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'更新敏感词权重失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_sensitive_word_trends(request):
+    """
+    用户获取敏感词趋势
+
+    GET /api/v1/sensitive-words/statistics/trends/
+
+    查询参数:
+    - start_date: 开始日期
+    - end_date: 结束日期
+    - limit: 返回数量限制
+    """
+    try:
+        from apps.common.sensitive_word_utils import get_sensitive_word_trends as get_trends
+
+        start_date = request.GET.get('start_date')
+        end_date = request.GET.get('end_date')
+        limit = int(request.GET.get('limit', 10))
+
+        if start_date:
+            from datetime import datetime
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+        if end_date:
+            from datetime import datetime
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+
+        trends = get_trends(
+            start_date=start_date,
+            end_date=end_date,
+            limit=limit
+        )
+
+        return Response({
+            'code': 200,
+            'message': '获取敏感词趋势成功',
+            'data': trends
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取敏感词趋势失败: {str(e)}',
+            'data': None
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_get_replacement_logs(request):
+    """
+    管理员获取内容替换日志
+
+    GET /api/v1/admin/content-replacements/
+
+    查询参数:
+    - content_type: 内容类型过滤（可选）
+    - user_id: 用户ID过滤（可选）
+    - risk_level: 风险等级过滤（可选）
+    - page: 页码（可选）
+    - page_size: 每页数量（可选）
+    """
+    try:
+        content_type_filter = request.GET.get('content_type')
+        user_id_filter = request.GET.get('user_id')
+        risk_level_filter = request.GET.get('risk_level')
+        page = int(request.GET.get('page', 1))
+        page_size = int(request.GET.get('page_size', 20))
+
+        logs = ContentReplacementLog.objects.all()
+
+        if content_type_filter:
+            logs = logs.filter(content_type=content_type_filter)
+        if user_id_filter:
+            logs = logs.filter(user_id=user_id_filter)
+        if risk_level_filter:
+            logs = logs.filter(risk_level=risk_level_filter)
+
+        logs = logs.select_related('user')
+        logs = logs.order_by('-created_at')
+
+        # 分页
+        paginator = Paginator(logs, page_size)
+        page_obj = paginator.get_page(page)
+
+        serializer = ContentReplacementLogSerializer(page_obj, many=True)
+
+        log_admin_operation(
+            operator=request.user,
+            action_type='view_replacement_logs',
+            description=f'查看内容替换日志',
+            ip_address=get_client_ip(request)
+        )
+
+        return Response({
+            'code': 200,
+            'message': '获取替换日志成功',
+            'data': {
+                'logs': serializer.data,
+                'total': paginator.count,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': paginator.num_pages
+            }
+        })
+
+    except Exception as e:
+        return Response({
+            'code': 500,
+            'message': f'获取替换日志失败: {str(e)}',
             'data': None
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

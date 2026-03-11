@@ -78,3 +78,102 @@ def cleanup_old_backups_task(retention_days=30):
     except Exception as e:
         logger.error(f'Cleanup task failed: {e}', exc_info=True)
         raise
+
+
+@shared_task
+def collect_sensitive_word_statistics_task(target_date=None):
+    """
+    收集敏感词统计数据的定时任务
+
+    Args:
+        target_date: 目标日期（字符串格式 YYYY-MM-DD），默认为昨天
+    """
+    try:
+        from datetime import date, datetime
+        from apps.common.sensitive_word_utils import collect_statistics
+
+        if target_date:
+            if isinstance(target_date, str):
+                target_date = datetime.strptime(target_date, '%Y-%m-%d').date()
+        else:
+            target_date = date.today()
+
+        logger.info(f'Starting sensitive word statistics collection for {target_date}')
+        result = collect_statistics(target_date)
+        logger.info(f'Statistics collection completed: {result}')
+        return result
+    except Exception as e:
+        logger.error(f'Statistics collection task failed: {e}', exc_info=True)
+        raise
+
+
+@shared_task
+def update_sensitive_word_weights_task():
+    """
+    更新敏感词权重的定时任务
+
+    根据申诉通过率和误判率自动调整敏感词风险等级
+    """
+    try:
+        from apps.common.sensitive_word_utils import update_sensitive_word_weights
+
+        logger.info('Starting sensitive word weights update')
+        result = update_sensitive_word_weights()
+        logger.info(f'Weights update completed: {result}')
+        return result
+    except Exception as e:
+        logger.error(f'Weights update task failed: {e}', exc_info=True)
+        raise
+
+
+@shared_task
+def cleanup_old_ai_verification_cache_task(days=7):
+    """
+    清理过期的AI验证缓存
+
+    Args:
+        days: 保留天数，默认7天
+    """
+    try:
+        from datetime import timedelta
+        from apps.admin_panel.models import AIVerificationCache
+
+        logger.info(f'Starting AI verification cache cleanup, retention days: {days}')
+        cutoff_date = timezone.now() - timedelta(days=days)
+        deleted_count, _ = AIVerificationCache.objects.filter(created_at__lt=cutoff_date).delete()
+        logger.info(f'AI verification cache cleanup completed, deleted {deleted_count} records')
+        return {'success': True, 'deleted_count': deleted_count}
+    except Exception as e:
+        logger.error(f'AI verification cache cleanup task failed: {e}', exc_info=True)
+        raise
+
+
+@shared_task
+def send_appeal_reminder_task():
+    """
+    发送申诉处理提醒
+
+    提醒管理员处理待处理的申诉
+    """
+    try:
+        from apps.admin_panel.models import SensitiveWordAppeal
+        from apps.notifications.utils import create_system_notification
+        from apps.users.models import User
+
+        pending_count = SensitiveWordAppeal.objects.filter(status='pending').count()
+
+        if pending_count > 0:
+            admin_users = User.objects.filter(role='admin', status='active')
+            for admin in admin_users:
+                create_system_notification(
+                    recipient=admin,
+                    title='申诉处理提醒',
+                    content=f'当前有 {pending_count} 条待处理的申诉，请及时处理。',
+                    link='/admin/appeals/pending/'
+                )
+
+        logger.info(f'Appeal reminder sent, pending count: {pending_count}')
+        return {'success': True, 'pending_count': pending_count}
+    except Exception as e:
+        logger.error(f'Appeal reminder task failed: {e}', exc_info=True)
+        raise

@@ -10,7 +10,8 @@ from apps.columns.models import Column
 from apps.common.models import Tag, BlogPostTag
 from .models import (
     SystemConfig, Announcement, Report, Feedback,
-    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog, Backup
+    SensitiveWord, SensitiveWordCategory, SensitiveWordWhitelist, TextModerationLog,
+    ContentReplacementLog, SensitiveWordAppeal, Backup
 )
 
 
@@ -954,3 +955,113 @@ class BackupStatsSerializer(serializers.Serializer):
                 return f'{size:.2f} {unit}'
             size /= 1024.0
         return f'{size:.2f} PB'
+
+
+class ContentReplacementLogSerializer(serializers.ModelSerializer):
+    """内容替换日志序列化器"""
+
+    user_name = serializers.CharField(source='user.username', read_only=True, allow_null=True)
+    status_display = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ContentReplacementLog
+        fields = [
+            'id', 'content_type', 'content_id', 'original_content',
+            'replaced_content', 'replaced_words', 'risk_level',
+            'user', 'user_name', 'ip_address', 'created_at', 'status_display'
+        ]
+        read_only_fields = ['created_at']
+
+    def get_status_display(self, obj):
+        """获取状态显示文本"""
+        # 可以根据风险等级返回不同的状态
+        risk_level = obj.risk_level or 'LOW'
+        risk_map = {
+            'LOW': '低风险替换',
+            'MEDIUM': '中风险替换',
+            'HIGH': '高风险替换',
+            'CRITICAL': '严重风险替换'
+        }
+        return risk_map.get(risk_level, '未知风险')
+
+
+class SensitiveWordAppealListSerializer(serializers.ModelSerializer):
+    """敏感词申诉列表序列化器"""
+
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    reviewed_by_name = serializers.CharField(source='reviewed_by.username', read_only=True, allow_null=True)
+    content_type = serializers.CharField(source='replacement_log.content_type', read_only=True)
+    content_id = serializers.IntegerField(source='replacement_log.content_id', read_only=True)
+
+    class Meta:
+        model = SensitiveWordAppeal
+        fields = [
+            'id', 'user', 'user_name', 'original_word', 'suggested_word',
+            'appeal_reason', 'status', 'status_display', 'reviewed_by',
+            'reviewed_by_name', 'review_note', 'reviewed_at', 'created_at',
+            'updated_at', 'content_type', 'content_id'
+        ]
+        read_only_fields = ['created_at', 'updated_at']
+
+
+class SensitiveWordAppealDetailSerializer(SensitiveWordAppealListSerializer):
+    """敏感词申诉详情序列化器"""
+
+    replacement_log = ContentReplacementLogSerializer(read_only=True)
+
+    class Meta(SensitiveWordAppealListSerializer.Meta):
+        fields = SensitiveWordAppealListSerializer.Meta.fields + [
+            'replacement_log', 'appeal_reason', 'review_note'
+        ]
+
+
+class SensitiveWordAppealCreateSerializer(serializers.ModelSerializer):
+    """敏感词申诉创建序列化器"""
+
+    class Meta:
+        model = SensitiveWordAppeal
+        fields = [
+            'replacement_log', 'appeal_reason', 'original_word', 'suggested_word'
+        ]
+        extra_kwargs = {
+            'suggested_word': {'required': False, 'allow_blank': True}
+        }
+
+    def validate(self, data):
+        """验证申诉数据"""
+        replacement_log = data.get('replacement_log')
+        user = self.context['request'].user
+
+        # 检查用户是否有权申诉此日志
+        if replacement_log.user != user:
+            raise serializers.ValidationError("您只能申诉自己的内容替换记录")
+
+        # 检查是否已经存在未处理的申诉
+        existing_appeal = SensitiveWordAppeal.objects.filter(
+            replacement_log=replacement_log,
+            status__in=['pending', 'reviewing']
+        ).exists()
+
+        if existing_appeal:
+            raise serializers.ValidationError("该替换记录已有未处理的申诉")
+
+        return data
+
+
+class SensitiveWordAppealReviewSerializer(serializers.ModelSerializer):
+    """敏感词申诉审核序列化器"""
+
+    class Meta:
+        model = SensitiveWordAppeal
+        fields = ['status', 'review_note']
+
+    def validate(self, data):
+        """验证审核数据"""
+        status = data.get('status')
+        review_note = data.get('review_note', '')
+
+        if status in ['approved', 'rejected'] and not review_note.strip():
+            raise serializers.ValidationError("审核通过或驳回时必须填写审核意见")
+
+        return data
