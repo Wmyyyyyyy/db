@@ -167,15 +167,23 @@ const WS_ENDPOINT = "admin/monitoring";
 // 计算系统整体状态
 const getSystemStatusType = () => {
   const statuses = Object.values(systemStatus.value);
-  if (statuses.includes("error")) return "danger";
-  if (statuses.includes("warning")) return "warning";
+  if (statuses.includes("error")) {
+    return "danger";
+  }
+  if (statuses.includes("warning")) {
+    return "warning";
+  }
   return "success";
 };
 
 const getSystemStatusText = () => {
   const statuses = Object.values(systemStatus.value);
-  if (statuses.includes("error")) return "异常";
-  if (statuses.includes("warning")) return "警告";
+  if (statuses.includes("error")) {
+    return "异常";
+  }
+  if (statuses.includes("warning")) {
+    return "警告";
+  }
   return "正常";
 };
 
@@ -203,14 +211,20 @@ const getStatusText = (status) => {
 
 // 获取进度条颜色
 const getProgressColor = (percentage) => {
-  if (percentage < 60) return "#67c23a";
-  if (percentage < 80) return "#e6a23c";
+  if (percentage < 60) {
+    return "#67c23a";
+  }
+  if (percentage < 80) {
+    return "#e6a23c";
+  }
   return "#f56c6c";
 };
 
 // 格式化字节
 const formatBytes = (bytes) => {
-  if (bytes === 0) return "0 B";
+  if (bytes === 0) {
+    return "0 B";
+  }
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -267,7 +281,9 @@ const requestSnapshot = () => {
 const loadSnapshotFallback = async () => {
   try {
     const snapshot = await monitoringAPI.getSnapshot();
-    if (!snapshot) return;
+    if (!snapshot) {
+      return;
+    }
     handleSystemStatusUpdate(snapshot.system_status || {});
     handlePerformanceMetricsUpdate(snapshot.performance_metrics || {});
     handleConnectionStatsUpdate(snapshot.connection_stats || {});
@@ -279,10 +295,14 @@ const loadSnapshotFallback = async () => {
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
   const token = adminStore.token;
-  if (!token && adminStore.authMode !== "cookie") return;
+  if (!token && adminStore.authMode !== "cookie") {
+    return;
+  }
 
   const connected = websocket.connect(token, WS_ENDPOINT);
-  if (!connected) return;
+  if (!connected) {
+    return;
+  }
 
   websocket.on("admin.system_status", handleSystemStatusUpdate, WS_ENDPOINT);
   websocket.on(

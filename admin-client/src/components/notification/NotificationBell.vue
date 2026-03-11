@@ -119,7 +119,8 @@
             <template #label>
               <span
                 >未读
-                <el-badge v-if="unreadCount > 0" :value="unreadCount" :max="99"
+                <el-badge v-if="unreadCount > 0"
+:value="unreadCount" :max="99"
               /></span>
             </template>
           </el-tab-pane>
@@ -241,7 +242,8 @@
             </VirtualScroll>
 
             <div v-if="hasMore" class="load-more">
-              <el-button v-if="!loadingMore" text @click="loadMore"
+              <el-button v-if="!loadingMore"
+text @click="loadMore"
                 >加载更多</el-button
               >
               <el-icon v-else class="is-loading"><Loading /></el-icon>
@@ -471,7 +473,9 @@ function handleWsError(error) {
 }
 
 function startPolling() {
-  if (pollingTimer) return;
+  if (pollingTimer) {
+    return;
+  }
   pollingTimer = setInterval(loadUnreadCount, 30000);
 }
 
@@ -572,7 +576,9 @@ function showInAppNotification(notification) {
 }
 
 async function loadUnreadCount() {
-  if (!abortController?.signal) return;
+  if (!abortController?.signal) {
+    return;
+  }
 
   try {
     const response = await getUnreadCount(abortController.signal);
@@ -588,7 +594,9 @@ async function loadUnreadCount() {
 }
 
 async function loadNotifications() {
-  if (!abortController?.signal) return;
+  if (!abortController?.signal) {
+    return;
+  }
 
   loading.value = true;
   currentPage.value = 1;
@@ -623,7 +631,9 @@ async function loadNotifications() {
 }
 
 async function loadMore() {
-  if (loadingMore.value || !hasMore.value || !abortController?.signal) return;
+  if (loadingMore.value || !hasMore.value || !abortController?.signal) {
+    return;
+  }
 
   loadingMore.value = true;
   currentPage.value++;
@@ -721,7 +731,9 @@ async function handleNotificationClick(notification) {
   drawerVisible.value = false;
 
   const target = resolveAdminNotificationTarget(notification);
-  if (!target) return;
+  if (!target) {
+    return;
+  }
 
   if (/^https?:\/\//i.test(target)) {
     window.open(target, "_blank", "noopener");
@@ -755,7 +767,9 @@ async function handleMarkAllRead() {
 }
 
 async function handleBatchMarkRead() {
-  if (selectedIds.value.length === 0) return;
+  if (selectedIds.value.length === 0) {
+    return;
+  }
 
   try {
     const response = await batchMarkAsRead(selectedIds.value);
@@ -775,7 +789,9 @@ async function handleBatchMarkRead() {
 
 async function handleDelete(notificationId) {
   const notification = notifications.value.find((n) => n.id === notificationId);
-  if (!notification) return;
+  if (!notification) {
+    return;
+  }
 
   const wasUnread = notification.status === "unread";
   const notificationIndex = notifications.value.findIndex(
@@ -823,12 +839,16 @@ async function handleDelete(notificationId) {
 }
 
 async function handleBatchDelete() {
-  if (selectedIds.value.length === 0) return;
+  if (selectedIds.value.length === 0) {
+    return;
+  }
 
   const deletedNotifications = notifications.value.filter((n) =>
     selectedIds.value.includes(n.id),
   );
-  if (deletedNotifications.length === 0) return;
+  if (deletedNotifications.length === 0) {
+    return;
+  }
 
   const deletedUnread = deletedNotifications.filter(
     (n) => n.status === "unread",
@@ -903,7 +923,9 @@ async function handleClearAll() {
 
 function handleUndo(undoId) {
   const index = undoQueue.value.findIndex((item) => item.id === undoId);
-  if (index === -1) return;
+  if (index === -1) {
+    return;
+  }
 
   const undoItem = undoQueue.value[index];
   undoQueue.value.splice(index, 1);
@@ -1042,16 +1064,26 @@ function getTypeLabel(type) {
 }
 
 function formatTime(timestamp) {
-  if (!timestamp) return "";
+  if (!timestamp) {
+    return "";
+  }
 
   const date = new Date(timestamp);
   const now = new Date();
   const diff = now - date;
 
-  if (diff < 60000) return "刚刚";
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`;
+  if (diff < 60000) {
+    return "刚刚";
+  }
+  if (diff < 3600000) {
+    return `${Math.floor(diff / 60000)}分钟前`;
+  }
+  if (diff < 86400000) {
+    return `${Math.floor(diff / 3600000)}小时前`;
+  }
+  if (diff < 604800000) {
+    return `${Math.floor(diff / 86400000)}天前`;
+  }
 
   return date.toLocaleDateString("zh-CN", {
     month: "2-digit",

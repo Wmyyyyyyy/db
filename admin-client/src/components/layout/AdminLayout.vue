@@ -153,8 +153,12 @@ const isMobile = ref(
 );
 
 const toAbsolutePath = (parentPath, routePath) => {
-  if (!routePath) return parentPath || "/";
-  if (routePath.startsWith("/")) return routePath;
+  if (!routePath) {
+    return parentPath || "/";
+  }
+  if (routePath.startsWith("/")) {
+    return routePath;
+  }
   const normalizedParent =
     parentPath === "/" ? "" : parentPath.replace(/\/$/, "");
   return `${normalizedParent}/${routePath}`.replace(/\/+/g, "/");
@@ -162,7 +166,9 @@ const toAbsolutePath = (parentPath, routePath) => {
 
 const resolveRedirectPath = (routeRecord, fallbackPath) => {
   const redirect = routeRecord.redirect;
-  if (!redirect) return fallbackPath;
+  if (!redirect) {
+    return fallbackPath;
+  }
   if (typeof redirect === "string") {
     return redirect.startsWith("/")
       ? redirect
@@ -178,7 +184,9 @@ const resolveRedirectPath = (routeRecord, fallbackPath) => {
 
 const buildMenuItems = (records, parentPath = "/") => {
   return records.flatMap((record) => {
-    if (record.meta?.hidden) return [];
+    if (record.meta?.hidden) {
+      return [];
+    }
 
     const fullPath = toAbsolutePath(parentPath, record.path);
     const children = buildMenuItems(record.children || [], fullPath);
@@ -251,7 +259,9 @@ const branchActivePathMap = computed(() => {
 });
 
 const syncViewport = () => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
   isMobile.value = window.innerWidth < 1024;
   if (!isMobile.value) {
     mobileMenuOpen.value = false;
@@ -264,7 +274,9 @@ const adminUser = computed(() => adminStore.adminUser);
 const activeMenu = computed(() => {
   const customActiveMenu =
     typeof route.meta?.activeMenu === "string" ? route.meta.activeMenu : "";
-  if (customActiveMenu) return customActiveMenu;
+  if (customActiveMenu) {
+    return customActiveMenu;
+  }
 
   if (leafMenuPathSet.value.has(route.path)) {
     return route.path;
@@ -272,7 +284,9 @@ const activeMenu = computed(() => {
 
   for (let i = route.matched.length - 1; i >= 0; i -= 1) {
     const matchedPath = route.matched[i]?.path;
-    if (!matchedPath) continue;
+    if (!matchedPath) {
+      continue;
+    }
     if (leafMenuPathSet.value.has(matchedPath)) {
       return matchedPath;
     }

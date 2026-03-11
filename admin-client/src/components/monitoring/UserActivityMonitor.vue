@@ -125,9 +125,15 @@ const formatTime = (timestamp) => {
   const time = new Date(timestamp);
   const diff = Math.floor((now - time) / 1000);
 
-  if (diff < 60) return "刚刚";
-  if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+  if (diff < 60) {
+    return "刚刚";
+  }
+  if (diff < 3600) {
+    return `${Math.floor(diff / 60)}分钟前`;
+  }
+  if (diff < 86400) {
+    return `${Math.floor(diff / 3600)}小时前`;
+  }
   return time.toLocaleDateString("zh-CN");
 };
 
@@ -180,7 +186,9 @@ const refresh = () => {
 const loadSnapshotFallback = async () => {
   try {
     const snapshot = await monitoringAPI.getSnapshot();
-    if (!snapshot) return;
+    if (!snapshot) {
+      return;
+    }
     handleUserStats(snapshot.user_stats || {});
   } catch {
     // Keep default values when fallback request fails.
@@ -190,10 +198,14 @@ const loadSnapshotFallback = async () => {
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
   const token = adminStore.token;
-  if (!token && adminStore.authMode !== "cookie") return;
+  if (!token && adminStore.authMode !== "cookie") {
+    return;
+  }
 
   const connected = websocket.connect(token, WS_ENDPOINT);
-  if (!connected) return;
+  if (!connected) {
+    return;
+  }
 
   websocket.on("connection.success", handleConnectionSuccess, WS_ENDPOINT);
   websocket.on("error", handleConnectionError, WS_ENDPOINT);

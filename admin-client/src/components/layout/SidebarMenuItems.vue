@@ -31,7 +31,9 @@ defineProps({
 });
 
 const resolveIcon = (iconName) => {
-  if (!iconName) return Menu;
+  if (!iconName) {
+    return Menu;
+  }
   return ElementPlusIconsVue[iconName] || Menu;
 };
 </script>

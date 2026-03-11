@@ -45,7 +45,7 @@ import DataTable from "@/components/common/DataTable.vue";
 /**
  * GenericList 通用列表组件
  * 用于快速构建标准的列表页面
- * 
+ *
  * @typedef {Object} Props
  * @property {string} title - 页面标题
  * @property {boolean} [showSearch=true] - 是否显示搜索区域
@@ -88,9 +88,9 @@ const hasSearchSlots = computed(() => {
 // 从父组件获取状态和方法（通过 provide/inject 或 props）
 const loading = defineModel("loading", { type: Boolean, default: false });
 const data = defineModel("data", { type: Array, default: () => [] });
-const pagination = defineModel("pagination", { 
-  type: Object, 
-  default: () => ({ page: 1, page_size: 20, total: 0 }) 
+const pagination = defineModel("pagination", {
+  type: Object,
+  default: () => ({ page: 1, page_size: 20, total: 0 }),
 });
 const filter = defineModel("filter", { type: Object, default: () => ({}) });
 

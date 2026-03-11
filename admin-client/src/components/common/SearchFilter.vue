@@ -11,7 +11,8 @@
 
       <!-- 操作按钮区域 -->
       <el-form-item class="search-actions">
-        <el-button type="primary" :icon="Search" @click="emit('search')"
+        <el-button type="primary"
+:icon="Search" @click="emit('search')"
           >查询</el-button
         >
         <el-button :icon="Refresh" @click="emit('reset')">重置</el-button>

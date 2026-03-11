@@ -138,7 +138,9 @@ function getTypeLabel(type) {
 
 // 格式化时间
 function formatTime(time) {
-  if (!time) return "";
+  if (!time) {
+    return "";
+  }
 
   const date = new Date(time);
   const now = new Date();

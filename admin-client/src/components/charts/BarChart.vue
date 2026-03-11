@@ -4,7 +4,16 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
-import * as echarts from "echarts";
+
+let echarts = null;
+
+const loadECharts = async () => {
+  if (!echarts) {
+    const module = await import("echarts");
+    echarts = module.default || module;
+  }
+  return echarts;
+};
 
 /**
  * BarChart - 柱状图组件
@@ -58,10 +67,13 @@ let chartInstance = null;
 /**
  * 初始化图表
  */
-const initChart = () => {
-  if (!chartRef.value) return;
+const initChart = async () => {
+  if (!chartRef.value) {
+    return;
+  }
 
-  // 销毁已存在的实例
+  await loadECharts();
+
   if (chartInstance) {
     chartInstance.dispose();
   }
@@ -74,11 +86,12 @@ const initChart = () => {
  * 更新图表数据
  */
 const updateChart = () => {
-  if (!chartInstance || !props.data) return;
+  if (!chartInstance || !props.data) {
+    return;
+  }
 
   const { categories = [], series = [] } = props.data;
 
-  // 构建系列数据
   const seriesData = series.map((item, index) => {
     const defaultColors = [
       "#3b82f6",
@@ -107,7 +120,6 @@ const updateChart = () => {
       barMaxWidth: 40,
     };
 
-    // 如果启用堆叠
     if (props.stack) {
       seriesConfig.stack = "total";
     }
@@ -115,10 +127,8 @@ const updateChart = () => {
     return seriesConfig;
   });
 
-  // 构建图例数据
   const legendData = series.map((item) => item.name);
 
-  // 根据横向或纵向配置坐标轴
   const xAxisConfig = props.horizontal
     ? {
         type: "value",
@@ -248,7 +258,6 @@ const handleResize = () => {
   chartInstance?.resize();
 };
 
-// 监听数据变化
 watch(
   () => props.data,
   () => {
@@ -259,7 +268,6 @@ watch(
   { deep: true },
 );
 
-// 生命周期
 onMounted(() => {
   nextTick(() => {
     initChart();
@@ -275,7 +283,6 @@ onUnmounted(() => {
   window.removeEventListener("resize", handleResize);
 });
 
-// 暴露方法供父组件调用
 defineExpose({
   resize: handleResize,
   getInstance: () => chartInstance,
@@ -283,5 +290,4 @@ defineExpose({
 </script>
 
 <style scoped>
-/* 图表容器样式由父组件通过 width 和 height props 控制 */
 </style>

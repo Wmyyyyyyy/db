@@ -224,7 +224,9 @@ const WS_ENDPOINT = "admin/monitoring";
 
 // 格式化字节
 const formatBytes = (bytes) => {
-  if (!bytes || bytes === 0) return "0 B";
+  if (!bytes || bytes === 0) {
+    return "0 B";
+  }
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -233,10 +235,18 @@ const formatBytes = (bytes) => {
 
 // 格式化 TTL
 const formatTTL = (ttl) => {
-  if (ttl === -1) return "永久";
-  if (ttl < 60) return `${ttl}秒`;
-  if (ttl < 3600) return `${Math.floor(ttl / 60)}分钟`;
-  if (ttl < 86400) return `${Math.floor(ttl / 3600)}小时`;
+  if (ttl === -1) {
+    return "永久";
+  }
+  if (ttl < 60) {
+    return `${ttl}秒`;
+  }
+  if (ttl < 3600) {
+    return `${Math.floor(ttl / 60)}分钟`;
+  }
+  if (ttl < 86400) {
+    return `${Math.floor(ttl / 3600)}小时`;
+  }
   return `${Math.floor(ttl / 86400)}天`;
 };
 
@@ -321,7 +331,9 @@ const handleHotKeys = (data) => {
 const loadSnapshotFallback = async () => {
   try {
     const snapshot = await monitoringAPI.getSnapshot();
-    if (!snapshot) return;
+    if (!snapshot) {
+      return;
+    }
     handleRedisStatus(snapshot.redis_status || {});
     handleCacheStats(snapshot.cache_stats || {});
     handleCacheDistribution(snapshot.cache_distribution || {});
@@ -334,10 +346,14 @@ const loadSnapshotFallback = async () => {
 // 设置 WebSocket 监听
 const setupWebSocket = () => {
   const token = adminStore.token;
-  if (!token && adminStore.authMode !== "cookie") return;
+  if (!token && adminStore.authMode !== "cookie") {
+    return;
+  }
 
   const connected = websocket.connect(token, WS_ENDPOINT);
-  if (!connected) return;
+  if (!connected) {
+    return;
+  }
 
   websocket.on("admin.redis_status", handleRedisStatus, WS_ENDPOINT);
   websocket.on("admin.cache_stats", handleCacheStats, WS_ENDPOINT);
