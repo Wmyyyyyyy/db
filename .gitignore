@@ -300,3 +300,7 @@ backend/tests/
 .jest/
 jest.config.*
 jest.setup.*
+
+# ESLint 和 Prettier 缓存
+.eslintcache
+.prettiercache
