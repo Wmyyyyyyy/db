@@ -74,33 +74,37 @@ export function useListPage(options) {
 
       // 移除空值参数
       Object.keys(params).forEach((key) => {
-        if (params[key] === "" || params[key] === null || params[key] === undefined) {
+        if (
+          params[key] === "" ||
+          params[key] === null ||
+          params[key] === undefined
+        ) {
           delete params[key];
         }
       });
 
       const response = await api(params);
-      
+
       // 数据转换
       if (transformData && typeof transformData === "function") {
         data.value = transformData(response.items || []);
       } else {
         data.value = response.items || [];
       }
-      
+
       pagination.total = response.total || 0;
-      
+
       return data.value;
     } catch (error) {
       console.error("Load data error:", error);
-      
+
       // 错误处理
       if (onLoadError && typeof onLoadError === "function") {
         onLoadError(error);
       } else {
         ElMessage.error(loadingMessage || "加载列表失败");
       }
-      
+
       data.value = [];
       pagination.total = 0;
       throw error;
@@ -167,7 +171,7 @@ export function useListPage(options) {
     data,
     pagination,
     filter,
-    
+
     // 方法
     loadData,
     handleSearch,

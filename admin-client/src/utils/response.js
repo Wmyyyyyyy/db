@@ -14,8 +14,12 @@
  * 如果代码执行到这里，说明请求已成功
  */
 export function isSuccess(response) {
-  if (response === undefined || response === null) return false;
-  if (response instanceof Error) return false;
+  if (response === undefined || response === null) {
+    return false;
+  }
+  if (response instanceof Error) {
+    return false;
+  }
 
   if (
     typeof response === "object" &&
@@ -48,8 +52,12 @@ export function getData(response) {
  * @returns {string}
  */
 export function getErrorMessage(error) {
-  if (!error) return "请求失败";
-  if (typeof error === "string") return error;
+  if (!error) {
+    return "请求失败";
+  }
+  if (typeof error === "string") {
+    return error;
+  }
   return error.message || "操作失败";
 }
 
@@ -111,7 +119,9 @@ export function handleListResponse(data, state, onError) {
     state.total = total;
   } catch (err) {
     console.error("Handle list response error:", err);
-    if (onError) onError(err.message);
+    if (onError) {
+      onError(err.message);
+    }
   }
 }
 

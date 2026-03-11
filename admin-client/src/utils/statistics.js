@@ -10,7 +10,9 @@
  * @returns {Object} 包含 stats 对象的用户数据
  */
 export function formatUserStats(user) {
-  if (!user) return null;
+  if (!user) {
+    return null;
+  }
 
   // 如果已经有 stats 对象，直接返回
   if (user.stats) {
@@ -36,7 +38,9 @@ export function formatUserStats(user) {
  * @returns {Array} 格式化后的用户数组
  */
 export function formatUsersStats(users) {
-  if (!Array.isArray(users)) return [];
+  if (!Array.isArray(users)) {
+    return [];
+  }
   return users.map(formatUserStats);
 }
 
@@ -79,11 +83,15 @@ export function getStatsSummary(stats) {
  * @returns {string} 格式化后的字符串
  */
 export function formatNumber(num) {
-  if (num === null || num === undefined) return "0";
+  if (num === null || num === undefined) {
+    return "0";
+  }
 
   const n = Number(num);
 
-  if (isNaN(n)) return "0";
+  if (isNaN(n)) {
+    return "0";
+  }
 
   if (n >= 1000000) {
     return (n / 1000000).toFixed(1) + "M";
@@ -104,7 +112,9 @@ export function formatNumber(num) {
  * @returns {number} 活跃度分数 (0-100)
  */
 export function calculateActivityScore(stats) {
-  if (!stats) return 0;
+  if (!stats) {
+    return 0;
+  }
 
   const weights = {
     post_count: 5,

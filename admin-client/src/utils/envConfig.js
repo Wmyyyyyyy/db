@@ -63,7 +63,9 @@ export function getMediaBaseURL() {
  * @returns {string} 绝对路径图片 URL
  */
 export function toAbsoluteImageURL(imageUrl) {
-  if (!imageUrl) return "";
+  if (!imageUrl) {
+    return "";
+  }
 
   const cleanedUrl = String(imageUrl).trim();
 

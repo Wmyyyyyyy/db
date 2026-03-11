@@ -3,7 +3,7 @@
  *
  * Handles user management operations for admins
  * Requirements: 22.1-22.7
- * 
+ *
  * @module api/admin/user
  */
 

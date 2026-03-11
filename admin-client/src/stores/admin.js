@@ -31,7 +31,9 @@ export const useAdminStore = defineStore("admin", () => {
     }
 
     // token 模式下同时检查 token 是否存在及是否过期
-    if (!token.value) return false;
+    if (!token.value) {
+      return false;
+    }
 
     if (tokenExpiry.value) {
       const now = Date.now();
@@ -50,7 +52,9 @@ export const useAdminStore = defineStore("admin", () => {
    * @param {number} expiresIn - 过期时间（秒）
    */
   function setToken(newToken, expiresIn = 86400) {
-    if (authMode !== "token") return;
+    if (authMode !== "token") {
+      return;
+    }
 
     token.value = newToken;
     if (newToken) {
@@ -76,7 +80,9 @@ export const useAdminStore = defineStore("admin", () => {
    * @returns {boolean} true 表示有效，false 表示已过期
    */
   function checkTokenExpiry() {
-    if (authMode !== "token" || !token.value) return true;
+    if (authMode !== "token" || !token.value) {
+      return true;
+    }
 
     if (tokenExpiry.value) {
       const now = Date.now();
@@ -107,7 +113,9 @@ export const useAdminStore = defineStore("admin", () => {
    * 刷新 Token
    */
   async function refreshToken() {
-    if (authMode !== "token" || !token.value) return;
+    if (authMode !== "token" || !token.value) {
+      return;
+    }
 
     try {
       const response = await adminAuthAPI.refreshToken();

@@ -100,7 +100,9 @@ class WebSocketClient {
 
   reconnect(endpoint = this.defaultEndpoint) {
     const channel = this.channels.get(endpoint);
-    if (!channel || channel.isManualClose) return;
+    if (!channel || channel.isManualClose) {
+      return;
+    }
 
     if (channel.reconnectAttempts >= this.maxReconnectAttempts) {
       ElMessage.warning(
@@ -130,7 +132,9 @@ class WebSocketClient {
 
   startHeartbeat(endpoint = this.defaultEndpoint) {
     const channel = this.channels.get(endpoint);
-    if (!channel) return;
+    if (!channel) {
+      return;
+    }
 
     this.stopHeartbeat(endpoint);
     channel.heartbeatTimer = setInterval(() => {
@@ -148,7 +152,9 @@ class WebSocketClient {
 
   stopHeartbeat(endpoint = this.defaultEndpoint) {
     const channel = this.channels.get(endpoint);
-    if (!channel || !channel.heartbeatTimer) return;
+    if (!channel || !channel.heartbeatTimer) {
+      return;
+    }
 
     clearInterval(channel.heartbeatTimer);
     channel.heartbeatTimer = null;
@@ -156,16 +162,22 @@ class WebSocketClient {
 
   handleMessage(message, endpoint = this.defaultEndpoint) {
     const { type, data } = message || {};
-    if (!type) return;
+    if (!type) {
+      return;
+    }
     this.trigger(type, data, endpoint);
   }
 
   trigger(type, data, endpoint = this.defaultEndpoint) {
     const channel = this.channels.get(endpoint);
-    if (!channel) return;
+    if (!channel) {
+      return;
+    }
 
     const handlers = channel.handlers.get(type);
-    if (!handlers || handlers.size === 0) return;
+    if (!handlers || handlers.size === 0) {
+      return;
+    }
 
     handlers.forEach((handler) => {
       try {
@@ -177,7 +189,9 @@ class WebSocketClient {
   }
 
   on(type, handler, endpoint = this.defaultEndpoint) {
-    if (!type || typeof handler !== "function") return;
+    if (!type || typeof handler !== "function") {
+      return;
+    }
 
     const channel = this.getChannel(endpoint);
     if (!channel.handlers.has(type)) {
@@ -188,7 +202,9 @@ class WebSocketClient {
 
   off(type, handler = null, endpoint = this.defaultEndpoint) {
     const channel = this.channels.get(endpoint);
-    if (!channel) return;
+    if (!channel) {
+      return;
+    }
 
     if (!type) {
       channel.handlers.clear();
@@ -196,7 +212,9 @@ class WebSocketClient {
     }
 
     const handlers = channel.handlers.get(type);
-    if (!handlers) return;
+    if (!handlers) {
+      return;
+    }
 
     if (handler) {
       handlers.delete(handler);
@@ -224,7 +242,9 @@ class WebSocketClient {
 
   cleanupChannel(endpoint, { clearHandlers = true } = {}) {
     const channel = this.channels.get(endpoint);
-    if (!channel) return;
+    if (!channel) {
+      return;
+    }
 
     channel.isManualClose = true;
 

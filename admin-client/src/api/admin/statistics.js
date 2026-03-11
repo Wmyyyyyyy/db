@@ -15,14 +15,15 @@ export default {
    */
   async getOverview() {
     return withErrorHandling(
-      () => request({
-        url: "/admin/statistics/overview/",
-        method: "get",
-      }),
+      () =>
+        request({
+          url: "/admin/statistics/overview/",
+          method: "get",
+        }),
       {
         context: "获取统计数据",
         level: ErrorLevel.ERROR,
-      }
+      },
     );
   },
 
@@ -34,15 +35,16 @@ export default {
    */
   async getUserGrowth(params) {
     return withErrorHandling(
-      () => request({
-        url: "/admin/statistics/user-growth/",
-        method: "get",
-        params,
-      }),
+      () =>
+        request({
+          url: "/admin/statistics/user-growth/",
+          method: "get",
+          params,
+        }),
       {
         context: "获取用户增长数据",
         level: ErrorLevel.ERROR,
-      }
+      },
     );
   },
 
@@ -54,15 +56,16 @@ export default {
    */
   async getContentGrowth(params) {
     return withErrorHandling(
-      () => request({
-        url: "/admin/statistics/content-growth/",
-        method: "get",
-        params,
-      }),
+      () =>
+        request({
+          url: "/admin/statistics/content-growth/",
+          method: "get",
+          params,
+        }),
       {
         context: "获取内容增长数据",
         level: ErrorLevel.ERROR,
-      }
+      },
     );
   },
 
@@ -74,15 +77,16 @@ export default {
    */
   async getActiveUsers(params) {
     return withErrorHandling(
-      () => request({
-        url: "/admin/statistics/active-users/",
-        method: "get",
-        params,
-      }),
+      () =>
+        request({
+          url: "/admin/statistics/active-users/",
+          method: "get",
+          params,
+        }),
       {
         context: "获取活跃用户数据",
         level: ErrorLevel.ERROR,
-      }
+      },
     );
   },
 
@@ -95,15 +99,16 @@ export default {
    */
   async getHotContent(params) {
     return withErrorHandling(
-      () => request({
-        url: "/admin/statistics/hot-content/",
-        method: "get",
-        params,
-      }),
+      () =>
+        request({
+          url: "/admin/statistics/hot-content/",
+          method: "get",
+          params,
+        }),
       {
         context: "获取热门内容数据",
         level: ErrorLevel.ERROR,
-      }
+      },
     );
   },
 };

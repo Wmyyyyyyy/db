@@ -210,11 +210,7 @@ export async function withErrorHandling(fn, options = {}) {
  * @returns {Promise<T>} 函数结果
  */
 export async function withRetry(fn, options = {}) {
-  const {
-    maxRetries = 3,
-    delay = 1000,
-    onRetry,
-  } = options;
+  const { maxRetries = 3, delay = 1000, onRetry } = options;
 
   let lastError;
 
@@ -248,7 +244,9 @@ export async function withRetry(fn, options = {}) {
  * @returns {void}
  */
 export function handleValidationError(errors) {
-  if (!errors) return;
+  if (!errors) {
+    return;
+  }
 
   // 提取第一个错误消息
   const firstError = Object.values(errors)[0];

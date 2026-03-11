@@ -21,21 +21,21 @@ export function createListLoader(options) {
   return async (params) => {
     try {
       const response = await api(params);
-      
+
       if (onSuccess) {
         onSuccess(response);
       }
-      
+
       return response;
     } catch (error) {
       console.error("List loader error:", error);
-      
+
       if (onError) {
         onError(error);
       } else {
         ElMessage.error(errorMessage);
       }
-      
+
       throw error;
     }
   };
@@ -77,11 +77,11 @@ export function createBatchAction(options) {
 
       await api(ids);
       ElMessage.success(successMessage);
-      
+
       if (onSuccess) {
         onSuccess(ids);
       }
-      
+
       return true;
     } catch (error) {
       if (error !== "cancel") {
@@ -122,7 +122,8 @@ export function createItemAction(options) {
 
     try {
       if (requireConfirm && confirmMessage) {
-        const itemName = item.name || item.title || item.username || `ID: ${item[idField]}`;
+        const itemName =
+          item.name || item.title || item.username || `ID: ${item[idField]}`;
         await ElMessageBox.confirm(
           confirmMessage.replace("{name}", itemName),
           "确认操作",
@@ -130,17 +131,17 @@ export function createItemAction(options) {
             confirmButtonText: "确定",
             cancelButtonText: "取消",
             type: "warning",
-          }
+          },
         );
       }
 
       await api(item[idField]);
       ElMessage.success(successMessage);
-      
+
       if (onSuccess) {
         onSuccess(item);
       }
-      
+
       return true;
     } catch (error) {
       if (error !== "cancel") {
@@ -187,11 +188,11 @@ export function createSearchHandler(options) {
       Object.keys(filter).forEach((key) => {
         filter[key] = defaultFilter[key] || "";
       });
-      
+
       if (resetPagination) {
         resetPagination();
       }
-      
+
       if (onSearch) {
         onSearch(filter);
       }
@@ -216,7 +217,11 @@ export function formatPageParams(pagination, filter, extraParams = {}) {
 
   // 移除空值
   Object.keys(params).forEach((key) => {
-    if (params[key] === "" || params[key] === null || params[key] === undefined) {
+    if (
+      params[key] === "" ||
+      params[key] === null ||
+      params[key] === undefined
+    ) {
       delete params[key];
     }
   });
