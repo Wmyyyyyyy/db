@@ -10,10 +10,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveIndex(
-            model_name='like',
-            name='likes_user_id_53e5cc_idx',
-        ),
         migrations.AddIndex(
             model_name='like',
             index=models.Index(fields=['user', '-created_at'], name='likes_user_id_674d5a_idx'),

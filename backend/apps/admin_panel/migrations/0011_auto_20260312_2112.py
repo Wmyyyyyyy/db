@@ -13,50 +13,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RemoveIndex(
-            model_name='aiverificationcache',
-            name='ai_ver_cache_created_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='aiverificationcache',
-            name='ai_ver_cache_expires_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='contentreplacementlog',
-            name='content_repl_user_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='contentreplacementlog',
-            name='content_repl_type_id_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='contentreplacementlog',
-            name='content_repl_feed_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='contentreplacementlog',
-            name='content_repl_risk_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='sensitivewordappeal',
-            name='appeal_user_status_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='sensitivewordappeal',
-            name='appeal_status_created_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='sensitivewordappeal',
-            name='appeal_reviewed_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='sensitivewordstatistics',
-            name='sens_word_stat_date_cat_idx',
-        ),
-        migrations.RemoveIndex(
-            model_name='sensitivewordstatistics',
-            name='sens_word_stat_hit_date_idx',
-        ),
         migrations.AlterField(
             model_name='contentreplacementlog',
             name='user',
