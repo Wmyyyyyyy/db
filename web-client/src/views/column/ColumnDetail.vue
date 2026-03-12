@@ -97,7 +97,7 @@
               />
               <div>
                 <div class="text-sm font-medium text-foreground">
-                  {{ column.author?.username }}
+                  {{ column.author?.nickname }}
                 </div>
                 <div class="text-xs text-muted-foreground">专栏作者</div>
               </div>
@@ -289,13 +289,13 @@
 </template>
 
 <script setup>
-  import { ref } from 'vue'
+  import { interactionApi } from '@/api/interaction'
   import InteractionButton from '@/components/common/InteractionButton.vue'
-  import ReportDialog from '@/components/common/ReportDialog.vue'
   import OptimizedImage from '@/components/common/OptimizedImage.vue'
+  import ReportDialog from '@/components/common/ReportDialog.vue'
   import { useColumnDetailPage } from '@/composables/useColumnDetailPage'
   import { useInteraction } from '@/composables/useInteraction'
-  import { interactionApi } from '@/api/interaction'
+  import { ref } from 'vue'
 
   const {
     column,
