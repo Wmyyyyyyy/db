@@ -176,14 +176,13 @@ def admin_login(request):
     返回：
     - 管理员用户信息和JWT令牌
     """
-    # DEBUG: 添加日志
-    import logging
-    logger = logging.getLogger(__name__)
-    logger.error(f"[ADMIN_LOGIN] 请求到达: {request.data}")
+    # DEBUG: 使用 print 输出到 stderr
+    import sys
+    print(f"[ADMIN_LOGIN] 请求到达: {request.data}", flush=True, file=sys.stderr)
     
     serializer = AdminLoginSerializer(data=request.data)
     if not serializer.is_valid():
-        logger.error(f"[ADMIN_LOGIN] 序列化器验证失败: {serializer.errors}")
+        print(f"[ADMIN_LOGIN] 序列化器验证失败: {serializer.errors}", flush=True, file=sys.stderr)
         return Response({
             'code': 400,
             'message': serializer.errors,
@@ -193,16 +192,16 @@ def admin_login(request):
     username = serializer.validated_data['username']
     password = serializer.validated_data['password']
     
-    logger.error(f"[ADMIN_LOGIN] username={username}")
+    print(f"[ADMIN_LOGIN] username={username}", flush=True, file=sys.stderr)
 
     try:
         # 查找用户
         user = User.objects.get(username=username, status='active')
-        logger.error(f"[ADMIN_LOGIN] 找到用户: {user.username}, role={user.role}, status={user.status}")
+        print(f"[ADMIN_LOGIN] 找到用户: {user.username}, role={user.role}, status={user.status}", flush=True, file=sys.stderr)
 
         # 验证密码
         password_result = PasswordUtils.verify_password(password, user.password_hash)
-        logger.error(f"[ADMIN_LOGIN] 密码验证结果: {password_result}")
+        print(f"[ADMIN_LOGIN] 密码验证结果: {password_result}", flush=True, file=sys.stderr)
         
         if not password_result:
             return Response({
