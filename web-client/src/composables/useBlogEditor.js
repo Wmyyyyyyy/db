@@ -45,13 +45,11 @@ async function ensureVditorStyle() {
     return
   }
 
-  // 尝试 CDN 加载
   try {
     await loadStyle(`${VDITOR_CDN_BASE}/dist/index.css`)
     vditorStyleInjected = true
   } catch (e) {
     console.warn('[Vditor] CDN style failed, falling back to local...', e)
-    // CDN 失败，尝试本地加载
     try {
       await loadStyle(`${VDITOR_LOCAL_BASE}/dist/index.css`)
       vditorStyleInjected = true
@@ -65,10 +63,6 @@ async function loadVditorConstructor() {
   if (cachedVditorConstructor) return cachedVditorConstructor
 
   try {
-    // 优先尝试动态导入（通常打包工具会处理）
-    // 如果想要完全控制 CDN 加载，可能需要使用 script 标签加载 UMD 版本
-    // 这里我们保持 import('vditor') 因为它通常由构建工具处理
-    // 但我们可以通过配置 Vditor 的 CDN 选项来控制其内部资源的加载
     const module = await import('vditor')
     cachedVditorConstructor = module.default
     return cachedVditorConstructor
@@ -76,42 +70,6 @@ async function loadVditorConstructor() {
     console.error('[Vditor] Failed to load module', e)
     throw e
   }
-}
-
-function findToolbarButton(rootElement, selector) {
-  if (!rootElement) return document.querySelector(selector)
-  return rootElement.querySelector(selector) || document.querySelector(selector)
-}
-
-function updateToolbarButtonState(rootElement, selector, enabled) {
-  const button = findToolbarButton(rootElement, selector)
-  if (!button) return
-
-  button.classList.toggle('vditor-toolbar__item--disabled', !enabled)
-  button.setAttribute('aria-disabled', enabled ? 'false' : 'true')
-}
-
-function bindToolbarButtonKeyboard( // eslint-disable-line max-params
-  rootElement,
-  selector,
-  ariaLabel,
-  handler,
-  isEnabled = () => true
-) {
-  const button = findToolbarButton(rootElement, selector)
-  if (!button) return
-
-  button.setAttribute('tabindex', '0')
-  button.setAttribute('aria-label', ariaLabel)
-  button.setAttribute('role', 'button')
-  button.setAttribute('aria-disabled', String(!isEnabled()))
-
-  button.addEventListener('keydown', event => {
-    if ((event.key === 'Enter' || event.key === ' ') && isEnabled()) {
-      event.preventDefault()
-      handler()
-    }
-  })
 }
 
 function debounce(fn, delay) {
@@ -129,28 +87,13 @@ export function useBlogEditor(props, emit) {
   const isEditorReady = ref(false)
   const editorError = ref(null)
 
-  // 使用 shallowRef 避免 Vditor 实例被深度响应式代理
   const vditorInstance = shallowRef(null)
   let VditorConstructor = null
   let cleanupShortcuts = null
 
   const hasShownNearLimitWarning = ref(false)
 
-  // 子模块
-  const {
-    showFormatPreview,
-    originalContent,
-    formattedResult,
-    canUndoFormat,
-    canRedoFormat,
-    handleAutoFormat,
-    applyFormat: applyFormatInternal,
-    cancelFormat,
-    handleUndoFormat: handleUndoFormatInternal,
-    handleRedoFormat: handleRedoFormatInternal,
-    updateUndoRedoState,
-  } = useAutoFormat(vditorInstance)
-
+  const { handleAutoFormat } = useAutoFormat(vditorInstance)
   const { handleUploadImage } = useImageUpload(vditorInstance)
 
   const getEditorRootElement = () => editorRef.value?.querySelector('.vditor') || null
@@ -169,19 +112,8 @@ export function useBlogEditor(props, emit) {
     }
     return createBlogEditorToolbar({
       onAutoFormat: handleAutoFormat,
-      onUndoFormat: handleUndoFormat,
-      onRedoFormat: handleRedoFormat,
     })
   }
-
-  const updateUI = () => {
-    const rootElement = getEditorRootElement()
-    updateUndoRedoState(rootElement, updateToolbarButtonState)
-  }
-
-  const applyFormat = result => applyFormatInternal(result, updateUI)
-  const handleUndoFormat = () => handleUndoFormatInternal(updateUI)
-  const handleRedoFormat = () => handleRedoFormatInternal(updateUI)
 
   const getValue = () => (vditorInstance.value ? vditorInstance.value.getValue() : '')
   const getHTML = () => (vditorInstance.value ? vditorInstance.value.getHTML() : '')
@@ -229,18 +161,6 @@ export function useBlogEditor(props, emit) {
       if (event.shiftKey && key === 'f') {
         event.preventDefault()
         handleAutoFormat()
-        return
-      }
-
-      if (event.altKey && key === 'z') {
-        event.preventDefault()
-        handleUndoFormat()
-        return
-      }
-
-      if (event.altKey && key === 'y') {
-        event.preventDefault()
-        handleRedoFormat()
       }
     }
 
@@ -248,30 +168,6 @@ export function useBlogEditor(props, emit) {
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }
-
-  const setupToolbarAccessibility = () => {
-    const rootElement = getEditorRootElement()
-    bindToolbarButtonKeyboard(
-      rootElement,
-      '.vditor-toolbar__item--auto-format',
-      '一键排版 (Ctrl+Shift+F)',
-      handleAutoFormat
-    )
-    bindToolbarButtonKeyboard(
-      rootElement,
-      '.vditor-toolbar__item--undo-format',
-      '撤销排版 (Ctrl+Alt+Z)',
-      handleUndoFormat,
-      () => canUndoFormat.value
-    )
-    bindToolbarButtonKeyboard(
-      rootElement,
-      '.vditor-toolbar__item--redo-format',
-      '重做排版 (Ctrl+Alt+Y)',
-      handleRedoFormat,
-      () => canRedoFormat.value
-    )
   }
 
   const debouncedInput = debounce(
@@ -287,12 +183,10 @@ export function useBlogEditor(props, emit) {
   const destroyEditor = () => {
     if (!vditorInstance.value) return
 
-    // 清理可能的全局事件监听器
     if (typeof vditorInstance.value.destroy === 'function') {
       vditorInstance.value.destroy()
     }
 
-    // 清理 DOM 引用
     const element = editorRef.value
     if (element) {
       element.innerHTML = ''
@@ -326,7 +220,7 @@ export function useBlogEditor(props, emit) {
         theme,
         icon: 'ant',
         mode,
-        cdn: VDITOR_CDN_BASE, // 优先使用 CDN
+        cdn: VDITOR_CDN_BASE,
         lang: 'zh_CN',
         i18n: zhCNI18n,
         outline: { enable: false },
@@ -401,8 +295,6 @@ export function useBlogEditor(props, emit) {
           if (props.modelValue && vditorInstance.value) {
             vditorInstance.value.setValue(props.modelValue)
           }
-          updateUI()
-          setupToolbarAccessibility()
           emit('ready')
 
           const shouldAutoFocus = Boolean(props.autoFocus) && !isMobileViewport()
@@ -483,11 +375,6 @@ export function useBlogEditor(props, emit) {
 
   return {
     editorRef,
-    showFormatPreview,
-    originalContent,
-    formattedResult,
-    applyFormat,
-    cancelFormat,
     getValue,
     getHTML,
     setValue,

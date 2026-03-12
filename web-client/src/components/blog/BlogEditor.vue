@@ -17,22 +17,13 @@
       aria-multiline="true"
       role="textbox"
     ></div>
-
-    <FormatPreviewDialog
-      v-model="showFormatPreview"
-      :original-content="originalContent"
-      :formatted-result="formattedResult"
-      @apply="applyFormat"
-      @cancel="cancelFormat"
-    />
   </div>
 </template>
 
 <script setup>
-  import { Warning } from '@element-plus/icons-vue'
-  import FormatPreviewDialog from './FormatPreviewDialog.vue'
-  import EditorSkeleton from './EditorSkeleton.vue'
   import { useBlogEditor } from '@/composables/useBlogEditor'
+  import { Warning } from '@element-plus/icons-vue'
+  import EditorSkeleton from './EditorSkeleton.vue'
 
   const props = defineProps({
     modelValue: {
@@ -75,11 +66,6 @@
 
   const {
     editorRef,
-    showFormatPreview,
-    originalContent,
-    formattedResult,
-    applyFormat,
-    cancelFormat,
     getValue,
     getHTML,
     setValue,
