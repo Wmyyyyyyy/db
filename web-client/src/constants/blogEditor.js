@@ -48,7 +48,7 @@ export const EDITOR_THEMES = ['classic', 'dark']
 export const EDITOR_MODES = ['ir', 'wysiwyg', 'sv']
 export const DEFAULT_HEIGHT = '500px'
 
-export function createBlogEditorToolbar({ onAutoFormat, onUndoFormat, onRedoFormat }) {
+export function createBlogEditorToolbar({ onAutoFormat }) {
   return [
     'emoji',
     'headings',
@@ -81,22 +81,6 @@ export function createBlogEditorToolbar({ onAutoFormat, onUndoFormat, onRedoForm
       className: 'vditor-toolbar__item--auto-format',
       icon: '<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>',
       click: onAutoFormat,
-    },
-    {
-      name: 'undo-format',
-      tipPosition: 's',
-      tip: '撤销排版 (Ctrl+Alt+Z)',
-      className: 'vditor-toolbar__item--undo-format',
-      icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>',
-      click: onUndoFormat,
-    },
-    {
-      name: 'redo-format',
-      tipPosition: 's',
-      tip: '重做排版 (Ctrl+Alt+Y)',
-      className: 'vditor-toolbar__item--redo-format',
-      icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>',
-      click: onRedoFormat,
     },
     '|',
     'edit-mode',
