@@ -33,8 +33,10 @@ export const BLOG_EDITOR_EMOJIS = {
   link: '🔗',
 }
 
-export const VDITOR_CDN_BASE = 'https://cdn.jsdelivr.net/npm/vditor@3.10.6'
-export const VDITOR_LOCAL_BASE = '/vditor'
+export const VDITOR_CDN_BASE =
+  import.meta.env.VITE_VDITOR_CDN || 'https://cdn.jsdelivr.net/npm/vditor@3.11.2'
+
+export const VDITOR_LOCAL_BASE = import.meta.env.VITE_VDITOR_LOCAL || '/vditor'
 
 export const DEBOUNCE_DELAY = {
   desktop: 150,

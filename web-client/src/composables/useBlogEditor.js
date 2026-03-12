@@ -18,6 +18,7 @@ import { useImageUpload } from './useImageUpload'
 
 let cachedVditorConstructor = null
 let vditorStyleInjected = false
+let cdnAvailable = true
 
 function getDebounceDelay() {
   if (typeof window === 'undefined') return DEBOUNCE_DELAY.desktop
@@ -50,6 +51,7 @@ async function ensureVditorStyle() {
     vditorStyleInjected = true
   } catch (e) {
     console.warn('[Vditor] CDN style failed, falling back to local...', e)
+    cdnAvailable = false
     try {
       await loadStyle(`${VDITOR_LOCAL_BASE}/dist/index.css`)
       vditorStyleInjected = true
@@ -208,7 +210,7 @@ export function useBlogEditor(props, emit) {
     const initStartTime = performance.now()
 
     try {
-      ensureVditorStyle()
+      await ensureVditorStyle()
       VditorConstructor = VditorConstructor || (await loadVditorConstructor())
 
       const theme = props.theme || 'classic'
@@ -220,7 +222,7 @@ export function useBlogEditor(props, emit) {
         theme,
         icon: 'ant',
         mode,
-        cdn: VDITOR_CDN_BASE,
+        cdn: cdnAvailable ? VDITOR_CDN_BASE : VDITOR_LOCAL_BASE,
         lang: 'zh_CN',
         i18n: zhCNI18n,
         outline: { enable: false },

@@ -176,8 +176,14 @@ def admin_login(request):
     返回：
     - 管理员用户信息和JWT令牌
     """
+    # DEBUG: 添加日志
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.error(f"[ADMIN_LOGIN] 请求到达: {request.data}")
+    
     serializer = AdminLoginSerializer(data=request.data)
     if not serializer.is_valid():
+        logger.error(f"[ADMIN_LOGIN] 序列化器验证失败: {serializer.errors}")
         return Response({
             'code': 400,
             'message': serializer.errors,
@@ -186,13 +192,19 @@ def admin_login(request):
 
     username = serializer.validated_data['username']
     password = serializer.validated_data['password']
+    
+    logger.error(f"[ADMIN_LOGIN] username={username}")
 
     try:
         # 查找用户
         user = User.objects.get(username=username, status='active')
+        logger.error(f"[ADMIN_LOGIN] 找到用户: {user.username}, role={user.role}, status={user.status}")
 
         # 验证密码
-        if not PasswordUtils.verify_password(password, user.password_hash):
+        password_result = PasswordUtils.verify_password(password, user.password_hash)
+        logger.error(f"[ADMIN_LOGIN] 密码验证结果: {password_result}")
+        
+        if not password_result:
             return Response({
                 'code': 401,
                 'message': '用户名或密码错误',
@@ -200,6 +212,7 @@ def admin_login(request):
             }, status=status.HTTP_401_UNAUTHORIZED)
 
         # 验证用户角色是否为管理员
+        logger.error(f"[ADMIN_LOGIN] 检查角色: user.role={user.role}, 是否为admin: {user.role == 'admin'}")
         if user.role != 'admin':
             return Response({
                 'code': 403,
