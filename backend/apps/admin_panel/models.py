@@ -473,12 +473,21 @@ class TextModerationLog(models.Model):
         related_name='moderation_logs',
         verbose_name='用户'
     )
+    moderator = models.ForeignKey(
+        'users.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='moderated_logs',
+        verbose_name='审核人'
+    )
     ip_address = models.CharField(max_length=50, blank=True, null=True, verbose_name='IP地址')
     result = models.CharField(max_length=20, choices=RESULT_CHOICES, default='approved', verbose_name='审查结果')
     risk_level = models.CharField(max_length=20, default='LOW', verbose_name='风险等级')
     safety_score = models.IntegerField(default=100, verbose_name='安全评分')
     detected_words = models.JSONField(default=list, blank=True, verbose_name='检测到的敏感词')
     violations = models.JSONField(default=list, blank=True, verbose_name='违规项')
+    reason = models.TextField(blank=True, null=True, verbose_name='拒绝理由')
     created_at = models.DateTimeField(default=timezone.now, db_index=True, verbose_name='创建时间')
     
     class Meta:

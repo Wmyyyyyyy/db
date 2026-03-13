@@ -871,15 +871,17 @@ class TextModerationLogSerializer(serializers.ModelSerializer):
     """文本审查日志序列化器"""
     
     user_name = serializers.CharField(source='user.username', read_only=True)
+    moderator_name = serializers.CharField(source='moderator.username', read_only=True, allow_null=True)
     result_display = serializers.CharField(source='get_result_display', read_only=True)
     
     class Meta:
         model = TextModerationLog
         fields = [
             'id', 'content_type', 'content_id', 'content_preview',
-            'user', 'user_name', 'ip_address', 'result', 'result_display',
+            'user', 'user_name', 'moderator', 'moderator_name',
+            'ip_address', 'result', 'result_display',
             'risk_level', 'safety_score', 'detected_words', 'violations',
-            'created_at'
+            'reason', 'created_at'
         ]
 
 

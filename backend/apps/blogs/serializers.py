@@ -1,4 +1,4 @@
-﻿"""
+"""
 博客相关序列化器
 """
 
@@ -212,8 +212,9 @@ class BlogPostCreateSerializer(serializers.ModelSerializer):
         # 设置作者
         validated_data['author'] = self.context['request'].user
         
-        # 设置状态为草稿
-        validated_data['status'] = 'draft'
+        # 如果没有传入状态，默认设置为草稿
+        if 'status' not in validated_data:
+            validated_data['status'] = 'draft'
         
         # 创建博客文章
         blog_post = BlogPost.objects.create(**validated_data)
