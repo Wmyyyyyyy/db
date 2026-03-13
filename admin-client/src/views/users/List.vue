@@ -69,11 +69,19 @@
               type="warning"
               size="small"
               link
+              :loading="actionLoading.get(row.id)"
               @click="handleDisable(row)"
             >
               禁用
             </el-button>
-            <el-button v-else type="success" size="small" link @click="handleEnable(row)">
+            <el-button
+              v-else
+              type="success"
+              size="small"
+              link
+              :loading="actionLoading.get(row.id)"
+              @click="handleEnable(row)"
+            >
               启用
             </el-button>
 
@@ -106,14 +114,14 @@
 </template>
 
 <script setup>
-  import { ref, reactive, onMounted } from 'vue'
-  import { useRouter } from 'vue-router'
-  import { ElMessage, ElMessageBox } from 'element-plus'
-  import { ArrowDown } from '@element-plus/icons-vue'
   import userAPI from '@/api/admin/user'
+  import { ArrowDown } from '@element-plus/icons-vue'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { onMounted, reactive, ref } from 'vue'
+  import { useRouter } from 'vue-router'
   // 导入通用组件
-  import PageContainer from '@/components/common/PageContainer.vue'
   import DataTable from '@/components/common/DataTable.vue'
+  import PageContainer from '@/components/common/PageContainer.vue'
   import SearchFilter from '@/components/common/SearchFilter.vue'
 
   const router = useRouter()
@@ -121,6 +129,7 @@
   // 数据定义
   const userList = ref([])
   const loading = ref(false)
+  const actionLoading = ref(new Map())
 
   // 搜索表单
   const filterForm = reactive({
@@ -195,6 +204,7 @@
         type: 'warning',
       })
 
+      actionLoading.value.set(user.id, true)
       await userAPI.disableUser(user.id)
       ElMessage.success('禁用成功')
       loadUserList()
@@ -203,6 +213,8 @@
         console.error('Failed to disable user:', error)
         ElMessage.error(error.message || '禁用失败')
       }
+    } finally {
+      actionLoading.value.delete(user.id)
     }
   }
 
@@ -217,6 +229,7 @@
         type: 'success',
       })
 
+      actionLoading.value.set(user.id, true)
       await userAPI.enableUser(user.id)
       ElMessage.success('启用成功')
       loadUserList()
@@ -225,6 +238,8 @@
         console.error('Failed to enable user:', error)
         ElMessage.error(error.message || '启用失败')
       }
+    } finally {
+      actionLoading.value.delete(user.id)
     }
   }
 

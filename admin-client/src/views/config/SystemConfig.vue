@@ -37,6 +37,11 @@
               <el-radio value="auto">自动发布</el-radio>
               <el-radio value="manual">人工审核</el-radio>
             </el-radio-group>
+            <div class="form-tip config-tip">
+              <strong>说明：</strong><br />
+              • 自动发布：内容创建后直接发布，仅记录检测日志<br />
+              • 人工审核：内容创建后进入待审核队列，需管理员手动批准
+            </div>
           </el-form-item>
         </div>
 
@@ -138,13 +143,15 @@
    * 负责管理网站基本信息、注册设置、内容审核及上传配置
    */
   import { ref, reactive, onMounted, computed } from 'vue'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { useRouter } from 'vue-router'
   import PageContainer from '@/components/common/PageContainer.vue'
   import configAPI from '@/api/admin/config'
 
   const loading = ref(false)
   const saving = ref(false)
   const formRef = ref(null)
+  const router = useRouter()
 
   const configForm = reactive({
     site_name: '社区博客系统',
@@ -213,6 +220,7 @@
    */
   /* eslint-disable complexity */
   const handleSave = async () => {
+    const oldReviewMode = configForm.content_review_mode
     saving.value = true
     try {
       const configs = {
@@ -235,6 +243,23 @@
       console.log('[SystemConfig] 发送配置数据:', JSON.stringify(payload, null, 2))
       await configAPI.updateConfigs(payload)
       ElMessage.success('保存成功')
+
+      // 如果修改了审核模式，提供额外提示
+      if (oldReviewMode !== configForm.content_review_mode) {
+        setTimeout(() => {
+          ElMessageBox.confirm(
+            `审核模式已从${oldReviewMode === 'manual' ? '人工审核' : '自动发布'}切换为${configForm.content_review_mode === 'manual' ? '人工审核' : '自动发布'}，是否前往审核队列查看？`,
+            '配置已更新',
+            {
+              confirmButtonText: '前往审核队列',
+              cancelButtonText: '留在当前页',
+              type: 'info',
+            }
+          ).then(() => {
+            router.push('/content/moderation/pending')
+          })
+        }, 500)
+      }
     } catch (error) {
       console.error('Failed to save config:', error)
       console.error('错误详情:', error.response?.data)
@@ -308,6 +333,15 @@
     margin-left: 12px;
     color: #909399;
     font-size: 12px;
+  }
+
+  .config-tip {
+    margin-left: 0;
+    margin-top: 8px;
+    padding: 12px;
+    background-color: #f5f7fa;
+    border-radius: 4px;
+    line-height: 1.8;
   }
 
   .policy-preview {

@@ -53,6 +53,10 @@
             <el-icon><Refresh /></el-icon>
             重置
           </el-button>
+          <el-button @click="goToPending">
+            <el-icon><Document /></el-icon>
+            审核队列
+          </el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -113,6 +117,11 @@
             {{ row.user?.username || '-' }}
           </template>
         </el-table-column>
+        <el-table-column label="审核人" width="120">
+          <template #default="{ row }">
+            {{ row.moderator?.username || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="风险等级" width="100">
           <template #default="{ row }">
             <el-tag :type="riskLevelTag[row.risk_level] || 'info'" size="small">
@@ -147,6 +156,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="ip_address" label="IP地址" width="130" />
+        <el-table-column prop="reason" label="拒绝理由" min-width="150" show-overflow-tooltip />
         <el-table-column label="时间" width="180">
           <template #default="{ row }">
             {{ formatDate(row.created_at) }}
@@ -169,14 +179,21 @@
 <script setup>
   import { ref, reactive, onMounted } from 'vue'
   import { ElMessage } from 'element-plus'
-  import { Search, Refresh } from '@element-plus/icons-vue'
+  import { useRouter } from 'vue-router'
+  import { Search, Refresh, Document } from '@element-plus/icons-vue'
   import { sensitiveWordAPI } from '@/api/admin/sensitiveWord'
+
+  const router = useRouter()
 
   const filterForm = reactive({
     content_type: '',
     result: '',
     risk_level: '',
   })
+
+  const goToPending = () => {
+    router.push('/content/moderation/pending')
+  }
 
   const tableLoading = ref(false)
   const logs = ref([])
@@ -248,7 +265,15 @@
       const response = await sensitiveWordAPI.getModerationLogs(params)
       logs.value = response.items || []
       total.value = response.total || 0
-      updateStats()
+      // 优先使用后端返回的统计数据
+      if (response.stats) {
+        stats.total = response.stats.total
+        stats.reviewing = response.stats.reviewing
+        stats.rejected = response.stats.rejected
+        stats.approved = response.stats.approved
+      } else {
+        updateStats()
+      }
     } catch (error) {
       console.error('Load logs error:', error)
       ElMessage.error('加载审核日志失败')

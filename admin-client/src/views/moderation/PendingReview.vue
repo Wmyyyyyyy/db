@@ -1,6 +1,19 @@
 <template>
   <PageContainer title="内容审核队列">
     <div class="moderation-container">
+      <!-- 审核模式提示 -->
+      <el-alert
+        :title="`当前审核模式：${currentReviewMode === 'manual' ? '人工审核' : '自动发布'}`"
+        :type="currentReviewMode === 'manual' ? 'warning' : 'success'"
+        show-icon
+        :closable="false"
+        class="mode-alert"
+      >
+        <template #default>
+          <el-link type="primary" @click="goToConfig">前往审核设置</el-link>
+        </template>
+      </el-alert>
+
       <!-- 统计卡片 -->
       <div class="stats-cards">
         <el-card class="stat-card" shadow="never">
@@ -100,6 +113,17 @@
               </template>
               刷新
             </el-button>
+            <el-button class="log-link-btn" @click="goToLogs">
+              <template #icon>
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    fill="currentColor"
+                    d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"
+                  />
+                </svg>
+              </template>
+              审核日志
+            </el-button>
           </div>
 
           <div class="filter-right">
@@ -116,6 +140,23 @@
                 </svg>
               </template>
               批量批准 ({{ selectedItems.length }})
+            </el-button>
+            <el-button
+              v-if="selectedItems.length > 0"
+              type="danger"
+              :loading="batchProcessing"
+              class="batch-btn batch-reject-btn"
+              @click="handleBatchReject"
+            >
+              <template #icon>
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    fill="currentColor"
+                    d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                  />
+                </svg>
+              </template>
+              批量拒绝 ({{ selectedItems.length }})
             </el-button>
           </div>
         </div>
@@ -289,15 +330,51 @@
           </span>
         </template>
       </el-dialog>
+
+      <!-- 批量拒绝确认对话框 -->
+      <el-dialog
+        v-model="batchRejectDialog.visible"
+        title="批量拒绝确认"
+        width="500px"
+        :close-on-click-modal="false"
+      >
+        <el-form :model="batchRejectDialog" label-width="80px">
+          <el-form-item label="拒绝理由">
+            <el-input
+              v-model="batchRejectDialog.reason"
+              type="textarea"
+              :rows="4"
+              placeholder="请输入批量拒绝的理由（可选）"
+              maxlength="500"
+              show-word-limit
+            />
+          </el-form-item>
+        </el-form>
+        <p>确认批量拒绝选中的 {{ selectedItems.length }} 个内容吗？</p>
+        <template #footer>
+          <span class="dialog-footer">
+            <el-button @click="batchRejectDialog.visible = false">取消</el-button>
+            <el-button
+              type="danger"
+              :loading="batchRejectDialog.loading"
+              @click="confirmBatchReject"
+            >
+              确认拒绝
+            </el-button>
+          </span>
+        </template>
+      </el-dialog>
     </div>
   </PageContainer>
 </template>
 
 <script setup>
   import { ref, reactive, onMounted, computed } from 'vue'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { useRouter } from 'vue-router'
   import PageContainer from '@/components/common/PageContainer.vue'
   import moderationAPI from '@/api/admin/moderation.js'
+  import configAPI from '@/api/admin/config'
 
   // 数据状态
   const loading = ref(false)
@@ -305,6 +382,8 @@
   const selectedItems = ref([])
   const processingItems = ref({})
   const batchProcessing = ref(false)
+  const currentReviewMode = ref('auto')
+  const router = useRouter()
 
   // 分页和过滤
   const pagination = reactive({
@@ -328,6 +407,12 @@
   const batchDialog = reactive({
     visible: false,
     loading: false,
+  })
+
+  const batchRejectDialog = reactive({
+    visible: false,
+    loading: false,
+    reason: '',
   })
 
   // 计算统计信息
@@ -370,6 +455,25 @@
     })
   }
 
+  const fetchReviewMode = async () => {
+    try {
+      const response = await configAPI.getConfigs()
+      if (response?.configs?.content_review_mode) {
+        currentReviewMode.value = response.configs.content_review_mode.value
+      }
+    } catch (error) {
+      console.error('获取审核模式失败:', error)
+    }
+  }
+
+  const goToConfig = () => {
+    router.push('/system/config')
+  }
+
+  const goToLogs = () => {
+    router.push('/security/logs/moderation')
+  }
+
   // 数据获取
   const fetchPendingList = async () => {
     loading.value = true
@@ -383,12 +487,8 @@
       }
 
       const response = await moderationAPI.getPendingList(params)
-      if (response.code === 200) {
-        items.value = response.data.items || []
-        pagination.total = response.data.total || 0
-      } else {
-        ElMessage.error(response.message || '获取待审核列表失败')
-      }
+      items.value = response.items || []
+      pagination.total = response.total || 0
     } catch (error) {
       console.error('获取待审核列表失败:', error)
       ElMessage.error('获取待审核列表失败，请检查网络连接')
@@ -435,26 +535,33 @@
   const handleApprove = async item => {
     try {
       processingItems.value[item.id] = 'approve'
-      const response = await moderationAPI.performAction({
+      await moderationAPI.performAction({
         content_type: item.content_type,
         content_id: item.id,
         action: 'approve',
       })
 
-      if (response.code === 200) {
-        ElMessage.success('内容已批准')
-        // 从列表中移除
-        items.value = items.value.filter(
-          i => !(i.id === item.id && i.content_type === item.content_type)
-        )
-        // 从选择中移除
-        const selectedIndex = selectedItems.value.indexOf(item.id)
-        if (selectedIndex > -1) {
-          selectedItems.value.splice(selectedIndex, 1)
-        }
-      } else {
-        ElMessage.error(response.message || '批准失败')
+      // 从列表中移除
+      items.value = items.value.filter(
+        i => !(i.id === item.id && i.content_type === item.content_type)
+      )
+      // 从选择中移除
+      const selectedIndex = selectedItems.value.indexOf(item.id)
+      if (selectedIndex > -1) {
+        selectedItems.value.splice(selectedIndex, 1)
       }
+
+      setTimeout(() => {
+        ElMessageBox.confirm('内容已批准成功，是否查看审核日志？', '操作成功', {
+          confirmButtonText: '查看日志',
+          cancelButtonText: '继续审核',
+          type: 'success',
+        })
+          .then(() => {
+            router.push('/security/logs/moderation')
+          })
+          .catch(() => {})
+      }, 500)
     } catch (error) {
       console.error('批准操作失败:', error)
       ElMessage.error('批准失败，请重试')
@@ -476,32 +583,39 @@
 
     rejectDialog.loading = true
     try {
-      const response = await moderationAPI.performAction({
+      await moderationAPI.performAction({
         content_type: rejectDialog.currentItem.content_type,
         content_id: rejectDialog.currentItem.id,
         action: 'reject',
         reason: rejectDialog.reason,
       })
 
-      if (response.code === 200) {
-        ElMessage.success('内容已拒绝')
-        // 从列表中移除
-        items.value = items.value.filter(
-          i =>
-            !(
-              i.id === rejectDialog.currentItem.id &&
-              i.content_type === rejectDialog.currentItem.content_type
-            )
-        )
-        // 从选择中移除
-        const selectedIndex = selectedItems.value.indexOf(rejectDialog.currentItem.id)
-        if (selectedIndex > -1) {
-          selectedItems.value.splice(selectedIndex, 1)
-        }
-        rejectDialog.visible = false
-      } else {
-        ElMessage.error(response.message || '拒绝失败')
+      // 从列表中移除
+      items.value = items.value.filter(
+        i =>
+          !(
+            i.id === rejectDialog.currentItem.id &&
+            i.content_type === rejectDialog.currentItem.content_type
+          )
+      )
+      // 从选择中移除
+      const selectedIndex = selectedItems.value.indexOf(rejectDialog.currentItem.id)
+      if (selectedIndex > -1) {
+        selectedItems.value.splice(selectedIndex, 1)
       }
+      rejectDialog.visible = false
+
+      setTimeout(() => {
+        ElMessageBox.confirm('内容已拒绝成功，是否查看审核日志？', '操作成功', {
+          confirmButtonText: '查看日志',
+          cancelButtonText: '继续审核',
+          type: 'success',
+        })
+          .then(() => {
+            router.push('/security/logs/moderation')
+          })
+          .catch(() => {})
+      }, 500)
     } catch (error) {
       console.error('拒绝操作失败:', error)
       ElMessage.error('拒绝失败，请重试')
@@ -524,6 +638,7 @@
     batchProcessing.value = true
 
     const failedItems = []
+    const totalCount = selectedItems.value.length
 
     try {
       // 逐个处理选中的项目
@@ -534,18 +649,11 @@
         }
 
         try {
-          const response = await moderationAPI.performAction({
+          await moderationAPI.performAction({
             content_type: item.content_type,
             content_id: item.id,
             action: 'approve',
           })
-
-          if (response.code !== 200) {
-            failedItems.push({
-              id: itemId,
-              reason: response.message || '未知错误',
-            })
-          }
         } catch (error) {
           failedItems.push({ id: itemId, reason: '网络错误' })
         }
@@ -558,12 +666,10 @@
       selectedItems.value = []
 
       if (failedItems.length === 0) {
-        ElMessage.success(
-          `批量批准完成，成功处理了${selectedItems.value.length - failedItems.length}个内容`
-        )
+        ElMessage.success(`批量批准完成，成功处理了${totalCount}个内容`)
       } else {
         ElMessage.warning(
-          `批量批准完成，成功${selectedItems.value.length - failedItems.length}个，失败${failedItems.length}个`
+          `批量批准完成，成功${totalCount - failedItems.length}个，失败${failedItems.length}个`
         )
       }
 
@@ -577,15 +683,95 @@
     }
   }
 
+  // 批量拒绝
+  const handleBatchReject = () => {
+    if (selectedItems.value.length === 0) {
+      ElMessage.warning('请先选择要拒绝的内容')
+      return
+    }
+    batchRejectDialog.reason = ''
+    batchRejectDialog.visible = true
+  }
+
+  const confirmBatchReject = async () => {
+    batchRejectDialog.loading = true
+    batchProcessing.value = true
+
+    const failedItems = []
+    const totalCount = selectedItems.value.length
+
+    try {
+      for (const itemId of selectedItems.value) {
+        const item = items.value.find(i => i.id === itemId)
+        if (!item) {
+          continue
+        }
+
+        try {
+          await moderationAPI.performAction({
+            content_type: item.content_type,
+            content_id: item.id,
+            action: 'reject',
+            reason: batchRejectDialog.reason,
+          })
+        } catch (error) {
+          failedItems.push({ id: itemId, reason: '网络错误' })
+        }
+      }
+
+      items.value = items.value.filter(item => !selectedItems.value.includes(item.id))
+      selectedItems.value = []
+
+      if (failedItems.length === 0) {
+        ElMessage.success(`批量拒绝完成，成功处理了${totalCount}个内容`)
+      } else {
+        ElMessage.warning(
+          `批量拒绝完成，成功${totalCount - failedItems.length}个，失败${failedItems.length}个`
+        )
+      }
+
+      batchRejectDialog.visible = false
+
+      setTimeout(() => {
+        ElMessageBox.confirm('批量拒绝完成，是否查看审核日志？', '操作成功', {
+          confirmButtonText: '查看日志',
+          cancelButtonText: '继续审核',
+          type: 'success',
+        })
+          .then(() => {
+            router.push('/security/logs/moderation')
+          })
+          .catch(() => {})
+      }, 500)
+    } catch (error) {
+      console.error('批量拒绝失败:', error)
+      ElMessage.error('批量拒绝失败')
+    } finally {
+      batchRejectDialog.loading = false
+      batchProcessing.value = false
+    }
+  }
+
   // 初始化
   onMounted(() => {
     fetchPendingList()
+    fetchReviewMode()
   })
 </script>
 
 <style scoped>
   .moderation-container {
     padding: 20px;
+  }
+
+  .mode-alert {
+    margin-bottom: 24px;
+  }
+
+  .log-link-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   /* 统计卡片样式 */
