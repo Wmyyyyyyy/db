@@ -459,6 +459,52 @@ def _send_sensitive_word_notification(
             logger.warning(f"Failed to send email notification: {str(e)}")
 
 
+def send_moderation_notification(
+    content_object: Any,
+    user: Any,
+    content_type: str,
+    detected_words: List[str],
+    risk_level: str = 'MEDIUM',
+    ip_address: str = None,
+    request: Any = None
+):
+    """
+    发送内容审核通知给管理员
+    
+    Args:
+        content_object: 内容对象（BlogPost, Comment, Dynamic等）
+        user: 发布内容的用户
+        content_type: 内容类型 (blog, comment, dynamic等)
+        detected_words: 检测到的敏感词列表
+        risk_level: 风险等级
+        ip_address: 用户IP地址
+        request: Django请求对象，用于获取IP地址
+    """
+    if ip_address is None and request:
+        try:
+            x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+            if x_forwarded_for:
+                ip_address = x_forwarded_for.split(',')[0].strip()
+            else:
+                ip_address = request.META.get('REMOTE_ADDR')
+        except Exception:
+            pass
+    
+    title = ''
+    if hasattr(content_object, 'title'):
+        title = str(content_object.title)[:100]
+    
+    _send_admin_notification(
+        content_object=content_object,
+        user=user,
+        content_type=content_type,
+        detected_words=detected_words,
+        ip_address=ip_address
+    )
+    
+    logger.info(f"Sent moderation notification for {content_type} (ID: {getattr(content_object, 'id', None)})")
+
+
 def _send_admin_notification(
     content_object: Any,
     user: Any,

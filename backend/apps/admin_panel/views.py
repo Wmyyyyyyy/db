@@ -178,11 +178,10 @@ def admin_login(request):
     """
     # DEBUG: 使用 print 输出到 stderr
     import sys
-    print(f"[ADMIN_LOGIN] 请求到达: {request.data}", flush=True, file=sys.stderr)
-    
+
     serializer = AdminLoginSerializer(data=request.data)
     if not serializer.is_valid():
-        print(f"[ADMIN_LOGIN] 序列化器验证失败: {serializer.errors}", flush=True, file=sys.stderr)
+
         return Response({
             'code': 400,
             'message': serializer.errors,
@@ -191,18 +190,14 @@ def admin_login(request):
 
     username = serializer.validated_data['username']
     password = serializer.validated_data['password']
-    
-    print(f"[ADMIN_LOGIN] username={username}", flush=True, file=sys.stderr)
 
     try:
         # 查找用户
         user = User.objects.get(username=username, status='active')
-        print(f"[ADMIN_LOGIN] 找到用户: {user.username}, role={user.role}, status={user.status}", flush=True, file=sys.stderr)
 
         # 验证密码
         password_result = PasswordUtils.verify_password(password, user.password_hash)
-        print(f"[ADMIN_LOGIN] 密码验证结果: {password_result}", flush=True, file=sys.stderr)
-        
+
         if not password_result:
             return Response({
                 'code': 401,
@@ -211,7 +206,6 @@ def admin_login(request):
             }, status=status.HTTP_401_UNAUTHORIZED)
 
         # 验证用户角色是否为管理员
-        logger.error(f"[ADMIN_LOGIN] 检查角色: user.role={user.role}, 是否为admin: {user.role == 'admin'}")
         if user.role != 'admin':
             return Response({
                 'code': 403,
@@ -5405,7 +5399,7 @@ def admin_moderation_log_list(request):
         risk_level = request.GET.get('risk_level', '')
         content_type = request.GET.get('content_type', '')
 
-        logs = TextModerationLog.objects.select_related('user').all()
+        logs = TextModerationLog.objects.select_related('user', 'moderator').all()
 
         if result_filter:
             logs = logs.filter(result=result_filter)
@@ -5424,6 +5418,15 @@ def admin_moderation_log_list(request):
         serializer = TextModerationLogSerializer(
             page_obj.object_list, many=True)
 
+        # 计算全局统计数据
+        all_logs = TextModerationLog.objects.all()
+        stats = {
+            'total': all_logs.count(),
+            'reviewing': all_logs.filter(result='reviewing').count(),
+            'rejected': all_logs.filter(result='rejected').count(),
+            'approved': all_logs.filter(result='approved').count(),
+        }
+
         return Response({
             'code': 200,
             'message': '获取审查日志成功',
@@ -5432,7 +5435,8 @@ def admin_moderation_log_list(request):
                 'total': total_count,
                 'page': page,
                 'page_size': page_size,
-                'total_pages': paginator.num_pages
+                'total_pages': paginator.num_pages,
+                'stats': stats
             }
         })
     except Exception as e:
@@ -5478,7 +5482,7 @@ def admin_pending_review_list(request):
                     'author': {
                         'id': blog.author.id,
                         'username': blog.author.username,
-                        'avatar_url': blog.author.avatar_url
+                        'avatar': blog.author.avatar_url
                     } if blog.author else None,
                     'created_at': blog.created_at,
                     'updated_at': blog.updated_at
@@ -5497,7 +5501,7 @@ def admin_pending_review_list(request):
                     'author': {
                         'id': comment.author.id,
                         'username': comment.author.username,
-                        'avatar_url': comment.author.avatar_url
+                        'avatar': comment.author.avatar_url
                     } if comment.author else None,
                     'created_at': comment.created_at,
                     'updated_at': comment.updated_at
@@ -5516,7 +5520,7 @@ def admin_pending_review_list(request):
                     'author': {
                         'id': dynamic.user.id,
                         'username': dynamic.user.username,
-                        'avatar_url': dynamic.user.avatar_url
+                        'avatar': dynamic.user.avatar_url
                     } if dynamic.user else None,
                     'created_at': dynamic.created_at,
                     'updated_at': dynamic.updated_at
@@ -5680,7 +5684,7 @@ def admin_moderation_action(request):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         # 记录操作日志
-        from .models import OperationLog
+        from .models import OperationLog, TextModerationLog
         from django.utils import timezone
         OperationLog.objects.create(
             operator=request.user,
@@ -5689,6 +5693,43 @@ def admin_moderation_action(request):
             target_id=content_id,
             description=f'审核{content_type}: {message}',
             ip_address=request.META.get('REMOTE_ADDR')
+        )
+
+        # 获取内容预览和作者信息
+        content_preview = ''
+        content_user = None
+        try:
+            if content_type == 'blog':
+                from apps.blogs.models import BlogPost
+                blog = BlogPost.objects.get(id=content_id)
+                content_preview = blog.summary or blog.content_markdown[:200] if blog.content_markdown else ''
+                content_user = blog.author
+            elif content_type == 'comment':
+                from apps.comments.models import Comment
+                comment = Comment.objects.get(id=content_id)
+                content_preview = comment.content[:200]
+                content_user = comment.author
+            elif content_type == 'dynamic':
+                from apps.dynamics.models import Dynamic
+                dynamic = Dynamic.objects.get(id=content_id)
+                content_preview = dynamic.content[:200]
+                content_user = dynamic.user
+        except Exception:
+            pass
+
+        # 记录文本审查日志
+        TextModerationLog.objects.create(
+            content_type=content_type,
+            content_id=content_id,
+            content_preview=content_preview,
+            user=content_user,
+            moderator=request.user,
+            ip_address=request.META.get('REMOTE_ADDR'),
+            result='approved' if action == 'approve' else 'rejected',
+            reason=reason if action == 'reject' else None,
+            risk_level='LOW',
+            detected_words=[],
+            violations=[]
         )
 
         return Response({

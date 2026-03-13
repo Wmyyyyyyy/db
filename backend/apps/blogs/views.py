@@ -229,7 +229,10 @@ class BlogListCreateView(APIView):
                 data=request.data, context={'request': request})
             
             if serializer.is_valid():
-                blog_post = serializer.save(status='pending_review')
+                blog_post = serializer.save()
+                # 手动更新状态
+                blog_post.status = 'pending_review'
+                blog_post.save(update_fields=['status'])
                 
                 # 发送审核通知
                 from apps.common.sensitive_word_service import send_moderation_notification
@@ -268,7 +271,9 @@ class BlogListCreateView(APIView):
 
         if serializer.is_valid():
             if result.should_warn and force_publish:
-                blog_post = serializer.save(status='pending_review')
+                blog_post = serializer.save()
+                blog_post.status = 'pending_review'
+                blog_post.save(update_fields=['status'])
                 admin_emails = getattr(settings, 'MODERATION_ADMIN_EMAILS', [])
                 handle_force_publish(
                     content_object=blog_post,
