@@ -45,16 +45,15 @@ export default {
 
     for (const item of items) {
       try {
-        const response = await this.performAction({
+        await this.performAction({
           content_type: item.content_type,
           content_id: item.id,
           action,
           reason,
         })
         results.push({
-          success: response.code === 200,
+          success: true,
           item,
-          response,
         })
       } catch (error) {
         results.push({
