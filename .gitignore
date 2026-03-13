@@ -222,6 +222,7 @@ backend/*.bat
 backend/*.sh
 backend/test_reports/
 backend/.venv/
+backend/apps/*/tests_pending_review.py
 
 # 前端临时文件
 web-client/lint-*.txt

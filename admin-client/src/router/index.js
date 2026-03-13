@@ -22,7 +22,6 @@ const routes = [
         component: () => import(/* webpackChunkName: "dashboard" */ '@/views/Dashboard.vue'),
         meta: { title: '仪表盘', icon: 'House' },
       },
-      // User management routes (will be added in task 46.3)
       {
         path: 'users',
         name: 'UserManagement',
@@ -58,7 +57,6 @@ const routes = [
           },
         ],
       },
-      // Content management routes (will be added in task 46.4)
       {
         path: 'content',
         name: 'ContentManagement',
@@ -79,129 +77,148 @@ const routes = [
               import(/* webpackChunkName: "content" */ '@/views/content/CommentList.vue'),
             meta: { title: '评论管理' },
           },
-        ],
-      },
-      // Column management routes (will be added in task 46.5)
-      {
-        path: 'columns',
-        name: 'ColumnManagement',
-        component: () => import(/* webpackChunkName: "columns" */ '@/views/columns/List.vue'),
-        meta: { title: '专栏管理', icon: 'Collection' },
-      },
-      // Tag management routes (will be added in task 46.6)
-      {
-        path: 'tags',
-        name: 'TagManagement',
-        component: () => import(/* webpackChunkName: "tags" */ '@/views/tags/List.vue'),
-        meta: { title: '标签管理', icon: 'PriceTag' },
-      },
-      // Content moderation routes
-      {
-        path: 'moderation',
-        name: 'ContentModeration',
-        meta: { title: '内容审核', icon: 'DocumentCheck' },
-        redirect: '/moderation/pending',
-        children: [
           {
-            path: 'pending',
-            name: 'PendingReview',
-            component: () =>
-              import(/* webpackChunkName: "moderation" */ '@/views/moderation/PendingReview.vue'),
-            meta: { title: '审核队列' },
-          },
-        ],
-      },
-      // System config routes (will be added in task 46.7)
-      {
-        path: 'config',
-        name: 'SystemConfig',
-        component: () => import(/* webpackChunkName: "config" */ '@/views/config/SystemConfig.vue'),
-        meta: { title: '系统配置', icon: 'Setting' },
-      },
-      // Operation logs routes (will be added in task 46.8)
-      {
-        path: 'logs',
-        name: 'LogManagement',
-        meta: { title: '日志管理', icon: 'Tickets' },
-        redirect: '/logs/operation',
-        children: [
-          {
-            path: 'operation',
-            name: 'OperationLogs',
-            component: () => import(/* webpackChunkName: "logs" */ '@/views/logs/OperationLog.vue'),
-            meta: { title: '操作日志' },
+            path: 'columns',
+            name: 'ColumnManagement',
+            component: () => import(/* webpackChunkName: "columns" */ '@/views/columns/List.vue'),
+            meta: { title: '专栏管理' },
           },
           {
-            path: 'login',
-            name: 'LoginLogs',
-            component: () => import(/* webpackChunkName: "logs" */ '@/views/logs/LoginLog.vue'),
-            meta: { title: '登录日志' },
+            path: 'tags',
+            name: 'TagManagement',
+            component: () => import(/* webpackChunkName: "tags" */ '@/views/tags/List.vue'),
+            meta: { title: '标签管理' },
           },
           {
             path: 'moderation',
-            name: 'ModerationLogs',
-            component: () =>
-              import(/* webpackChunkName: "logs" */ '@/views/logs/ModerationLog.vue'),
-            meta: { title: '审核日志' },
+            name: 'ContentModeration',
+            meta: { title: '内容审核' },
+            redirect: '/content/moderation/pending',
+            children: [
+              {
+                path: 'pending',
+                name: 'PendingReview',
+                component: () =>
+                  import(
+                    /* webpackChunkName: "moderation" */ '@/views/moderation/PendingReview.vue'
+                  ),
+                meta: { title: '审核队列' },
+              },
+            ],
           },
         ],
       },
-      // Announcement management routes (will be added in task 46.9)
       {
-        path: 'announcements',
-        name: 'AnnouncementManagement',
-        component: () =>
-          import(/* webpackChunkName: "announcements" */ '@/views/announcements/List.vue'),
-        meta: { title: '公告管理', icon: 'Bell' },
+        path: 'interaction',
+        name: 'InteractionManagement',
+        meta: { title: '互动管理', icon: 'ChatLineRound' },
+        redirect: '/interaction/announcements',
+        children: [
+          {
+            path: 'announcements',
+            name: 'AnnouncementManagement',
+            component: () =>
+              import(/* webpackChunkName: "announcements" */ '@/views/announcements/List.vue'),
+            meta: { title: '公告管理' },
+          },
+          {
+            path: 'notifications',
+            name: 'NotificationCenter',
+            component: () =>
+              import(/* webpackChunkName: "notifications" */ '@/views/notification/List.vue'),
+            meta: { title: '通知中心' },
+          },
+          {
+            path: 'feedbacks',
+            name: 'FeedbackManagement',
+            component: () =>
+              import(/* webpackChunkName: "feedbacks" */ '@/views/feedback/List.vue'),
+            meta: { title: '反馈建议' },
+          },
+        ],
       },
-      // Report management routes
       {
-        path: 'reports',
-        name: 'ReportManagement',
-        component: () => import(/* webpackChunkName: "reports" */ '@/views/report/List.vue'),
-        meta: { title: '举报处理', icon: 'Warning' },
+        path: 'security',
+        name: 'SecurityManagement',
+        meta: { title: '安全管理', icon: 'Lock' },
+        redirect: '/security/reports',
+        children: [
+          {
+            path: 'reports',
+            name: 'ReportManagement',
+            component: () => import(/* webpackChunkName: "reports" */ '@/views/report/List.vue'),
+            meta: { title: '举报处理' },
+          },
+          {
+            path: 'sensitive-words',
+            name: 'SensitiveWordManagement',
+            component: () =>
+              import(/* webpackChunkName: "sensitive-words" */ '@/views/sensitive-word/List.vue'),
+            meta: { title: '敏感词管理' },
+          },
+          {
+            path: 'logs',
+            name: 'LogManagement',
+            meta: { title: '日志管理' },
+            redirect: '/security/logs/operation',
+            children: [
+              {
+                path: 'operation',
+                name: 'OperationLogs',
+                component: () =>
+                  import(/* webpackChunkName: "logs" */ '@/views/logs/OperationLog.vue'),
+                meta: { title: '操作日志' },
+              },
+              {
+                path: 'login',
+                name: 'LoginLogs',
+                component: () => import(/* webpackChunkName: "logs" */ '@/views/logs/LoginLog.vue'),
+                meta: { title: '登录日志' },
+              },
+              {
+                path: 'moderation',
+                name: 'ModerationLogs',
+                component: () =>
+                  import(/* webpackChunkName: "logs" */ '@/views/logs/ModerationLog.vue'),
+                meta: { title: '审核日志' },
+              },
+            ],
+          },
+        ],
       },
-      // Sensitive word management routes
       {
-        path: 'sensitive-words',
-        name: 'SensitiveWordManagement',
-        component: () =>
-          import(/* webpackChunkName: "sensitive-words" */ '@/views/sensitive-word/List.vue'),
-        meta: { title: '敏感词管理', icon: 'WarningFilled' },
-      },
-      // Feedback management routes
-      {
-        path: 'feedbacks',
-        name: 'FeedbackManagement',
-        component: () => import(/* webpackChunkName: "feedbacks" */ '@/views/feedback/List.vue'),
-        meta: { title: '反馈建议', icon: 'ChatLineRound' },
-      },
-      // Notification center
-      {
-        path: 'notifications',
-        name: 'NotificationCenter',
-        component: () =>
-          import(/* webpackChunkName: "notifications" */ '@/views/notification/List.vue'),
-        meta: { title: '通知中心', icon: 'Bell' },
+        path: 'system',
+        name: 'SystemManagement',
+        meta: { title: '系统管理', icon: 'Setting' },
+        redirect: '/system/config',
+        children: [
+          {
+            path: 'config',
+            name: 'SystemConfig',
+            component: () =>
+              import(/* webpackChunkName: "config" */ '@/views/config/SystemConfig.vue'),
+            meta: { title: '系统配置' },
+          },
+          {
+            path: 'monitoring',
+            name: 'SystemMonitoring',
+            component: () =>
+              import(/* webpackChunkName: "monitoring" */ '@/views/monitoring/SystemStatus.vue'),
+            meta: { title: '系统监控' },
+          },
+          {
+            path: 'backups',
+            name: 'BackupManagement',
+            component: () => import(/* webpackChunkName: "backups" */ '@/views/backups/List.vue'),
+            meta: { title: '备份管理' },
+          },
+        ],
       },
       {
         path: 'profile',
         name: 'Profile',
         component: () => import(/* webpackChunkName: "users" */ '@/views/users/Profile.vue'),
         meta: { title: '个人中心', hidden: true, activeMenu: '/users/list' },
-      },
-      {
-        path: 'monitoring',
-        name: 'SystemMonitoring',
-        component: () =>
-          import(/* webpackChunkName: "monitoring" */ '@/views/monitoring/SystemStatus.vue'),
-        meta: { title: '系统监控', icon: 'Monitor' },
-      },
-      {
-        path: 'backups',
-        name: 'BackupManagement',
-        component: () => import(/* webpackChunkName: "backups" */ '@/views/backups/List.vue'),
-        meta: { title: '备份管理', icon: 'Box' },
       },
     ],
   },
