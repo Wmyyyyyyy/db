@@ -127,37 +127,41 @@
           </div>
 
           <div class="filter-right">
-            <el-button
-              v-if="selectedItems.length > 0"
-              type="success"
-              :loading="batchProcessing"
-              class="batch-btn"
-              @click="handleBatchApprove"
-            >
-              <template #icon>
-                <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                </svg>
-              </template>
-              批量批准 ({{ selectedItems.length }})
-            </el-button>
-            <el-button
-              v-if="selectedItems.length > 0"
-              type="danger"
-              :loading="batchProcessing"
-              class="batch-btn batch-reject-btn"
-              @click="handleBatchReject"
-            >
-              <template #icon>
-                <svg viewBox="0 0 24 24" width="16" height="16">
-                  <path
-                    fill="currentColor"
-                    d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
-                  />
-                </svg>
-              </template>
-              批量拒绝 ({{ selectedItems.length }})
-            </el-button>
+            <div v-if="selectedItems.length > 0" class="batch-actions">
+              <span class="selected-count">已选择 {{ selectedItems.length }} 项</span>
+              <el-button
+                type="success"
+                :loading="batchProcessing"
+                class="batch-btn"
+                @click="handleBatchApprove"
+              >
+                <template #icon>
+                  <svg viewBox="0 0 24 24" width="16" height="16">
+                    <path
+                      fill="currentColor"
+                      d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"
+                    />
+                  </svg>
+                </template>
+                批量批准
+              </el-button>
+              <el-button
+                type="danger"
+                :loading="batchProcessing"
+                class="batch-btn batch-reject-btn"
+                @click="handleBatchReject"
+              >
+                <template #icon>
+                  <svg viewBox="0 0 24 24" width="16" height="16">
+                    <path
+                      fill="currentColor"
+                      d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                    />
+                  </svg>
+                </template>
+                批量拒绝
+              </el-button>
+            </div>
           </div>
         </div>
       </el-card>
@@ -369,12 +373,12 @@
 </template>
 
 <script setup>
-  import { ref, reactive, onMounted, computed } from 'vue'
-  import { ElMessage, ElMessageBox } from 'element-plus'
-  import { useRouter } from 'vue-router'
-  import PageContainer from '@/components/common/PageContainer.vue'
-  import moderationAPI from '@/api/admin/moderation.js'
   import configAPI from '@/api/admin/config'
+  import moderationAPI from '@/api/admin/moderation.js'
+  import PageContainer from '@/components/common/PageContainer.vue'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { computed, onMounted, reactive, ref } from 'vue'
+  import { useRouter } from 'vue-router'
 
   // 数据状态
   const loading = ref(false)
@@ -878,6 +882,45 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+
+  .filter-right {
+    display: flex;
+    align-items: center;
+  }
+
+  .batch-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
+    border-radius: 8px;
+    border: 1px solid #dcdfe6;
+  }
+
+  .selected-count {
+    font-size: 14px;
+    font-weight: 600;
+    color: #409eff;
+    white-space: nowrap;
+  }
+
+  .batch-actions .batch-btn {
+    border-radius: 6px;
+    font-weight: 500;
+    padding: 10px 20px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+  }
+
+  .batch-actions .batch-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .batch-actions .batch-btn:active {
+    transform: translateY(0);
   }
 
   /* 内容卡片样式 */
