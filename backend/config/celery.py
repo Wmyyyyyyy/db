@@ -17,7 +17,17 @@ except ImportError:
     pass
 
 # Set the default Django settings module for the 'celery' program.
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.production')
+# 智能判断：
+# 1. 优先从环境变量 DJANGO_SETTINGS_MODULE 读取
+# 2. 否则检查是否有 .env.local 文件（开发环境标志）
+# 3. 默认使用生产环境配置（方便部署）
+env_file = base_dir / '.env.local'
+if env_file.exists():
+    default_settings = 'config.settings.development'
+else:
+    default_settings = 'config.settings.production'
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', default_settings)
 
 app = Celery('config')
 
@@ -57,6 +67,18 @@ app.conf.beat_schedule = {
     'update-cache-stats-every-10-minutes': {
         'task': 'apps.realtime.tasks.update_cache_stats',
         'schedule': 600.0,  # 600秒 = 10分钟
+    },
+    
+    # 清理卡住的备份任务 - 每30分钟执行一次
+    'cleanup-stuck-backups-every-30-minutes': {
+        'task': 'apps.admin_panel.tasks.cleanup_stuck_backups_task',
+        'schedule': 1800.0,  # 1800秒 = 30分钟
+    },
+    
+    # 清理过期备份 - 每天凌晨2点执行
+    'cleanup-old-backups-daily': {
+        'task': 'apps.admin_panel.tasks.cleanup_old_backups_task',
+        'schedule': crontab(hour=2, minute=0),  # 每天凌晨2点
     },
 }
 

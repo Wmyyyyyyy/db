@@ -106,6 +106,7 @@ urlpatterns = [
     path('backups/', views.admin_backup_list, name='admin_backup_list'),
     path('backups/create/', views.admin_create_backup, name='admin_create_backup'),
     path('backups/stats/', views.admin_backup_stats, name='admin_backup_stats'),
+    path('backups/celery-status/', views.admin_celery_status, name='admin_celery_status'),
     path('backups/<int:backup_id>/', views.admin_backup_detail, name='admin_backup_detail'),
     path('backups/<int:backup_id>/download/', views.admin_backup_download, name='admin_backup_download'),
     path('backups/<int:backup_id>/delete/', views.admin_backup_delete, name='admin_backup_delete'),

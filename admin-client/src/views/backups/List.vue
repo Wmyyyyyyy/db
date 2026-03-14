@@ -1,5 +1,34 @@
 <template>
   <PageContainer title="备份管理" description="管理数据库、媒体文件和图片的备份">
+    <!-- Worker 状态提示 -->
+    <el-alert
+      v-if="celeryStatus.workers_online === false"
+      title="Celery Worker 未运行"
+      type="warning"
+      :closable="false"
+      show-icon
+      style="margin-bottom: 20px"
+    >
+      <template #default>
+        <p>当前 Celery Worker 未运行，备份将使用同步模式执行。</p>
+        <p>如需启用异步备份，请启动 Celery Worker 服务。</p>
+      </template>
+    </el-alert>
+
+    <!-- Worker 状态显示 -->
+    <div v-if="celeryStatus.workers_online" class="worker-status">
+      <el-tag type="success">
+        <el-icon><CircleCheck /></el-icon>
+        Celery Worker 在线 ({{ celeryStatus.worker_count }} 个)
+      </el-tag>
+      <el-tag type="info" style="margin-left: 10px">
+        活跃任务: {{ celeryStatus.active_tasks }}
+      </el-tag>
+      <el-tag type="warning" style="margin-left: 10px">
+        待处理: {{ celeryStatus.reserved_tasks }}
+      </el-tag>
+    </div>
+
     <!-- 统计卡片 -->
     <div class="stats-cards">
       <el-row :gutter="20">
@@ -73,6 +102,10 @@
       <el-button @click="loadBackupStats">
         <el-icon><Refresh /></el-icon>
         刷新统计
+      </el-button>
+      <el-button @click="loadCeleryStatus">
+        <el-icon><Connection /></el-icon>
+        检查 Worker
       </el-button>
     </div>
 
@@ -180,11 +213,17 @@
             <el-radio value="media">仅媒体文件</el-radio>
           </el-radio-group>
         </el-form-item>
+        <el-form-item label="执行模式">
+          <el-switch v-model="createForm.sync" active-text="同步执行" inactive-text="异步执行" />
+        </el-form-item>
         <el-form-item>
           <el-alert title="提示" type="info" :closable="false" show-icon>
             <template #default>
               <p>完整备份将包含数据库和所有媒体文件。</p>
-              <p>备份过程可能需要一些时间，请耐心等待。</p>
+              <p v-if="celeryStatus.workers_online === false">
+                <strong>注意：</strong>Celery Worker 未运行，将自动使用同步模式。
+              </p>
+              <p v-else>异步模式由后台任务执行，同步模式会阻塞直到完成。</p>
             </template>
           </el-alert>
         </el-form-item>
@@ -248,9 +287,17 @@
   import DataTable from '@/components/common/DataTable.vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import SearchFilter from '@/components/common/SearchFilter.vue'
-  import { Delete, Download, Plus, Refresh, View } from '@element-plus/icons-vue'
+  import {
+    Delete,
+    Download,
+    Plus,
+    Refresh,
+    View,
+    CircleCheck,
+    Connection,
+  } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { onMounted, reactive, ref } from 'vue'
+  import { onMounted, onUnmounted, reactive, ref } from 'vue'
 
   // 备份数据
   const backupList = ref([])
@@ -259,6 +306,18 @@
 
   // 统计数据
   const stats = ref({})
+
+  // Celery 状态
+  const celeryStatus = ref({
+    workers_online: null,
+    worker_count: 0,
+    active_tasks: 0,
+    scheduled_tasks: 0,
+    reserved_tasks: 0,
+  })
+
+  // 轮询定时器
+  let pollTimer = null
 
   // 筛选表单
   const filterForm = reactive({
@@ -281,6 +340,7 @@
   // 创建备份表单
   const createForm = reactive({
     backup_type: 'full',
+    sync: false,
   })
 
   /**
@@ -320,6 +380,59 @@
   }
 
   /**
+   * 加载 Celery 状态
+   */
+  const loadCeleryStatus = async () => {
+    try {
+      const response = await backupAPI.getCeleryStatus()
+      celeryStatus.value = response
+    } catch (error) {
+      console.error('Failed to load celery status:', error)
+      celeryStatus.value = {
+        workers_online: false,
+        worker_count: 0,
+        active_tasks: 0,
+        scheduled_tasks: 0,
+        reserved_tasks: 0,
+      }
+    }
+  }
+
+  /**
+   * 检查是否有待处理任务
+   */
+  const hasPendingTasks = () => {
+    return backupList.value.some(
+      backup => backup.status === 'pending' || backup.status === 'running'
+    )
+  }
+
+  /**
+   * 启动轮询
+   */
+  const startPolling = () => {
+    if (pollTimer) {
+      clearInterval(pollTimer)
+    }
+    pollTimer = setInterval(() => {
+      if (hasPendingTasks()) {
+        loadBackupList()
+        loadBackupStats()
+      }
+    }, 5000)
+  }
+
+  /**
+   * 停止轮询
+   */
+  const stopPolling = () => {
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = null
+    }
+  }
+
+  /**
    * 处理搜索
    */
   const handleSearch = () => {
@@ -342,6 +455,7 @@
    */
   const resetCreateForm = () => {
     createForm.backup_type = 'full'
+    createForm.sync = false
   }
 
   /**
@@ -350,14 +464,20 @@
   const handleCreateBackup = async () => {
     creating.value = true
     try {
-      await backupAPI.createBackup(createForm)
-      ElMessage.success('备份任务已提交，正在处理中')
+      const response = await backupAPI.createBackup(createForm)
+      const message = response.message || '备份任务已提交'
+      ElMessage.success(message)
       showCreateDialog.value = false
       loadBackupList()
       loadBackupStats()
+      loadCeleryStatus()
+
+      if (response.execution_mode === 'async') {
+        startPolling()
+      }
     } catch (error) {
       console.error('Failed to create backup:', error)
-      ElMessage.error('创建备份失败')
+      ElMessage.error(error.response?.data?.message || '创建备份失败')
     } finally {
       creating.value = false
     }
@@ -502,6 +622,12 @@
   onMounted(() => {
     loadBackupList()
     loadBackupStats()
+    loadCeleryStatus()
+    startPolling()
+  })
+
+  onUnmounted(() => {
+    stopPolling()
   })
 </script>
 
@@ -543,6 +669,10 @@
   }
 
   .action-bar {
+    margin-bottom: 20px;
+  }
+
+  .worker-status {
     margin-bottom: 20px;
   }
 </style>

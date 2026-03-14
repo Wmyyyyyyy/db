@@ -56,7 +56,7 @@ import time
 import os
 
 from .services.backup_service import BackupService, backup_service
-from .tasks import create_backup_task
+from .tasks import create_backup_task, execute_backup_sync
 
 # 配置日志记录器
 logger = logging.getLogger(__name__)
@@ -5830,6 +5830,83 @@ def admin_backup_list(request):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def check_celery_workers():
+    """
+    检查 Celery Worker 是否在线
+    
+    Returns:
+        bool: Worker 是否在线
+    """
+    try:
+        from celery.task.control import inspect
+        inspector = inspect(timeout=1.0)
+        active_workers = inspector.active()
+        return active_workers is not None and len(active_workers) > 0
+    except Exception as e:
+        logger.warning(f'检查 Celery Worker 状态失败: {str(e)}')
+        return False
+
+
+@api_view(['GET'])
+@permission_classes([IsAdminUser])
+def admin_celery_status(request):
+    """
+    获取 Celery Worker 状态接口
+    
+    GET /api/v1/admin/backups/celery-status/
+    
+    需要管理员权限
+    """
+    try:
+        workers_online = check_celery_workers()
+        
+        worker_count = 0
+        active_count = 0
+        scheduled_count = 0
+        reserved_count = 0
+        
+        if workers_online:
+            try:
+                from celery.task.control import inspect
+                inspector = inspect(timeout=2.0)
+                
+                active_tasks = inspector.active() or {}
+                scheduled_tasks = inspector.scheduled() or {}
+                reserved_tasks = inspector.reserved() or {}
+                
+                worker_count = len(active_tasks)
+                active_count = sum(len(tasks) for tasks in active_tasks.values()) if active_tasks else 0
+                scheduled_count = sum(len(tasks) for tasks in scheduled_tasks.values()) if scheduled_tasks else 0
+                reserved_count = sum(len(tasks) for tasks in reserved_tasks.values()) if reserved_tasks else 0
+            except Exception as e:
+                logger.warning(f'获取详细任务信息失败: {str(e)}')
+        
+        return Response({
+            'code': 200,
+            'message': '获取 Celery 状态成功',
+            'data': {
+                'workers_online': workers_online,
+                'worker_count': worker_count,
+                'active_tasks': active_count,
+                'scheduled_tasks': scheduled_count,
+                'reserved_tasks': reserved_count
+            }
+        })
+    except Exception as e:
+        logger.error(f'获取 Celery 状态失败: {str(e)}', exc_info=True)
+        return Response({
+            'code': 200,
+            'message': '获取 Celery 状态成功',
+            'data': {
+                'workers_online': False,
+                'worker_count': 0,
+                'active_tasks': 0,
+                'scheduled_tasks': 0,
+                'reserved_tasks': 0
+            }
+        })
+
+
 @api_view(['POST'])
 @permission_classes([IsAdminUser])
 def admin_create_backup(request):
@@ -5840,6 +5917,7 @@ def admin_create_backup(request):
     
     请求体：
     - backup_type: 备份类型 (full/database/media)
+    - sync: 是否同步执行 (true/false, 可选)
     
     需要管理员权限
     """
@@ -5856,6 +5934,7 @@ def admin_create_backup(request):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         backup_type = serializer.validated_data['backup_type']
+        force_sync = request.data.get('sync', False)
         
         running_backups = Backup.objects.filter(status='running').count()
         if running_backups >= 3:
@@ -5878,6 +5957,9 @@ def admin_create_backup(request):
         except Exception as e:
             logger.warning(f'无法检查磁盘空间：{str(e)}')
         
+        workers_online = check_celery_workers()
+        use_sync = force_sync or not workers_online
+        
         with transaction.atomic():
             backup = Backup.objects.create(
                 file_name=f'backup_{backup_type}_{timezone.now().strftime("%Y%m%d_%H%M%S")}',
@@ -5887,24 +5969,41 @@ def admin_create_backup(request):
                 created_by=request.user
             )
             
-            create_backup_task.delay(backup.id)
+            if use_sync:
+                logger.info(f'使用同步模式执行备份，Worker 在线: {workers_online}, 强制同步: {force_sync}')
+                backup.status = 'running'
+                backup.save()
+                execute_backup_sync(backup.id)
+                backup.refresh_from_db()
+                message = '备份已完成' if backup.status == 'completed' else '备份失败'
+                status_code = status.HTTP_200_OK
+            else:
+                logger.info(f'使用异步模式执行备份')
+                create_backup_task.delay(backup.id)
+                message = '备份任务已提交，正在处理中'
+                status_code = status.HTTP_202_ACCEPTED
         
         log_admin_operation(
             operator=request.user,
             action_type='create_backup',
             target_type='backup',
             target_id=backup.id,
-            description=f'创建备份：{backup_type}',
+            description=f'创建备份：{backup_type}，模式：{"同步" if use_sync else "异步"}',
             ip_address=get_client_ip(request)
         )
         
         return Response({
-            'code': 202,
-            'message': '备份任务已提交，正在处理中',
-            'data': BackupDetailSerializer(backup).data
-        }, status=status.HTTP_202_ACCEPTED)
+            'code': 200,
+            'message': message,
+            'data': {
+                'backup': BackupDetailSerializer(backup).data,
+                'execution_mode': 'sync' if use_sync else 'async',
+                'workers_online': workers_online
+            }
+        }, status=status_code)
         
     except Exception as e:
+        logger.error(f'创建备份失败: {str(e)}', exc_info=True)
         return Response({
             'code': 500,
             'message': f'创建备份失败: {str(e)}',

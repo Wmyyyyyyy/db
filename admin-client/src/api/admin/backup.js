@@ -21,6 +21,7 @@ import request from '@/utils/request'
  * Backup create data
  * @typedef {Object} BackupCreateData
  * @property {string} backup_type - Backup type: full | database | media
+ * @property {boolean} [sync] - Whether to execute synchronously
  */
 
 export default {
@@ -98,6 +99,17 @@ export default {
       method: 'get',
     })
   },
+
+  /**
+   * Get Celery worker status
+   * @returns {Promise} Response with Celery status
+   */
+  getCeleryStatus() {
+    return request({
+      url: '/admin/backups/celery-status/',
+      method: 'get',
+    })
+  },
 }
 
 // Export as named export for consistency
@@ -115,4 +127,5 @@ export const backupApi = {
   deleteBackup: backupId =>
     request({ url: `/admin/backups/${backupId}/delete/`, method: 'delete' }),
   getBackupStats: () => request({ url: '/admin/backups/stats/', method: 'get' }),
+  getCeleryStatus: () => request({ url: '/admin/backups/celery-status/', method: 'get' }),
 }
