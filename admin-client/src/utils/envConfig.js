@@ -143,6 +143,21 @@ export function getAuthMode() {
   return import.meta.env.VITE_AUTH_MODE || 'token'
 }
 
+/**
+ * 获取前台网站 URL
+ * @returns {string} 前台网站 URL
+ */
+export function getWebClientURL() {
+  if (import.meta.env.DEV) {
+    return 'http://localhost:5173'
+  }
+
+  return (
+    import.meta.env.VITE_WEB_CLIENT_URL ||
+    (typeof window !== 'undefined' ? window.location.origin : '')
+  )
+}
+
 export const envConfig = {
   getBackendBaseURL,
   getAPIBaseURL,
@@ -152,5 +167,6 @@ export const envConfig = {
   isDevelopment,
   isProduction,
   getSiteDomain,
+  getWebClientURL,
   getAuthMode,
 }

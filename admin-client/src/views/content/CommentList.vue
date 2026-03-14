@@ -26,6 +26,20 @@
     >
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="content" label="评论内容" min-width="200" show-overflow-tooltip />
+      <el-table-column label="博客标题" min-width="200" show-overflow-tooltip>
+        <template #default="{ row }">
+          <el-link
+            v-if="row.blog_title"
+            :href="getBlogUrl(row)"
+            target="_blank"
+            type="primary"
+            :underline="false"
+          >
+            {{ row.blog_title }}
+          </el-link>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="author" label="作者" width="120">
         <template #default="{ row }">
           {{ row.author?.username || '-' }}
@@ -55,6 +69,7 @@
   import { ref, reactive, onMounted } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import contentAPI from '@/api/admin/content'
+  import { getWebClientURL } from '@/utils/envConfig'
   import PageContainer from '@/components/common/PageContainer.vue'
   import SearchFilter from '@/components/common/SearchFilter.vue'
   import DataTable from '@/components/common/DataTable.vue'
@@ -146,6 +161,10 @@
     }
     const date = new Date(dateString)
     return date.toLocaleString('zh-CN')
+  }
+
+  const getBlogUrl = comment => {
+    return `${getWebClientURL()}/blog/${comment.content_id}`
   }
 
   onMounted(() => {

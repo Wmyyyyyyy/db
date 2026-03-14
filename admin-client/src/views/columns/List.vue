@@ -10,7 +10,13 @@
       @change="loadColumnList"
     >
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="name" label="专栏名称" min-width="150" />
+      <el-table-column prop="name" label="专栏名称" min-width="150">
+        <template #default="{ row }">
+          <el-link :href="getColumnUrl(row)" target="_blank" type="primary" :underline="false">
+            {{ row.name }}
+          </el-link>
+        </template>
+      </el-table-column>
       <el-table-column prop="author" label="作者" width="120">
         <template #default="{ row }">
           {{ row.author?.username || '-' }}
@@ -48,6 +54,7 @@
   import { ref, reactive, onMounted } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import columnAPI from '@/api/admin/column'
+  import { getWebClientURL } from '@/utils/envConfig'
   // 导入通用组件
   import PageContainer from '@/components/common/PageContainer.vue'
   import DataTable from '@/components/common/DataTable.vue'
@@ -127,6 +134,10 @@
         ElMessage.error('取消推荐失败')
       }
     }
+  }
+
+  const getColumnUrl = column => {
+    return `${getWebClientURL()}/columns/${column.id}`
   }
 
   onMounted(() => {
