@@ -26,6 +26,9 @@
       <div class="editor-skeleton__status"></div>
       <div class="editor-skeleton__counter"></div>
     </div>
+
+    <!-- 加载提示 -->
+    <div class="editor-skeleton__loading-hint">正在加载编辑器资源...</div>
   </div>
 </template>
 
@@ -135,6 +138,29 @@
     background: linear-gradient(90deg, #f0f0f0 0%, #f5f5f5 20%, #e8e8e8 40%, #f0f0f0 100%);
     background-size: 1000px 100%;
     animation: shimmer 2s infinite linear;
+  }
+
+  .editor-skeleton__loading-hint {
+    position: absolute;
+    bottom: 60px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: #666;
+    font-size: 14px;
+    padding: 8px;
+    opacity: 0.8;
+    animation: pulse 1.5s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 0.6;
+    }
+    50% {
+      opacity: 1;
+    }
   }
 
   @media (max-width: 767px) {

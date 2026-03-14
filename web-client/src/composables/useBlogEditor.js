@@ -31,8 +31,35 @@ function loadStyle(url) {
     link.rel = 'stylesheet'
     link.href = url
     link.setAttribute('data-vditor-style', 'true')
-    link.onload = () => resolve(true)
-    link.onerror = () => reject(new Error(`Failed to load style: ${url}`))
+
+    let timeoutId = null
+    const TIMEOUT = 10000 // 10秒超时
+
+    const cleanup = () => {
+      if (timeoutId) clearTimeout(timeoutId)
+      link.onload = null
+      link.onerror = null
+    }
+
+    link.onload = () => {
+      cleanup()
+      resolve(true)
+    }
+
+    link.onerror = () => {
+      cleanup()
+      reject(new Error(`Failed to load style: ${url}`))
+    }
+
+    timeoutId = setTimeout(() => {
+      cleanup()
+      // 从DOM中移除link元素
+      if (link.parentNode === document.head) {
+        document.head.removeChild(link)
+      }
+      reject(new Error(`Style load timeout: ${url}`))
+    }, TIMEOUT)
+
     document.head.appendChild(link)
   })
 }
@@ -71,6 +98,70 @@ async function loadVditorConstructor() {
   } catch (e) {
     console.error('[Vditor] Failed to load module', e)
     throw e
+  }
+}
+
+/**
+ * 预加载Vditor资源
+ * 在浏览器空闲时开始加载CSS和JS，加速后续编辑器初始化
+ */
+function preloadVditorResources() {
+  // 避免重复预加载
+  if (window.__VDITOR_PRELOAD_STARTED__) return
+  window.__VDITOR_PRELOAD_STARTED__ = true
+
+  // 使用requestIdleCallback在浏览器空闲时加载
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(
+      () => {
+        startPreload()
+      },
+      { timeout: 3000 }
+    ) // 最多等待3秒
+  } else {
+    // 不支持requestIdleCallback时，延迟1秒加载
+    setTimeout(startPreload, 1000)
+  }
+
+  function startPreload() {
+    // 静默预加载CSS（CDN优先，本地回退）
+    const preloadCSS = async () => {
+      if (vditorStyleInjected) return
+
+      try {
+        await loadStyle(`${VDITOR_CDN_BASE}/dist/index.css`)
+        vditorStyleInjected = true
+      } catch (e) {
+        // CDN失败，静默尝试本地
+        try {
+          await loadStyle(`${VDITOR_LOCAL_BASE}/dist/index.css`)
+          vditorStyleInjected = true
+        } catch (localError) {
+          // 静默忽略预加载错误
+        }
+      }
+    }
+
+    // 静默预加载JS构造函数
+    const preloadJS = async () => {
+      if (cachedVditorConstructor) return
+
+      try {
+        const module = await import('vditor')
+        cachedVditorConstructor = module.default
+      } catch (e) {
+        // 静默忽略预加载错误
+      }
+    }
+
+    // 并行预加载，不等待完成
+    Promise.allSettled([preloadCSS(), preloadJS()])
+      .then(() => {
+        window.__VDITOR_PRELOAD_COMPLETED__ = true
+      })
+      .catch(() => {
+        // 静默忽略错误
+      })
   }
 }
 
@@ -210,8 +301,12 @@ export function useBlogEditor(props, emit) {
     const initStartTime = performance.now()
 
     try {
-      await ensureVditorStyle()
-      VditorConstructor = VditorConstructor || (await loadVditorConstructor())
+      // 并行加载CSS和JS构造函数
+      const [_, constructor] = await Promise.all([
+        ensureVditorStyle(),
+        VditorConstructor || loadVditorConstructor(),
+      ])
+      VditorConstructor = constructor
 
       const theme = props.theme || 'classic'
       const mode = props.mode || 'ir'
@@ -389,3 +484,6 @@ export function useBlogEditor(props, emit) {
     retryInit,
   }
 }
+
+// 导出预加载函数
+export { preloadVditorResources }

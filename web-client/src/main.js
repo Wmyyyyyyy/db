@@ -12,6 +12,7 @@ import './styles/element-overrides.css'
 import './styles/responsive.css'
 
 import { lazyLoadDirective, lazyBgDirective } from './composables/useLazyLoad'
+import { preloadVditorResources } from './composables/useBlogEditor'
 import { clickOutside } from './directives/clickOutside'
 import { initAuth } from './plugins/auth'
 import { userSyncManager } from './utils/user-sync'
@@ -190,6 +191,9 @@ async function bootstrap() {
   app.directive('click-outside', clickOutside)
 
   app.mount('#app')
+
+  // 预加载Vditor编辑器资源，加速后续编辑器初始化
+  preloadVditorResources()
 
   enableSecurityMeasures()
   userSyncManager.init()
