@@ -1214,9 +1214,23 @@ def admin_comment_list(request):
 
         page_obj = paginator.get_page(page)
 
+        # 预取当前页博客标题，避免 N+1 查询
+        blog_ids = [
+            comment.content_id 
+            for comment in page_obj.object_list 
+            if comment.content_type == 'blog'
+        ]
+        blog_titles = {}
+        if blog_ids:
+            blog_titles = {
+                blog.id: blog.title 
+                for blog in BlogPost.objects.only('id', 'title').filter(id__in=blog_ids)
+            }
+
         # 序列化数据
         serializer = AdminCommentListSerializer(
-            page_obj.object_list, many=True)
+            page_obj.object_list, many=True,
+            context={'blog_titles': blog_titles})
 
         # 记录操作日志
         log_admin_operation(

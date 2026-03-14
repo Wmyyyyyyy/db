@@ -117,12 +117,14 @@ class AdminCommentListSerializer(serializers.ModelSerializer):
     
     author = serializers.SerializerMethodField()
     content = serializers.CharField(read_only=True)
+    blog_title = serializers.SerializerMethodField()
     
     class Meta:
         model = Comment
         fields = [
             'id', 'author', 'content_type', 'content_id',
-            'content', 'status', 'created_at', 'updated_at'
+            'content', 'status', 'created_at', 'updated_at',
+            'blog_title'
         ]
     
     def get_author(self, obj):
@@ -133,6 +135,19 @@ class AdminCommentListSerializer(serializers.ModelSerializer):
                 'username': obj.author.username,
                 'email': obj.author.email
             }
+        return None
+    
+    def get_blog_title(self, obj):
+        """获取博客标题"""
+        if obj.content_type == 'blog':
+            blog_titles = self.context.get('blog_titles', {})
+            if obj.content_id in blog_titles:
+                return blog_titles[obj.content_id]
+            try:
+                blog = BlogPost.objects.only('title').get(id=obj.content_id)
+                return blog.title
+            except BlogPost.DoesNotExist:
+                return None
         return None
 
 
