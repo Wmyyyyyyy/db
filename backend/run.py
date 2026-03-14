@@ -1,15 +1,17 @@
 #!/usr/bin/env python
 """
-开发环境 ASGI 服务器启动脚本
+开发环境服务器启动脚本
 
-使用 Daphne 启动 Django ASGI 应用，默认使用开发环境配置
-支持 WebSocket 连接和实时通信
+启动 Daphne ASGI 服务器和 Celery Worker
+支持 WebSocket 连接、实时通信和异步任务处理
 """
 
 import os
 import sys
 import subprocess
 import time
+import platform
+import signal
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -29,6 +31,29 @@ try:
     load_dotenv(BASE_DIR / '.env.local', override=True)
 except ImportError:
     pass
+
+# 子进程列表
+child_processes = []
+
+
+def cleanup_processes(signum, frame):
+    """清理所有子进程"""
+    print("\n🛑 正在停止所有服务...")
+    for proc in child_processes:
+        if proc.poll() is None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=3)
+            except:
+                proc.kill()
+    print("✅ 所有服务已停止")
+    sys.exit(0)
+
+
+# 注册信号处理器
+if platform.system() != 'Windows':
+    signal.signal(signal.SIGINT, cleanup_processes)
+    signal.signal(signal.SIGTERM, cleanup_processes)
 
 
 def get_redis_runtime_config():
@@ -199,11 +224,76 @@ def check_redis():
             print(f"启动命令示例: redis-server --port {redis_cfg['port']}")
         return False
 
+# 启动 Celery Worker
+
+
+def start_celery_worker():
+    """启动 Celery Worker"""
+    print("🚀 启动 Celery Worker...")
+    
+    # 构建启动命令
+    cmd = [
+        sys.executable, '-m', 'celery',
+        '-A', 'config',
+        'worker',
+        '--loglevel=info',
+        '--concurrency=1',
+    ]
+    
+    # Windows 使用 solo pool
+    if platform.system() == 'Windows':
+        cmd.append('-P')
+        cmd.append('solo')
+    
+    print(f"📋 Celery Worker 命令: {' '.join(cmd)}")
+    
+    # 启动 Worker
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=BASE_DIR,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            env=os.environ.copy()
+        )
+        
+        child_processes.append(proc)
+        
+        # 等待一下让 Worker 启动
+        print("⏳ 等待 Celery Worker 启动...")
+        time.sleep(3)
+        
+        if proc.poll() is None:
+            print("✅ Celery Worker 已启动")
+            print(f"   - 进程 ID: {proc.pid}")
+            print(f"   - 并发数: 1")
+            if platform.system() == 'Windows':
+                print(f"   - 运行模式: solo (Windows)")
+            print("\n💡 提示: Celery Worker 输出在后台运行")
+            return True
+        else:
+            print("❌ Celery Worker 启动失败")
+            # 尝试读取错误输出
+            try:
+                output = proc.stdout.read().decode('utf-8', errors='ignore')
+                if output:
+                    print(f"   错误输出:\n{output}")
+            except:
+                pass
+            return False
+            
+    except Exception as e:
+        print(f"❌ 启动 Celery Worker 失败: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+
 # 启动 Daphne 服务器
 
 
-def start_daphne():
-    """启动 Daphne ASGI 服务器"""
+def start_daphne(wait_for_services=True):
+    """启动 Daphne ASGI 服务器（在前台运行）"""
     print("🚀 启动 Daphne ASGI 服务器...")
     print(f"📁 项目目录: {BASE_DIR}")
     print("🌍 访问地址:")
@@ -212,10 +302,10 @@ def start_daphne():
     print()
     print("📋 服务信息:")
     print("   - 配置: 开发环境")
-    print("   - 支持: WebSocket, REST API")
+    print("   - 支持: WebSocket, REST API, Celery 异步任务")
     print()
     print("💡 提示:")
-    print("   - 按 Ctrl+C 停止服务器")
+    print("   - 按 Ctrl+C 停止所有服务")
     print("   - WebSocket 连接需要 JWT token")
     print()
 
@@ -235,13 +325,16 @@ def start_daphne():
     print("====================================")
     print()
 
-    # 启动服务器
+    # 启动服务器（前台运行）
     try:
         subprocess.run(cmd)
     except KeyboardInterrupt:
-        print("\n🛑 服务器已停止")
+        print("\n🛑 收到停止信号...")
+        cleanup_processes(None, None)
     except Exception as e:
         print(f"❌ 服务器启动失败: {e}")
+        cleanup_processes(None, None)
+
 
 # 主函数
 
@@ -249,7 +342,7 @@ def start_daphne():
 def main():
     """主函数"""
     print("====================================")
-    print("      Django ASGI 服务器启动器      ")
+    print("      社区博客开发环境启动器        ")
     print("====================================")
     print(f"日期: {time.strftime('%Y-%m-%d %H:%M:%S')}")
     print()
@@ -261,7 +354,14 @@ def main():
     # 启动 Redis（如果未运行）
     start_redis()
 
-    # 启动服务器
+    # 启动 Celery Worker
+    celery_started = start_celery_worker()
+    if not celery_started:
+        print("\n⚠️  Celery Worker 启动失败，但将继续启动 Django 服务器")
+        print("   备份功能将使用同步模式")
+        print()
+
+    # 启动 Daphne 服务器（前台运行）
     start_daphne()
 
 
