@@ -106,20 +106,27 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="content_preview"
-          label="内容预览"
-          min-width="200"
-          show-overflow-tooltip
-        />
+        <el-table-column label="内容预览" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <el-link
+              v-if="row.content_id"
+              type="primary"
+              :underline="false"
+              @click="goToContent(row)"
+            >
+              {{ row.content_preview || '-' }}
+            </el-link>
+            <span v-else>{{ row.content_preview || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="用户" width="120">
           <template #default="{ row }">
-            {{ row.user?.username || '-' }}
+            {{ row.user_name || '-' }}
           </template>
         </el-table-column>
         <el-table-column label="审核人" width="120">
           <template #default="{ row }">
-            {{ row.moderator?.username || '-' }}
+            {{ row.moderator_name || '-' }}
           </template>
         </el-table-column>
         <el-table-column label="风险等级" width="100">
@@ -193,6 +200,16 @@
 
   const goToPending = () => {
     router.push('/content/moderation/pending')
+  }
+
+  const goToContent = row => {
+    if (row.content_type === 'blog') {
+      router.push('/content/blogs')
+    } else if (row.content_type === 'comment') {
+      router.push('/content/comments')
+    } else if (row.content_type === 'dynamic') {
+      ElMessage.info('动态内容管理页面开发中')
+    }
   }
 
   const tableLoading = ref(false)
