@@ -10,9 +10,10 @@ class WebSocketClient {
   constructor() {
     this.channels = new Map()
     this.defaultEndpoint = 'notifications'
-    this.maxReconnectAttempts = 5
+    this.maxReconnectAttempts = 3
     this.reconnectDelay = 3000
     this.heartbeatInterval = 30000
+    this.hasShownConnectionWarning = false
   }
 
   getChannel(endpoint = this.defaultEndpoint) {
@@ -105,7 +106,10 @@ class WebSocketClient {
     }
 
     if (channel.reconnectAttempts >= this.maxReconnectAttempts) {
-      ElMessage.warning('Real-time connection failed. Some live features may be unavailable.')
+      if (!this.hasShownConnectionWarning) {
+        console.warn('WebSocket 连接失败，系统将使用轮询模式')
+        this.hasShownConnectionWarning = true
+      }
       return
     }
 
