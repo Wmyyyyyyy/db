@@ -175,30 +175,32 @@
           {{ formatDate(row.created_at) }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column label="操作" width="240" fixed="right">
         <template #default="{ row }">
-          <el-button
-            v-if="row.status === 'completed'"
-            type="primary"
-            size="small"
-            @click="handleDownload(row)"
-          >
-            <el-icon><Download /></el-icon>
-            下载
-          </el-button>
-          <el-button type="info" size="small" @click="handleViewDetail(row)">
-            <el-icon><View /></el-icon>
-            详情
-          </el-button>
-          <el-button
-            v-if="row.status !== 'running'"
-            type="danger"
-            size="small"
-            @click="handleDelete(row)"
-          >
-            <el-icon><Delete /></el-icon>
-            删除
-          </el-button>
+          <el-button-group>
+            <el-button
+              v-if="row.status === 'completed'"
+              type="primary"
+              size="small"
+              @click="handleDownload(row)"
+            >
+              <el-icon><Download /></el-icon>
+              下载
+            </el-button>
+            <el-button type="info" size="small" @click="handleViewDetail(row)">
+              <el-icon><View /></el-icon>
+              详情
+            </el-button>
+            <el-button
+              v-if="row.status !== 'running'"
+              type="danger"
+              size="small"
+              @click="handleDelete(row)"
+            >
+              <el-icon><Delete /></el-icon>
+              删除
+            </el-button>
+          </el-button-group>
         </template>
       </el-table-column>
     </DataTable>
